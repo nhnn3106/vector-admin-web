@@ -1,15 +1,28 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useSelector } from 'react-redux';
+import { RootState } from '@/store/store';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { useLoginMutation } from '@/features/auth/api/authApi';
 
 export default function LoginPage() {
+  const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.push('/');
+    }
+  }, [isAuthenticated, router]);
 
   const [login, { isLoading, error }] = useLoginMutation();
 
@@ -18,8 +31,11 @@ export default function LoginPage() {
     if (!username || !password) return;
     try {
       const result = await login({ username, password }).unwrap();
-      console.log('Login success:', result);
-      // Handle navigation or global state updates here
+      if (result && (result.status === 200 || result.status === 201 || !result.status)) {
+        router.push('/');
+      } else {
+        console.error('Login failed with result:', result);
+      }
     } catch (err) {
       console.error('Login failed:', err);
     }
@@ -47,7 +63,7 @@ export default function LoginPage() {
           {/* Header */}
           <div className="flex flex-col items-center justify-center mb-10 gap-3">
             <Image
-              src="/images/logo.png"
+              src="/images/logo.svg"
               alt="Vector Admin Logo"
               width={200}
               height={50}
@@ -62,11 +78,10 @@ export default function LoginPage() {
 
             <Input
               type="text"
-              placeholder="Phone number or email"
+              placeholder="Email address"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              leftAddon={<span className="text-[0.9rem] font-medium cursor-pointer text-slate-heading">Việt Nam ⌄</span>}
             />
 
             <div className="flex flex-col gap-2">
@@ -102,25 +117,8 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          {/* Divider */}
-          <div className="flex items-center my-8 text-slate-muted">
-            <div className="flex-1 h-px bg-border-strong" />
-            <span className="px-4 text-sm font-medium">Or</span>
-            <div className="flex-1 h-px bg-border-strong" />
-          </div>
-
-          {/* Social Logins */}
-          <div className="flex flex-col gap-4">
-            <Button variant="outline" fullWidth className="flex gap-3 py-3 items-center justify-center">
-              <span className="text-[#1877F2] font-bold text-lg">f</span> <span className="text-slate-body font-medium">Continue with Facebook</span>
-            </Button>
-            <Button variant="outline" fullWidth className="flex gap-3 py-3 items-center justify-center">
-              <span className="text-[#DB4437] font-bold text-lg">G</span> <span className="text-slate-body font-medium">Continue with Google</span>
-            </Button>
-          </div>
-
           <div className="mt-8 text-center text-sm text-slate-body">
-            New to Vector Admin? <a href="#" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">Create a free account</a>
+            New to Vector Admin? <Link href="/register" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">Create a free account</Link>
           </div>
 
           <div className="mt-6 text-center text-xs text-slate-muted font-medium">

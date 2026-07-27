@@ -1,6 +1,21 @@
+'use client';
+
 import Image from "next/image";
+import { useEffect } from "react";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store/store";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
+  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.push('/dashboard');
+    }
+  }, [isAuthenticated, router]);
+
   return (
     <div className="min-h-screen flex flex-col bg-background relative overflow-hidden">
       {/* Navbar */}

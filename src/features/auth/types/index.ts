@@ -18,5 +18,23 @@ export interface LoginRequest {
 
 export interface SocialLoginRequest {
   token: string;
-  provider: 'GOOGLE' | 'FACEBOOK';
+  provider: 'GOOGLE';
+}
+
+export interface PhoneRegisterRequest {
+  phoneNumber: string;
+  password: string;
+  displayName: string;
+}
+
+export interface EmailRegisterRequest {
+  email: string;
+  password: string;
+  displayName: string;
+}
+
+export interface OtpVerifyRequest {
+  target: string;
+  otp: string;
+  registerToken?: string;
 }

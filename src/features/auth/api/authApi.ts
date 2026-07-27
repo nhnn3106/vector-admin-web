@@ -1,23 +1,66 @@
 import { baseApi } from '@/store/api/baseApi';
-import type { AuthResponse, LoginRequest, TokenResponse } from '../types';
+import { setCredentials, logout } from '../store/authSlice';
+import type { 
+  AuthResponse, 
+  LoginRequest, 
+  TokenResponse,
+  EmailRegisterRequest
+} from '../types';
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     login: builder.mutation<AuthResponse<TokenResponse>, LoginRequest>({
       query: (credentials) => ({
-        url: '/auth/login',
+        url: '/v1/auth/login',
         method: 'POST',
         body: credentials,
       }),
-      // Handle the response to set tokens, etc. if needed
-      // async onQueryStarted(args, { dispatch, queryFulfilled }) {
-      //   try {
-      //     const { data } = await queryFulfilled;
-      //     // Setup token in local storage or redux state here
-      //   } catch (error) {}
-      // }
+      async onQueryStarted(args, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.data) {
+            dispatch(setCredentials(data.data));
+          }
+        } catch (error) {}
+      }
+    }),
+    register: builder.mutation<AuthResponse<TokenResponse>, EmailRegisterRequest>({
+      query: (data) => ({
+        url: '/v1/auth/register',
+        method: 'POST',
+        body: data,
+      }),
+      async onQueryStarted(args, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.data) {
+            dispatch(setCredentials(data.data));
+          }
+        } catch (error) {}
+      }
+    }),
+    logoutApi: builder.mutation<AuthResponse<any>, { refreshToken: string }>({
+      query: (data) => ({
+        url: '/v1/auth/logout',
+        method: 'POST',
+        body: data,
+      }),
+      async onQueryStarted(args, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          // Clear local state after server invalidates the token
+          dispatch(logout());
+        } catch (error) {
+          // Even if the server request fails (e.g. token expired), we should still clear local state
+          dispatch(logout());
+        }
+      }
     }),
   }),
 });
 
-export const { useLoginMutation } = authApi;
+export const { 
+  useLoginMutation,
+  useRegisterMutation,
+  useLogoutApiMutation
+} = authApi;
