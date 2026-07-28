@@ -9,6 +9,7 @@ export interface TokenResponse {
   refreshToken: string;
   tokenType: string;
   expiresIn: number;
+  roleSelected: boolean;
 }
 
 export interface LoginRequest {
@@ -19,18 +20,18 @@ export interface LoginRequest {
 export interface SocialLoginRequest {
   token: string;
   provider: 'GOOGLE';
+  phoneNumber?: string;
 }
 
-export interface PhoneRegisterRequest {
+export interface RegisterRequest {
+  email?: string;
   phoneNumber: string;
   password: string;
   displayName: string;
 }
 
-export interface EmailRegisterRequest {
-  email: string;
-  password: string;
-  displayName: string;
+export interface RoleSelectionRequest {
+  role: string;
 }
 
 export interface OtpVerifyRequest {

@@ -9,6 +9,7 @@ import { RootState } from '@/store/store';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { useLoginMutation } from '@/features/auth/api/authApi';
+import { GoogleLogin } from '@react-oauth/google';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,28 +17,41 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
+  const { isAuthenticated, isRoleSelected } = useSelector((state: RootState) => state.auth);
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.push('/');
+      if (isRoleSelected) {
+        router.push('/');
+      } else {
+        router.push('/choose-role');
+      }
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isRoleSelected, router]);
 
   const [login, { isLoading, error }] = useLoginMutation();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username || !password) return;
+
     try {
       const result = await login({ username, password }).unwrap();
       if (result && (result.status === 200 || result.status === 201 || !result.status)) {
-        router.push('/');
+        router.push('/choose-role');
       } else {
         console.error('Login failed with result:', result);
       }
     } catch (err) {
       console.error('Login failed:', err);
+    }
+  };
+
+  const handleGoogleSuccess = (credentialResponse: any) => {
+    if (credentialResponse.credential) {
+      // Store token in sessionStorage for the next step and redirect
+      sessionStorage.setItem('google_token', credentialResponse.credential);
+      router.push('/complete-profile');
     }
   };
 
@@ -49,6 +63,7 @@ export default function LoginPage() {
           src="/images/login_banner.png"
           alt="Login Banner"
           fill
+          sizes="(max-width: 768px) 100vw, 50vw"
           className="object-cover"
           priority
         />
@@ -78,7 +93,7 @@ export default function LoginPage() {
 
             <Input
               type="text"
-              placeholder="Email address"
+              placeholder="Phone Number or Email"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
@@ -116,6 +131,28 @@ export default function LoginPage() {
               {isLoading ? 'Logging in...' : 'Log In'}
             </Button>
           </form>
+
+          <div className="mt-6">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="bg-surface-main px-2 text-gray-500">Or continue with</span>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-center">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                // ux_mode='redirect'
+                onError={() => {
+                  console.error('Google Login Failed');
+                }}
+                useOneTap
+              />
+            </div>
+          </div>
 
           <div className="mt-8 text-center text-sm text-slate-body">
             New to Vector Admin? <Link href="/register" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">Create a free account</Link>

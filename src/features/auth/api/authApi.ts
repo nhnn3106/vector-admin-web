@@ -4,7 +4,9 @@ import type {
   AuthResponse, 
   LoginRequest, 
   TokenResponse,
-  EmailRegisterRequest
+  RegisterRequest,
+  SocialLoginRequest,
+  RoleSelectionRequest
 } from '../types';
 
 export const authApi = baseApi.injectEndpoints({
@@ -24,7 +26,37 @@ export const authApi = baseApi.injectEndpoints({
         } catch (error) {}
       }
     }),
-    register: builder.mutation<AuthResponse<TokenResponse>, EmailRegisterRequest>({
+    setRole: builder.mutation<AuthResponse<TokenResponse>, RoleSelectionRequest>({
+      query: (data) => ({
+        url: '/v1/auth/role',
+        method: 'POST',
+        body: data,
+      }),
+      async onQueryStarted(args, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.data) {
+            dispatch(setCredentials(data.data));
+          }
+        } catch (error) {}
+      }
+    }),
+    socialLogin: builder.mutation<AuthResponse<TokenResponse>, SocialLoginRequest>({
+      query: (data) => ({
+        url: '/v1/auth/social',
+        method: 'POST',
+        body: data,
+      }),
+      async onQueryStarted(args, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.data) {
+            dispatch(setCredentials(data.data));
+          }
+        } catch (error) {}
+      }
+    }),
+    register: builder.mutation<AuthResponse<TokenResponse>, RegisterRequest>({
       query: (data) => ({
         url: '/v1/auth/register',
         method: 'POST',
@@ -61,6 +93,7 @@ export const authApi = baseApi.injectEndpoints({
 
 export const { 
   useLoginMutation,
+  useSocialLoginMutation,
   useRegisterMutation,
   useLogoutApiMutation
 } = authApi;

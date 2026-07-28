@@ -12,29 +12,39 @@ import { useRegisterMutation } from '@/features/auth/api/authApi';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
+  const { isAuthenticated, isRoleSelected } = useSelector((state: RootState) => state.auth);
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.push('/');
+      if (isRoleSelected) {
+        router.push('/');
+      } else {
+        router.push('/choose-role');
+      }
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isRoleSelected, router]);
 
   const [register, { isLoading, error }] = useRegisterMutation();
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) return;
+    if (!phoneNumber || !password) return;
     try {
-      const result = await register({ email, password, displayName: '' }).unwrap();
+      const result = await register({ 
+        phoneNumber, 
+        email: email || undefined, 
+        password, 
+        displayName: '' 
+      }).unwrap();
       
       if (result && (!result.status || (result.status >= 200 && result.status < 300))) {
-        // Since register now logs in the user, redirect to home page
-        router.push('/');
+        // Since register now logs in the user, redirect to choose-role page
+        router.push('/choose-role');
       } else {
         console.error('Register failed with result:', result);
       }
@@ -73,11 +83,18 @@ export default function RegisterPage() {
 
           <form onSubmit={handleRegister} className="flex flex-col gap-5">
             <Input
+              type="tel"
+              placeholder="Phone Number"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              required
+            />
+
+            <Input
               type="email"
-              placeholder="Email Address"
+              placeholder="Email Address (Optional)"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              required
             />
 
             <div className="flex flex-col gap-2">
