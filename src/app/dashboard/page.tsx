@@ -5,7 +5,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/store/store';
 import { useRouter } from 'next/navigation';
 import { logout } from '@/features/auth/store/authSlice';
-import { useLogoutApiMutation } from '@/features/auth/api/authApi';
+import { useLogoutApiMutation, useGetMeQuery } from '@/features/auth/api/authApi';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -14,11 +14,26 @@ export default function DashboardPage() {
   const [logoutApi] = useLogoutApiMutation();
   const [testLog, setTestLog] = useState<string>('');
 
+  const { data: userData, isLoading: isUserLoading } = useGetMeQuery(undefined, {
+    skip: !isAuthenticated,
+  });
+
   useEffect(() => {
     if (!isAuthenticated) {
       router.push('/login');
+      return;
     }
-  }, [isAuthenticated, router]);
+
+    if (userData?.data) {
+      const user = userData.data;
+      const isDriver = user?.roles?.some((r: any) => r.name === 'ROLE_DRIVER') || user?.role === 'ROLE_DRIVER' || user?.roles?.includes('ROLE_DRIVER');
+      const isDriverSetupCompleted = user?.driverStatus === 'ACTIVE' || user?.driverStatus === 'PENDING_APPROVAL' || user?.isOnboarded === true;
+      
+      if (isDriver && !isDriverSetupCompleted) {
+        router.push('/driver-setup');
+      }
+    }
+  }, [isAuthenticated, userData, router]);
 
   const handleLogout = async () => {
     if (refreshToken) {
@@ -50,6 +65,17 @@ export default function DashboardPage() {
   };
 
   if (!isAuthenticated) return null;
+
+  if (isUserLoading) {
+    return (
+      <div className="min-h-screen w-screen bg-gray-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-primary-blue border-t-transparent rounded-full animate-spin" />
+          <p className="text-slate-body text-sm font-medium">Đang tải thông tin tài khoản...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 p-8 flex flex-col items-center">

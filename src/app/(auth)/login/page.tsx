@@ -8,7 +8,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@/store/store';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
-import { useLoginMutation } from '@/features/auth/api/authApi';
+import { useLoginMutation, useSocialLoginMutation } from '@/features/auth/api/authApi';
 import { GoogleLogin } from '@react-oauth/google';
 
 export default function LoginPage() {
@@ -30,6 +30,7 @@ export default function LoginPage() {
   }, [isAuthenticated, isRoleSelected, router]);
 
   const [login, { isLoading, error }] = useLoginMutation();
+  const [socialLogin, { isLoading: isSocialLoading }] = useSocialLoginMutation();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,8 +48,26 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleSuccess = (credentialResponse: any) => {
+  const handleGoogleSuccess = async (credentialResponse: any) => {
     if (credentialResponse.credential) {
+      try {
+        const result = await socialLogin({
+          token: credentialResponse.credential,
+          provider: 'GOOGLE',
+        }).unwrap();
+
+        if (result && (!result.status || (result.status >= 200 && result.status < 300))) {
+          if (result.data?.roleSelected) {
+            router.push('/');
+          } else {
+            router.push('/choose-role');
+          }
+          return;
+        }
+      } catch (err) {
+        console.log('Social login failed (user might not exist yet), redirecting to complete profile:', err);
+      }
+
       // Store token in sessionStorage for the next step and redirect
       sessionStorage.setItem('google_token', credentialResponse.credential);
       router.push('/complete-profile');

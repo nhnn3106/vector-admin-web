@@ -39,3 +39,5 @@ export interface OtpVerifyRequest {
   otp: string;
   registerToken?: string;
 }
+
+export type VehicleCategory = 'MOTORCYCLE' | 'PICKUP' | 'VAN' | 'TRUCK';

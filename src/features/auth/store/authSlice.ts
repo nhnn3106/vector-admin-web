@@ -47,6 +47,12 @@ export const authSlice = createSlice({
         localStorage.removeItem('isRoleSelected');
       }
     },
+    setRoleSelected: (state, { payload }: PayloadAction<boolean>) => {
+      state.isRoleSelected = payload;
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('isRoleSelected', payload.toString());
+      }
+    },
     // Trạng thái khôi phục auth từ localStorage khi app load
     restoreAuth: (state) => {
       if (typeof window !== 'undefined') {
@@ -65,6 +71,6 @@ export const authSlice = createSlice({
   },
 });
 
-export const { setCredentials, logout, restoreAuth } = authSlice.actions;
+export const { setCredentials, logout, restoreAuth, setRoleSelected } = authSlice.actions;
 
 export default authSlice.reducer;

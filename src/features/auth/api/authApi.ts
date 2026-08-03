@@ -88,6 +88,12 @@ export const authApi = baseApi.injectEndpoints({
         }
       }
     }),
+    getMe: builder.query<AuthResponse<any>, void>({
+      query: () => ({
+        url: '/v1/auth/me',
+        method: 'GET',
+      }),
+    }),
   }),
 });
 
@@ -95,5 +101,6 @@ export const {
   useLoginMutation,
   useSocialLoginMutation,
   useRegisterMutation,
-  useLogoutApiMutation
+  useLogoutApiMutation,
+  useGetMeQuery
 } = authApi;

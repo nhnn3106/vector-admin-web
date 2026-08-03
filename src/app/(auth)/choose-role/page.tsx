@@ -1,16 +1,30 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button/Button';
 import { Building2, Truck } from 'lucide-react';
 import { authApi } from '@/features/auth/api/authApi';
+import { useDispatch, useSelector } from 'react-redux';
+import { setRoleSelected } from '@/features/auth/store/authSlice';
+import { RootState } from '@/store/store';
 
 export default function ChooseRolePage() {
   const router = useRouter();
+  const dispatch = useDispatch();
+  const { isAuthenticated, isRoleSelected } = useSelector((state: RootState) => state.auth);
+  
   const [selectedRole, setSelectedRole] = useState<'business' | 'driver' | null>(null);
   const [setRole, { isLoading }] = authApi.useSetRoleMutation();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push('/login');
+    } else if (isRoleSelected) {
+      router.push('/');
+    }
+  }, [isAuthenticated, isRoleSelected, router]);
 
   const handleContinue = async () => {
     if (!selectedRole) return;
@@ -18,12 +32,24 @@ export default function ChooseRolePage() {
     try {
       const result = await setRole({ role: selectedRole }).unwrap();
       if (result && (result.status === 200 || result.status === 201 || !result.status)) {
-        router.push('/');
+        if (selectedRole === 'driver') {
+          router.push('/driver-setup');
+        } else {
+          router.push('/');
+        }
       } else {
         console.error('Failed to set role:', result);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to set role:', error);
+      if (error?.data?.message === 'Role already selected' || error?.status === 400) {
+        dispatch(setRoleSelected(true));
+        if (selectedRole === 'driver') {
+          router.push('/driver-setup');
+        } else {
+          router.push('/');
+        }
+      }
     }
   };
 
