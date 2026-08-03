@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
@@ -34,7 +35,7 @@ export default function Home() {
         <div style={{ display: "flex", gap: "1.5rem", alignItems: "center" }}>
           <a href="#" style={{ fontSize: "0.95rem", fontWeight: 500 }}>Features</a>
           <a href="#" style={{ fontSize: "0.95rem", fontWeight: 500 }}>Pricing</a>
-          <a href="#" className="btn btn-primary" style={{ padding: "0.5rem 1.25rem" }}>Get Started</a>
+          <Link href="/admin" className="btn btn-primary" style={{ padding: "0.5rem 1.25rem" }}>Get Started</Link>
         </div>
       </nav>
 
@@ -117,9 +118,9 @@ export default function Home() {
             justifyContent: "center",
             flexWrap: "wrap"
           }}>
-            <button className="btn btn-primary" style={{ padding: "0.875rem 2rem", fontSize: "1.05rem" }}>
+            <Link href="/admin" className="btn btn-primary" style={{ padding: "0.875rem 2rem", fontSize: "1.05rem" }}>
               Start Building Free
-            </button>
+            </Link>
             <button className="btn btn-secondary" style={{ padding: "0.875rem 2rem", fontSize: "1.05rem" }}>
               View Documentation
             </button>

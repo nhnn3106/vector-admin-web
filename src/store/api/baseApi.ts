@@ -15,6 +15,6 @@ export const baseApi = createApi({
     },
   }),
   // Các tags dùng cho caching/invalidation
-  tagTypes: ['User', 'Dashboard'],
+  tagTypes: ['User', 'Dashboard', 'Driver', 'Vehicle', 'VehicleCategory', 'Task', 'VehicleBooking', 'Incident'],
   endpoints: () => ({}),
 });

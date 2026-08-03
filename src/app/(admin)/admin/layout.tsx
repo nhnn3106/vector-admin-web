@@ -1,0 +1,155 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { toggleSidebar } from '@/store/slices/appSlice';
+import {
+  List,
+  GridFour,
+  Car,
+  Users,
+  Calendar,
+  ListChecks,
+  WarningOctagon,
+  Tag,
+  Sun,
+  Moon,
+  CaretLeft,
+} from '@phosphor-icons/react';
+
+const navItems = [
+  { href: '/admin', label: 'Overview', icon: GridFour },
+  { href: '/admin/vehicle-categories', label: 'Categories', icon: Tag },
+  { href: '/admin/vehicles', label: 'Vehicles', icon: Car },
+  { href: '/admin/drivers', label: 'Drivers', icon: Users },
+  { href: '/admin/bookings', label: 'Bookings', icon: Calendar },
+  { href: '/admin/tasks', label: 'Tasks', icon: ListChecks },
+  { href: '/admin/incidents', label: 'Incidents', icon: WarningOctagon },
+];
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const dispatch = useAppDispatch();
+  const isSidebarOpen = useAppSelector((state) => state.app.isSidebarOpen);
+  const [theme, setTheme] = React.useState<'light' | 'dark'>('light');
+
+  React.useEffect(() => {
+    // Detect system theme or previous settings
+    const savedTheme = localStorage.getItem('theme');
+    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const initialTheme = savedTheme === 'dark' || (!savedTheme && systemPrefersDark) ? 'dark' : 'light';
+    setTheme(initialTheme);
+    document.documentElement.classList.toggle('dark', initialTheme === 'dark');
+  }, []);
+
+  const toggleTheme = () => {
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(nextTheme);
+    localStorage.setItem('theme', nextTheme);
+    document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+  };
+
+  return (
+    <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+      {/* Sidebar */}
+      <aside
+        className={`fixed top-0 bottom-0 left-0 z-40 flex flex-col border-r border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md transition-all duration-300 ${
+          isSidebarOpen ? 'w-64' : 'w-20'
+        }`}
+      >
+        {/* Header */}
+        <div className="h-16 flex items-center justify-between px-6 border-b border-slate-200/60 dark:border-slate-800/60">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 text-white font-extrabold text-lg select-none">
+              V
+            </div>
+            {isSidebarOpen && (
+              <span className="font-bold text-base tracking-tight whitespace-nowrap bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent">
+                Vector Fleet
+              </span>
+            )}
+          </div>
+          <button
+            onClick={() => dispatch(toggleSidebar())}
+            className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            {isSidebarOpen ? <CaretLeft size={20} /> : <List size={20} />}
+          </button>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+          {navItems.map((item) => {
+            const isActive = pathname === item.href;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 select-none group relative ${
+                  isActive
+                    ? 'bg-blue-500 text-white font-semibold shadow-md shadow-blue-500/10'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <Icon size={22} weight={isActive ? 'bold' : 'regular'} className="flex-shrink-0" />
+                {isSidebarOpen ? (
+                  <span className="text-[0.95rem] tracking-tight">{item.label}</span>
+                ) : (
+                  <span className="absolute left-16 bg-slate-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
+                    {item.label}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Footer */}
+        <div className="p-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-center">
+          <button
+            onClick={toggleTheme}
+            className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors duration-200"
+          >
+            {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div
+        className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${
+          isSidebarOpen ? 'pl-64' : 'pl-20'
+        }`}
+      >
+        {/* Top Navbar */}
+        <header className="h-16 border-b border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md flex items-center justify-between px-8 sticky top-0 z-30">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+              Admin Portal
+            </span>
+            <span className="text-slate-300 dark:text-slate-700">/</span>
+            <span className="text-sm font-semibold capitalize text-slate-600 dark:text-slate-300">
+              {pathname === '/admin' ? 'Overview' : pathname.split('/').pop()?.replace(/-/g, ' ')}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4">
+            {/* Live Indicator */}
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Live Connected
+            </div>
+          </div>
+        </header>
+
+        {/* Content Wrapper */}
+        <main className="flex-1 p-8 max-w-[1600px] w-full mx-auto animate-[fadeIn_0.3s_ease-out]">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
