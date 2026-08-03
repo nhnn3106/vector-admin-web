@@ -36,6 +36,7 @@ export default function VehiclesPage() {
   const [boxLength, setBoxLength] = useState(4.2);
   const [boxWidth, setBoxWidth] = useState(2.0);
   const [boxHeight, setBoxHeight] = useState(2.2);
+  const [ownerDriverId, setOwnerDriverId] = useState('');
 
   const openCreateModal = () => {
     setEditingVehicle(null);
@@ -45,6 +46,7 @@ export default function VehiclesPage() {
     setBoxLength(4.2);
     setBoxWidth(2.0);
     setBoxHeight(2.2);
+    setOwnerDriverId('');
     setIsModalOpen(true);
   };
 
@@ -56,6 +58,7 @@ export default function VehiclesPage() {
     setBoxLength(vehicle.boxLength);
     setBoxWidth(vehicle.boxWidth);
     setBoxHeight(vehicle.boxHeight);
+    setOwnerDriverId('');
     setIsModalOpen(true);
   };
 
@@ -73,7 +76,13 @@ export default function VehiclesPage() {
       if (editingVehicle) {
         await updateVehicle({ id: editingVehicle.id, body: payload }).unwrap();
       } else {
-        await createVehicle(payload).unwrap();
+        const result = await createVehicle(payload).unwrap();
+        if (ownerDriverId) {
+          await assignDriver({
+            vehicleId: result.id,
+            driverId: ownerDriverId,
+          }).unwrap();
+        }
       }
       setIsModalOpen(false);
     } catch (err) {
@@ -192,13 +201,13 @@ export default function VehiclesPage() {
                   {/* Driver Assignment Block */}
                   <div className="mt-4 pt-2">
                     <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                      Active Driver Allocation
+                      Vehicle Ownership (Liên kết chủ xe)
                     </span>
                     {linkedDriver ? (
                       <div className="flex items-center justify-between bg-blue-500/5 dark:bg-blue-500/2 border border-blue-500/10 rounded-xl p-3 text-xs">
                         <div>
                           <p className="font-semibold text-slate-700 dark:text-slate-300">
-                            Allocated Driver
+                            Owner Driver (Tài xế sở hữu)
                           </p>
                           <p className="text-[10px] text-slate-400 font-mono">
                             License: {linkedDriver.licenseNumber}
@@ -209,18 +218,18 @@ export default function VehiclesPage() {
                           className="flex items-center gap-1 text-rose-500 hover:text-rose-600 font-semibold"
                         >
                           <UserMinus size={16} />
-                          Revoke
+                          Unlink
                         </button>
                       </div>
                     ) : (
                       <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-900 rounded-xl p-3 text-xs">
-                        <span className="text-slate-400">No driver assigned</span>
+                        <span className="text-slate-400">No owner linked (Xe chưa gán chủ)</span>
                         <button
                           onClick={() => openAssignModal(v)}
                           className="flex items-center gap-1 text-blue-500 hover:text-blue-600 font-semibold"
                         >
                           <UserPlus size={16} />
-                          Assign
+                          Link Owner
                         </button>
                       </div>
                     )}
@@ -361,6 +370,26 @@ export default function VehiclesPage() {
                     />
                   </div>
                 </div>
+
+                {!editingVehicle && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                      Owner Driver (Đăng ký cho tài xế)
+                    </label>
+                    <select
+                      value={ownerDriverId}
+                      onChange={(e) => setOwnerDriverId(e.target.value)}
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
+                    >
+                      <option value="">Leave unassigned (Đăng ký không gán chủ)</option>
+                      {availableDrivers.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          License: {d.licenseNumber} (ID: {d.id.substring(0, 8)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div className="pt-4 flex items-center justify-end gap-3">
                   <button
