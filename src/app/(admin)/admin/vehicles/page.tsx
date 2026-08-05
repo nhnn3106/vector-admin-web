@@ -14,7 +14,12 @@ import { Vehicle, VehicleType, VehicleStatus } from '@/types/fleet';
 import { Plus, PencilSimple, X, UserPlus, UserMinus, ShieldCheck } from '@phosphor-icons/react';
 
 export default function VehiclesPage() {
-  const { data: vehicles = [], isLoading } = useGetVehiclesQuery();
+  const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>('TRUCK');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  
+  const { data: vehicles = [], isLoading } = useGetVehiclesQuery(
+    selectedTypeFilter === 'ALL' ? undefined : { vehicleType: selectedTypeFilter as VehicleType }
+  );
   const { data: drivers = [] } = useGetDriversQuery();
   const [createVehicle] = useCreateVehicleMutation();
   const [updateVehicle] = useUpdateVehicleMutation();
@@ -120,25 +125,99 @@ export default function VehiclesPage() {
     (d) => d.status === 'AVAILABLE' && !d.currentVehicleId
   );
 
+  // Search and client filter
+  const filteredVehicles = vehicles.filter((v) => {
+    const matchesSearch = v.plateNumber.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesSearch;
+  });
+
+  // Calculate Truck Metrics
+  const totalTrucks = vehicles.filter((v) => v.vehicleType === 'TRUCK').length;
+  const activeTrucks = vehicles.filter((v) => v.vehicleType === 'TRUCK' && v.status === 'ACTIVE').length;
+  const totalPayloadCapacity = vehicles
+    .filter((v) => v.vehicleType === 'TRUCK')
+    .reduce((sum, v) => sum + v.maxWeight, 0);
+
   return (
     <div className="space-y-8">
       {/* Page Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
-            Vehicles Roster
+            Quản Lý Đội Xe (Fleet Roster)
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Track vehicle registration plates, statuses, dimensions, and active driver links.
+            Theo dõi danh sách xe tải, tải trọng (tấn), thể tích thùng (m³), và liên kết tài xế.
           </p>
         </div>
         <button
           onClick={openCreateModal}
-          className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl px-5 py-3 shadow-md shadow-blue-500/10 transition-all select-none"
+          className="flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl px-5 py-3 shadow-md shadow-blue-500/10 transition-all select-none self-start sm:self-auto"
         >
           <Plus size={16} weight="bold" />
-          Add Vehicle
+          Thêm Xe Mới
         </button>
+      </div>
+
+      {/* Fleet Summary KPI Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-5 shadow-sm">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Số Lượng Xe Tải (Trucks)
+          </span>
+          <div className="text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 mt-1">
+            {activeTrucks} <span className="text-sm font-normal text-slate-400">/ {totalTrucks} xe sẵn sàng</span>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-5 shadow-sm">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Tổng Tải Trọng Đội Xe
+          </span>
+          <div className="text-2xl font-bold font-mono text-blue-600 dark:text-blue-400 mt-1">
+            {(totalPayloadCapacity / 1000).toFixed(1)} <span className="text-sm font-normal">Tấn ({totalPayloadCapacity.toLocaleString()} kg)</span>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-5 shadow-sm">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Phân Loại Phương Tiện
+          </span>
+          <div className="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-2">
+            Đang lọc: <span className="text-blue-500 font-bold">{selectedTypeFilter}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/60 dark:bg-slate-900/60 p-4 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl">
+        {/* Type Tabs */}
+        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+          {(['TRUCK', 'VAN', 'MOTORBIKE', 'ALL'] as const).map((type) => (
+            <button
+              key={type}
+              onClick={() => setSelectedTypeFilter(type)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all select-none ${
+                selectedTypeFilter === type
+                  ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              {type === 'TRUCK' ? '🚛 XE TẢI' : type === 'VAN' ? '🚐 XE VAN' : type === 'MOTORBIKE' ? '🛵 XE MÁY' : 'TẤT CẢ'}
+            </button>
+          ))}
+        </div>
+
+        {/* Search Input */}
+        <div className="w-full sm:w-72">
+          <input
+            type="text"
+            placeholder="Tìm theo biển số xe (VD: 51F-123.45)..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-xs outline-none focus:border-blue-500 transition-colors font-mono"
+          />
+        </div>
       </div>
 
       {/* Main Grid/List */}
@@ -148,52 +227,58 @@ export default function VehiclesPage() {
             <div key={i} className="h-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl"></div>
           ))}
         </div>
-      ) : vehicles.length === 0 ? (
+      ) : filteredVehicles.length === 0 ? (
         <div className="bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-12 text-center text-slate-500">
-          No vehicles registered. Add a vehicle to get started.
+          Chưa có xe nào khớp với điều kiện lọc ({selectedTypeFilter}). Thêm xe mới để bắt đầu.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {vehicles.map((v) => {
-            // Find driver info if assigned
+          {filteredVehicles.map((v) => {
             const linkedDriver = drivers.find((d) => d.id === v.currentDriverId);
+            const boxVolumeCbm = (v.boxLength * v.boxWidth * v.boxHeight).toFixed(2);
+            const weightInTonnes = (v.maxWeight / 1000).toFixed(1);
 
             return (
               <div
                 key={v.id}
-                className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 shadow-sm flex flex-col justify-between"
+                className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
-                      {v.vehicleType}
+                    <span className="px-3 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wide">
+                      {v.vehicleType === 'TRUCK' ? '🚛 XE TẢI' : v.vehicleType}
                     </span>
 
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => openEditModal(v)}
                         className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        title="Chỉnh sửa thông số xe"
                       >
                         <PencilSimple size={16} />
                       </button>
                     </div>
                   </div>
 
-                  <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 leading-tight tracking-tight">
+                  {/* Vehicle Plate Badge */}
+                  <div className="inline-block bg-amber-400 dark:bg-amber-300 text-slate-900 px-4 py-1.5 rounded-lg border-2 border-slate-800 font-extrabold font-mono text-lg tracking-widest shadow-inner mb-4">
                     {v.plateNumber}
-                  </h3>
+                  </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-4 text-xs border-b border-slate-100 dark:border-slate-800/60 pb-4">
+                  <div className="grid grid-cols-2 gap-4 text-xs border-b border-slate-100 dark:border-slate-800/60 pb-4">
                     <div>
-                      <span className="block text-slate-400 font-medium">Capacity Weight</span>
-                      <span className="font-semibold font-mono text-slate-700 dark:text-slate-350">
-                        {v.maxWeight.toLocaleString()} kg
+                      <span className="block text-slate-400 font-medium">Tải Trọng Tối Đa</span>
+                      <span className="font-bold font-mono text-slate-800 dark:text-slate-100 text-sm">
+                        {weightInTonnes} Tấn <span className="text-[10px] text-slate-400 font-normal">({v.maxWeight.toLocaleString()} kg)</span>
                       </span>
                     </div>
                     <div>
-                      <span className="block text-slate-400 font-medium">Internal Volume</span>
-                      <span className="font-semibold font-mono text-slate-700 dark:text-slate-350">
-                        {v.boxLength}x{v.boxWidth}x{v.boxHeight} m
+                      <span className="block text-slate-400 font-medium">Thể Tích Thùng (CBM)</span>
+                      <span className="font-bold font-mono text-blue-600 dark:text-blue-400 text-sm">
+                        {boxVolumeCbm} m³
+                      </span>
+                      <span className="block text-[10px] text-slate-400">
+                        {v.boxLength}m x {v.boxWidth}m x {v.boxHeight}m
                       </span>
                     </div>
                   </div>
@@ -201,16 +286,16 @@ export default function VehiclesPage() {
                   {/* Driver Assignment Block */}
                   <div className="mt-4 pt-2">
                     <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                      Vehicle Ownership (Liên kết chủ xe)
+                      Tài xế phụ trách (Vehicle Owner)
                     </span>
                     {linkedDriver ? (
                       <div className="flex items-center justify-between bg-blue-500/5 dark:bg-blue-500/2 border border-blue-500/10 rounded-xl p-3 text-xs">
                         <div>
                           <p className="font-semibold text-slate-700 dark:text-slate-300">
-                            Owner Driver (Tài xế sở hữu)
+                            Số Bằng Lái: <span className="font-mono">{linkedDriver.licenseNumber}</span>
                           </p>
-                          <p className="text-[10px] text-slate-400 font-mono">
-                            License: {linkedDriver.licenseNumber}
+                          <p className="text-[10px] text-emerald-500 font-bold">
+                            ● {linkedDriver.status}
                           </p>
                         </div>
                         <button
@@ -218,18 +303,18 @@ export default function VehiclesPage() {
                           className="flex items-center gap-1 text-rose-500 hover:text-rose-600 font-semibold"
                         >
                           <UserMinus size={16} />
-                          Unlink
+                          Hủy gán
                         </button>
                       </div>
                     ) : (
                       <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-900 rounded-xl p-3 text-xs">
-                        <span className="text-slate-400">No owner linked (Xe chưa gán chủ)</span>
+                        <span className="text-slate-400">Chưa gán tài xế</span>
                         <button
                           onClick={() => openAssignModal(v)}
                           className="flex items-center gap-1 text-blue-500 hover:text-blue-600 font-semibold"
                         >
                           <UserPlus size={16} />
-                          Link Owner
+                          Gán Tài Xế
                         </button>
                       </div>
                     )}
@@ -237,15 +322,15 @@ export default function VehiclesPage() {
                 </div>
 
                 <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between text-xs">
-                  <span className="text-slate-400">ID: {v.id.substring(0, 8)}</span>
+                  <span className="text-slate-400 font-mono">ID: {v.id.substring(0, 8)}</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                       v.status === 'ACTIVE'
                         ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-500'
                         : 'bg-rose-500/10 border border-rose-500/20 text-rose-500'
                     }`}
                   >
-                    {v.status}
+                    {v.status === 'ACTIVE' ? 'SẴN SÀNG' : v.status}
                   </span>
                 </div>
               </div>

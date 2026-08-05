@@ -9,7 +9,7 @@ import {
   useDeleteVehicleCategoryMutation,
 } from '@/store/api/fleetApi';
 import { VehicleCategory, VehicleType } from '@/types/fleet';
-import { Plus, PencilSimple, Trash, X } from '@phosphor-icons/react';
+import { Plus, PencilSimple, Trash, X, Tag } from '@phosphor-icons/react';
 
 export default function VehicleCategoriesPage() {
   const { data: categories = [], isLoading } = useGetVehicleCategoriesQuery();
@@ -23,19 +23,19 @@ export default function VehicleCategoriesPage() {
   // Form State
   const [name, setName] = useState('');
   const [vehicleType, setVehicleType] = useState<VehicleType>('TRUCK');
-  const [maxWeight, setMaxWeight] = useState(1000);
-  const [boxLength, setBoxLength] = useState(3.5);
-  const [boxWidth, setBoxWidth] = useState(1.8);
-  const [boxHeight, setBoxHeight] = useState(2.0);
+  const [maxWeight, setMaxWeight] = useState(1500);
+  const [boxLength, setBoxLength] = useState(4.2);
+  const [boxWidth, setBoxWidth] = useState(2.0);
+  const [boxHeight, setBoxHeight] = useState(2.2);
 
   const openCreateModal = () => {
     setEditingCategory(null);
     setName('');
     setVehicleType('TRUCK');
-    setMaxWeight(1000);
-    setBoxLength(3.5);
-    setBoxWidth(1.8);
-    setBoxHeight(2.0);
+    setMaxWeight(1500);
+    setBoxLength(4.2);
+    setBoxWidth(2.0);
+    setBoxHeight(2.2);
     setIsModalOpen(true);
   };
 
@@ -62,16 +62,16 @@ export default function VehicleCategoriesPage() {
       }
       setIsModalOpen(false);
     } catch (err) {
-      alert('Action failed. Please check validation rules.');
+      alert('Thao tác thất bại. Vui lòng kiểm tra lại thông tin nhập.');
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this category?')) {
+    if (confirm('Bạn có chắc chắn muốn xóa danh mục này khỏi Master Data?')) {
       try {
         await deleteCategory(id).unwrap();
       } catch (err) {
-        alert('Could not delete category. Make sure it is not assigned to active vehicles.');
+        alert('Không thể xóa danh mục đang được gán cho phương tiện active.');
       }
     }
   };
@@ -79,92 +79,101 @@ export default function VehicleCategoriesPage() {
   return (
     <div className="space-y-8">
       {/* Page Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
-            Vehicle Categories
+          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
+            <Tag size={30} className="text-blue-500" />
+            Thiết Lập Danh Mục Xe (Master Data)
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Standardize cargo capacities, load profiles, and dimensional constraints.
+            Định nghĩa thông số tiêu chuẩn cho từng loại xe tải: kích thước thùng (Dài x Rộng x Cao) và tải trọng tối đa.
           </p>
         </div>
         <button
           onClick={openCreateModal}
-          className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl px-5 py-3 shadow-md shadow-blue-500/10 transition-all select-none"
+          className="flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl px-5 py-3 shadow-md shadow-blue-500/10 transition-all select-none"
         >
           <Plus size={16} weight="bold" />
-          Create Category
+          Tạo Danh Mục Mới
         </button>
       </div>
 
-      {/* Main Grid/List */}
+      {/* Main Data Table */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse">
+        <div className="space-y-4 animate-pulse">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl"></div>
+            <div key={i} className="h-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl"></div>
           ))}
         </div>
       ) : categories.length === 0 ? (
         <div className="bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-12 text-center text-slate-500">
-          No categories found. Create a new category to get started.
+          Chưa có danh mục xe nào. Tạo danh mục xe mới để làm chuẩn Master Data.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {categories.map((cat) => (
-            <div
-              key={cat.id}
-              className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 shadow-sm flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
-                    {cat.vehicleType}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => openEditModal(cat)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                      <PencilSimple size={16} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(cat.id)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                      <Trash size={16} />
-                    </button>
-                  </div>
-                </div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+                  <th className="px-6 py-4">Tên Danh Mục</th>
+                  <th className="px-6 py-4">Loại Phương Tiện</th>
+                  <th className="px-6 py-4">Tải Trọng Tối Đa</th>
+                  <th className="px-6 py-4">Kích Thước Thùng (D x R x C)</th>
+                  <th className="px-6 py-4">Thể Tích Thùng (CBM)</th>
+                  <th className="px-6 py-4 text-right">Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                {categories.map((cat) => {
+                  const cbm = (cat.boxLength * cat.boxWidth * cat.boxHeight).toFixed(2);
+                  const tonnes = (cat.maxWeight / 1000).toFixed(1);
 
-                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 leading-tight">
-                  {cat.name}
-                </h3>
-
-                <div className="mt-4 grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span className="block text-slate-400 font-medium">Max Cargo Load</span>
-                    <span className="font-semibold font-mono text-slate-700 dark:text-slate-350">
-                      {cat.maxWeight.toLocaleString()} kg
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block text-slate-400 font-medium">Box Dimensions</span>
-                    <span className="font-semibold font-mono text-slate-700 dark:text-slate-350">
-                      {cat.boxLength} x {cat.boxWidth} x {cat.boxHeight} m
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
+                  return (
+                    <tr key={cat.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-950/40 transition-colors">
+                      <td className="px-6 py-4 font-bold text-slate-800 dark:text-slate-100">
+                        {cat.name}
+                      </td>
+                      <td className="px-6 py-4 font-semibold text-blue-500 uppercase">
+                        {cat.vehicleType === 'TRUCK' ? '🚛 XE TẢI' : cat.vehicleType}
+                      </td>
+                      <td className="px-6 py-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                        {tonnes} Tấn <span className="text-[10px] text-slate-400 font-normal">({cat.maxWeight.toLocaleString()} kg)</span>
+                      </td>
+                      <td className="px-6 py-4 font-mono text-slate-600 dark:text-slate-400">
+                        {cat.boxLength}m x {cat.boxWidth}m x {cat.boxHeight}m
+                      </td>
+                      <td className="px-6 py-4 font-mono font-bold text-blue-600 dark:text-blue-400">
+                        {cbm} m³
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => openEditModal(cat)}
+                            className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          >
+                            <PencilSimple size={16} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(cat.id)}
+                            className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          >
+                            <Trash size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Modal Dialog */}
+      {/* Modal CRUD Dialog */}
       <AnimatePresence>
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -173,20 +182,19 @@ export default function VehicleCategoriesPage() {
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
 
-            {/* Modal Box */}
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10"
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10 space-y-5"
             >
-              <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-                  {editingCategory ? 'Edit Category' : 'Create New Category'}
+                  {editingCategory ? 'Chỉnh Sửa Danh Mục Master' : 'Tạo Danh Mục Master Data Mới'}
                 </h3>
                 <button
                   onClick={() => setIsModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-250 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-250"
                 >
                   <X size={20} />
                 </button>
@@ -195,14 +203,14 @@ export default function VehicleCategoriesPage() {
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                    Category Name
+                    Tên Loại Xe Tải
                   </label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Medium Box Truck"
+                    placeholder="VD: Xe tải thùng bạt 5 tấn dài"
                     className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
                   />
                 </div>
@@ -210,21 +218,22 @@ export default function VehicleCategoriesPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Vehicle Type
+                      Phân Loại Phương Tiện
                     </label>
                     <select
                       value={vehicleType}
                       onChange={(e) => setVehicleType(e.target.value as VehicleType)}
                       className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
                     >
-                      <option value="TRUCK">TRUCK</option>
-                      <option value="VAN">VAN</option>
-                      <option value="MOTORBIKE">MOTORBIKE</option>
+                      <option value="TRUCK">TRUCK (Xe tải)</option>
+                      <option value="VAN">VAN (Xe van)</option>
+                      <option value="MOTORBIKE">MOTORBIKE (Xe máy)</option>
                     </select>
                   </div>
+
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Max Weight (kg)
+                      Tải Trọng Tối Đa (kg)
                     </label>
                     <input
                       type="number"
@@ -240,13 +249,12 @@ export default function VehicleCategoriesPage() {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Length (m)
+                      Chiều Dài (m)
                     </label>
                     <input
                       type="number"
                       step="0.1"
                       required
-                      min={0.1}
                       value={boxLength}
                       onChange={(e) => setBoxLength(Number(e.target.value))}
                       className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
@@ -254,13 +262,12 @@ export default function VehicleCategoriesPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Width (m)
+                      Chiều Rộng (m)
                     </label>
                     <input
                       type="number"
                       step="0.1"
                       required
-                      min={0.1}
                       value={boxWidth}
                       onChange={(e) => setBoxWidth(Number(e.target.value))}
                       className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
@@ -268,13 +275,12 @@ export default function VehicleCategoriesPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Height (m)
+                      Chiều Cao (m)
                     </label>
                     <input
                       type="number"
                       step="0.1"
                       required
-                      min={0.1}
                       value={boxHeight}
                       onChange={(e) => setBoxHeight(Number(e.target.value))}
                       className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
@@ -286,15 +292,15 @@ export default function VehicleCategoriesPage() {
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold select-none transition-colors"
+                    className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 text-sm font-semibold"
                   >
-                    Cancel
+                    Hủy
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm shadow-md shadow-blue-500/10 transition-all select-none"
+                    className="px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm shadow-md"
                   >
-                    {editingCategory ? 'Save Changes' : 'Create'}
+                    {editingCategory ? 'Lưu Thay Đổi' : 'Tạo Danh Mục'}
                   </button>
                 </div>
               </form>
