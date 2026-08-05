@@ -4,283 +4,179 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   useGetIncidentsQuery,
-  useGetDriversQuery,
-  useGetTasksQuery,
-  useReportIncidentMutation,
-  useUpdateIncidentDetailsMutation,
   useUpdateIncidentStatusMutation,
+  useLazyGetIncidentByIdQuery,
 } from '@/store/api/fleetApi';
-import { Incident, IncidentType, IncidentSeverity, IncidentStatus } from '@/types/fleet';
-import { Plus, X, PencilSimple, Wrench, ShieldWarning, TrafficCone, CloudRain, WarningCircle } from '@phosphor-icons/react';
+import { Incident, IncidentStatus } from '@/types/fleet';
+import {
+  WarningOctagon,
+  Wrench,
+  CheckCircle,
+  Eye,
+  X,
+  ShieldWarning,
+  Clock,
+} from '@phosphor-icons/react';
 
 export default function IncidentsPage() {
-  const [filterType, setFilterType] = useState<string>('');
-  const [filterStatus, setFilterStatus] = useState<string>('');
-
-  const { data: incidents = [], isLoading } = useGetIncidentsQuery({
-    incidentType: filterType ? (filterType as IncidentType) : undefined,
-    status: filterStatus ? (filterStatus as IncidentStatus) : undefined,
-  });
-  const { data: drivers = [] } = useGetDriversQuery();
-  const { data: tasks = [] } = useGetTasksQuery();
-
-  const [reportIncident] = useReportIncidentMutation();
-  const [updateIncidentDetails] = useUpdateIncidentDetailsMutation();
+  const { data: incidents = [], isLoading } = useGetIncidentsQuery();
   const [updateIncidentStatus] = useUpdateIncidentStatusMutation();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingIncident, setEditingIncident] = useState<Incident | null>(null);
+  // Lazy query for detailed inspection
+  const [fetchIncidentDetail, { data: selectedIncident, isFetching: isFetchingDetail }] =
+    useLazyGetIncidentByIdQuery();
 
-  // Form State
-  const [driverId, setDriverId] = useState('');
-  const [taskId, setTaskId] = useState('');
-  const [incidentType, setIncidentType] = useState<IncidentType>('BREAKDOWN');
-  const [severity, setSeverity] = useState<IncidentSeverity>('MEDIUM');
-  const [description, setDescription] = useState('');
-  const [lat, setLat] = useState(10.762622);
-  const [lng, setLng] = useState(106.660172);
-  const [evidenceImages, setEvidenceImages] = useState('');
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  const selectedDriver = drivers.find((d) => d.id === driverId);
-  const matchedVehicleId = selectedDriver?.currentVehicleId || '';
-
-  const openCreateModal = () => {
-    setEditingIncident(null);
-    setDriverId('');
-    setTaskId('');
-    setIncidentType('BREAKDOWN');
-    setSeverity('MEDIUM');
-    setDescription('');
-    setLat(10.762622);
-    setLng(106.660172);
-    setEvidenceImages('');
-    setIsModalOpen(true);
+  const handleRowClick = (incidentId: string) => {
+    setIsDetailOpen(true);
+    fetchIncidentDetail(incidentId);
   };
 
-  const openEditModal = (inc: Incident) => {
-    setEditingIncident(inc);
-    setSeverity(inc.severity);
-    setDescription(inc.description);
-    setEvidenceImages(inc.evidenceImages);
-    setIsModalOpen(true);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const handleStatusUpdate = async (id: string, incidentStatus: IncidentStatus, e: React.MouseEvent) => {
+    e.stopPropagation();
     try {
-      if (editingIncident) {
-        await updateIncidentDetails({
-          id: editingIncident.id,
-          body: { severity, description, evidenceImages },
-        }).unwrap();
-      } else {
-        await reportIncident({
-          driverId,
-          taskId,
-          vehicleId: matchedVehicleId || undefined,
-          incidentType,
-          severity,
-          description,
-          lat,
-          lng,
-          evidenceImages,
-        }).unwrap();
-      }
-      setIsModalOpen(false);
+      await updateIncidentStatus({ id, incidentStatus }).unwrap();
     } catch (err) {
-      alert('Action failed. Verify coordinates are valid and driver matches incident constraints.');
-    }
-  };
-
-  const handleStatusChange = async (id: string, currentStatus: IncidentStatus) => {
-    let nextStatus: IncidentStatus = 'REPORTED';
-    if (currentStatus === 'REPORTED') nextStatus = 'PROCESSING';
-    else if (currentStatus === 'PROCESSING') nextStatus = 'RESOLVED';
-    else return;
-
-    try {
-      await updateIncidentStatus({ id, incidentStatus: nextStatus }).unwrap();
-    } catch (err) {
-      alert('Failed to update incident status.');
-    }
-  };
-
-  const getIncidentIcon = (type: IncidentType) => {
-    switch (type) {
-      case 'BREAKDOWN':
-        return <Wrench size={18} />;
-      case 'ACCIDENT':
-        return <ShieldWarning size={18} />;
-      case 'TRAFFIC_JAM':
-        return <TrafficCone size={18} />;
-      case 'WEATHER':
-        return <CloudRain size={18} />;
-      default:
-        return <WarningCircle size={18} />;
+      alert('Không thể cập nhật trạng thái sự cố.');
     }
   };
 
   return (
     <div className="space-y-8">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
-            Incidents Center
+          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
+            <WarningOctagon size={32} className="text-rose-500" />
+            Sự Cố Tài Sản & Phương Tiện (Physical Incidents)
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Track route blocks, breakdown reports, accidents, and update coordination status.
+            Ghi nhận và xử lý các sự cố về xe hỏng, tai nạn, lủng lốp hoặc hỏng hóc thiết bị vận hành.
           </p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl px-5 py-3 shadow-md shadow-blue-500/10 transition-all select-none"
-        >
-          <Plus size={16} weight="bold" />
-          Report Incident
-        </button>
       </div>
 
-      {/* Filters Bar */}
-      <div className="bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-5 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg">
-        <div>
-          <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-            Type
-          </label>
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
-          >
-            <option value="">All Types</option>
-            <option value="BREAKDOWN">BREAKDOWN</option>
-            <option value="ACCIDENT">ACCIDENT</option>
-            <option value="WEATHER">WEATHER</option>
-            <option value="TRAFFIC_JAM">TRAFFIC_JAM</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-            Status
-          </label>
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
-          >
-            <option value="">All Statuses</option>
-            <option value="REPORTED">REPORTED</option>
-            <option value="PROCESSING">PROCESSING</option>
-            <option value="RESOLVED">RESOLVED</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Main Listing */}
+      {/* Main Data Table */}
       {isLoading ? (
         <div className="space-y-4 animate-pulse">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-28 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl"></div>
+            <div key={i} className="h-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl"></div>
           ))}
         </div>
       ) : incidents.length === 0 ? (
         <div className="bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-12 text-center text-slate-500">
-          No incident logs registered.
+          Chưa ghi nhận sự cố tài sản nào.
         </div>
       ) : (
-        <div className="space-y-4">
-          {incidents.map((inc) => (
-            <div
-              key={inc.id}
-              className={`bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 border-l-4 ${
-                inc.status === 'RESOLVED'
-                  ? 'border-l-emerald-500'
-                  : inc.severity === 'CRITICAL' || inc.severity === 'HIGH'
-                  ? 'border-l-rose-500'
-                  : 'border-l-yellow-500'
-              }`}
-            >
-              <div className="space-y-2">
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1 font-semibold text-[10px] text-slate-500 uppercase">
-                    {getIncidentIcon(inc.incidentType)}
-                    {inc.incidentType}
-                  </span>
-                  <span
-                    className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                      inc.severity === 'CRITICAL'
-                        ? 'bg-rose-500 text-white animate-pulse'
-                        : inc.severity === 'HIGH'
-                        ? 'bg-orange-500/20 text-orange-500'
-                        : 'bg-yellow-500/20 text-yellow-500'
-                    }`}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+                  <th className="px-6 py-4">Mã Sự Cố</th>
+                  <th className="px-6 py-4">Tài Xế Khai Báo</th>
+                  <th className="px-6 py-4">Biển Số Xe Hỏng</th>
+                  <th className="px-6 py-4">Loại Sự Cố</th>
+                  <th className="px-6 py-4">Mức Độ Nghiêm Trọng</th>
+                  <th className="px-6 py-4">Trạng Thái Xử Lý</th>
+                  <th className="px-6 py-4 text-right">Thao Tác Admin</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                {incidents.map((inc) => (
+                  <tr
+                    key={inc.id}
+                    onClick={() => handleRowClick(inc.id)}
+                    className="hover:bg-slate-50/70 dark:hover:bg-slate-950/40 transition-colors cursor-pointer"
                   >
-                    {inc.severity}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    ID: {inc.id.substring(0, 8)}
-                  </span>
-                </div>
-                <p className="font-semibold text-slate-700 dark:text-slate-350">
-                  "{inc.description}"
-                </p>
-                <div className="text-[10px] text-slate-400 flex items-center gap-4">
-                  <span>Task: {inc.taskId.substring(0, 8)}</span>
-                  <span>Driver: {inc.driverId.substring(0, 8)}</span>
-                  {inc.resolvedAt && (
-                    <span className="text-emerald-500">
-                      Resolved at: {new Date(inc.resolvedAt).toLocaleString()}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Operations & Status */}
-              <div className="flex items-center gap-4 self-start md:self-auto">
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-bold border uppercase ${
-                    inc.status === 'RESOLVED'
-                      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
-                      : inc.status === 'PROCESSING'
-                      ? 'bg-yellow-500/10 border-yellow-500/20 text-yellow-600 dark:text-yellow-450'
-                      : 'bg-rose-500/10 border-rose-500/20 text-rose-500'
-                  }`}
-                >
-                  {inc.status}
-                </span>
-
-                {inc.status !== 'RESOLVED' && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleStatusChange(inc.id, inc.status)}
-                      className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors"
-                    >
-                      {inc.status === 'REPORTED' ? 'Process Ticket' : 'Resolve Ticket'}
-                    </button>
-                    <button
-                      onClick={() => openEditModal(inc)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                      <PencilSimple size={16} />
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
+                    <td className="px-6 py-4 font-mono font-bold text-slate-800 dark:text-slate-200">
+                      INC-{inc.id.substring(0, 6)}
+                    </td>
+                    <td className="px-6 py-4 font-mono text-slate-700 dark:text-slate-300">
+                      Driver #{inc.driverId.substring(0, 6)}
+                    </td>
+                    <td className="px-6 py-4 font-mono">
+                      {inc.vehicleId ? (
+                        <span className="bg-amber-300 text-slate-900 px-2.5 py-0.5 rounded font-bold">
+                          VEH-{inc.vehicleId.substring(0, 6)}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 font-normal">N/A</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 font-semibold text-rose-500 uppercase">
+                      {inc.incidentType}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`px-2.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                          inc.severity === 'CRITICAL'
+                            ? 'bg-rose-600 text-white animate-pulse'
+                            : inc.severity === 'HIGH'
+                            ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400'
+                            : 'bg-yellow-500/20 text-yellow-600 dark:text-yellow-400'
+                        }`}
+                      >
+                        {inc.severity}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                          inc.status === 'RESOLVED'
+                            ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                            : inc.status === 'PROCESSING'
+                            ? 'bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400'
+                            : 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        ● {inc.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+                        {inc.status === 'REPORTED' && (
+                          <button
+                            onClick={(e) => handleStatusUpdate(inc.id, 'PROCESSING', e)}
+                            className="px-2.5 py-1 rounded-lg bg-blue-500 text-white font-semibold text-[10px]"
+                          >
+                            Tiếp Nhận
+                          </button>
+                        )}
+                        {inc.status === 'PROCESSING' && (
+                          <button
+                            onClick={(e) => handleStatusUpdate(inc.id, 'RESOLVED', e)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-semibold text-[10px]"
+                          >
+                            Xác Nhận Xử Lý Xong
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleRowClick(inc.id)}
+                          className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-200"
+                        >
+                          <Eye size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Incident Modal Dialog */}
+      {/* Lazy Loaded Detail Modal */}
       <AnimatePresence>
-        {isModalOpen && (
+        {isDetailOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setIsModalOpen(false)}
+              onClick={() => setIsDetailOpen(false)}
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
 
@@ -288,172 +184,60 @@ export default function IncidentsPage() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10"
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10 space-y-5"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-                  {editingIncident ? 'Update Incident Details' : 'Report Logged Incident'}
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+                <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                  <ShieldWarning size={24} className="text-rose-500" />
+                  Chi Tiết Sự Cố Kỹ Thuật
                 </h3>
                 <button
-                  onClick={() => setIsModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-250 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  onClick={() => setIsDetailOpen(false)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
                   <X size={20} />
                 </button>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-5">
-                {!editingIncident && (
+              {isFetchingDetail ? (
+                <div className="py-12 text-center text-slate-400 animate-pulse">
+                  Đang tải chi tiết sự cố...
+                </div>
+              ) : selectedIncident ? (
+                <div className="space-y-4 text-xs">
+                  <div className="bg-rose-50 dark:bg-rose-950/30 p-4 rounded-xl border border-rose-200/50 space-y-1">
+                    <span className="text-rose-500 font-semibold uppercase text-[10px]">MÔ TẢ SỰ CỐ TỪ TÀI XẾ:</span>
+                    <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm">
+                      "{selectedIncident.description}"
+                    </p>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                        Active Driver
-                      </label>
-                      <select
-                        value={driverId}
-                        onChange={(e) => setDriverId(e.target.value)}
-                        required
-                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
-                      >
-                        <option value="">Select a driver...</option>
-                        {drivers.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            License: {d.licenseNumber} (ID: {d.id.substring(0, 8)})
-                          </option>
-                        ))}
-                      </select>
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
+                      <span className="text-slate-400 font-semibold">TÀI XẾ KHAI BÁO:</span>
+                      <p className="font-mono font-bold text-slate-800 dark:text-slate-200 mt-1">
+                        {selectedIncident.driverId}
+                      </p>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                        Assigned Task
-                      </label>
-                      <select
-                        value={taskId}
-                        onChange={(e) => setTaskId(e.target.value)}
-                        required
-                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
-                      >
-                        <option value="">Select task address...</option>
-                        {tasks.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.address.substring(0, 20)}... (ID: {t.id.substring(0, 8)})
-                          </option>
-                        ))}
-                      </select>
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
+                      <span className="text-slate-400 font-semibold">THỜI GIAN GHI NHẬN:</span>
+                      <p className="font-mono text-slate-700 dark:text-slate-300 mt-1">
+                        {new Date(selectedIncident.createdAt).toLocaleString()}
+                      </p>
                     </div>
                   </div>
-                )}
 
-                <div className="grid grid-cols-2 gap-4">
-                  {!editingIncident && (
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                        Incident Type
-                      </label>
-                      <select
-                        value={incidentType}
-                        onChange={(e) => setIncidentType(e.target.value as IncidentType)}
-                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
-                      >
-                        <option value="BREAKDOWN">BREAKDOWN</option>
-                        <option value="ACCIDENT">ACCIDENT</option>
-                        <option value="WEATHER">WEATHER</option>
-                        <option value="TRAFFIC_JAM">TRAFFIC_JAM</option>
-                      </select>
+                  {selectedIncident.evidenceImages && (
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-2">
+                      <span className="text-slate-400 font-semibold">HÌNH ẢNH BẰNG CHỨNG HỎNG HÓC:</span>
+                      <p className="font-mono text-[10px] text-blue-500 truncate">
+                        {selectedIncident.evidenceImages}
+                      </p>
                     </div>
                   )}
-
-                  <div className={editingIncident ? 'col-span-2' : ''}>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Severity Level
-                    </label>
-                    <select
-                      value={severity}
-                      onChange={(e) => setSeverity(e.target.value as IncidentSeverity)}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
-                    >
-                      <option value="LOW">LOW</option>
-                      <option value="MEDIUM">MEDIUM</option>
-                      <option value="HIGH">HIGH</option>
-                      <option value="CRITICAL">CRITICAL</option>
-                    </select>
-                  </div>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                    Description Notes
-                  </label>
-                  <textarea
-                    required
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe vehicle issues, roadblocks, or accident details..."
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors h-24 resize-none"
-                  />
-                </div>
-
-                {!editingIncident && (
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                        GPS Latitude
-                      </label>
-                      <input
-                        type="number"
-                        step="0.000001"
-                        required
-                        value={lat}
-                        onChange={(e) => setLat(Number(e.target.value))}
-                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                        GPS Longitude
-                      </label>
-                      <input
-                        type="number"
-                        step="0.000001"
-                        required
-                        value={lng}
-                        onChange={(e) => setLng(Number(e.target.value))}
-                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                    Evidence Image URLs (Comma Separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={evidenceImages}
-                    onChange={(e) => setEvidenceImages(e.target.value)}
-                    placeholder="e.g. https://storage.vector.com/incidents/img1.jpg"
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
-                  />
-                </div>
-
-                <div className="pt-4 flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold select-none transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm shadow-md shadow-blue-500/10 transition-all select-none"
-                  >
-                    {editingIncident ? 'Update details' : 'Submit Log'}
-                  </button>
-                </div>
-              </form>
+              ) : null}
             </motion.div>
           </div>
         )}

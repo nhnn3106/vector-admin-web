@@ -3,6 +3,8 @@ import {
   VehicleCategory,
   VehicleCategoryCreateRequest,
   VehicleCategoryUpdateRequest,
+  VehicleType,
+  VehicleStatus,
   Driver,
   DriverCreateRequest,
   DriverUpdateRequest,
@@ -32,8 +34,13 @@ export const fleetApi = baseApi.injectEndpoints({
     // =========================================================
     // Vehicle Categories
     // =========================================================
-    getVehicleCategories: builder.query<VehicleCategory[], void>({
-      query: () => '/api/v1/vehicle-categories',
+    getVehicleCategories: builder.query<VehicleCategory[], { vehicleType?: VehicleType } | void>({
+      query: (params) => {
+        if (params?.vehicleType) {
+          return `/api/v1/vehicle-categories?vehicleType=${params.vehicleType}`;
+        }
+        return '/api/v1/vehicle-categories';
+      },
       providesTags: (result) =>
         result
           ? [
@@ -125,8 +132,16 @@ export const fleetApi = baseApi.injectEndpoints({
     // =========================================================
     // Vehicles
     // =========================================================
-    getVehicles: builder.query<Vehicle[], void>({
-      query: () => '/api/v1/vehicles',
+    getVehicles: builder.query<Vehicle[], { vehicleType?: VehicleType; status?: VehicleStatus } | void>({
+      query: (params) => {
+        if (params) {
+          const searchParams = new URLSearchParams();
+          if (params.vehicleType) searchParams.append('vehicleType', params.vehicleType);
+          if (params.status) searchParams.append('status', params.status);
+          return `/api/v1/vehicles?${searchParams.toString()}`;
+        }
+        return '/api/v1/vehicles';
+      },
       providesTags: (result) =>
         result
           ? [
@@ -434,11 +449,13 @@ export const {
   useDeleteVehicleCategoryMutation,
   useGetDriversQuery,
   useGetDriverByIdQuery,
+  useLazyGetDriverByIdQuery,
   useCreateDriverMutation,
   useUpdateDriverMutation,
   useUpdateDriverStatusMutation,
   useGetVehiclesQuery,
   useGetVehicleByIdQuery,
+  useLazyGetVehicleByIdQuery,
   useCreateVehicleMutation,
   useUpdateVehicleMutation,
   useAssignDriverToVehicleMutation,
@@ -463,6 +480,7 @@ export const {
   useLazyGetAvailableVehiclesQuery,
   useGetIncidentsQuery,
   useGetIncidentByIdQuery,
+  useLazyGetIncidentByIdQuery,
   useReportIncidentMutation,
   useUpdateIncidentDetailsMutation,
   useUpdateIncidentStatusMutation,

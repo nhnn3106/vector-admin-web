@@ -10,23 +10,21 @@ import {
   GridFour,
   Car,
   Users,
-  Calendar,
-  ListChecks,
   WarningOctagon,
   Tag,
+  Shield,
   Sun,
   Moon,
   CaretLeft,
 } from '@phosphor-icons/react';
 
 const navItems = [
-  { href: '/admin', label: 'Overview', icon: GridFour },
-  { href: '/admin/vehicle-categories', label: 'Categories', icon: Tag },
-  { href: '/admin/vehicles', label: 'Vehicles', icon: Car },
-  { href: '/admin/drivers', label: 'Drivers', icon: Users },
-  { href: '/admin/bookings', label: 'Bookings', icon: Calendar },
-  { href: '/admin/tasks', label: 'Tasks', icon: ListChecks },
-  { href: '/admin/incidents', label: 'Incidents', icon: WarningOctagon },
+  { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
+  { href: '/admin/kyc', label: 'Kiểm Duyệt KYC', icon: Shield },
+  { href: '/admin/vehicles', label: 'Quản Lý Đội Xe', icon: Car },
+  { href: '/admin/drivers', label: 'Danh Sách Tài Xế', icon: Users },
+  { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
+  { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
