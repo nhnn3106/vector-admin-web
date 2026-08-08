@@ -1,137 +1,262 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { RootState } from '@/store/store';
-import { useRouter } from 'next/navigation';
-import { logout } from '@/features/auth/store/authSlice';
-import { useLogoutApiMutation, useGetMeQuery } from '@/features/auth/api/authApi';
+import React, { useState, useEffect, useRef } from 'react';
+import { ChevronRight, MoreVertical } from 'lucide-react';
+import Map, { Source, Layer, Marker, MapRef } from 'react-map-gl/mapbox';
+import 'mapbox-gl/dist/mapbox-gl.css';
+// @ts-ignore
+import MapboxLanguage from '@mapbox/mapbox-gl-language';
+import { LocationInput } from '@/components/ui/LocationInput';
+import { LocationDetailsPanel } from '@/components/ui/LocationDetailsPanel';
+
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const dispatch = useDispatch();
-  const { isAuthenticated, accessToken, refreshToken } = useSelector((state: RootState) => state.auth);
-  const [logoutApi] = useLogoutApiMutation();
-  const [testLog, setTestLog] = useState<string>('');
-
-  const { data: userData, isLoading: isUserLoading } = useGetMeQuery(undefined, {
-    skip: !isAuthenticated,
+  const [viewState, setViewState] = useState({
+    longitude: 106.6297, // TPHCM Coordinates
+    latitude: 10.8231,
+    zoom: 12
   });
 
+  const [pickup, setPickup] = useState<any>(null);
+  const [dropoff, setDropoff] = useState<any>(null);
+  const [routeData, setRouteData] = useState<any>(null);
+  const [routeProgress, setRouteProgress] = useState<number>(0);
+  const [routeInfo, setRouteInfo] = useState<{distance: number, duration: number} | null>(null);
+  const [activePanel, setActivePanel] = useState<'pickup' | 'dropoff' | null>(null);
+  const mapRef = useRef<MapRef>(null);
+
+  const handlePickupSelect = (feature: any) => {
+    setPickup(feature);
+    if (feature && feature.center) {
+      setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
+    }
+    // Automatically focus dropoff input
+    document.getElementById('dropoff-input')?.focus();
+    setActivePanel('pickup');
+  };
+
+  const handleDropoffSelect = (feature: any) => {
+    setDropoff(feature);
+    if (feature && feature.center) {
+      setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
+    }
+    setActivePanel('dropoff');
+  };
+
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/login');
-      return;
-    }
-
-    if (userData?.data) {
-      const user = userData.data;
-      const isDriver = user?.roles?.some((r: any) => r.name === 'ROLE_DRIVER') || user?.role === 'ROLE_DRIVER' || user?.roles?.includes('ROLE_DRIVER');
-      const isDriverSetupCompleted = user?.driverStatus === 'ACTIVE' || user?.driverStatus === 'PENDING_APPROVAL' || user?.isOnboarded === true;
-      
-      if (isDriver && !isDriverSetupCompleted) {
-        router.push('/driver-setup');
-      }
-    }
-  }, [isAuthenticated, userData, router]);
-
-  const handleLogout = async () => {
-    if (refreshToken) {
-      await logoutApi({ refreshToken });
-    } else {
-      dispatch(logout());
-    }
-    router.push('/login');
-  };
-
-  const handleTestApi = async () => {
-    setTestLog('Testing protected API /api/v1/auth/me...');
-    try {
-      const res = await fetch('/api/v1/auth/me', {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`
+    if (pickup?.center && dropoff?.center && MAPBOX_TOKEN) {
+      const fetchRoute = async () => {
+        try {
+          // Use driving-traffic profile for shortest travel time considering live traffic
+          const res = await fetch(
+            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pickup.center[0]},${pickup.center[1]};${dropoff.center[0]},${dropoff.center[1]}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
+          );
+          const data = await res.json();
+          if (data.routes && data.routes.length > 0) {
+            setRouteData(data.routes[0].geometry);
+            setRouteInfo({
+              distance: data.routes[0].distance,
+              duration: data.routes[0].duration
+            });
+            
+            // Fit bounds
+            if (mapRef.current) {
+              const bounds = [
+                [Math.min(pickup.center[0], dropoff.center[0]), Math.min(pickup.center[1], dropoff.center[1])],
+                [Math.max(pickup.center[0], dropoff.center[0]), Math.max(pickup.center[1], dropoff.center[1])]
+              ] as [[number, number], [number, number]];
+              mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
+            }
+          }
+        } catch (error) {
+          console.error("Error fetching route", error);
         }
-      });
-      const data = await res.json().catch(() => null);
-      
-      setTestLog(prev => prev + `\nStatus: ${res.status}\nData: ${JSON.stringify(data, null, 2)}`);
-      
-      if (res.status === 401) {
-        setTestLog(prev => prev + '\n\nReceived 401 Unauthorized. If you implemented RTK Query baseQueryWithReauth correctly, it should intercept this and send a refresh token request automatically.');
-      }
-    } catch (err: any) {
-      setTestLog(prev => prev + `\nError: ${err.message}`);
+      };
+      fetchRoute();
+    } else {
+      setRouteData(null);
+      setRouteInfo(null);
+      setRouteProgress(0);
     }
-  };
+  }, [pickup, dropoff]);
 
-  if (!isAuthenticated) return null;
+  useEffect(() => {
+    if (!routeData || !routeData.coordinates) return;
 
-  if (isUserLoading) {
-    return (
-      <div className="min-h-screen w-screen bg-gray-50 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-primary-blue border-t-transparent rounded-full animate-spin" />
-          <p className="text-slate-body text-sm font-medium">Đang tải thông tin tài khoản...</p>
-        </div>
-      </div>
-    );
-  }
+    let animationFrameId: number;
+    const duration = 1000; // 1s loop
+    const totalPoints = routeData.coordinates.length;
+
+    const animate = (timestamp: number) => {
+      // 0 to 1 loop every 1000ms
+      const progressRatio = (timestamp % duration) / duration;
+      
+      const currentPointIndex = progressRatio * totalPoints;
+      setRouteProgress(currentPointIndex);
+
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    animationFrameId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, [routeData]);
+
+  const animatedRoute = routeData
+    ? {
+        ...routeData,
+        coordinates: routeData.coordinates.slice(0, Math.max(2, Math.floor(routeProgress)))
+      }
+    : null;
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8 flex flex-col items-center">
-      <div className="max-w-[800px] w-full bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-        <div className="flex justify-between items-center mb-8 border-b border-gray-100 pb-4">
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-          <button 
-            onClick={handleLogout}
-            className="px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 font-medium rounded-lg transition-colors"
-          >
-            Đăng xuất
-          </button>
+    <div className="flex-1 flex h-full bg-surface-paper overflow-hidden">
+      {/* Left panel - Booking Form */}
+      <div className="w-[400px] flex-shrink-0 flex flex-col h-full bg-surface-paper z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+        {/* Header */}
+        <div className="bg-[#00264d] text-white p-6 rounded-br-3xl">
+          <h1 className="text-xl font-bold">Giao hàng xe tải</h1>
         </div>
 
-        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-8">
-          <h2 className="font-bold">Đã đăng nhập vào dashboard thành công! 🎉</h2>
-          <p className="text-sm mt-1">Đây là trang bảo mật. Bạn chỉ xem được trang này nếu đã đăng nhập.</p>
-        </div>
+        {/* Form Content */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-4 mt-2">
+          
+          {/* Route Section */}
+          <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
+            <h3 className="font-bold text-slate-heading mb-4">Lộ trình</h3>
+            
+            <div className="flex flex-col gap-6 relative">
+              {/* Connecting line */}
+              <div className="absolute left-2.5 top-3 bottom-3 w-px bg-gray-200" />
+              
+              {/* Pickup */}
+              <LocationInput
+                id="pickup-input"
+                dotBgClass="bg-blue-100"
+                dotColorClass="bg-blue-600"
+                hoverTextClass="group-hover:text-primary-blue"
+                placeholder="Bạn muốn lấy hàng ở đâu?"
+                rightIcon={<ChevronRight size={16} />}
+                onSelectLocation={handlePickupSelect}
+                proximity={dropoff?.center || [viewState.longitude, viewState.latitude]}
+              />
 
-        <div className="space-y-4 mb-8">
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">Access Token</label>
-            <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 font-mono text-xs break-all text-gray-600">
-              {accessToken || 'None'}
+              {/* Dropoff */}
+              <LocationInput
+                id="dropoff-input"
+                dotBgClass="bg-orange-100"
+                dotColorClass="bg-orange-500"
+                hoverTextClass="group-hover:text-orange-500"
+                placeholder="Bạn muốn giao hàng đến đâu?"
+                showBorder={false}
+                rightIcon={<MoreVertical size={16} />}
+                onSelectLocation={handleDropoffSelect}
+                proximity={pickup?.center || [viewState.longitude, viewState.latitude]}
+              />
             </div>
           </div>
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">Refresh Token</label>
-            <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 font-mono text-xs break-all text-gray-600">
-              {refreshToken || 'None'}
-            </div>
-          </div>
-        </div>
 
-        <div className="border-t border-gray-100 pt-6">
-          <h3 className="font-bold text-gray-800 mb-4">Test Refresh Token Flow</h3>
-          <p className="text-sm text-gray-600 mb-4">
-            Để test refresh token:
-            <br/>1. Xóa một vài ký tự trong chuỗi <strong>accessToken</strong> ở tab Application (Local Storage) để làm nó bị sai (invalid).
-            <br/>2. Load lại trang này. (Không được xóa hẳn accessToken vì Redux cần nó để biết bạn đã đăng nhập)
-            <br/>3. Bấm nút bên dưới. API sẽ trả về 401 và kích hoạt luồng Refresh Token.
-          </p>
-          <button 
-            onClick={handleTestApi}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors shadow-sm"
-          >
-            Gọi API bảo mật (Test Token)
-          </button>
-
-          {testLog && (
-            <div className="mt-4 bg-gray-900 text-green-400 p-4 rounded-lg font-mono text-xs whitespace-pre-wrap max-h-60 overflow-y-auto">
-              {testLog}
+          {/* Route Info */}
+          {routeInfo && (
+            <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 flex justify-between items-center animate-in fade-in slide-in-from-bottom-2 duration-500">
+               <div>
+                  <p className="text-xs text-blue-600 font-medium uppercase tracking-wider mb-1">Đường đi nhanh nhất</p>
+                  <p className="text-xl font-bold text-slate-heading">{Math.round(routeInfo.duration / 60)} phút</p>
+               </div>
+               <div className="text-right">
+                  <p className="text-xs text-slate-muted mb-1">Khoảng cách</p>
+                  <p className="font-semibold text-slate-heading">{(routeInfo.distance / 1000).toFixed(1)} km</p>
+               </div>
             </div>
           )}
         </div>
       </div>
+
+      {/* Right panel - Map Area */}
+      <div className="flex-1 relative bg-gray-100">
+        
+        {/* Sliding Location Details Panel */}
+        {activePanel && (
+          <div className="absolute top-0 left-0 h-full z-20">
+            <LocationDetailsPanel 
+              type={activePanel}
+              onClose={() => setActivePanel(null)}
+              onSave={() => setActivePanel(null)}
+            />
+          </div>
+        )}
+
+        {MAPBOX_TOKEN ? (
+          <Map
+            ref={mapRef}
+            {...viewState}
+            onMove={evt => setViewState(evt.viewState)}
+            mapStyle="mapbox://styles/mapbox/streets-v12"
+            mapboxAccessToken={MAPBOX_TOKEN}
+            style={{ width: '100%', height: '100%' }}
+            onLoad={(evt) => {
+              evt.target.addControl(new MapboxLanguage({ defaultLanguage: 'vi' }));
+            }}
+          >
+            {pickup?.center && (
+              <Marker longitude={pickup.center[0]} latitude={pickup.center[1]} color="#2563eb" />
+            )}
+            {dropoff?.center && (
+              <Marker longitude={dropoff.center[0]} latitude={dropoff.center[1]} color="#f97316" />
+            )}
+            
+            {/* Base Route (Dark Blue) */}
+            {routeData && (
+              <Source id="route-base" type="geojson" data={{ type: 'Feature', properties: {}, geometry: routeData }}>
+                <Layer
+                  id="route-base-layer"
+                  type="line"
+                  source="route-base"
+                  layout={{
+                    'line-join': 'round',
+                    'line-cap': 'round'
+                  }}
+                  paint={{
+                    'line-color': '#1e3a8a', // Dark blue
+                    'line-width': 5
+                  }}
+                />
+              </Source>
+            )}
+
+            {/* Animated Route Overlay (Light Blue) */}
+            {animatedRoute && (
+              <Source id="route-animated" type="geojson" data={{ type: 'Feature', properties: {}, geometry: animatedRoute }}>
+                <Layer
+                  id="route-animated-layer"
+                  type="line"
+                  source="route-animated"
+                  layout={{
+                    'line-join': 'round',
+                    'line-cap': 'round'
+                  }}
+                  paint={{
+                    'line-color': '#93c5fd', // Light blue
+                    'line-width': 5
+                  }}
+                />
+              </Source>
+            )}
+          </Map>
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6">
+             <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center mb-4 animate-pulse" />
+             <h2 className="text-xl font-bold text-slate-heading">Bản đồ đang chờ cấu hình</h2>
+             <p className="text-slate-muted mt-2 max-w-sm">
+               Vui lòng thêm <strong>NEXT_PUBLIC_MAPBOX_TOKEN</strong> vào file .env để hiển thị bản đồ.
+             </p>
+          </div>
+        )}
+      </div>
+
     </div>
   );
 }

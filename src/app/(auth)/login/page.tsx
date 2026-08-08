@@ -21,13 +21,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      if (isRoleSelected) {
-        router.push('/');
-      } else {
-        router.push('/choose-role');
-      }
+      router.push('/dashboard');
     }
-  }, [isAuthenticated, isRoleSelected, router]);
+  }, [isAuthenticated, router]);
 
   const [login, { isLoading, error }] = useLoginMutation();
   const [socialLogin, { isLoading: isSocialLoading }] = useSocialLoginMutation();
@@ -39,7 +35,7 @@ export default function LoginPage() {
     try {
       const result = await login({ username, password }).unwrap();
       if (result && (result.status === 200 || result.status === 201 || !result.status)) {
-        router.push('/choose-role');
+        router.push('/dashboard');
       } else {
         console.error('Login failed with result:', result);
       }
@@ -57,29 +53,21 @@ export default function LoginPage() {
         }).unwrap();
 
         if (result && (!result.status || (result.status >= 200 && result.status < 300))) {
-          if (result.data?.roleSelected) {
-            router.push('/');
-          } else {
-            router.push('/choose-role');
-          }
+          router.push('/dashboard');
           return;
         }
       } catch (err) {
-        console.log('Social login failed (user might not exist yet), redirecting to complete profile:', err);
+        console.log('Social login failed:', err);
       }
-
-      // Store token in sessionStorage for the next step and redirect
-      sessionStorage.setItem('google_token', credentialResponse.credential);
-      router.push('/complete-profile');
     }
   };
 
   return (
-    <div className="flex min-h-screen w-screen bg-surface-paper">
+    <div className="flex h-screen w-screen overflow-hidden bg-surface-paper">
       {/* Left Panel - Hidden on small screens */}
       <div className="hidden md:block flex-1 relative bg-gray-50">
         <Image
-          src="/images/login_banner.png"
+          src="/images/login_banner_no_text_v2.png"
           alt="Login Banner"
           fill
           sizes="(max-width: 768px) 100vw, 50vw"
@@ -91,94 +79,96 @@ export default function LoginPage() {
       </div>
 
       {/* Right Panel - Login Form */}
-      <div className="flex-1 flex flex-col justify-center items-center p-8">
-        <div className="w-full max-w-[440px] px-8 py-10 bg-surface-main rounded-2xl shadow-xl">
+      <div className="flex-1 flex flex-col justify-center items-center p-4">
+        <div className="w-full max-w-[440px] px-8 py-8 bg-surface-main rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-border-strong/30 flex flex-col max-h-full">
 
           {/* Header */}
-          <div className="flex flex-col items-center justify-center mb-10 gap-3">
+          <div className="flex flex-col items-center justify-center mb-6 gap-2">
             <Image
               src="/images/logo.svg"
               alt="Vector Admin Logo"
-              width={200}
-              height={50}
+              width={160}
+              height={40}
               className="object-contain"
               priority
             />
-            <h1 className="text-2xl font-bold text-slate-heading">Welcome Back</h1>
-            <p className="text-slate-body text-sm text-center">Please enter your details to sign in.</p>
+            <h1 className="text-xl font-bold text-slate-heading mt-2">Welcome Back</h1>
+            <p className="text-slate-body text-xs text-center">Please enter your details to sign in.</p>
           </div>
 
-          <form onSubmit={handleLogin} className="flex flex-col gap-6">
+          <div className="overflow-y-auto flex-1 custom-scrollbar px-1 pb-1">
+            <form onSubmit={handleLogin} className="flex flex-col gap-4">
 
-            <Input
-              type="text"
-              placeholder="Phone Number or Email"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
-
-            <div className="flex flex-col gap-2">
               <Input
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                type="text"
+                placeholder="Phone Number or Email"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 required
-                rightAddon={
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="bg-transparent border-none cursor-pointer text-slate-muted hover:text-slate-body transition-colors"
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
-                }
               />
-              <div className="text-right mt-1">
-                <a href="#" className="text-[0.85rem] font-medium text-primary-blue hover:opacity-80 transition-opacity">Forgot password?</a>
+
+              <div className="flex flex-col gap-1">
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  rightAddon={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="bg-transparent border-none cursor-pointer text-slate-muted hover:text-slate-body transition-colors text-sm font-medium"
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  }
+                />
+                <div className="text-right mt-1">
+                  <a href="#" className="text-[11px] font-medium text-primary-blue hover:opacity-80 transition-opacity">Forgot password?</a>
+                </div>
+              </div>
+
+              {error && (
+                <div className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-lg">
+                  Login failed. Please check your credentials.
+                </div>
+              )}
+
+              <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isLoading}>
+                {isLoading ? 'Logging in...' : 'Log In'}
+              </Button>
+            </form>
+
+            <div className="mt-6">
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-300" />
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="bg-surface-main px-2 text-gray-500">Or continue with</span>
+                </div>
+              </div>
+
+              <div className="mt-6 flex justify-center">
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  // ux_mode='redirect'
+                  onError={() => {
+                    console.error('Google Login Failed');
+                  }}
+                  useOneTap
+                />
               </div>
             </div>
 
-            {error && (
-              <div className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-lg">
-                Login failed. Please check your credentials.
-              </div>
-            )}
-
-            <Button type="submit" variant="primary" fullWidth className="mt-2 py-3.5" disabled={isLoading}>
-              {isLoading ? 'Logging in...' : 'Log In'}
-            </Button>
-          </form>
-
-          <div className="mt-6">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300" />
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="bg-surface-main px-2 text-gray-500">Or continue with</span>
-              </div>
+            <div className="mt-8 text-center text-sm text-slate-body">
+              Chưa có tài khoản doanh nghiệp? <Link href="/register-business" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">Đăng ký miễn phí</Link>
             </div>
 
-            <div className="mt-6 flex justify-center">
-              <GoogleLogin
-                onSuccess={handleGoogleSuccess}
-                // ux_mode='redirect'
-                onError={() => {
-                  console.error('Google Login Failed');
-                }}
-                useOneTap
-              />
+            <div className="mt-6 text-center text-[10px] text-slate-muted font-medium">
+              Terms & Conditions • Privacy Notice
             </div>
-          </div>
-
-          <div className="mt-8 text-center text-sm text-slate-body">
-            New to Vector Admin? <Link href="/register" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">Create a free account</Link>
-          </div>
-
-          <div className="mt-6 text-center text-xs text-slate-muted font-medium">
-            Terms & Conditions • Privacy Notice
           </div>
         </div>
       </div>

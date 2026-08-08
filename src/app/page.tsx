@@ -10,11 +10,12 @@ export default function Home() {
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
   const router = useRouter();
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      router.push('/dashboard');
-    }
-  }, [isAuthenticated, router]);
+  // Temporarily bypass authentication check
+  // useEffect(() => {
+  //   if (isAuthenticated) {
+  //     router.push('/dashboard');
+  //   }
+  // }, [isAuthenticated, router]);
 
   return (
     <div className="min-h-screen flex flex-col bg-background relative overflow-hidden">
@@ -29,7 +30,7 @@ export default function Home() {
         <div className="flex gap-6 items-center">
           <a href="#" className="text-sm font-medium text-foreground hover:text-primary transition-colors">Features</a>
           <a href="#" className="text-sm font-medium text-foreground hover:text-primary transition-colors">Pricing</a>
-          <a href="#" className="px-5 py-2 bg-primary text-white text-sm font-medium rounded-full shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all">Get Started</a>
+          <a href="/dashboard" className="px-5 py-2 bg-primary text-white text-sm font-medium rounded-full shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all">Vào Dashboard</a>
         </div>
       </nav>
 
@@ -55,11 +56,11 @@ export default function Home() {
           </p>
           
           <div className="flex gap-4 justify-center flex-wrap animate-[fadeIn_0.8s_forwards] opacity-0" style={{ animationDelay: '300ms' }}>
-            <button className="px-8 py-3.5 bg-primary text-white text-[1.05rem] font-semibold rounded-xl shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all border-none cursor-pointer">
-              Start Building Free
+            <button onClick={() => router.push('/dashboard')} className="px-8 py-3.5 bg-primary text-white text-[1.05rem] font-semibold rounded-xl shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all border-none cursor-pointer">
+              Vào Dashboard
             </button>
-            <button className="px-8 py-3.5 bg-surface text-foreground text-[1.05rem] font-semibold rounded-xl border border-border shadow-sm hover:bg-gray-50 hover:-translate-y-0.5 transition-all cursor-pointer">
-              View Documentation
+            <button onClick={() => router.push('/register-business')} className="px-8 py-3.5 bg-surface text-foreground text-[1.05rem] font-semibold rounded-xl border border-border shadow-sm hover:bg-gray-50 hover:-translate-y-0.5 transition-all cursor-pointer">
+              Đăng ký Doanh nghiệp
             </button>
           </div>
         </div>
