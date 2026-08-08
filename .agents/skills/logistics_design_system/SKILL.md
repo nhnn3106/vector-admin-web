@@ -1,48 +1,48 @@
 ---
 name: "Logistics Design System"
-description: "Cấu hình bảng màu và quy chuẩn UI/UX cho hệ sinh thái giao vận (Logistics) của dự án Vector Admin"
+description: "Color palette and UI/UX standards configuration for the Logistics ecosystem in the Vector Admin project"
 ---
 
 # Logistics Design System & Styling Rules
 
-Skill này quản lý hệ thống bảng màu (Color Palette), quy chuẩn giao diện và kiến trúc dữ liệu áp dụng riêng cho lĩnh vực Giao vận (Logistics) của dự án. 
-**QUAN TRỌNG:** Phải luôn kết hợp skill này với `design-taste-frontend-v1` để đảm bảo giao diện luôn đạt chuẩn Premium, hiện đại, không bị "AI Slop".
+This skill manages the Color Palette, UI standards, and data architecture specifically applied to the Logistics domain of the project.
+**IMPORTANT:** Always combine this skill with `design-taste-frontend-v1` to ensure the interface remains Premium, modern, and free of "AI Slop".
 
-## 1. Hệ Thống Bảng Màu (Color Palette)
+## 1. Color Palette System
 
-Toàn bộ dự án phải tuân thủ nghiêm ngặt bảng màu sau đây. Các biến này đã được khai báo trong `globals.css` và `tailwind.config.ts`. Không tự ý sáng tạo mã màu mới ngoài danh sách này.
+The entire project must strictly adhere to the following color palette. These variables are already declared in `globals.css` and `tailwind.config.ts`. Do not invent new color codes outside this list.
 
-### 1.1. Màu Thương Hiệu (Brand Colors)
-- **Primary Blue (Xanh Tốc Độ):** `#0056D2`
-  - Dùng cho: Nút bấm chính (CTA), Header, Tiêu đề lớn, Link nội dung.
-- **Primary Green (Xanh Năng Động):** `#00D26A`
-  - Dùng cho: Trạng thái "Giao thành công", Icon, Badge.
+### 1.1. Brand Colors
+- **Primary Blue (Speed Blue):** `#0056D2`
+  - Used for: Primary CTAs, Headers, Large Titles, Content Links.
+- **Primary Green (Dynamic Green):** `#00D26A`
+  - Used for: "Successfully Delivered" status, Icons, Badges.
 
-### 1.2. Màu Nền & Giao Diện (Background & Surfaces)
-- **Main Background (Trắng Thuần):** `#FFFFFF`
-  - Dùng cho: Nền trang chính, Card hiển thị đơn hàng, bảng biểu.
-- **Surface/Paper (Xám Nhạt):** `#F4F7FA`
-  - Dùng cho: Nền Sidebar, khu vực Dashboard bao quanh các Card.
-- **Border/Divider (Xám Đường Viền):** `#E2E8F0`
-  - Dùng cho: Đường kẻ phân cách, viền Input Form.
+### 1.2. Background & Surfaces
+- **Main Background (Pure White):** `#FFFFFF`
+  - Used for: Main page background, Order display Cards, Tables.
+- **Surface/Paper (Light Gray):** `#F4F7FA`
+  - Used for: Sidebar background, Dashboard area surrounding Cards.
+- **Border/Divider (Border Gray):** `#E2E8F0`
+  - Used for: Divider lines, Form Input borders.
 
-### 1.3. Màu Văn Bản (Typography)
-- **Heading Text (Xanh Đen Tối):** `#0F172A`
-  - Dùng cho: Thẻ H1, H2, H3 (Tên Dashboard, số liệu lớn).
-- **Body Text (Xám Thép):** `#475569`
-  - Dùng cho: Chữ nội dung, mô tả phụ, dữ liệu trong bảng.
-- **Muted Text (Xám Mờ):** `#94A3B8`
-  - Dùng cho: Placeholder, chú thích phụ.
+### 1.3. Typography
+- **Heading Text (Dark Navy/Black):** `#0F172A`
+  - Used for: H1, H2, H3 tags (Dashboard names, large figures).
+- **Body Text (Steel Gray):** `#475569`
+  - Used for: Body text, secondary descriptions, table data.
+- **Muted Text (Faded Gray):** `#94A3B8`
+  - Used for: Placeholders, minor captions.
 
-## 2. Giao Diện "Taste" Cao Cấp (Premium UI)
-Để tránh hiện tượng "AI Slop" (Giao diện cứng nhắc, nhàm chán kiểu Bootstrap mặc định):
-1. **Glassmorphism & Shadows:** Tận dụng tối đa Shadow mềm (`shadow-md`, `shadow-lg`) và hiệu ứng nền mờ mờ cho các hộp thoại nổi (Modals, Dropdowns).
-2. **Spacing & Breathing Room:** Sử dụng Padding rộng rãi (`p-6`, `p-8`) cho các Card, không nhồi nhét quá nhiều dữ liệu vào một không gian hẹp.
-3. **Micro-Interactions:** Các nút bấm (`Button`), Input fields phải có hiệu ứng `hover`, `focus-within`, `transition-all duration-200` nhẹ nhàng, tinh tế.
-4. **Border Radius:** Ưu tiên bo góc mềm mại (`rounded-xl`, `rounded-2xl` cho khối lớn, `rounded-lg` cho khối nhỏ).
+## 2. Premium "Taste" UI
+To avoid the "AI Slop" phenomenon (rigid, boring default Bootstrap-style UI):
+1. **Glassmorphism & Shadows:** Maximize the use of soft shadows (`shadow-md`, `shadow-lg`) and blurred backgrounds for floating dialogs (Modals, Dropdowns).
+2. **Spacing & Breathing Room:** Use generous padding (`p-6`, `p-8`) for Cards. Do not cram too much data into tight spaces.
+3. **Micro-Interactions:** Buttons and Input fields must have subtle and smooth `hover`, `focus-within`, and `transition-all duration-200` effects.
+4. **Border Radius:** Prioritize soft rounded corners (`rounded-xl`, `rounded-2xl` for large blocks, `rounded-lg` for small elements).
 
-## 3. Kiến Trúc Phân Hệ Dashboard
-Khi xây dựng giao diện, hãy phân tách rõ rệt theo 3 phân hệ chính:
-- **Super Admin Dashboard:** Nhấn mạnh các chỉ số kinh doanh, vận hành (Doanh thu, COD, SLA).
-- **Dispatcher Dashboard:** Tập trung vào bản đồ trực quan (Live Map), xử lý dữ liệu realtime (WebSocket).
-- **Business Portal (B2B):** Thiết kế dạng lưới dữ liệu (DataGrid) phức tạp, hỗ trợ Import Excel, quản lý luồng đơn.
+## 3. Dashboard Domain Architecture
+When building interfaces, clearly separate them into 3 main domains:
+- **Super Admin Dashboard:** Emphasize business and operational metrics (Revenue, COD, SLA).
+- **Dispatcher Dashboard:** Focus on visual maps (Live Map) and realtime data processing (WebSocket).
+- **Business Portal (B2B):** Design complex DataGrids, support Excel Imports, and manage order flows.
