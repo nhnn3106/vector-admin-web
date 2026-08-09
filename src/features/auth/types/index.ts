@@ -9,6 +9,7 @@ export interface TokenResponse {
   refreshToken: string;
   tokenType: string;
   expiresIn: number;
+  roleSelected: boolean;
 }
 
 export interface LoginRequest {
@@ -18,5 +19,34 @@ export interface LoginRequest {
 
 export interface SocialLoginRequest {
   token: string;
-  provider: 'GOOGLE' | 'FACEBOOK';
+  provider: 'GOOGLE';
+  phoneNumber?: string;
 }
+
+export interface RegisterRequest {
+  email?: string;
+  phoneNumber: string;
+  password: string;
+  displayName: string;
+}
+
+export interface EnterpriseRegisterRequest {
+  email: string;
+  phoneNumber: string;
+  password: string;
+  companyLegalName: string;
+  taxCode: string;
+  businessLicenseUrl?: string;
+}
+
+export interface RoleSelectionRequest {
+  role: string;
+}
+
+export interface OtpVerifyRequest {
+  target: string;
+  otp: string;
+  registerToken?: string;
+}
+
+export type VehicleCategory = 'MOTORCYCLE' | 'PICKUP' | 'VAN' | 'TRUCK';

@@ -1,142 +1,210 @@
-# Authentication API Specification (IAM Service)
+# 🔐 IAM Service - Authentication API Specification
 
-Base URL: `/api/v1/auth`
+Tài liệu này mô tả chi tiết URL, nghiệp vụ (logic), Request Body (Input) và Response (Output) của các endpoint xác thực (Auth) để Frontend có thể tích hợp chuẩn xác với Backend.
 
-All responses follow the standard `AuthResponse` wrapper format.
-
----
-
-## 1. Login
-Authenticate a user with username and password.
-
-- **Method**: `POST`
-- **Endpoint**: `/login`
-
-**Request Body (`LoginRequest`)**:
-```json
-{
-  "username": "string",
-  "password": "string"
-}
-```
-
-**Response**: Standard `AuthResponse` where `data` is a `TokenResponse` object.
+> **Base URL:** `http://localhost:8081/api/v1/auth`  
+> **Global Format Response:** 
+> Backend luôn trả về JSON theo cấu trúc `AuthResponse` sau:
+> ```json
+> {
+>   "status": 200, // HTTP Status code
+>   "message": "...", // Thông báo từ server
+>   "data": { ... } // Dữ liệu trả về (có thể null, string hoặc object)
+> }
+> ```
 
 ---
 
-## 2. Register by Phone
-Register a new account using a phone number.
+## 1. Đăng nhập (Login)
+**URL:** `/api/v1/auth/login`  
+**Method:** `POST`  
+**Nghiệp vụ:** 
+- Kiểm tra tài khoản và mật khẩu.
+- Hỗ trợ khóa tài khoản tạm thời (15 phút) nếu đăng nhập sai 5 lần.
+- Trả về Access Token và Refresh Token nếu thành công.
 
-- **Method**: `POST`
-- **Endpoint**: `/register/phone`
-
-**Request Body (`PhoneRegisterRequest`)**:
+**Input (LoginRequest):**
 ```json
 {
-  "phoneNumber": "string",
-  "password": "string",
-  "displayName": "string"
+  "username": "email@example.com hoặc 0987654321",
+  "password": "your_password"
 }
 ```
 
-**Response**: Standard `AuthResponse` where `data` might contain a register-token or OTP verification details.
+**Output:**
+- **Thành công (200):**
+  ```json
+  {
+    "status": 200,
+    "message": "Success",
+    "data": {
+      "accessToken": "eyJhbG...",
+      "refreshToken": "uuid-string...",
+      "tokenType": "Bearer",
+      "expiresIn": 1800
+    }
+  }
+  ```
+- **Thất bại (401 / 403):** 
+  - `401`: "Invalid credentials" (Sai tài khoản/mật khẩu).
+  - `403`: "Account is locked" (Tài khoản bị khóa).
 
 ---
 
-## 3. Register by Email
-Register a new account using an email address.
+## 2. Đăng ký bằng Số điện thoại (Register by Phone)
+**URL:** `/api/v1/auth/register/phone`  
+**Method:** `POST`  
+**Nghiệp vụ:** 
+- Kiểm tra số điện thoại đã tồn tại chưa.
+- Tạo mã OTP (5 số) và gửi SMS qua Zalo ZNS.
+- Lưu thông tin đăng ký (password, displayName) tạm thời vào Redis. *Lúc này chưa tạo User trong DB.*
 
-- **Method**: `POST`
-- **Endpoint**: `/register/email`
-
-**Request Body (`EmailRegisterRequest`)**:
+**Input (PhoneRegisterRequest):**
 ```json
 {
-  "email": "string",
-  "password": "string",
-  "displayName": "string"
+  "phoneNumber": "0987654321",
+  "password": "your_password",
+  "displayName": "Nguyễn Văn A" 
 }
 ```
 
-**Response**: Standard `AuthResponse` where `data` might contain a register-token or OTP verification details.
+**Output:**
+- **Thành công (200):**
+  ```json
+  {
+    "status": 200,
+    "message": "OTP sent to phone",
+    "data": null
+  }
+  ```
+- **Thất bại (400):** "Phone number already exists".
 
 ---
 
-## 4. Verify Phone OTP
-Verify the OTP sent to the phone number during registration.
+## 3. Xác thực OTP & Hoàn tất đăng ký (Verify Phone OTP)
+**URL:** `/api/v1/auth/verify-otp/phone`  
+**Method:** `POST`  
+**Nghiệp vụ:** 
+- Kiểm tra mã OTP do người dùng nhập vào.
+- Lấy thông tin (password, displayName) từ Redis ra.
+- Tạo mới User vào Database và trả về Token (tự động đăng nhập).
 
-- **Method**: `POST`
-- **Endpoint**: `/verify-otp/phone`
-
-**Request Body (`OtpVerifyRequest`)**:
+**Input (OtpVerifyRequest):**
 ```json
 {
-  "target": "string (Phone number)",
-  "otp": "string",
-  "registerToken": "string (Optional, used when verifying phone after email verification)"
+  "target": "0987654321",
+  "otp": "12345"
 }
 ```
 
-**Response**: Standard `AuthResponse` where `data` is typically a `TokenResponse` upon successful verification and registration.
+**Output:**
+- **Thành công (200):** Trả về `TokenResponse` giống như API Login.
+  ```json
+  {
+    "status": 200,
+    "message": "Success",
+    "data": {
+      "accessToken": "...",
+      "refreshToken": "...",
+      "tokenType": "Bearer",
+      "expiresIn": 1800
+    }
+  }
+  ```
+- **Thất bại (400):** "Invalid OTP" hoặc "Registration session expired".
 
 ---
 
-## 5. Verify Email OTP
-Verify the OTP sent to the email address during registration.
+## 4. Đăng ký bằng Email (Register by Email)
+**URL:** `/api/v1/auth/register/email`  
+**Method:** `POST`  
+**Nghiệp vụ:** 
+- Kiểm tra email đã tồn tại chưa.
+- Tạo mã OTP (5 số) và gửi qua Resend Email.
+- Lưu thông tin tạm thời vào Redis (chưa tạo User).
 
-- **Method**: `POST`
-- **Endpoint**: `/verify-otp/email`
-
-**Request Body (`OtpVerifyRequest`)**:
+**Input (EmailRegisterRequest):**
 ```json
 {
-  "target": "string (Email address)",
-  "otp": "string",
-  "registerToken": "string (Optional)"
+  "email": "user@example.com",
+  "password": "your_password",
+  "displayName": "Nguyễn Văn B"
 }
 ```
 
-**Response**: Standard `AuthResponse` where `data` is typically a `TokenResponse` upon successful verification.
+**Output:**
+- **Thành công (200):**
+  ```json
+  {
+    "status": 200,
+    "message": "OTP sent to email",
+    "data": null
+  }
+  ```
+- **Thất bại (400):** "Email already exists".
 
 ---
 
-## 6. Social Login
-Login using a social provider (e.g., Google, Facebook).
+## 5. Xác thực OTP Email (Verify Email OTP)
+**URL:** `/api/v1/auth/verify-otp/email`  
+**Method:** `POST`  
+**Nghiệp vụ:** 
+- Xác minh mã OTP gửi qua Email.
+- Nếu hợp lệ, hệ thống trả về một `registerToken` (string). 
+*(Lưu ý: API này hiện tại ở backend đang trả về `registerToken` chứ chưa trực tiếp sinh User như đăng ký bằng số điện thoại. Frontend cần lưu lại token này để dùng ở bước tiếp theo)*.
 
-- **Method**: `POST`
-- **Endpoint**: `/social`
-
-**Request Body (`SocialLoginRequest`)**:
+**Input (OtpVerifyRequest):**
 ```json
 {
-  "token": "string (Social Provider Access Token / ID Token)",
-  "provider": "string (e.g., 'GOOGLE', 'FACEBOOK')"
+  "target": "user@example.com",
+  "otp": "12345"
 }
 ```
 
-**Response**: Standard `AuthResponse` where `data` is a `TokenResponse`.
+**Output:**
+- **Thành công (200):** `data` chứa `registerToken`.
+  ```json
+  {
+    "status": 200,
+    "message": "Email verified",
+    "data": "uuid-register-token-string"
+  }
+  ```
+- **Thất bại (400):** "Invalid OTP".
 
 ---
 
-## Shared Models
+## 6. Đăng nhập Mạng xã hội (Social Login)
+**URL:** `/api/v1/auth/social`  
+**Method:** `POST`  
+**Nghiệp vụ:** 
+- Hỗ trợ đăng nhập qua Google. Frontend cần gửi Token nhận được từ Google SDK.
+- Nếu User đã tồn tại và đã xác thực SĐT -> Trả về Access Token (đăng nhập thành công).
+- Nếu User chưa tồn tại hoặc **chưa xác thực số điện thoại**, Backend trả về status `428` kèm theo một `registerToken`. Frontend cần dùng `registerToken` này để điều hướng user sang màn hình cập nhật SĐT.
 
-### AuthResponse
-All endpoints return this standard wrapper format:
+**Input (SocialLoginRequest):**
 ```json
 {
-  "status": 200, // HTTP Status code
-  "message": "string (Success or Error message)",
-  "data": {} // Varies by endpoint (Can be TokenResponse, or a Register-Token string)
+  "provider": "GOOGLE",
+  "token": "google_id_token_nhan_tu_frontend_sdk"
 }
 ```
 
-### TokenResponse
-Returned in the `data` field of `AuthResponse` upon successful authentication:
-```json
-{
-  "accessToken": "string",
-  "refreshToken": "string",
-  "tokenType": "string (e.g., 'Bearer')",
-  "expiresIn": 3600 // Expiration time in seconds
-}
-```
+**Output:**
+- **Thành công (200 - Đã liên kết đủ SĐT):** 
+  ```json
+  {
+    "status": 200,
+    "message": "Success",
+    "data": { "accessToken": "...", "refreshToken": "..." }
+  }
+  ```
+- **Chưa hoàn thiện hồ sơ (428 Precondition Required):**
+  ```json
+  {
+    "status": 428,
+    "message": "Precondition Required: Phone number missing",
+    "data": "uuid-register-token-string"
+  }
+  ```
+- **Thất bại (400 / 401):** "Unsupported provider" hoặc "Invalid social token".

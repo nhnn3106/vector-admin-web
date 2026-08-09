@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import Image from 'next/image';
@@ -7,9 +7,11 @@ import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { CheckCircle, Building, User, Mail, Phone, Lock, FileText, MapPin, ArrowLeft } from 'lucide-react';
+import { useRegisterEnterpriseMutation } from '@/features/auth/api/authApi';
 
 export default function RegisterBusinessPage() {
   const router = useRouter();
+  const [registerEnterprise] = useRegisterEnterpriseMutation();
 
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
@@ -35,7 +37,9 @@ export default function RegisterBusinessPage() {
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) newErrors.email = 'Email không hợp lệ';
 
     if (!password) newErrors.password = 'Vui lòng nhập mật khẩu';
-    else if (password.length < 6) newErrors.password = 'Mật khẩu phải từ 6 ký tự';
+    else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(password)) {
+      newErrors.password = 'Mật khẩu phải từ 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt';
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -45,11 +49,12 @@ export default function RegisterBusinessPage() {
     const newErrors: Record<string, string> = {};
     if (!companyLegalName) newErrors.companyLegalName = 'Vui lòng nhập tên pháp lý';
     if (!taxCode) newErrors.taxCode = 'Vui lòng nhập mã số thuế';
-    else if (!/^\d{10}(-\d{3})?$/.test(taxCode)) newErrors.taxCode = 'Mã số thuế không hợp lệ (10 hoặc 13 số)';
+    else if (!/^\d{10}(-\d{3})?$/.test(taxCode)) newErrors.taxCode = 'Mã số thuế không hợp lệ (10 số, có thể kèm -xxx cho chi nhánh)';
     
     if (!displayName) newErrors.displayName = 'Vui lòng nhập họ tên người đại diện';
     
-    if (!businessLicenseFile) newErrors.businessLicenseFile = 'Vui lòng tải lên giấy phép kinh doanh';
+    // Tạm thời bỏ qua validate file giấy phép kinh doanh theo yêu cầu
+    // if (!businessLicenseFile) newErrors.businessLicenseFile = 'Vui lòng tải lên giấy phép kinh doanh';
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -67,38 +72,49 @@ export default function RegisterBusinessPage() {
   const handleMockRegister = async () => {
     setIsLoading(true);
     try {
-      if (!businessLicenseFile) throw new Error("No file selected");
+      let businessLicenseUrl = "";
+      if (businessLicenseFile) {
+        // 1. Xin Presigned URL từ Backend
+        const ext = businessLicenseFile.name.split('.').pop();
+        const res = await fetch(\http://localhost:8080/v1/upload/presigned-url?fileName=license.\&contentType=\\);
+        if (!res.ok) throw new Error("Could not get presigned URL");
+        const { uploadUrl, fileUrl } = await res.json();
 
-      // 1. Xin Presigned URL từ Backend
-      const ext = businessLicenseFile.name.split('.').pop();
-      const res = await fetch(`http://localhost:8080/v1/upload/presigned-url?fileName=license.${ext}&contentType=${businessLicenseFile.type}`);
-      if (!res.ok) throw new Error("Could not get presigned URL");
-      const { uploadUrl, fileUrl } = await res.json();
+        // 2. Upload file trực tiếp lên S3 qua Presigned URL
+        const uploadRes = await fetch(uploadUrl, {
+          method: 'PUT',
+          body: businessLicenseFile,
+          headers: {
+            'Content-Type': businessLicenseFile.type,
+          },
+        });
 
-      // 2. Upload file trực tiếp lên S3 qua Presigned URL
-      const uploadRes = await fetch(uploadUrl, {
-        method: 'PUT',
-        body: businessLicenseFile,
-        headers: {
-          'Content-Type': businessLicenseFile.type,
-        },
-      });
+        if (!uploadRes.ok) throw new Error("Upload failed");
+        businessLicenseUrl = fileUrl;
+        console.log("File uploaded successfully. URL:", fileUrl);
+      }
 
-      if (!uploadRes.ok) throw new Error("Upload failed");
+      // 3. Prepare data
+      const registerData = {
+        email: email.trim(),
+        phoneNumber: phoneNumber.trim(),
+        password: password,
+        companyLegalName: companyLegalName.trim(),
+        taxCode: taxCode.trim(),
+        businessLicenseUrl: businessLicenseUrl,
+        displayName: displayName.trim()
+      };
 
-      // Lúc này `fileUrl` chính là URL public của file trên S3
-      // Sẽ gửi `fileUrl` này vào RegisterRequest API.
-      console.log("File uploaded successfully. URL:", fileUrl);
+      // 4. Call API
+      const response = await registerEnterprise(registerData).unwrap();
       
-      // Simulate API call for registration
-      setTimeout(() => {
-        setIsLoading(false);
-        setStep(3); // Success Step
-      }, 1000);
-    } catch (error) {
+      console.log("Enterprise registered successfully:", response);
+      setIsLoading(false);
+      setStep(3); // Success Step
+    } catch (error: any) {
       console.error(error);
       setIsLoading(false);
-      // Handle error UX here if needed
+      setErrors({ apiError: error?.data?.message || error.message || 'Có lỗi xảy ra, vui lòng thử lại' });
     }
   };
 
@@ -156,8 +172,8 @@ export default function RegisterBusinessPage() {
                 </p>
                 {/* Step indicators */}
                 <div className="flex items-center gap-2 mt-2">
-                  <div className={`h-1.5 w-10 rounded-full transition-colors ${step >= 1 ? 'bg-primary-blue' : 'bg-gray-200'}`} />
-                  <div className={`h-1.5 w-10 rounded-full transition-colors ${step >= 2 ? 'bg-primary-blue' : 'bg-gray-200'}`} />
+                  <div className={\h-1.5 w-10 rounded-full transition-colors \\} />
+                  <div className={\h-1.5 w-10 rounded-full transition-colors \\} />
                 </div>
               </>
             )}
@@ -275,7 +291,7 @@ export default function RegisterBusinessPage() {
 
                 <div className="flex flex-col gap-1">
                   <div 
-                    className={`flex items-center w-full bg-surface-main rounded-lg overflow-hidden transition-colors shadow-sm focus-within:border-primary-blue focus-within:ring-2 focus-within:ring-primary-blue/20 border ${errors.businessLicenseFile ? 'border-red-500' : 'border-border-strong'}`}
+                    className={\lex items-center w-full bg-surface-main rounded-lg overflow-hidden transition-colors shadow-sm focus-within:border-primary-blue focus-within:ring-2 focus-within:ring-primary-blue/20 border \\}
                   >
                     <div className="pl-4 pr-3 py-3.5 flex items-center text-slate-body border-r border-border-strong/50 bg-gray-50/50">
                       <FileText size={18} className="text-slate-muted" />
@@ -304,6 +320,12 @@ export default function RegisterBusinessPage() {
                   </div>
                   {errors.businessLicenseFile && <span className="text-red-500 text-xs ml-1">{errors.businessLicenseFile}</span>}
                 </div>
+                
+                {errors.apiError && (
+                  <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm text-center">
+                    {errors.apiError}
+                  </div>
+                )}
 
                 <div className="text-[11px] text-slate-muted mt-1">
                   Bằng việc nhấn Đăng ký, bạn đồng ý với <a href="#" className="text-primary-blue hover:underline">Điều khoản dịch vụ</a> và <a href="#" className="text-primary-blue hover:underline">Chính sách bảo mật</a> của chúng tôi.

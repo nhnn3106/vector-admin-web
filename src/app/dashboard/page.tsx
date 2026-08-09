@@ -1,9 +1,17 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronRight, MoreVertical } from 'lucide-react';
+import { ChevronRight, MoreVertical, Truck } from 'lucide-react';
 import Map, { Source, Layer, Marker, MapRef } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
+
+const MOCK_DRIVERS = [
+  { id: 'd1', name: 'Nguyễn Văn A', status: 'active', lat: 10.8251, lng: 106.6297 },
+  { id: 'd2', name: 'Trần Thị B', status: 'busy', lat: 10.8120, lng: 106.6450 },
+  { id: 'd3', name: 'Lê Văn C', status: 'offline', lat: 10.8350, lng: 106.6100 },
+  { id: 'd4', name: 'Phạm Văn D', status: 'active', lat: 10.7900, lng: 106.6500 },
+  { id: 'd5', name: 'Hoàng Văn E', status: 'active', lat: 10.7800, lng: 106.6800 },
+];
 // @ts-ignore
 import MapboxLanguage from '@mapbox/mapbox-gl-language';
 import { LocationInput } from '@/components/ui/LocationInput';
@@ -50,7 +58,7 @@ export default function DashboardPage() {
         try {
           // Use driving-traffic profile for shortest travel time considering live traffic
           const res = await fetch(
-            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pickup.center[0]},${pickup.center[1]};${dropoff.center[0]},${dropoff.center[1]}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
+            \https://api.mapbox.com/directions/v5/mapbox/driving-traffic/\,\;\,\?geometries=geojson&access_token=\\
           );
           const data = await res.json();
           if (data.routes && data.routes.length > 0) {
@@ -208,6 +216,32 @@ export default function DashboardPage() {
               <Marker longitude={dropoff.center[0]} latitude={dropoff.center[1]} color="#f97316" />
             )}
             
+            {/* Drivers Markers */}
+            {MOCK_DRIVERS.map(driver => (
+              <Marker key={driver.id} longitude={driver.lng} latitude={driver.lat} anchor="bottom">
+                <div className={\p-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.2)] \ text-white relative group cursor-pointer transition-all duration-300 hover:scale-110 hover:-translate-y-1 border-2 border-white\}>
+                  <Truck size={14} strokeWidth={2.5} />
+                  {/* Pulse effect for active drivers */}
+                  {driver.status === 'active' && (
+                    <div className="absolute inset-0 rounded-full border-2 border-[#00e676] animate-ping opacity-75"></div>
+                  )}
+                  {/* Tooltip */}
+                  <div className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 w-max px-3 py-2 bg-slate-900/90 backdrop-blur-sm text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl border border-slate-700/50">
+                    <p className="font-bold text-sm mb-0.5">{driver.name}</p>
+                    <div className="flex items-center gap-1.5 opacity-90">
+                      <div className={\w-1.5 h-1.5 rounded-full \\} />
+                      <p>{
+                        driver.status === 'active' ? 'Sẵn sàng' :
+                        driver.status === 'busy' ? 'Đang giao hàng' : 'Ngoại tuyến'
+                      }</p>
+                    </div>
+                    {/* Tooltip Arrow */}
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900/90" />
+                  </div>
+                </div>
+              </Marker>
+            ))}
+
             {/* Base Route (Dark Blue) */}
             {routeData && (
               <Source id="route-base" type="geojson" data={{ type: 'Feature', properties: {}, geometry: routeData }}>
