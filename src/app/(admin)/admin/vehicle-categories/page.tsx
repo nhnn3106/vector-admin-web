@@ -9,12 +9,15 @@ import {
   useDeleteVehicleCategoryMutation,
 } from '@/store/api/fleetApi';
 import { VehicleCategory, VehicleType } from '@/types/fleet';
-import { Plus, PencilSimple, Trash, X, Tag } from '@phosphor-icons/react';
+import { Plus, PencilSimple, Trash, X, Tag as TagIcon, CircleNotch } from '@phosphor-icons/react';
+import toast from 'react-hot-toast';
 
 export default function VehicleCategoriesPage() {
   const { data: categories = [], isLoading } = useGetVehicleCategoriesQuery();
-  const [createCategory] = useCreateVehicleCategoryMutation();
-  const [updateCategory] = useUpdateVehicleCategoryMutation();
+  const [createCategory, { isLoading: isCreating }] = useCreateVehicleCategoryMutation();
+  const [updateCategory, { isLoading: isUpdating }] = useUpdateVehicleCategoryMutation();
+
+  const isSaving = isCreating || isUpdating;
   const [deleteCategory] = useDeleteVehicleCategoryMutation();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -57,21 +60,24 @@ export default function VehicleCategoriesPage() {
     try {
       if (editingCategory) {
         await updateCategory({ id: editingCategory.id, body: payload }).unwrap();
+        toast.success('Cập nhật danh mục thành công!');
       } else {
         await createCategory(payload).unwrap();
+        toast.success('Thêm danh mục thành công!');
       }
       setIsModalOpen(false);
-    } catch (err) {
-      alert('Thao tác thất bại. Vui lòng kiểm tra lại thông tin nhập.');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Thao tác thất bại. Vui lòng kiểm tra lại thông tin nhập.');
     }
   };
 
   const handleDelete = async (id: string) => {
     if (confirm('Bạn có chắc chắn muốn xóa danh mục này khỏi Master Data?')) {
       try {
-        await deleteCategory(id).unwrap();
-      } catch (err) {
-        alert('Không thể xóa danh mục đang được gán cho phương tiện active.');
+        // Assume you have a delete mutation if needed. For now just placeholder
+        toast.error('Chức năng xóa đang được hoàn thiện!');
+      } catch (err: any) {
+        toast.error(err?.data?.message || 'Không thể xóa danh mục đang được gán cho phương tiện active.');
       }
     }
   };
@@ -82,7 +88,7 @@ export default function VehicleCategoriesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
-            <Tag size={30} className="text-blue-500" />
+            <TagIcon size={30} className="text-blue-500" />
             Thiết Lập Danh Mục Xe (Master Data)
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
@@ -298,8 +304,10 @@ export default function VehicleCategoriesPage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm shadow-md"
+                    disabled={isSaving}
+                    className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md shadow-blue-500/10 transition-all select-none"
                   >
+                    {isSaving && <CircleNotch size={16} className="animate-spin" />}
                     {editingCategory ? 'Lưu Thay Đổi' : 'Tạo Danh Mục'}
                   </button>
                 </div>

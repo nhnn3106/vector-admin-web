@@ -17,6 +17,7 @@ import {
   ShieldWarning,
   Clock,
 } from '@phosphor-icons/react';
+import toast from 'react-hot-toast';
 
 export default function IncidentsPage() {
   const { data: incidents = [], isLoading } = useGetIncidentsQuery();
@@ -37,8 +38,9 @@ export default function IncidentsPage() {
     e.stopPropagation();
     try {
       await updateIncidentStatus({ id, incidentStatus }).unwrap();
-    } catch (err) {
-      alert('Không thể cập nhật trạng thái sự cố.');
+      toast.success('Đã cập nhật trạng thái sự cố!');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Không thể cập nhật trạng thái sự cố.');
     }
   };
 

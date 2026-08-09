@@ -5,13 +5,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   useGetVehiclesQuery,
   useGetDriversQuery,
-  useCreateVehicleMutation,
   useUpdateVehicleMutation,
-  useAssignDriverToVehicleMutation,
-  useRevokeDriverFromVehicleMutation,
+  useCreateVehicleMutation,
 } from '@/store/api/fleetApi';
 import { Vehicle, VehicleType, VehicleStatus } from '@/types/fleet';
-import { Plus, PencilSimple, X, UserPlus, UserMinus, ShieldCheck } from '@phosphor-icons/react';
+import { Plus, PencilSimple, X, CircleNotch } from '@phosphor-icons/react';
+import toast from 'react-hot-toast';
 
 export default function VehiclesPage() {
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>('TRUCK');
@@ -21,18 +20,12 @@ export default function VehiclesPage() {
     selectedTypeFilter === 'ALL' ? undefined : { vehicleType: selectedTypeFilter as VehicleType }
   );
   const { data: drivers = [] } = useGetDriversQuery();
-  const [createVehicle] = useCreateVehicleMutation();
-  const [updateVehicle] = useUpdateVehicleMutation();
-  const [assignDriver] = useAssignDriverToVehicleMutation();
-  const [revokeDriver] = useRevokeDriverFromVehicleMutation();
+  const [createVehicle, { isLoading: isCreating }] = useCreateVehicleMutation();
+  const [updateVehicle, { isLoading: isUpdating }] = useUpdateVehicleMutation();
 
+  const isSaving = isCreating || isUpdating;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
-
-  // Driver Assignment State
-  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
-  const [assignTargetVehicle, setAssignTargetVehicle] = useState<Vehicle | null>(null);
-  const [selectedDriverId, setSelectedDriverId] = useState('');
 
   // Form State
   const [plateNumber, setPlateNumber] = useState('');
@@ -41,7 +34,6 @@ export default function VehiclesPage() {
   const [boxLength, setBoxLength] = useState(4.2);
   const [boxWidth, setBoxWidth] = useState(2.0);
   const [boxHeight, setBoxHeight] = useState(2.2);
-  const [ownerDriverId, setOwnerDriverId] = useState('');
 
   const openCreateModal = () => {
     setEditingVehicle(null);
@@ -51,7 +43,6 @@ export default function VehiclesPage() {
     setBoxLength(4.2);
     setBoxWidth(2.0);
     setBoxHeight(2.2);
-    setOwnerDriverId('');
     setIsModalOpen(true);
   };
 
@@ -63,15 +54,10 @@ export default function VehiclesPage() {
     setBoxLength(vehicle.boxLength);
     setBoxWidth(vehicle.boxWidth);
     setBoxHeight(vehicle.boxHeight);
-    setOwnerDriverId('');
     setIsModalOpen(true);
   };
 
-  const openAssignModal = (vehicle: Vehicle) => {
-    setAssignTargetVehicle(vehicle);
-    setSelectedDriverId('');
-    setIsAssignModalOpen(true);
-  };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,50 +66,18 @@ export default function VehiclesPage() {
     try {
       if (editingVehicle) {
         await updateVehicle({ id: editingVehicle.id, body: payload }).unwrap();
+        toast.success('Cập nhật xe thành công!');
       } else {
-        const result = await createVehicle(payload).unwrap();
-        if (ownerDriverId) {
-          await assignDriver({
-            vehicleId: result.id,
-            driverId: ownerDriverId,
-          }).unwrap();
-        }
+        await createVehicle(payload).unwrap();
+        toast.success('Đăng ký xe mới thành công!');
       }
       setIsModalOpen(false);
-    } catch (err) {
-      alert('Action failed. Plate number must be unique.');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Thao tác thất bại. Vui lòng kiểm tra lại thông tin.');
     }
   };
 
-  const handleAssignDriver = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!assignTargetVehicle || !selectedDriverId) return;
 
-    try {
-      await assignDriver({
-        vehicleId: assignTargetVehicle.id,
-        driverId: selectedDriverId,
-      }).unwrap();
-      setIsAssignModalOpen(false);
-    } catch (err) {
-      alert('Assignment failed. Make sure the driver is AVAILABLE.');
-    }
-  };
-
-  const handleRevokeDriver = async (vehicleId: string) => {
-    if (confirm('Revoke driver assignment from this vehicle?')) {
-      try {
-        await revokeDriver({ vehicleId }).unwrap();
-      } catch (err) {
-        alert('Revocation failed.');
-      }
-    }
-  };
-
-  // Filter available drivers
-  const availableDrivers = drivers.filter(
-    (d) => d.status === 'AVAILABLE' && !d.currentVehicleId
-  );
 
   // Search and client filter
   const filteredVehicles = vehicles.filter((v) => {
@@ -283,42 +237,7 @@ export default function VehiclesPage() {
                     </div>
                   </div>
 
-                  {/* Driver Assignment Block */}
-                  <div className="mt-4 pt-2">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                      Tài xế phụ trách (Vehicle Owner)
-                    </span>
-                    {linkedDriver ? (
-                      <div className="flex items-center justify-between bg-blue-500/5 dark:bg-blue-500/2 border border-blue-500/10 rounded-xl p-3 text-xs">
-                        <div>
-                          <p className="font-semibold text-slate-700 dark:text-slate-300">
-                            Số Bằng Lái: <span className="font-mono">{linkedDriver.licenseNumber}</span>
-                          </p>
-                          <p className="text-[10px] text-emerald-500 font-bold">
-                            ● {linkedDriver.status}
-                          </p>
-                        </div>
-                        <button
-                          onClick={() => handleRevokeDriver(v.id)}
-                          className="flex items-center gap-1 text-rose-500 hover:text-rose-600 font-semibold"
-                        >
-                          <UserMinus size={16} />
-                          Hủy gán
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-900 rounded-xl p-3 text-xs">
-                        <span className="text-slate-400">Chưa gán tài xế</span>
-                        <button
-                          onClick={() => openAssignModal(v)}
-                          className="flex items-center gap-1 text-blue-500 hover:text-blue-600 font-semibold"
-                        >
-                          <UserPlus size={16} />
-                          Gán Tài Xế
-                        </button>
-                      </div>
-                    )}
-                  </div>
+
                 </div>
 
                 <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between text-xs">
@@ -486,9 +405,11 @@ export default function VehiclesPage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm shadow-md shadow-blue-500/10 transition-all select-none"
+                    disabled={isSaving}
+                    className="flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md shadow-blue-500/10 transition-all select-none"
                   >
-                    {editingVehicle ? 'Save Details' : 'Register'}
+                    {isSaving && <CircleNotch size={16} className="animate-spin" />}
+                    {editingVehicle ? 'Lưu Thay Đổi' : 'Đăng Ký Xe'}
                   </button>
                 </div>
               </form>
@@ -497,91 +418,7 @@ export default function VehiclesPage() {
         )}
       </AnimatePresence>
 
-      {/* Driver Assignment Modal */}
-      <AnimatePresence>
-        {isAssignModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsAssignModalOpen(false)}
-              className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
-            />
 
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-                  Assign Driver
-                </h3>
-                <button
-                  onClick={() => setIsAssignModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-250 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <form onSubmit={handleAssignDriver} className="space-y-5">
-                <div>
-                  <p className="text-xs text-slate-450 dark:text-slate-400 mb-4">
-                    Select an active available driver to associate with vehicle{' '}
-                    <span className="font-bold font-mono text-slate-700 dark:text-slate-200">
-                      {assignTargetVehicle?.plateNumber}
-                    </span>
-                    .
-                  </p>
-
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                    Available Drivers List
-                  </label>
-                  {availableDrivers.length === 0 ? (
-                    <p className="text-xs text-rose-500 font-semibold py-2">
-                      No drivers are currently AVAILABLE. Onboard or release a driver first.
-                    </p>
-                  ) : (
-                    <select
-                      value={selectedDriverId}
-                      onChange={(e) => setSelectedDriverId(e.target.value)}
-                      required
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
-                    >
-                      <option value="">Select a driver...</option>
-                      {availableDrivers.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          License: {d.licenseNumber} (ID: {d.id.substring(0, 8)})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-
-                <div className="pt-4 flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsAssignModalOpen(false)}
-                    className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold select-none transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={!selectedDriverId}
-                    className="px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm shadow-md shadow-blue-500/10 transition-all select-none disabled:opacity-50"
-                  >
-                    Confirm Assign
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

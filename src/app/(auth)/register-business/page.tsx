@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import Image from 'next/image';
@@ -7,11 +7,12 @@ import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { CheckCircle, Building, User, Mail, Phone, Lock, FileText, MapPin, ArrowLeft } from 'lucide-react';
-import { useRegisterEnterpriseMutation } from '@/features/auth/api/authApi';
+import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/features/auth/api/authApi';
 
 export default function RegisterBusinessPage() {
   const router = useRouter();
   const [registerEnterprise] = useRegisterEnterpriseMutation();
+  const [checkUserExists, { isLoading: isCheckingExists }] = useCheckUserExistsMutation();
 
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
@@ -60,10 +61,29 @@ export default function RegisterBusinessPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleNextStep = (e: React.FormEvent) => {
+  const handleNextStep = async (e: React.FormEvent) => {
     e.preventDefault();
     if (step === 1) {
-      if (validateStep1()) setStep(2);
+      if (validateStep1()) {
+        try {
+          const res = await checkUserExists({ phoneNumber, email: email || undefined }).unwrap();
+          if (res && res.status === 200) {
+            setStep(2);
+          }
+        } catch (error: any) {
+          if (error.data?.message) {
+            if (error.data.message.includes('Số điện thoại')) {
+              setErrors(prev => ({ ...prev, phoneNumber: error.data.message }));
+            } else if (error.data.message.includes('Email')) {
+              setErrors(prev => ({ ...prev, email: error.data.message }));
+            } else {
+              setErrors(prev => ({ ...prev, apiError: error.data.message }));
+            }
+          } else {
+            setErrors(prev => ({ ...prev, apiError: 'Đã có lỗi xảy ra khi kiểm tra tài khoản' }));
+          }
+        }
+      }
     } else if (step === 2) {
       if (validateStep2()) handleMockRegister();
     }
@@ -126,6 +146,7 @@ export default function RegisterBusinessPage() {
           src="/images/login_banner_no_text_v2.png"
           alt="Register Banner"
           fill
+          sizes="(max-width: 768px) 100vw, 50vw"
           className="object-cover"
           priority
         />
@@ -236,8 +257,15 @@ export default function RegisterBusinessPage() {
                   {errors.password && <span className="text-red-500 text-xs ml-1">{errors.password}</span>}
                 </div>
 
-                <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all">
-                  Tiếp tục <span className="ml-2">→</span>
+                {errors.apiError && (
+                  <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm text-center mb-2">
+                    {errors.apiError}
+                  </div>
+                )}
+                <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isCheckingExists}>
+                  {isCheckingExists ? 'Đang kiểm tra...' : (
+                    <>Tiếp tục <span className="ml-2">→</span></>
+                  )}
                 </Button>
               </form>
             )}
