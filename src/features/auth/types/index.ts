@@ -30,6 +30,15 @@ export interface RegisterRequest {
   displayName: string;
 }
 
+export interface EnterpriseRegisterRequest {
+  email: string;
+  phoneNumber: string;
+  password: string;
+  companyLegalName: string;
+  taxCode: string;
+  businessLicenseUrl?: string;
+}
+
 export interface RoleSelectionRequest {
   role: string;
 }

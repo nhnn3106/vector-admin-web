@@ -5,6 +5,7 @@ import type {
   LoginRequest, 
   TokenResponse,
   RegisterRequest,
+  EnterpriseRegisterRequest,
   SocialLoginRequest,
   RoleSelectionRequest
 } from '../types';
@@ -71,6 +72,21 @@ export const authApi = baseApi.injectEndpoints({
         } catch (error) {}
       }
     }),
+    registerEnterprise: builder.mutation<AuthResponse<TokenResponse>, EnterpriseRegisterRequest>({
+      query: (data) => ({
+        url: '/v1/auth/register-enterprise',
+        method: 'POST',
+        body: data,
+      }),
+      async onQueryStarted(args, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.data) {
+            dispatch(setCredentials(data.data));
+          }
+        } catch (error) {}
+      }
+    }),
     logoutApi: builder.mutation<AuthResponse<any>, { refreshToken: string }>({
       query: (data) => ({
         url: '/v1/auth/logout',
@@ -101,6 +117,7 @@ export const {
   useLoginMutation,
   useSocialLoginMutation,
   useRegisterMutation,
+  useRegisterEnterpriseMutation,
   useLogoutApiMutation,
   useGetMeQuery
 } = authApi;

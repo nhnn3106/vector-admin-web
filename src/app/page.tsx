@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function Home() {
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
@@ -30,6 +31,7 @@ export default function Home() {
         <div className="flex gap-6 items-center">
           <a href="#" className="text-sm font-medium text-foreground hover:text-primary transition-colors">Features</a>
           <a href="#" className="text-sm font-medium text-foreground hover:text-primary transition-colors">Pricing</a>
+          <Link href="/admin" className="text-sm font-medium text-foreground hover:text-primary transition-colors">Admin UI</Link>
           <a href="/dashboard" className="px-5 py-2 bg-primary text-white text-sm font-medium rounded-full shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all">Vào Dashboard</a>
         </div>
       </nav>
@@ -61,6 +63,9 @@ export default function Home() {
             </button>
             <button onClick={() => router.push('/register-business')} className="px-8 py-3.5 bg-surface text-foreground text-[1.05rem] font-semibold rounded-xl border border-border shadow-sm hover:bg-gray-50 hover:-translate-y-0.5 transition-all cursor-pointer">
               Đăng ký Doanh nghiệp
+            </button>
+            <button onClick={() => router.push('/admin')} className="px-8 py-3.5 bg-secondary text-white text-[1.05rem] font-semibold rounded-xl border border-border shadow-sm hover:-translate-y-0.5 transition-all cursor-pointer">
+              Vào Admin UI
             </button>
           </div>
         </div>
