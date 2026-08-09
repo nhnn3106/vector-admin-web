@@ -39,6 +39,11 @@ export interface EnterpriseRegisterRequest {
   businessLicenseUrl?: string;
 }
 
+export interface CheckExistsRequest {
+  email?: string;
+  phoneNumber?: string;
+}
+
 export interface RoleSelectionRequest {
   role: string;
 }

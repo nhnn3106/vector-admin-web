@@ -17,6 +17,7 @@ import {
   Moon,
   CaretLeft,
 } from '@phosphor-icons/react';
+import { Toaster } from 'react-hot-toast';
 
 const navItems = [
   { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
@@ -148,6 +149,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {children}
         </main>
       </div>
+      <Toaster position="top-right" />
     </div>
   );
 }

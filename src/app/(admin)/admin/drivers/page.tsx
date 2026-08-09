@@ -16,16 +16,19 @@ import {
   X,
   SteeringWheel,
   Eye,
-  ShieldCheck,
   LockKey,
   ArrowsClockwise,
+  CircleNotch,
 } from '@phosphor-icons/react';
+import toast from 'react-hot-toast';
 
 export default function DriversPage() {
   const { data: drivers = [], isLoading } = useGetDriversQuery();
-  const [createDriver] = useCreateDriverMutation();
-  const [updateDriver] = useUpdateDriverMutation();
-  const [updateDriverStatus] = useUpdateDriverStatusMutation();
+  const [createDriver, { isLoading: isCreating }] = useCreateDriverMutation();
+  const [updateDriver, { isLoading: isUpdating }] = useUpdateDriverMutation();
+  const [updateDriverStatus, { isLoading: isUpdatingStatus }] = useUpdateDriverStatusMutation();
+
+  const isSaving = isCreating || isUpdating;
 
   // Lazy Query for Detail Modal
   const [fetchDriverDetail, { data: selectedDriver, isFetching: isFetchingDetail }] =
@@ -65,12 +68,14 @@ export default function DriversPage() {
     try {
       if (editingDriver) {
         await updateDriver({ id: editingDriver.id, body: { licenseNumber } }).unwrap();
+        toast.success('Cập nhật bằng lái thành công!');
       } else {
         await createDriver({ userId, licenseNumber }).unwrap();
+        toast.success('Đăng ký tài xế mới thành công!');
       }
       setIsModalOpen(false);
-    } catch (err) {
-      alert('Thao tác thất bại. Mã người dùng (User ID) phải là duy nhất.');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Thao tác thất bại. Mã người dùng (User ID) phải là duy nhất.');
     }
   };
 
@@ -78,8 +83,9 @@ export default function DriversPage() {
     if (e) e.stopPropagation();
     try {
       await updateDriverStatus({ id, status: newStatus }).unwrap();
-    } catch (err) {
-      alert('Không thể cập nhật trạng thái tài xế.');
+      toast.success(`Đã đổi trạng thái tài xế thành ${newStatus}`);
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Không thể cập nhật trạng thái tài xế.');
     }
   };
 
@@ -355,11 +361,13 @@ export default function DriversPage() {
                     Hủy
                   </button>
                   <button
-                    type="submit"
-                    className="px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm shadow-md"
-                  >
-                    {editingDriver ? 'Lưu Thay Đổi' : 'Tạo Hồ Sơ'}
-                  </button>
+                  type="submit"
+                  disabled={isSaving}
+                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md shadow-blue-500/10 transition-all select-none"
+                >
+                  {isSaving && <CircleNotch size={16} className="animate-spin" />}
+                  {editingDriver ? 'Lưu Thay Đổi' : 'Tạo Tài Xế'}
+                </button>
                 </div>
               </form>
             </motion.div>

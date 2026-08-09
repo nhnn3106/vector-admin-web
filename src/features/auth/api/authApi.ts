@@ -7,7 +7,8 @@ import type {
   RegisterRequest,
   EnterpriseRegisterRequest,
   SocialLoginRequest,
-  RoleSelectionRequest
+  RoleSelectionRequest,
+  CheckExistsRequest
 } from '../types';
 
 export const authApi = baseApi.injectEndpoints({
@@ -87,6 +88,13 @@ export const authApi = baseApi.injectEndpoints({
         } catch (error) {}
       }
     }),
+    checkUserExists: builder.mutation<AuthResponse<any>, CheckExistsRequest>({
+      query: (data) => ({
+        url: '/v1/auth/check-exists',
+        method: 'POST',
+        body: data,
+      }),
+    }),
     logoutApi: builder.mutation<AuthResponse<any>, { refreshToken: string }>({
       query: (data) => ({
         url: '/v1/auth/logout',
@@ -119,5 +127,6 @@ export const {
   useRegisterMutation,
   useRegisterEnterpriseMutation,
   useLogoutApiMutation,
-  useGetMeQuery
+  useGetMeQuery,
+  useCheckUserExistsMutation
 } = authApi;
