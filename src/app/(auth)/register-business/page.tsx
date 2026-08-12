@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
-import { CheckCircle, Building, User, Mail, Phone, Lock, FileText, MapPin, ArrowLeft } from 'lucide-react';
+import { CheckCircle, Building, Mail, Phone, Lock, FileText, ArrowLeft } from 'lucide-react';
 import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/features/auth/api/authApi';
 
 export default function RegisterBusinessPage() {
@@ -27,7 +27,6 @@ export default function RegisterBusinessPage() {
   const [companyLegalName, setCompanyLegalName] = useState('');
   const [taxCode, setTaxCode] = useState('');
   const [businessLicenseFile, setBusinessLicenseFile] = useState<File | null>(null);
-  const [displayName, setDisplayName] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validateStep1 = () => {
@@ -51,8 +50,6 @@ export default function RegisterBusinessPage() {
     if (!companyLegalName) newErrors.companyLegalName = 'Vui lòng nhập tên pháp lý';
     if (!taxCode) newErrors.taxCode = 'Vui lòng nhập mã số thuế';
     else if (!/^\d{10}(-\d{3})?$/.test(taxCode)) newErrors.taxCode = 'Mã số thuế không hợp lệ (10 số, có thể kèm -xxx cho chi nhánh)';
-    
-    if (!displayName) newErrors.displayName = 'Vui lòng nhập họ tên người đại diện';
     
     // Tạm thời bỏ qua validate file giấy phép kinh doanh theo yêu cầu
     // if (!businessLicenseFile) newErrors.businessLicenseFile = 'Vui lòng tải lên giấy phép kinh doanh';
@@ -96,7 +93,12 @@ export default function RegisterBusinessPage() {
       if (businessLicenseFile) {
         // 1. Xin Presigned URL từ Backend
         const ext = businessLicenseFile.name.split('.').pop();
-        const res = await fetch(\http://localhost:8080/v1/upload/presigned-url?fileName=license.\&contentType=\\);
+        const apiBaseUrl = process.env.NEXT_PUBLIC_IAM_API_URL || '/api';
+        const query = new URLSearchParams({
+          fileName: `license.${ext}`,
+          contentType: businessLicenseFile.type,
+        });
+        const res = await fetch(`${apiBaseUrl}/v1/upload/presigned-url?${query.toString()}`);
         if (!res.ok) throw new Error("Could not get presigned URL");
         const { uploadUrl, fileUrl } = await res.json();
 
@@ -121,8 +123,7 @@ export default function RegisterBusinessPage() {
         password: password,
         companyLegalName: companyLegalName.trim(),
         taxCode: taxCode.trim(),
-        businessLicenseUrl: businessLicenseUrl,
-        displayName: displayName.trim()
+        businessLicenseUrl: businessLicenseUrl
       };
 
       // 4. Call API
@@ -193,8 +194,8 @@ export default function RegisterBusinessPage() {
                 </p>
                 {/* Step indicators */}
                 <div className="flex items-center gap-2 mt-2">
-                  <div className={\h-1.5 w-10 rounded-full transition-colors \\} />
-                  <div className={\h-1.5 w-10 rounded-full transition-colors \\} />
+                  <div className="h-1.5 w-10 rounded-full bg-primary-blue" />
+                  <div className={`h-1.5 w-10 rounded-full transition-colors ${step === 2 ? 'bg-primary-blue' : 'bg-gray-200'}`} />
                 </div>
               </>
             )}
@@ -303,23 +304,8 @@ export default function RegisterBusinessPage() {
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <Input
-                    type="text"
-                    placeholder="Họ tên người đại diện *"
-                    value={displayName}
-                    onChange={(e) => {
-                      setDisplayName(e.target.value);
-                      if (errors.displayName) setErrors(prev => ({...prev, displayName: ''}));
-                    }}
-                    hasError={!!errors.displayName}
-                    leftAddon={<User size={18} className="text-slate-muted" />}
-                  />
-                  {errors.displayName && <span className="text-red-500 text-xs ml-1">{errors.displayName}</span>}
-                </div>
-
-                <div className="flex flex-col gap-1">
                   <div 
-                    className={\lex items-center w-full bg-surface-main rounded-lg overflow-hidden transition-colors shadow-sm focus-within:border-primary-blue focus-within:ring-2 focus-within:ring-primary-blue/20 border \\}
+                    className="flex items-center w-full bg-surface-main rounded-lg overflow-hidden transition-colors shadow-sm focus-within:border-primary-blue focus-within:ring-2 focus-within:ring-primary-blue/20 border border-border-strong/50"
                   >
                     <div className="pl-4 pr-3 py-3.5 flex items-center text-slate-body border-r border-border-strong/50 bg-gray-50/50">
                       <FileText size={18} className="text-slate-muted" />

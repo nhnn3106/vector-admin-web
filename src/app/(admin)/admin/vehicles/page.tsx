@@ -375,26 +375,6 @@ export default function VehiclesPage() {
                   </div>
                 </div>
 
-                {!editingVehicle && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Owner Driver (Đăng ký cho tài xế)
-                    </label>
-                    <select
-                      value={ownerDriverId}
-                      onChange={(e) => setOwnerDriverId(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
-                    >
-                      <option value="">Leave unassigned (Đăng ký không gán chủ)</option>
-                      {availableDrivers.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          License: {d.licenseNumber} (ID: {d.id.substring(0, 8)})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
                 <div className="pt-4 flex items-center justify-end gap-3">
                   <button
                     type="button"

@@ -12,6 +12,41 @@ export interface TokenResponse {
   roleSelected: boolean;
 }
 
+export type UserStatus = 'ACTIVE' | 'LOCKED';
+export type LoginType = 'LOCAL' | 'GLOBAL';
+export type VerifyStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type IamDriverStatus = 'NONE' | 'INCOMPLETE' | 'PENDING_APPROVAL' | 'ACTIVE';
+
+export interface DriverProfile {
+  id: string;
+  fullName: string;
+  verifyStatus: VerifyStatus;
+  driverStatus: IamDriverStatus;
+}
+
+export interface EnterpriseProfile {
+  id: string;
+  companyLegalName: string;
+  taxCode: string;
+  verifyStatus: VerifyStatus;
+}
+
+export interface CurrentUser {
+  id: string;
+  phoneNumber: string | null;
+  email: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  phoneVerified: boolean;
+  roleSelected: boolean;
+  status: UserStatus;
+  loginType: LoginType;
+  driverStatus: IamDriverStatus;
+  driverProfile: DriverProfile | null;
+  enterpriseProfile: EnterpriseProfile | null;
+  roles: string[];
+}
+
 export interface LoginRequest {
   username: string; // Phone number or email
   password: string;

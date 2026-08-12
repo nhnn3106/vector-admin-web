@@ -13,7 +13,7 @@ import {
   useVerifyKycDriverMutation,
   useVerifyKycEnterpriseMutation,
 } from '@/store/api/iamApi';
-import { ShieldCheck, Check, X, Eye, User, Car, Buildings, FileSearch, CircleNotch, IdentificationCard } from '@phosphor-icons/react';
+import { ShieldCheck, Check, X, Eye, User, Car, Buildings, CircleNotch, IdentificationCard } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 
 export default function KycApprovalsPage() {

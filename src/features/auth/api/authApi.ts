@@ -8,7 +8,8 @@ import type {
   EnterpriseRegisterRequest,
   SocialLoginRequest,
   RoleSelectionRequest,
-  CheckExistsRequest
+  CheckExistsRequest,
+  CurrentUser
 } from '../types';
 
 export const authApi = baseApi.injectEndpoints({
@@ -112,7 +113,7 @@ export const authApi = baseApi.injectEndpoints({
         }
       }
     }),
-    getMe: builder.query<AuthResponse<any>, void>({
+    getMe: builder.query<AuthResponse<CurrentUser>, void>({
       query: () => ({
         url: '/v1/auth/me',
         method: 'GET',

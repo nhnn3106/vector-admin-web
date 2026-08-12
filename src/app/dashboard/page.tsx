@@ -58,7 +58,7 @@ export default function DashboardPage() {
         try {
           // Use driving-traffic profile for shortest travel time considering live traffic
           const res = await fetch(
-            \https://api.mapbox.com/directions/v5/mapbox/driving-traffic/\,\;\,\?geometries=geojson&access_token=\\
+            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pickup.center.join(',')};${dropoff.center.join(',')}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
           );
           const data = await res.json();
           if (data.routes && data.routes.length > 0) {
@@ -219,7 +219,13 @@ export default function DashboardPage() {
             {/* Drivers Markers */}
             {MOCK_DRIVERS.map(driver => (
               <Marker key={driver.id} longitude={driver.lng} latitude={driver.lat} anchor="bottom">
-                <div className={\p-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.2)] \ text-white relative group cursor-pointer transition-all duration-300 hover:scale-110 hover:-translate-y-1 border-2 border-white\}>
+                <div className={`p-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.2)] ${
+                  driver.status === 'active'
+                    ? 'bg-[#00e676]'
+                    : driver.status === 'busy'
+                      ? 'bg-orange-500'
+                      : 'bg-slate-500'
+                } text-white relative group cursor-pointer transition-all duration-300 hover:scale-110 hover:-translate-y-1 border-2 border-white`}>
                   <Truck size={14} strokeWidth={2.5} />
                   {/* Pulse effect for active drivers */}
                   {driver.status === 'active' && (
@@ -229,7 +235,13 @@ export default function DashboardPage() {
                   <div className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 w-max px-3 py-2 bg-slate-900/90 backdrop-blur-sm text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl border border-slate-700/50">
                     <p className="font-bold text-sm mb-0.5">{driver.name}</p>
                     <div className="flex items-center gap-1.5 opacity-90">
-                      <div className={\w-1.5 h-1.5 rounded-full \\} />
+                      <div className={`w-1.5 h-1.5 rounded-full ${
+                        driver.status === 'active'
+                          ? 'bg-[#00e676]'
+                          : driver.status === 'busy'
+                            ? 'bg-orange-400'
+                            : 'bg-slate-400'
+                      }`} />
                       <p>{
                         driver.status === 'active' ? 'Sẵn sàng' :
                         driver.status === 'busy' ? 'Đang giao hàng' : 'Ngoại tuyến'
