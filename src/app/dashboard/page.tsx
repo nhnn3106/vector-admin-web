@@ -1,8 +1,8 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronRight, MoreVertical, Truck } from 'lucide-react';
-import Map, { Source, Layer, Marker, MapRef } from 'react-map-gl/mapbox';
+import Map, { Source, Layer, Marker } from 'react-map-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 const MOCK_DRIVERS = [
@@ -32,7 +32,7 @@ export default function DashboardPage() {
   const [routeProgress, setRouteProgress] = useState<number>(0);
   const [routeInfo, setRouteInfo] = useState<{distance: number, duration: number} | null>(null);
   const [activePanel, setActivePanel] = useState<'pickup' | 'dropoff' | null>(null);
-  const mapRef = useRef<MapRef>(null);
+  const mapRef = useRef<any>(null);
 
   const handlePickupSelect = (feature: any) => {
     setPickup(feature);
@@ -201,11 +201,11 @@ export default function DashboardPage() {
           <Map
             ref={mapRef}
             {...viewState}
-            onMove={evt => setViewState(evt.viewState)}
+            onMove={(evt: any) => setViewState(evt.viewState)}
             mapStyle="mapbox://styles/mapbox/streets-v12"
             mapboxAccessToken={MAPBOX_TOKEN}
             style={{ width: '100%', height: '100%' }}
-            onLoad={(evt) => {
+            onLoad={(evt: any) => {
               evt.target.addControl(new MapboxLanguage({ defaultLanguage: 'vi' }));
             }}
           >
