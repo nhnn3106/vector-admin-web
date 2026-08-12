@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronRight, MoreVertical, Truck } from 'lucide-react';
-import Map, { Source, Layer, Marker } from 'react-map-gl';
+import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 const MOCK_DRIVERS = [
@@ -15,7 +15,7 @@ const MOCK_DRIVERS = [
 // @ts-ignore
 import MapboxLanguage from '@mapbox/mapbox-gl-language';
 import { LocationInput } from '@/components/ui/LocationInput';
-import { LocationDetailsPanel } from '@/components/ui/LocationDetailsPanel';
+import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 
@@ -28,10 +28,17 @@ export default function DashboardPage() {
 
   const [pickup, setPickup] = useState<any>(null);
   const [dropoff, setDropoff] = useState<any>(null);
+  
+  // Location specific details
+  const [pickupDetails, setPickupDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
+  const [dropoffDetails, setDropoffDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '', cod: 0 });
+
   const [routeData, setRouteData] = useState<any>(null);
   const [routeProgress, setRouteProgress] = useState<number>(0);
   const [routeInfo, setRouteInfo] = useState<{distance: number, duration: number} | null>(null);
-  const [activePanel, setActivePanel] = useState<'pickup' | 'dropoff' | null>(null);
+  
+  const [showOrderDetails, setShowOrderDetails] = useState(false);
+  const [orderDetails, setOrderDetails] = useState<any>(null);
   const mapRef = useRef<any>(null);
 
   const handlePickupSelect = (feature: any) => {
@@ -39,9 +46,6 @@ export default function DashboardPage() {
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
-    // Automatically focus dropoff input
-    document.getElementById('dropoff-input')?.focus();
-    setActivePanel('pickup');
   };
 
   const handleDropoffSelect = (feature: any) => {
@@ -49,7 +53,6 @@ export default function DashboardPage() {
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
-    setActivePanel('dropoff');
   };
 
   useEffect(() => {
@@ -140,32 +143,52 @@ export default function DashboardPage() {
               {/* Connecting line */}
               <div className="absolute left-2.5 top-3 bottom-3 w-px bg-gray-200" />
               
-              {/* Pickup */}
-              <LocationInput
-                id="pickup-input"
-                dotBgClass="bg-blue-100"
-                dotColorClass="bg-blue-600"
-                hoverTextClass="group-hover:text-primary-blue"
-                placeholder="Bạn muốn lấy hàng ở đâu?"
-                rightIcon={<ChevronRight size={16} />}
-                onSelectLocation={handlePickupSelect}
-                proximity={dropoff?.center || [viewState.longitude, viewState.latitude]}
-              />
+              <div className="flex flex-col gap-3">
+                <LocationInput
+                  id="pickup-input"
+                  dotBgClass="bg-blue-100"
+                  dotColorClass="bg-blue-600"
+                  hoverTextClass="group-hover:text-primary-blue"
+                  placeholder="Bạn muốn lấy hàng ở đâu?"
+                  rightIcon={<ChevronRight size={16} />}
+                  onSelectLocation={handlePickupSelect}
+                  proximity={dropoff?.center || [viewState.longitude, viewState.latitude]}
+                />
+              </div>
 
-              {/* Dropoff */}
-              <LocationInput
-                id="dropoff-input"
-                dotBgClass="bg-orange-100"
-                dotColorClass="bg-orange-500"
-                hoverTextClass="group-hover:text-orange-500"
-                placeholder="Bạn muốn giao hàng đến đâu?"
-                showBorder={false}
-                rightIcon={<MoreVertical size={16} />}
-                onSelectLocation={handleDropoffSelect}
-                proximity={pickup?.center || [viewState.longitude, viewState.latitude]}
-              />
+              <div className="flex flex-col gap-3">
+                <LocationInput
+                  id="dropoff-input"
+                  dotBgClass="bg-orange-100"
+                  dotColorClass="bg-orange-500"
+                  hoverTextClass="group-hover:text-orange-500"
+                  placeholder="Bạn muốn giao hàng đến đâu?"
+                  showBorder={false}
+                  rightIcon={<MoreVertical size={16} />}
+                  onSelectLocation={handleDropoffSelect}
+                  proximity={pickup?.center || [viewState.longitude, viewState.latitude]}
+                />
+              </div>
             </div>
           </div>
+
+          {/* Thông tin người nhận */}
+          {dropoff && (
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40 animate-in fade-in slide-in-from-top-2">
+              <h3 className="font-bold text-slate-heading mb-4">Thông tin người nhận</h3>
+              <div className="space-y-3">
+                <div className="flex gap-2">
+                   <input type="text" placeholder="Tên người nhận *" value={dropoffDetails.name} onChange={e => setDropoffDetails(p => ({...p, name: e.target.value}))} className="flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                   <input type="text" placeholder="Số điện thoại *" value={dropoffDetails.phone} onChange={e => setDropoffDetails(p => ({...p, phone: e.target.value}))} className="flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                </div>
+                <input type="text" placeholder="Ghi chú địa chỉ (VD: Mặt tiền, Hẻm...)" value={dropoffDetails.notes} onChange={e => setDropoffDetails(p => ({...p, notes: e.target.value}))} className="w-full text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                <div className="flex items-center gap-3 bg-orange-50/50 p-2.5 rounded-lg border border-orange-100">
+                  <span className="text-sm font-medium text-slate-heading whitespace-nowrap">Thu hộ COD (VNĐ)</span>
+                  <input type="number" placeholder="0" value={dropoffDetails.cod || ''} onChange={e => setDropoffDetails(p => ({...p, cod: Number(e.target.value)}))} className="flex-1 text-sm text-right font-bold text-orange-600 border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Route Info */}
           {routeInfo && (
@@ -180,19 +203,48 @@ export default function DashboardPage() {
                </div>
             </div>
           )}
+
+          {/* Action to open Order Details */}
+          {pickup && dropoff && (
+            <button 
+              onClick={() => setShowOrderDetails(true)}
+              className="mt-2 w-full py-3.5 bg-white border-2 border-primary-blue text-primary-blue font-bold rounded-xl hover:bg-blue-50 transition-colors flex items-center justify-center gap-2"
+            >
+              Khai báo thông tin đơn hàng <ChevronRight size={18} />
+            </button>
+          )}
+
+          {/* Tóm tắt & Nút đặt đơn */}
+          <div className="mt-auto pt-4">
+             <div className="flex justify-between items-end mb-4 px-2">
+                <span className="text-slate-muted font-medium">Tổng phí (Tạm tính)</span>
+                <span className="text-2xl font-bold text-orange-500">
+                  {orderDetails ? '55.000đ' : '0đ'}
+                </span>
+             </div>
+             <button className={`w-full py-3.5 rounded-xl font-bold text-white transition-colors shadow-lg ${
+               pickup && dropoff && orderDetails 
+                ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30' 
+                : 'bg-gray-300 cursor-not-allowed shadow-none'
+             }`}>
+                Tạo Đơn Hàng
+             </button>
+          </div>
         </div>
       </div>
 
       {/* Right panel - Map Area */}
-      <div className="flex-1 relative bg-gray-100">
+      <div className="flex-1 relative bg-gray-100 overflow-hidden">
         
         {/* Sliding Location Details Panel */}
-        {activePanel && (
+        {showOrderDetails && (
           <div className="absolute top-0 left-0 h-full z-20">
-            <LocationDetailsPanel 
-              type={activePanel}
-              onClose={() => setActivePanel(null)}
-              onSave={() => setActivePanel(null)}
+            <OrderDetailsPanel 
+              onClose={() => setShowOrderDetails(false)}
+              onSave={(data) => {
+                setOrderDetails(data);
+                setShowOrderDetails(false);
+              }}
             />
           </div>
         )}

@@ -7,9 +7,16 @@ import { Truck, FileText, User, BarChart2, Menu } from 'lucide-react';
 
 const MENU_ITEMS = [
   {
-    name: 'Đặt chuyến',
-    icon: Truck,
+    name: 'Tổng quan',
+    icon: BarChart2,
     path: '/dashboard',
+    color: 'text-purple-500',
+    bgColor: 'bg-purple-50'
+  },
+  {
+    name: 'Tạo đơn hàng',
+    icon: Truck,
+    path: '/dashboard/orders/create',
     color: 'text-orange-500',
     bgColor: 'bg-orange-50'
   },
