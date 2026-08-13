@@ -140,7 +140,7 @@ export default function VehicleCategoriesPage() {
                         {cat.name}
                       </td>
                       <td className="px-6 py-4 font-semibold text-blue-500 uppercase">
-                        {cat.vehicleType === 'TRUCK' ? '🚛 XE TẢI' : cat.vehicleType}
+                        {cat.vehicleType === 'TRUCK' ? 'XE TẢI' : cat.vehicleType}
                       </td>
                       <td className="px-6 py-4 font-mono font-bold text-slate-700 dark:text-slate-300">
                         {tonnes} Tấn <span className="text-[10px] text-slate-400 font-normal">({cat.maxWeight.toLocaleString()} kg)</span>
