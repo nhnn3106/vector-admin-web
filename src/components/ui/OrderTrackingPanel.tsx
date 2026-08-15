@@ -1,0 +1,172 @@
+import React from 'react';
+import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft } from 'lucide-react';
+
+interface OrderTrackingPanelProps {
+  order: any;
+  onBack: () => void;
+}
+
+export function OrderTrackingPanel({ order, onBack }: OrderTrackingPanelProps) {
+  // Format currency
+  const formatMoney = (amount: number) => {
+    if (!amount) return '0đ';
+    return amount.toLocaleString('vi-VN') + 'đ';
+  };
+
+  // Helper to get status color and icon
+  const getStatusDisplay = (status: string) => {
+    switch (status) {
+      case 'CREATED':
+        return { text: 'ĐANG TÌM TÀI XẾ', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200', pulse: true };
+      case 'ASSIGNED':
+        return { text: 'TÀI XẾ ĐÃ NHẬN', color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200', pulse: false };
+      case 'IN_TRANSIT':
+        return { text: 'ĐANG GIAO HÀNG', color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200', pulse: false };
+      case 'DELIVERED':
+        return { text: 'HOÀN THÀNH', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', pulse: false };
+      default:
+        return { text: status || 'CHỜ XỬ LÝ', color: 'text-gray-600', bg: 'bg-gray-50', border: 'border-gray-200', pulse: false };
+    }
+  };
+
+  const statusDisplay = getStatusDisplay(order.status);
+  const contact = order.contact || {};
+
+  return (
+    <div className="flex flex-col h-full bg-surface-paper animate-in slide-in-from-left duration-300">
+      {/* Header */}
+      <div className="bg-[#00264d] text-white p-6 pb-8 rounded-br-3xl relative">
+        <button 
+          onClick={onBack}
+          className="absolute top-4 left-4 p-2 hover:bg-white/10 rounded-full transition-colors flex items-center justify-center"
+        >
+          <ChevronLeft size={24} />
+        </button>
+        <div className="mt-6 text-center">
+          <p className="text-white/70 text-sm mb-1 uppercase tracking-wider font-medium">Mã Đơn Hàng</p>
+          <div className="flex items-center justify-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">{order.orderCode}</h1>
+            <button className="p-1.5 hover:bg-white/20 rounded-lg transition-colors group relative" title="Copy mã đơn">
+              <Copy size={16} className="opacity-70 group-hover:opacity-100" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-4 -mt-4 z-10">
+        
+        {/* Status Card with Radar Animation if CREATED */}
+        <div className="bg-white rounded-xl p-5 shadow-sm border border-border-strong/40 flex flex-col items-center justify-center text-center">
+          <div className="relative mb-4">
+            {statusDisplay.pulse && (
+              <>
+                <div className="absolute inset-0 rounded-full border-4 border-blue-500/30 animate-[ping_2s_cubic-bezier(0,0,0.2,1)_infinite]"></div>
+                <div className="absolute inset-0 rounded-full border-4 border-blue-500/20 animate-[ping_2.5s_cubic-bezier(0,0,0.2,1)_infinite] animation-delay-300"></div>
+              </>
+            )}
+            <div className={`w-16 h-16 rounded-full flex items-center justify-center relative z-10 ${statusDisplay.bg} ${statusDisplay.color}`}>
+              {order.status === 'CREATED' ? <Clock size={28} /> : 
+               order.status === 'DELIVERED' ? <CheckCircle size={28} /> : 
+               <Truck size={28} />}
+            </div>
+          </div>
+          <h2 className={`text-lg font-bold tracking-wide ${statusDisplay.color}`}>
+            {statusDisplay.text}
+          </h2>
+          {order.status === 'CREATED' && (
+            <p className="text-sm text-slate-muted mt-2">Hệ thống đang tìm kiếm tài xế gần nhất phù hợp với đơn hàng của bạn.</p>
+          )}
+        </div>
+
+        {/* Driver Info (Placeholder if not assigned) */}
+        <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
+          <h3 className="font-bold text-slate-heading mb-3 flex items-center gap-2">
+            <User size={18} className="text-blue-600" /> Thông tin tài xế
+          </h3>
+          {order.status === 'CREATED' ? (
+             <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100 border-dashed">
+                <div className="w-10 h-10 rounded-full bg-gray-200 animate-pulse flex-shrink-0"></div>
+                <div className="space-y-2 flex-1">
+                  <div className="h-3 bg-gray-200 rounded w-1/2 animate-pulse"></div>
+                  <div className="h-2 bg-gray-200 rounded w-1/3 animate-pulse"></div>
+                </div>
+             </div>
+          ) : (
+             <div className="flex items-center justify-between p-3 bg-blue-50/50 rounded-lg border border-blue-100">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                    TX
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-heading">Nguyễn Văn Tài Xế</p>
+                    <p className="text-xs text-slate-muted">59X1 - 123.45</p>
+                  </div>
+                </div>
+                <button className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center hover:bg-green-200 transition-colors">
+                  <Phone size={18} />
+                </button>
+             </div>
+          )}
+        </div>
+
+        {/* Route Details */}
+        <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
+           <h3 className="font-bold text-slate-heading mb-4 flex items-center gap-2">
+             <MapPin size={18} className="text-orange-500" /> Lộ trình giao hàng
+           </h3>
+           <div className="flex flex-col gap-6 relative ml-2">
+              <div className="absolute left-[9px] top-4 bottom-4 w-[2px] bg-gray-200" />
+              
+              <div className="flex gap-4 relative">
+                 <div className="w-5 h-5 rounded-full bg-blue-100 border-4 border-white shadow-sm flex items-center justify-center z-10 mt-0.5">
+                   <div className="w-2 h-2 rounded-full bg-blue-600"></div>
+                 </div>
+                 <div className="flex-1">
+                   <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Điểm lấy hàng</p>
+                   <p className="text-sm font-bold text-slate-heading mb-1">{contact.senderName} <span className="text-slate-400 font-normal">({contact.senderPhone})</span></p>
+                   <p className="text-sm text-slate-muted line-clamp-2">{contact.senderAddress}</p>
+                 </div>
+              </div>
+
+              <div className="flex gap-4 relative">
+                 <div className="w-5 h-5 rounded-full bg-orange-100 border-4 border-white shadow-sm flex items-center justify-center z-10 mt-0.5">
+                   <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                 </div>
+                 <div className="flex-1">
+                   <p className="text-xs font-semibold text-orange-500 uppercase tracking-wider mb-1">Điểm giao hàng</p>
+                   <p className="text-sm font-bold text-slate-heading mb-1">{contact.receiverName} <span className="text-slate-400 font-normal">({contact.receiverPhone})</span></p>
+                   <p className="text-sm text-slate-muted line-clamp-2">{contact.receiverAddress}</p>
+                 </div>
+              </div>
+           </div>
+        </div>
+
+        {/* Payment Summary */}
+        <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
+           <h3 className="font-bold text-slate-heading mb-3 flex items-center gap-2">
+             <Package size={18} className="text-slate-500" /> Tóm tắt chi phí
+           </h3>
+           <div className="space-y-3">
+              <div className="flex justify-between text-sm">
+                 <span className="text-slate-muted">Cước phí giao hàng</span>
+                 <span className="font-semibold text-slate-heading">{formatMoney(order.shippingFee)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                 <span className="text-slate-muted">Phương thức TT</span>
+                 <span className="font-semibold text-slate-heading">{order.paymentMethod === 'COD' ? 'Tiền mặt' : order.paymentMethod}</span>
+              </div>
+              
+              <div className="pt-3 border-t border-dashed border-gray-200">
+                <div className="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-100">
+                   <span className="text-sm font-bold text-orange-800">Tiền cần thu hộ (COD)</span>
+                   <span className="text-lg font-bold text-orange-600">{formatMoney(order.codAmount)}</span>
+                </div>
+              </div>
+           </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
