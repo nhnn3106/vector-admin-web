@@ -20,6 +20,20 @@ import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
+const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
+
+type PricingQuote = {
+  shippingFee: number;
+  currency: string;
+  distanceKm: number;
+  durationMinutes: number;
+  baseFare: number;
+  distanceFee: number;
+  serviceMultiplier: number;
+  surgeMultiplier: number;
+  surgeFee: number;
+  peakTime: boolean;
+};
 
 export default function DashboardPage() {
   const [viewState, setViewState] = useState({
@@ -38,18 +52,21 @@ export default function DashboardPage() {
   const [routeData, setRouteData] = useState<any>(null);
   const [routeProgress, setRouteProgress] = useState<number>(0);
   const [routeInfo, setRouteInfo] = useState<{distance: number, duration: number} | null>(null);
+  const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
+  const [isPricingQuoteLoading, setIsPricingQuoteLoading] = useState(false);
+  const [pricingQuoteError, setPricingQuoteError] = useState<string | null>(null);
   
   const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [orderDetails, setOrderDetails] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeOrder, setActiveOrder] = useState<any>(null);
   const [driverLocation, setDriverLocation] = useState<{lat: number, lng: number} | null>(null);
+  const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const mapRef = useRef<any>(null);
 
   // Initialize WebSocket connection
   useEffect(() => {
-    // location-service is running on port 3001
-    const socket = io('http://localhost:3001');
+    const socket = io(process.env.NEXT_PUBLIC_LOCATION_SERVICE_URL || 'http://localhost:8085');
 
     socket.on('connect', () => {
       console.log('Connected to Location WebSocket Gateway');
@@ -67,8 +84,34 @@ export default function DashboardPage() {
     };
   }, []);
 
+  // Poll for active order status updates
+  useEffect(() => {
+    let intervalId: NodeJS.Timeout;
+
+    if (activeOrder && !['DELIVERED', 'CANCELLED'].includes(activeOrder.status)) {
+      intervalId = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/v1/orders/${activeOrder.id}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.data && data.data.status !== activeOrder.status) {
+              setActiveOrder(data.data);
+            }
+          }
+        } catch (error) {
+          console.error("Error polling order status:", error);
+        }
+      }, 3000); // Poll every 3 seconds
+    }
+
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [activeOrder]);
+
   const handlePickupSelect = (feature: any) => {
     setPickup(feature);
+    setOrderFormError(null);
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
@@ -76,6 +119,7 @@ export default function DashboardPage() {
 
   const handleDropoffSelect = (feature: any) => {
     setDropoff(feature);
+    setOrderFormError(null);
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
@@ -119,6 +163,57 @@ export default function DashboardPage() {
   }, [pickup, dropoff]);
 
   useEffect(() => {
+    if (!pickup?.center || !dropoff?.center) {
+      setPricingQuote(null);
+      setPricingQuoteError(null);
+      setIsPricingQuoteLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const serviceType = orderDetails?.serviceType === 'EXPRESS' ? 'EXPRESS' : 'STANDARD';
+
+    const fetchPricingQuote = async () => {
+      setIsPricingQuoteLoading(true);
+      setPricingQuoteError(null);
+
+      try {
+        const response = await fetch('/api/v1/orders/quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            pickup: { latitude: pickup.center[1], longitude: pickup.center[0] },
+            dropoff: { latitude: dropoff.center[1], longitude: dropoff.center[0] },
+            serviceType,
+          }),
+        });
+        const payload = await response.json().catch(() => null);
+
+        if (!response.ok || !payload?.data) {
+          throw new Error(payload?.message || 'Không thể tính phí vận chuyển.');
+        }
+
+        setPricingQuote(payload.data as PricingQuote);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+
+        setPricingQuote(null);
+        setPricingQuoteError(
+          error instanceof Error ? error.message : 'Không thể tính phí vận chuyển.',
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsPricingQuoteLoading(false);
+        }
+      }
+    };
+
+    fetchPricingQuote();
+    return () => controller.abort();
+  }, [pickup, dropoff, orderDetails?.serviceType]);
+
+  useEffect(() => {
     if (!routeData || !routeData.coordinates) return;
 
     let animationFrameId: number;
@@ -142,9 +237,63 @@ export default function DashboardPage() {
     };
   }, [routeData]);
 
+  const validateOrder = () => {
+    const hasValidCoordinates = (location: any) =>
+      Array.isArray(location?.center) &&
+      location.center.length === 2 &&
+      location.center.every((coordinate: unknown) => Number.isFinite(Number(coordinate)));
+
+    if (!pickup || !hasValidCoordinates(pickup)) {
+      return 'Vui lòng chọn địa điểm lấy hàng hợp lệ.';
+    }
+
+    if (!dropoff || !hasValidCoordinates(dropoff)) {
+      return 'Vui lòng chọn địa điểm giao hàng hợp lệ.';
+    }
+
+    if (!dropoffDetails.name.trim()) {
+      return 'Vui lòng nhập tên người nhận.';
+    }
+
+    const receiverPhoneDigits = dropoffDetails.phone.replace(/\D/g, '');
+    if (receiverPhoneDigits.length < 9 || receiverPhoneDigits.length > 11) {
+      return 'Số điện thoại người nhận không hợp lệ.';
+    }
+
+    if (!Number.isFinite(Number(dropoffDetails.cod)) || Number(dropoffDetails.cod) < 0) {
+      return 'Tiền COD phải là một số không âm.';
+    }
+
+    if (!orderDetails || !Array.isArray(orderDetails.items) || orderDetails.items.length === 0) {
+      return 'Vui lòng khai báo ít nhất một kiện hàng.';
+    }
+
+    const hasInvalidItem = orderDetails.items.some((item: any) =>
+      !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1 ||
+      ['weight', 'length', 'width', 'height'].some(
+        (field) => !Number.isFinite(Number(item[field])) || Number(item[field]) <= 0,
+      ) ||
+      !Number.isFinite(Number(item.declaredValue)) || Number(item.declaredValue) < 0,
+    );
+
+    if (hasInvalidItem) {
+      return 'Mỗi kiện hàng cần có số lượng, cân nặng, kích thước và giá trị khai báo hợp lệ.';
+    }
+
+    return null;
+  };
+
   const handleCreateOrder = async () => {
+    const validationError = validateOrder();
+    if (validationError) {
+      setOrderFormError(validationError);
+      return;
+    }
+
+    // validateOrder guarantees these values are present and have valid coordinates.
     if (!pickup || !dropoff || !orderDetails) return;
     
+    setOrderFormError(null);
     setIsSubmitting(true);
     try {
         const payload = {
@@ -178,7 +327,7 @@ export default function DashboardPage() {
         }
       };
 
-      const response = await fetch('http://localhost:8080/api/v1/orders', {
+      const response = await fetch('/api/v1/orders', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -186,9 +335,14 @@ export default function DashboardPage() {
         body: JSON.stringify(payload)
       });
 
-      if (!response.ok) throw new Error('Failed to create order');
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        const validationMessages = data?.data && typeof data.data === 'object'
+          ? Object.values(data.data).join(' ')
+          : null;
+        throw new Error(validationMessages || data?.message || 'Không thể tạo đơn hàng.');
+      }
 
-      const data = await response.json();
       const createdOrder = data.data;
 
       // Set active tracking order
@@ -202,7 +356,7 @@ export default function DashboardPage() {
 
     } catch (error) {
       console.error(error);
-      alert('Có lỗi xảy ra khi tạo đơn hàng');
+      setOrderFormError(error instanceof Error ? error.message : 'Có lỗi xảy ra khi tạo đơn hàng.');
     } finally {
       setIsSubmitting(false);
     }
@@ -216,7 +370,7 @@ export default function DashboardPage() {
     : null;
 
   return (
-    <div className="flex-1 flex h-full bg-surface-paper overflow-hidden">
+    <div className="flex-1 min-w-0 flex h-full bg-surface-paper overflow-hidden">
       {/* Left panel - Booking Form or Tracking Panel */}
       <div className="w-[400px] flex-shrink-0 flex flex-col h-full bg-surface-paper z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
         {activeOrder ? (
@@ -281,13 +435,13 @@ export default function DashboardPage() {
                   <h3 className="font-bold text-slate-heading mb-4">Thông tin người nhận</h3>
                   <div className="space-y-3">
                     <div className="flex gap-2">
-                       <input type="text" placeholder="Tên người nhận *" value={dropoffDetails.name} onChange={e => setDropoffDetails(p => ({...p, name: e.target.value}))} className="flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
-                       <input type="text" placeholder="Số điện thoại *" value={dropoffDetails.phone} onChange={e => setDropoffDetails(p => ({...p, phone: e.target.value}))} className="flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                       <input type="text" required minLength={2} maxLength={100} placeholder="Tên người nhận *" value={dropoffDetails.name} onChange={e => { setDropoffDetails(p => ({...p, name: e.target.value})); setOrderFormError(null); }} className="min-w-0 flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                       <input type="tel" required inputMode="tel" minLength={9} maxLength={20} placeholder="Số điện thoại *" value={dropoffDetails.phone} onChange={e => { setDropoffDetails(p => ({...p, phone: e.target.value})); setOrderFormError(null); }} className="min-w-0 flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
                     </div>
                     <input type="text" placeholder="Ghi chú địa chỉ (VD: Mặt tiền, Hẻm...)" value={dropoffDetails.notes} onChange={e => setDropoffDetails(p => ({...p, notes: e.target.value}))} className="w-full text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
                     <div className="flex items-center gap-3 bg-orange-50/50 p-2.5 rounded-lg border border-orange-100">
                       <span className="text-sm font-medium text-slate-heading whitespace-nowrap">Thu hộ COD (VNĐ)</span>
-                      <input type="number" placeholder="0" value={dropoffDetails.cod || ''} onChange={e => setDropoffDetails(p => ({...p, cod: Number(e.target.value)}))} className="flex-1 text-sm text-right font-bold text-orange-600 border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                      <input type="number" placeholder="0" value={dropoffDetails.cod || ''} onChange={e => setDropoffDetails(p => ({...p, cod: Number(e.target.value)}))} className="min-w-0 flex-1 text-sm text-right font-bold text-orange-600 border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
                     </div>
                   </div>
                 </div>
@@ -298,12 +452,42 @@ export default function DashboardPage() {
                 <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 flex justify-between items-center animate-in fade-in slide-in-from-bottom-2 duration-500">
                    <div>
                       <p className="text-xs text-blue-600 font-medium uppercase tracking-wider mb-1">Đường đi nhanh nhất</p>
-                      <p className="text-xl font-bold text-slate-heading">{Math.round(routeInfo.duration / 60)} phút</p>
+                      <p className="text-xl font-bold text-slate-heading">{Math.round((pricingQuote?.durationMinutes ?? routeInfo.duration / 60))} phút</p>
                    </div>
                    <div className="text-right">
                       <p className="text-xs text-slate-muted mb-1">Khoảng cách</p>
-                      <p className="font-semibold text-slate-heading">{(routeInfo.distance / 1000).toFixed(1)} km</p>
+                      <p className="font-semibold text-slate-heading">{(pricingQuote?.distanceKm ?? routeInfo.distance / 1000).toFixed(1)} km</p>
                    </div>
+
+                   <div className="sr-only" aria-live="polite">
+                     {isPricingQuoteLoading ? 'Đang cập nhật phí vận chuyển' : pricingQuoteError}
+                   </div>
+                </div>
+              )}
+
+              {(isPricingQuoteLoading || pricingQuote || pricingQuoteError) && (
+                <div className="rounded-xl border border-border-strong/60 bg-white px-4 py-3 text-sm animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  {isPricingQuoteLoading ? (
+                    <p className="text-slate-muted">Đang cập nhật phí vận chuyển…</p>
+                  ) : pricingQuoteError ? (
+                    <p className="text-red-600" role="alert">{pricingQuoteError}</p>
+                  ) : pricingQuote ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-slate-body">
+                        <span>Phí vận chuyển</span>
+                        <span className="font-semibold text-slate-heading">{VND_FORMATTER.format(pricingQuote.shippingFee)}đ</span>
+                      </div>
+                      {pricingQuote.surgeMultiplier > 1 && (
+                        <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
+                          <span className="font-medium">Phụ phí giờ cao điểm ×{pricingQuote.surgeMultiplier}</span>
+                          <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.surgeFee)}đ</span>
+                        </div>
+                      )}
+                      {!pricingQuote.peakTime && (
+                        <p className="text-xs text-slate-muted">Giá hiện tại chưa bao gồm phụ phí giờ cao điểm.</p>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               )}
 
@@ -317,19 +501,24 @@ export default function DashboardPage() {
                 </button>
               )}
 
-              {/* Tóm tắt & Nút đặt đơn */}
-              <div className="mt-auto pt-4">
+               {/* Tóm tắt & Nút đặt đơn */}
+               <div className="mt-auto pt-4">
+                 {orderFormError && (
+                   <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+                     {orderFormError}
+                   </p>
+                 )}
                  <div className="flex justify-between items-end mb-4 px-2">
-                    <span className="text-slate-muted font-medium">Tổng phí (Tạm tính)</span>
+                    <span className="text-slate-muted font-medium">Phí vận chuyển (Tạm tính)</span>
                     <span className="text-2xl font-bold text-orange-500">
-                      {orderDetails ? '55.000đ' : '0đ'}
+                      {pricingQuote ? `${VND_FORMATTER.format(pricingQuote.shippingFee)}đ` : '0đ'}
                     </span>
                  </div>
                  <button 
                    onClick={handleCreateOrder}
-                   disabled={!pickup || !dropoff || !orderDetails || isSubmitting}
+                   disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote}
                    className={`w-full py-3.5 rounded-xl font-bold text-white transition-colors shadow-lg flex items-center justify-center gap-2 ${
-                   pickup && dropoff && orderDetails && !isSubmitting
+                   pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading
                     ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30' 
                     : 'bg-gray-300 cursor-not-allowed shadow-none'
                  }`}>
@@ -349,7 +538,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Right panel - Map Area */}
-      <div className="flex-1 relative bg-gray-100 overflow-hidden">
+      <div className="flex-1 min-w-0 relative bg-gray-100 overflow-hidden">
         
         {/* Sliding Location Details Panel */}
         {showOrderDetails && (

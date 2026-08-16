@@ -56,7 +56,6 @@ export function OrderDetailsPanel({ onClose, onSave }: OrderDetailsPanelProps) {
             className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-blue outline-none text-slate-heading font-medium cursor-pointer">
             <option value="STANDARD">Giao hàng Tiêu Chuẩn</option>
             <option value="EXPRESS">Giao hàng Hỏa Tốc</option>
-            <option value="ECONOMY">Giao hàng Tiết Kiệm</option>
           </select>
         </div>
 
