@@ -18,6 +18,7 @@ import MapboxLanguage from '@mapbox/mapbox-gl-language';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
+import { useGetMeQuery } from '@/features/auth/api/authApi';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -63,6 +64,33 @@ export default function DashboardPage() {
   const [driverLocation, setDriverLocation] = useState<{lat: number, lng: number} | null>(null);
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const mapRef = useRef<any>(null);
+
+  // Fetch current user profile to get enterprise address
+  const { data: userProfileData } = useGetMeQuery();
+
+  useEffect(() => {
+    if (userProfileData?.data?.enterpriseProfile && !pickup) {
+      const enterprise = userProfileData.data.enterpriseProfile;
+      if (enterprise.longitude && enterprise.latitude && enterprise.streetAddress) {
+        const defaultPickup = {
+          center: [enterprise.longitude, enterprise.latitude],
+          place_name: enterprise.streetAddress,
+          text: enterprise.companyLegalName || 'Địa chỉ doanh nghiệp',
+        };
+        setPickup(defaultPickup);
+        setPickupDetails(prev => ({
+          ...prev,
+          name: enterprise.companyLegalName || '',
+        }));
+        setViewState(prev => ({
+          ...prev,
+          longitude: enterprise.longitude as number,
+          latitude: enterprise.latitude as number,
+          zoom: 14
+        }));
+      }
+    }
+  }, [userProfileData]);
 
   // Initialize WebSocket connection
   useEffect(() => {
@@ -410,6 +438,7 @@ export default function DashboardPage() {
                       rightIcon={<ChevronRight size={16} />}
                       onSelectLocation={handlePickupSelect}
                       proximity={dropoff?.center || [viewState.longitude, viewState.latitude]}
+                      initialValue={userProfileData?.data?.enterpriseProfile?.streetAddress || ''}
                     />
                   </div>
 

@@ -469,13 +469,26 @@ export default function KycApprovalsPage() {
                       <p className="font-mono text-slate-800 dark:text-slate-200">{selectedEnterprise.taxCode}</p>
                     </div>
                   </div>
-                  <div>
-                    <p className="text-slate-500 text-xs font-semibold mb-2">GIẤY PHÉP KINH DOANH (GPKD)</p>
-                    {selectedEnterprise.businessLicenseUrl ? (
-                      <img src={selectedEnterprise.businessLicenseUrl} alt="GPKD" className="w-full h-auto rounded-lg border border-slate-200 dark:border-slate-800" />
-                    ) : (
-                      <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">Chưa có ảnh GPKD</div>
+                  <div className="mt-4">
+                    <p className="text-slate-500 text-xs font-semibold">ĐỊA CHỈ DOANH NGHIỆP</p>
+                    <p className="text-slate-800 dark:text-slate-200 text-sm">
+                      {selectedEnterprise.streetAddress}
+                    </p>
+                    {(selectedEnterprise.latitude && selectedEnterprise.longitude) && (
+                      <p className="text-slate-500 text-xs mt-1">
+                        Tọa độ: {selectedEnterprise.latitude}, {selectedEnterprise.longitude}
+                      </p>
                     )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 mt-4">
+                    <div>
+                      <p className="text-slate-500 text-xs font-semibold mb-2">GIẤY PHÉP KINH DOANH (GPKD)</p>
+                      {selectedEnterprise.businessLicenseUrl ? (
+                        <img src={selectedEnterprise.businessLicenseUrl} alt="GPKD" className="w-full h-auto rounded-lg border border-slate-200 dark:border-slate-800" />
+                      ) : (
+                        <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">Chưa có ảnh GPKD</div>
+                      )}
+                    </div>
                   </div>
                   
                   {isRejecting ? (

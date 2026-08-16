@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
-import { CheckCircle, Building, Mail, Phone, Lock, FileText, ArrowLeft } from 'lucide-react';
+import { CheckCircle, Building, Mail, Phone, Lock, FileText, ArrowLeft, MapPin } from 'lucide-react';
 import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/features/auth/api/authApi';
+import { LocationInput } from '@/components/ui/LocationInput';
 
 export default function RegisterBusinessPage() {
   const router = useRouter();
@@ -26,6 +27,11 @@ export default function RegisterBusinessPage() {
   // Step 2: Business
   const [companyLegalName, setCompanyLegalName] = useState('');
   const [taxCode, setTaxCode] = useState('');
+  
+  // Address
+  const [streetAddress, setStreetAddress] = useState('');
+  const [longitude, setLongitude] = useState<number | null>(null);
+  const [latitude, setLatitude] = useState<number | null>(null);
   const [businessLicenseFile, setBusinessLicenseFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -51,8 +57,7 @@ export default function RegisterBusinessPage() {
     if (!taxCode) newErrors.taxCode = 'Vui lòng nhập mã số thuế';
     else if (!/^\d{10}(-\d{3})?$/.test(taxCode)) newErrors.taxCode = 'Mã số thuế không hợp lệ (10 số, có thể kèm -xxx cho chi nhánh)';
     
-    // Tạm thời bỏ qua validate file giấy phép kinh doanh theo yêu cầu
-    // if (!businessLicenseFile) newErrors.businessLicenseFile = 'Vui lòng tải lên giấy phép kinh doanh';
+    if (!streetAddress || longitude === null || latitude === null) newErrors.streetAddress = 'Vui lòng chọn Địa chỉ từ gợi ý';
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -123,6 +128,9 @@ export default function RegisterBusinessPage() {
         password: password,
         companyLegalName: companyLegalName.trim(),
         taxCode: taxCode.trim(),
+        longitude: longitude!,
+        latitude: latitude!,
+        streetAddress: streetAddress.trim(),
         businessLicenseUrl: businessLicenseUrl
       };
 
@@ -304,6 +312,36 @@ export default function RegisterBusinessPage() {
                 </div>
 
                 <div className="flex flex-col gap-1">
+                  <div className={`flex items-center w-full bg-surface-main rounded-lg transition-colors shadow-sm focus-within:border-primary-blue focus-within:ring-2 focus-within:ring-primary-blue/20 border ${errors.streetAddress ? 'border-red-500' : 'border-border-strong/50'}`}>
+                    <div className="pl-4 pr-3 py-3.5 flex items-center text-slate-body border-r border-border-strong/50 bg-gray-50/50 rounded-l-lg">
+                      <MapPin size={18} className="text-slate-muted" />
+                    </div>
+                    <LocationInput
+                      id="enterprise-location"
+                      placeholder="Tìm kiếm địa chỉ doanh nghiệp... *"
+                      dotColorClass="bg-primary-blue"
+                      dotBgClass="bg-blue-100"
+                      hoverTextClass="hover:text-primary-blue"
+                      showBorder={false}
+                      className="flex-1 px-4 py-3.5"
+                      onSelectLocation={(loc) => {
+                        if (loc && loc.center) {
+                          setLongitude(loc.center[0]);
+                          setLatitude(loc.center[1]);
+                          setStreetAddress(loc.place_name);
+                          if (errors.streetAddress) setErrors(prev => ({...prev, streetAddress: ''}));
+                        } else {
+                          setLongitude(null);
+                          setLatitude(null);
+                          setStreetAddress('');
+                        }
+                      }}
+                    />
+                  </div>
+                  {errors.streetAddress && <span className="text-red-500 text-xs ml-1">{errors.streetAddress}</span>}
+                </div>
+
+                <div className="flex flex-col gap-1">
                   <div 
                     className="flex items-center w-full bg-surface-main rounded-lg overflow-hidden transition-colors shadow-sm focus-within:border-primary-blue focus-within:ring-2 focus-within:ring-primary-blue/20 border border-border-strong/50"
                   >
@@ -334,6 +372,8 @@ export default function RegisterBusinessPage() {
                   </div>
                   {errors.businessLicenseFile && <span className="text-red-500 text-xs ml-1">{errors.businessLicenseFile}</span>}
                 </div>
+
+
                 
                 {errors.apiError && (
                   <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm text-center">

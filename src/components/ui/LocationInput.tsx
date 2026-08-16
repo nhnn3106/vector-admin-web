@@ -18,6 +18,7 @@ interface LocationInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
   rightIcon?: React.ReactNode;
   onSelectLocation?: (location: any | null) => void;
   proximity?: [number, number] | null;
+  initialValue?: string;
 }
 
 export function LocationInput({
@@ -29,6 +30,7 @@ export function LocationInput({
   className = '',
   onSelectLocation,
   proximity,
+  initialValue,
   onChange: onChangeProp,
   onInput: onInputProp,
   onFocus: onFocusProp,
@@ -47,6 +49,15 @@ export function LocationInput({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const selectedQueryRef = useRef<string | null>(null);
   const hasSelectedLocationRef = useRef(false);
+
+  useEffect(() => {
+    if (initialValue && !query) {
+      setQuery(initialValue);
+      selectedQueryRef.current = initialValue;
+      hasSelectedLocationRef.current = true;
+      setHasSelectedLocation(true);
+    }
+  }, [initialValue]);
 
   // Close dropdown when clicking outside
   useEffect(() => {

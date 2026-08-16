@@ -28,6 +28,9 @@ export interface EnterpriseProfile {
   id: string;
   companyLegalName: string;
   taxCode: string;
+  longitude?: number;
+  latitude?: number;
+  streetAddress: string;
   verifyStatus: VerifyStatus;
 }
 
@@ -71,6 +74,9 @@ export interface EnterpriseRegisterRequest {
   password: string;
   companyLegalName: string;
   taxCode: string;
+  longitude?: number;
+  latitude?: number;
+  streetAddress: string;
   businessLicenseUrl?: string;
 }
 

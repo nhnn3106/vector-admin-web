@@ -27,6 +27,9 @@ export interface EnterpriseKycResponse {
   companyLegalName: string;
   taxCode: string;
   businessLicenseUrl: string;
+  longitude?: number;
+  latitude?: number;
+  streetAddress: string;
   verifyStatus: VerifyStatus;
   rejectReason?: string;
   createdAt: string;
