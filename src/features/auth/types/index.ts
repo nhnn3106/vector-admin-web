@@ -9,6 +9,42 @@ export interface TokenResponse {
   refreshToken: string;
   tokenType: string;
   expiresIn: number;
+  roleSelected: boolean;
+}
+
+export type UserStatus = 'ACTIVE' | 'LOCKED';
+export type LoginType = 'LOCAL' | 'GLOBAL';
+export type VerifyStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type IamDriverStatus = 'NONE' | 'INCOMPLETE' | 'PENDING_APPROVAL' | 'ACTIVE';
+
+export interface DriverProfile {
+  id: string;
+  fullName: string;
+  verifyStatus: VerifyStatus;
+  driverStatus: IamDriverStatus;
+}
+
+export interface EnterpriseProfile {
+  id: string;
+  companyLegalName: string;
+  taxCode: string;
+  verifyStatus: VerifyStatus;
+}
+
+export interface CurrentUser {
+  id: string;
+  phoneNumber: string | null;
+  email: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  phoneVerified: boolean;
+  roleSelected: boolean;
+  status: UserStatus;
+  loginType: LoginType;
+  driverStatus: IamDriverStatus;
+  driverProfile: DriverProfile | null;
+  enterpriseProfile: EnterpriseProfile | null;
+  roles: string[];
 }
 
 export interface LoginRequest {
@@ -18,5 +54,39 @@ export interface LoginRequest {
 
 export interface SocialLoginRequest {
   token: string;
-  provider: 'GOOGLE' | 'FACEBOOK';
+  provider: 'GOOGLE';
+  phoneNumber?: string;
 }
+
+export interface RegisterRequest {
+  email?: string;
+  phoneNumber: string;
+  password: string;
+  displayName: string;
+}
+
+export interface EnterpriseRegisterRequest {
+  email: string;
+  phoneNumber: string;
+  password: string;
+  companyLegalName: string;
+  taxCode: string;
+  businessLicenseUrl?: string;
+}
+
+export interface CheckExistsRequest {
+  email?: string;
+  phoneNumber?: string;
+}
+
+export interface RoleSelectionRequest {
+  role: string;
+}
+
+export interface OtpVerifyRequest {
+  target: string;
+  otp: string;
+  registerToken?: string;
+}
+
+export type VehicleCategory = 'MOTORCYCLE' | 'PICKUP' | 'VAN' | 'TRUCK';

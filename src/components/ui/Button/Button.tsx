@@ -10,20 +10,20 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     let variantClass = '';
     switch (variant) {
       case 'primary':
-        variantClass = 'bg-[var(--accent-gradient)] text-white shadow-[0_4px_14px_0_rgba(59,130,246,0.39)] hover:-translate-y-[2px] hover:shadow-[0_6px_20px_rgba(59,130,246,0.5)]';
+        variantClass = 'bg-primary-blue text-white shadow-md hover:-translate-y-[2px] hover:shadow-lg hover:opacity-90';
         break;
       case 'secondary':
-        variantClass = 'bg-secondary text-foreground border border-[var(--border-strong)] hover:bg-[var(--bg-tertiary)] hover:-translate-y-[2px]';
+        variantClass = 'bg-surface-paper text-slate-heading border border-border-strong hover:bg-gray-100 hover:-translate-y-[2px]';
         break;
       case 'outline':
-        variantClass = 'bg-transparent text-foreground border border-[var(--border-strong)] hover:bg-[var(--bg-tertiary)]';
+        variantClass = 'bg-transparent text-slate-body border border-border-strong hover:bg-surface-paper';
         break;
       case 'ghost':
-        variantClass = 'bg-transparent text-foreground hover:bg-[var(--bg-tertiary)]';
+        variantClass = 'bg-transparent text-slate-body hover:bg-surface-paper';
         break;
     }
 
-    const baseClass = 'inline-flex items-center justify-center px-6 py-3 font-semibold rounded-full transition-all duration-200 cursor-pointer border-none text-[0.95rem]';
+    const baseClass = 'inline-flex items-center justify-center px-6 py-3 font-semibold rounded-xl transition-all duration-200 cursor-pointer border-none text-[0.95rem]';
     const widthClass = fullWidth ? 'w-full' : '';
 
     return (

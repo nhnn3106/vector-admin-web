@@ -37,9 +37,9 @@ export const fleetApi = baseApi.injectEndpoints({
     getVehicleCategories: builder.query<VehicleCategory[], { vehicleType?: VehicleType } | void>({
       query: (params) => {
         if (params?.vehicleType) {
-          return `/api/v1/vehicle-categories?vehicleType=${params.vehicleType}`;
+          return `\/v1/vehicle-categories?vehicleType=${params.vehicleType}`;
         }
-        return '/api/v1/vehicle-categories';
+        return '/v1/vehicle-categories';
       },
       providesTags: (result) =>
         result
@@ -50,12 +50,12 @@ export const fleetApi = baseApi.injectEndpoints({
           : [{ type: 'VehicleCategory', id: 'LIST' }],
     }),
     getVehicleCategoryById: builder.query<VehicleCategory, string>({
-      query: (id) => `/api/v1/vehicle-categories/${id}`,
+      query: (id) => `\/v1/vehicle-categories/${id}`,
       providesTags: (result, error, id) => [{ type: 'VehicleCategory', id }],
     }),
     createVehicleCategory: builder.mutation<VehicleCategory, VehicleCategoryCreateRequest>({
       query: (body) => ({
-        url: '/api/v1/vehicle-categories',
+        url: '/v1/vehicle-categories',
         method: 'POST',
         body,
       }),
@@ -63,7 +63,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateVehicleCategory: builder.mutation<VehicleCategory, { id: string; body: VehicleCategoryUpdateRequest }>({
       query: ({ id, body }) => ({
-        url: `/api/v1/vehicle-categories/${id}`,
+        url: `\/v1/vehicle-categories/${id}`,
         method: 'PUT',
         body,
       }),
@@ -74,7 +74,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     deleteVehicleCategory: builder.mutation<string, string>({
       query: (id) => ({
-        url: `/api/v1/vehicle-categories/${id}`,
+        url: `\/v1/vehicle-categories/${id}`,
         method: 'DELETE',
       }),
       invalidatesTags: [{ type: 'VehicleCategory', id: 'LIST' }],
@@ -84,7 +84,7 @@ export const fleetApi = baseApi.injectEndpoints({
     // Drivers
     // =========================================================
     getDrivers: builder.query<Driver[], void>({
-      query: () => '/api/v1/drivers',
+      query: () => '/v1/drivers',
       providesTags: (result) =>
         result
           ? [
@@ -94,12 +94,12 @@ export const fleetApi = baseApi.injectEndpoints({
           : [{ type: 'Driver', id: 'LIST' }],
     }),
     getDriverById: builder.query<Driver, string>({
-      query: (id) => `/api/v1/drivers/${id}`,
+      query: (id) => `\/v1/drivers/${id}`,
       providesTags: (result, error, id) => [{ type: 'Driver', id }],
     }),
     createDriver: builder.mutation<Driver, DriverCreateRequest>({
       query: (body) => ({
-        url: '/api/v1/drivers',
+        url: '/v1/drivers',
         method: 'POST',
         body,
       }),
@@ -107,7 +107,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateDriver: builder.mutation<Driver, { id: string; body: DriverUpdateRequest }>({
       query: ({ id, body }) => ({
-        url: `/api/v1/drivers/${id}`,
+        url: `\/v1/drivers/${id}`,
         method: 'PUT',
         body,
       }),
@@ -118,7 +118,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateDriverStatus: builder.mutation<Driver, { id: string; status: DriverStatus }>({
       query: ({ id, status }) => ({
-        url: `/api/v1/drivers/${id}/status`,
+        url: `\/v1/drivers/${id}/status`,
         method: 'PATCH',
         body: { status },
       }),
@@ -138,9 +138,9 @@ export const fleetApi = baseApi.injectEndpoints({
           const searchParams = new URLSearchParams();
           if (params.vehicleType) searchParams.append('vehicleType', params.vehicleType);
           if (params.status) searchParams.append('status', params.status);
-          return `/api/v1/vehicles?${searchParams.toString()}`;
+          return `\/v1/vehicles?${searchParams.toString()}`;
         }
-        return '/api/v1/vehicles';
+        return '/v1/vehicles';
       },
       providesTags: (result) =>
         result
@@ -151,12 +151,12 @@ export const fleetApi = baseApi.injectEndpoints({
           : [{ type: 'Vehicle', id: 'LIST' }],
     }),
     getVehicleById: builder.query<Vehicle, string>({
-      query: (id) => `/api/v1/vehicles/${id}`,
+      query: (id) => `\/v1/vehicles/${id}`,
       providesTags: (result, error, id) => [{ type: 'Vehicle', id }],
     }),
     createVehicle: builder.mutation<Vehicle, VehicleCreateRequest>({
       query: (body) => ({
-        url: '/api/v1/vehicles',
+        url: '/v1/vehicles',
         method: 'POST',
         body,
       }),
@@ -164,7 +164,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateVehicle: builder.mutation<Vehicle, { id: string; body: VehicleUpdateRequest }>({
       query: ({ id, body }) => ({
-        url: `/api/v1/vehicles/${id}`,
+        url: `\/v1/vehicles/${id}`,
         method: 'PUT',
         body,
       }),
@@ -173,30 +173,8 @@ export const fleetApi = baseApi.injectEndpoints({
         { type: 'Vehicle', id: 'LIST' },
       ],
     }),
-    assignDriverToVehicle: builder.mutation<Vehicle, { vehicleId: string; driverId: string }>({
-      query: ({ vehicleId, driverId }) => ({
-        url: `/api/v1/vehicles/${vehicleId}/assign/${driverId}`,
-        method: 'POST',
-      }),
-      invalidatesTags: (result, error, { vehicleId, driverId }) => [
-        { type: 'Vehicle', id: vehicleId },
-        { type: 'Vehicle', id: 'LIST' },
-        { type: 'Driver', id: driverId },
-        { type: 'Driver', id: 'LIST' },
-      ],
-    }),
-    revokeDriverFromVehicle: builder.mutation<Vehicle, { vehicleId: string }>({
-      query: ({ vehicleId }) => ({
-        url: `/api/v1/vehicles/${vehicleId}/revoke`,
-        method: 'POST',
-      }),
-      invalidatesTags: (result) => [
-        { type: 'Vehicle', id: 'LIST' },
-        { type: 'Driver', id: 'LIST' },
-      ],
-    }),
     getVehicleStatus: builder.query<Vehicle, string>({
-      query: (id) => `/api/v1/vehicles/${id}/status`,
+      query: (id) => `\/v1/vehicles/${id}/status`,
       providesTags: (result, error, id) => [{ type: 'Vehicle', id }],
     }),
 
@@ -214,7 +192,7 @@ export const fleetApi = baseApi.injectEndpoints({
           if (params.orderId) searchParams.append('orderId', params.orderId);
           queryString = '?' + searchParams.toString();
         }
-        return `/api/v1/tasks${queryString}`;
+        return `\/v1/tasks${queryString}`;
       },
       providesTags: (result) =>
         result
@@ -225,12 +203,12 @@ export const fleetApi = baseApi.injectEndpoints({
           : [{ type: 'Task', id: 'LIST' }],
     }),
     getTaskById: builder.query<Task, string>({
-      query: (id) => `/api/v1/tasks/${id}`,
+      query: (id) => `\/v1/tasks/${id}`,
       providesTags: (result, error, id) => [{ type: 'Task', id }],
     }),
     createTask: builder.mutation<Task, TaskCreateRequest>({
       query: (body) => ({
-        url: '/api/v1/tasks',
+        url: '/v1/tasks',
         method: 'POST',
         body,
       }),
@@ -238,7 +216,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateTask: builder.mutation<Task, { id: string; body: TaskUpdateRequest }>({
       query: ({ id, body }) => ({
-        url: `/api/v1/tasks/${id}`,
+        url: `\/v1/tasks/${id}`,
         method: 'PUT',
         body,
       }),
@@ -249,7 +227,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateTaskStatus: builder.mutation<Task, { id: string; status: TaskStatus }>({
       query: ({ id, status }) => ({
-        url: `/api/v1/tasks/${id}/status`,
+        url: `\/v1/tasks/${id}/status`,
         method: 'PATCH',
         body: { status },
       }),
@@ -259,11 +237,11 @@ export const fleetApi = baseApi.injectEndpoints({
       ],
     }),
     getTasksByOrderId: builder.query<Task[], string>({
-      query: (orderId) => `/api/v1/tasks/by-order/${orderId}`,
+      query: (orderId) => `\/v1/tasks/by-order/${orderId}`,
       providesTags: [{ type: 'Task', id: 'LIST' }],
     }),
     getTasksByManifestId: builder.query<Task[], string>({
-      query: (manifestId) => `/api/v1/tasks/by-manifest/${manifestId}`,
+      query: (manifestId) => `\/v1/tasks/by-manifest/${manifestId}`,
       providesTags: [{ type: 'Task', id: 'LIST' }],
     }),
 
@@ -286,7 +264,7 @@ export const fleetApi = baseApi.injectEndpoints({
           if (params.taskId) searchParams.append('taskId', params.taskId);
           queryString = '?' + searchParams.toString();
         }
-        return `/api/v1/vehicle-bookings${queryString}`;
+        return `\/v1/vehicle-bookings${queryString}`;
       },
       providesTags: (result) =>
         result
@@ -297,12 +275,12 @@ export const fleetApi = baseApi.injectEndpoints({
           : [{ type: 'VehicleBooking', id: 'LIST' }],
     }),
     getBookingById: builder.query<VehicleBooking, string>({
-      query: (id) => `/api/v1/vehicle-bookings/${id}`,
+      query: (id) => `\/v1/vehicle-bookings/${id}`,
       providesTags: (result, error, id) => [{ type: 'VehicleBooking', id }],
     }),
     createBooking: builder.mutation<VehicleBooking, VehicleBookingCreateRequest>({
       query: (body) => ({
-        url: '/api/v1/vehicle-bookings',
+        url: '/v1/vehicle-bookings',
         method: 'POST',
         body,
       }),
@@ -310,7 +288,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateBooking: builder.mutation<VehicleBooking, { id: string; body: VehicleBookingUpdateRequest }>({
       query: ({ id, body }) => ({
-        url: `/api/v1/vehicle-bookings/${id}`,
+        url: `\/v1/vehicle-bookings/${id}`,
         method: 'PUT',
         body,
       }),
@@ -321,7 +299,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateBookingStatus: builder.mutation<VehicleBooking, { id: string; status: VehicleBookingStatus }>({
       query: ({ id, status }) => ({
-        url: `/api/v1/vehicle-bookings/${id}/status`,
+        url: `\/v1/vehicle-bookings/${id}/status`,
         method: 'PATCH',
         body: { status },
       }),
@@ -332,7 +310,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     startBooking: builder.mutation<VehicleBooking, string>({
       query: (id) => ({
-        url: `/api/v1/vehicle-bookings/${id}/start`,
+        url: `\/v1/vehicle-bookings/${id}/start`,
         method: 'POST',
       }),
       invalidatesTags: (result, error, id) => [
@@ -344,7 +322,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     completeBooking: builder.mutation<VehicleBooking, string>({
       query: (id) => ({
-        url: `/api/v1/vehicle-bookings/${id}/complete`,
+        url: `\/v1/vehicle-bookings/${id}/complete`,
         method: 'POST',
       }),
       invalidatesTags: (result, error, id) => [
@@ -356,7 +334,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     cancelBooking: builder.mutation<VehicleBooking, string>({
       query: (id) => ({
-        url: `/api/v1/vehicle-bookings/${id}/cancel`,
+        url: `\/v1/vehicle-bookings/${id}/cancel`,
         method: 'POST',
       }),
       invalidatesTags: (result, error, id) => [
@@ -371,7 +349,7 @@ export const fleetApi = baseApi.injectEndpoints({
         const searchParams = new URLSearchParams();
         searchParams.append('plannedStartAt', plannedStartAt);
         searchParams.append('plannedEndAt', plannedEndAt);
-        return `/api/v1/vehicle-bookings/available-vehicles?${searchParams.toString()}`;
+        return `\/v1/vehicle-bookings/available-vehicles?${searchParams.toString()}`;
       },
       providesTags: [{ type: 'VehicleBooking', id: 'LIST' }],
     }),
@@ -394,7 +372,7 @@ export const fleetApi = baseApi.injectEndpoints({
           if (params.vehicleId) searchParams.append('vehicleId', params.vehicleId);
           queryString = '?' + searchParams.toString();
         }
-        return `/api/v1/incidents${queryString}`;
+        return `\/v1/incidents${queryString}`;
       },
       providesTags: (result) =>
         result
@@ -405,12 +383,12 @@ export const fleetApi = baseApi.injectEndpoints({
           : [{ type: 'Incident', id: 'LIST' }],
     }),
     getIncidentById: builder.query<Incident, string>({
-      query: (id) => `/api/v1/incidents/${id}`,
+      query: (id) => `\/v1/incidents/${id}`,
       providesTags: (result, error, id) => [{ type: 'Incident', id }],
     }),
     reportIncident: builder.mutation<Incident, IncidentCreateRequest>({
       query: (body) => ({
-        url: '/api/v1/incidents',
+        url: '/v1/incidents',
         method: 'POST',
         body,
       }),
@@ -418,7 +396,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateIncidentDetails: builder.mutation<Incident, { id: string; body: IncidentUpdateDetailsRequest }>({
       query: ({ id, body }) => ({
-        url: `/api/v1/incidents/${id}/details`,
+        url: `\/v1/incidents/${id}/details`,
         method: 'PUT',
         body,
       }),
@@ -429,7 +407,7 @@ export const fleetApi = baseApi.injectEndpoints({
     }),
     updateIncidentStatus: builder.mutation<Incident, { id: string; incidentStatus: IncidentStatus }>({
       query: ({ id, incidentStatus }) => ({
-        url: `/api/v1/incidents/${id}/status`,
+        url: `\/v1/incidents/${id}/status`,
         method: 'PATCH',
         body: { incidentStatus },
       }),
@@ -458,8 +436,6 @@ export const {
   useLazyGetVehicleByIdQuery,
   useCreateVehicleMutation,
   useUpdateVehicleMutation,
-  useAssignDriverToVehicleMutation,
-  useRevokeDriverFromVehicleMutation,
   useGetVehicleStatusQuery,
   useGetTasksQuery,
   useGetTaskByIdQuery,
@@ -485,3 +461,4 @@ export const {
   useUpdateIncidentDetailsMutation,
   useUpdateIncidentStatusMutation,
 } = fleetApi;
+
