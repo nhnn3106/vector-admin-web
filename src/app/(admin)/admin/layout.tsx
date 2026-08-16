@@ -18,11 +18,14 @@ import {
   Sun,
   Moon,
   CaretLeft,
+  Path,
+  Package,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 
 const navItems = [
   { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
+  { href: '/admin/dispatch', label: 'Điều Phối Tuyến (Dispatch)', icon: Path },
   { href: '/admin/kyc', label: 'Kiểm Duyệt KYC', icon: Shield },
   { href: '/admin/vehicles', label: 'Quản Lý Đội Xe', icon: Car },
   { href: '/admin/drivers', label: 'Danh Sách Tài Xế', icon: Users },
