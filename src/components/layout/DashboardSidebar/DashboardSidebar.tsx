@@ -1,0 +1,109 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { Truck, FileText, User, BarChart2, Menu, LogOut } from 'lucide-react';
+import { useAppDispatch } from '@/store/hooks';
+import { logout } from '@/features/auth/store/authSlice';
+
+const MENU_ITEMS = [
+  {
+    name: 'Tổng quan',
+    icon: BarChart2,
+    path: '/dashboard',
+    color: 'text-purple-500',
+    bgColor: 'bg-purple-50'
+  },
+  {
+    name: 'Tạo đơn hàng',
+    icon: Truck,
+    path: '/dashboard/orders/create',
+    color: 'text-orange-500',
+    bgColor: 'bg-orange-50'
+  },
+  {
+    name: 'Lịch sử đơn hàng',
+    icon: FileText,
+    path: '/dashboard/history',
+    color: 'text-blue-500',
+    bgColor: 'bg-blue-50'
+  },
+  {
+    name: 'Tài khoản của tôi',
+    icon: User,
+    path: '/dashboard/account',
+    color: 'text-green-500',
+    bgColor: 'bg-green-50'
+  },
+  {
+    name: 'Báo cáo',
+    icon: BarChart2,
+    path: '/dashboard/reports',
+    color: 'text-purple-500',
+    bgColor: 'bg-purple-50'
+  },
+];
+
+export function DashboardSidebar() {
+  const pathname = usePathname();
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+
+  return (
+    <aside className="w-[70px] md:w-[80px] flex-shrink-0 flex flex-col items-center bg-surface-main border-r border-border-strong/50 z-50 h-screen overflow-y-auto custom-scrollbar transition-all duration-300 shadow-sm">
+      {/* Top Header / Hamburger */}
+      <div className="h-16 w-full flex items-center justify-center border-b border-border-strong/30 cursor-pointer hover:bg-gray-50 transition-colors">
+        <Menu className="text-slate-heading w-6 h-6" />
+      </div>
+
+      {/* Navigation Links */}
+      <nav className="flex flex-col gap-4 mt-6 w-full px-3">
+        {MENU_ITEMS.map((item) => {
+          const isActive = pathname === item.path || (pathname.startsWith(item.path) && item.path !== '/dashboard');
+          return (
+            <Link
+              key={item.path}
+              href={item.path}
+              className={`relative flex items-center justify-center w-full aspect-square rounded-2xl transition-all duration-200 group
+                ${isActive ? item.bgColor : 'hover:bg-gray-50'}
+              `}
+              title={item.name}
+            >
+              {isActive && (
+                <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full ${item.color.replace('text-', 'bg-')}`} />
+              )}
+              <item.icon className={`w-6 h-6 ${isActive ? item.color : 'text-slate-muted group-hover:text-slate-heading'}`} />
+              
+              {/* Tooltip on hover */}
+              <div className="absolute left-full ml-4 px-3 py-2 bg-slate-heading text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                {item.name}
+              </div>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Spacer to push logout button to bottom */}
+      <div className="flex-1" />
+
+      {/* Logout Button */}
+      <div className="w-full px-3 pb-6 mt-4">
+        <button
+          onClick={() => {
+            dispatch(logout());
+            router.push('/login');
+          }}
+          className="relative flex items-center justify-center w-full aspect-square rounded-2xl transition-all duration-200 group hover:bg-red-50"
+          title="Đăng xuất"
+        >
+          <LogOut className="w-6 h-6 text-slate-muted group-hover:text-red-500" />
+          
+          <div className="absolute left-full ml-4 px-3 py-2 bg-slate-heading text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+            Đăng xuất
+          </div>
+        </button>
+      </div>
+    </aside>
+  );
+}

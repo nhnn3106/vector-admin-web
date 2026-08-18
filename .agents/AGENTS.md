@@ -18,5 +18,12 @@ When writing code or implementing features, you MUST follow the guidelines defin
 1. Use Next.js App Router and TypeScript.
 2. Manage state using Redux Toolkit.
 3. Apply Tailwind CSS with a Premium Design (Glassmorphism, Light/Dark Modes).
-4. Follow strictly the Naming Conventions and Code Quality practices (Functional Components, Async/Await).
+4. Strictly adhere to the `Logistics Design System` and `design-taste-frontend-v1` skills to ensure a Premium UI/UX without "AI Slop".
+5. Follow strictly the Naming Conventions and Code Quality practices (Functional Components, Async/Await).
+</RULE>
+
+<RULE>
+## Git Workflow Compliance
+
+When creating branches or writing commit messages for this project, you MUST adhere to the **"Git Workflow"** skill loaded from the global directory (`.agents/skills/git-workflow/SKILL.md`).
 </RULE>

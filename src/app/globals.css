@@ -1,73 +1,39 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
+@theme {
+  /* Color Palette - Light Mode (Logistics Design System) */
+  --color-surface-paper: #f4f7fa;
+  --color-surface-main: #ffffff;
+
+  --color-slate-heading: #0f172a;
+  --color-slate-body: #475569;
+  --color-slate-muted: #94a3b8;
+
+  --color-primary-blue: #0056d2;
+  --color-primary-green: #00d26a;
+
+  --color-border-strong: #e2e8f0;
+
+  /* Font mappings based on next/font */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Base resets and application-wide styles */
 @layer base {
-  :root {
-    /* Color Palette - Light Mode */
-    --bg-primary: #f8fafc;
-    --bg-secondary: #ffffff;
-    --bg-tertiary: #f1f5f9;
-    
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-tertiary: #64748b;
-    
-    --accent-primary: #3b82f6;
-    --accent-secondary: #8b5cf6;
-    --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    --accent-hover: #2563eb;
-    
-    --border-light: rgba(0, 0, 0, 0.05);
-    --border-strong: rgba(0, 0, 0, 0.1);
-    
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
-    --shadow-glow: 0 0 20px rgba(59, 130, 246, 0.3);
-    
-    --glass-bg: rgba(255, 255, 255, 0.7);
-    --glass-border: rgba(255, 255, 255, 0.5);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      /* Color Palette - Dark Mode */
-      --bg-primary: #020617;
-      --bg-secondary: #0f172a;
-      --bg-tertiary: #1e293b;
-      
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --text-tertiary: #64748b;
-      
-      --accent-primary: #60a5fa;
-      --accent-secondary: #a78bfa;
-      --accent-gradient: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
-      --accent-hover: #93c5fd;
-      
-      --border-light: rgba(255, 255, 255, 0.05);
-      --border-strong: rgba(255, 255, 255, 0.1);
-      
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
-      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
-      --shadow-glow: 0 0 20px rgba(96, 165, 250, 0.15);
-      
-      --glass-bg: rgba(15, 23, 42, 0.6);
-      --glass-border: rgba(255, 255, 255, 0.05);
-    }
-  }
-
   body {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
+    background-color: var(--color-surface-paper);
+    color: var(--color-slate-heading);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
+/* Keep any legacy utilities if needed */
 @layer utilities {
   .text-gradient {
-    background: var(--accent-gradient);
+    background: linear-gradient(135deg, var(--color-primary-blue) 0%, var(--color-primary-green) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;

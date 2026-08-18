@@ -1,0 +1,55 @@
+export type VerifyStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface DriverKycResponse {
+  id: string;
+  userId: string;
+  phoneNumber?: string;
+  email?: string;
+  fullName: string;
+  nationalId: string;
+  nationalIdFrontUrl: string;
+  nationalIdBackUrl: string;
+  licenseNumber: string;
+  licenseClass: string;
+  licenseFrontUrl: string;
+  licenseBackUrl: string;
+  verifyStatus: VerifyStatus;
+  rejectReason?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EnterpriseKycResponse {
+  id: string;
+  userId: string;
+  phoneNumber?: string;
+  email?: string;
+  companyLegalName: string;
+  taxCode: string;
+  businessLicenseUrl: string;
+  longitude?: number;
+  latitude?: number;
+  streetAddress: string;
+  verifyStatus: VerifyStatus;
+  rejectReason?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VerifyRequest {
+  status: VerifyStatus;
+  rejectReason?: string;
+}
+
+// Pagination generic response
+export interface PageResponse<T> {
+  content: T[];
+  pageable: {
+    pageNumber: number;
+    pageSize: number;
+  };
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+}

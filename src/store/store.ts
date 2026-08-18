@@ -1,11 +1,13 @@
 import { configureStore } from '@reduxjs/toolkit';
 import appReducer from './slices/appSlice';
+import authReducer from '@/features/auth/store/authSlice';
 import { baseApi } from './api/baseApi';
 
 export const makeStore = () => {
   return configureStore({
     reducer: {
       app: appReducer,
+      auth: authReducer,
       [baseApi.reducerPath]: baseApi.reducer,
     },
     // Adding the api middleware enables caching, invalidation, polling,
