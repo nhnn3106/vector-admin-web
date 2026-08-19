@@ -13,6 +13,40 @@ export function OrderTrackingPanel({ order, onBack }: OrderTrackingPanelProps) {
     return amount.toLocaleString('vi-VN') + 'đ';
   };
 
+  const [driverInfo, setDriverInfo] = React.useState({ name: 'Đang tải...', plate: 'Đang tải...' });
+
+  React.useEffect(() => {
+    if (order.status !== 'CREATED' && order.histories) {
+      const assignedHistory = order.histories.find((h: any) => h.status === 'ASSIGNED');
+      if (assignedHistory && assignedHistory.driverId) {
+        const fetchDriverAndVehicle = async () => {
+          try {
+            // Fetch driver to get vehicleId
+            const driverRes = await fetch(`/api/v1/drivers/${assignedHistory.driverId}`);
+            if (driverRes.ok) {
+              const driverData = await driverRes.json();
+              
+              if (driverData.currentVehicleId) {
+                // Fetch vehicle to get plateNumber
+                const vehicleRes = await fetch(`/api/v1/vehicles/${driverData.currentVehicleId}`);
+                if (vehicleRes.ok) {
+                  const vehicleData = await vehicleRes.json();
+                  setDriverInfo({
+                    name: driverData.fullName || 'Tài xế Vector',
+                    plate: vehicleData.plateNumber || driverData.licenseNumber || 'N/A'
+                  });
+                }
+              }
+            }
+          } catch (e) {
+            console.error('Failed to fetch driver/vehicle info', e);
+          }
+        };
+        fetchDriverAndVehicle();
+      }
+    }
+  }, [order]);
+
   // Helper to get status color and icon
   const getStatusDisplay = (status: string) => {
     switch (status) {
@@ -99,8 +133,8 @@ export function OrderTrackingPanel({ order, onBack }: OrderTrackingPanelProps) {
                     TX
                   </div>
                   <div>
-                    <p className="font-bold text-slate-heading">Nguyễn Văn Tài Xế</p>
-                    <p className="text-xs text-slate-muted">59X1 - 123.45</p>
+                    <p className="font-bold text-slate-heading">{driverInfo.name}</p>
+                    <p className="text-xs text-slate-muted">{driverInfo.plate}</p>
                   </div>
                 </div>
                 <button className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center hover:bg-green-200 transition-colors">
