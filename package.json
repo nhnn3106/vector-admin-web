@@ -13,6 +13,7 @@
     "@phosphor-icons/react": "^2.1.10",
     "@react-oauth/google": "^0.13.5",
     "@reduxjs/toolkit": "^2.12.0",
+    "@stomp/stompjs": "^7.3.0",
     "framer-motion": "^12.43.0",
     "jwt-decode": "^4.0.0",
     "lucide-react": "^1.27.0",
@@ -24,13 +25,15 @@
     "react-hot-toast": "^2.6.0",
     "react-map-gl": "^8.1.2",
     "react-redux": "^9.3.0",
-    "socket.io-client": "^4.8.3"
+    "socket.io-client": "^4.8.3",
+    "sockjs-client": "^1.6.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/sockjs-client": "^1.5.4",
     "autoprefixer": "^10.5.4",
     "eslint": "^10.8.0",
     "eslint-config-next": "^0.2.4",

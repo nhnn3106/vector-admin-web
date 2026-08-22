@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ChevronRight, MoreVertical, Truck, Locate } from 'lucide-react';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { io } from 'socket.io-client';
 
 // @ts-ignore
 import MapboxLanguage from '@mapbox/mapbox-gl-language';
@@ -12,6 +11,7 @@ import { LocationInput } from '@/components/ui/LocationInput';
 import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
+import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -84,6 +84,7 @@ export default function DashboardPage() {
   const [activeOrder, setActiveOrder] = useState<any>(null);
   const [driverLocation, setDriverLocation] = useState<{lat: number, lng: number} | null>(null);
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
   const mapRef = useRef<any>(null);
 
   // Fetch current user profile to get enterprise address
@@ -113,81 +114,41 @@ export default function DashboardPage() {
     }
   }, [userProfileData]);
 
-  // Initialize WebSocket connection
-  useEffect(() => {
-    const socket = io(process.env.NEXT_PUBLIC_LOCATION_SERVICE_URL || 'http://localhost:8085');
-
-    socket.on('connect', () => {
-      console.log('Connected to Location WebSocket Gateway');
-    });
-
-    socket.onAny((eventName, data) => {
-      if (eventName.startsWith('driverLocation:')) {
-        // Update driver list locations
-        setDrivers(prev => prev.map(d => 
-          d.id === data.driverId ? { ...d, lat: data.latitude, lng: data.longitude } : d
-        ));
-
-        // If this is the active order's assigned driver, update driverLocation state
-        if (activeOrder && activeOrder.histories) {
-          const assignedHistory = activeOrder.histories.find((h: any) => h.status === 'ASSIGNED');
-          if (assignedHistory && assignedHistory.driverId === data.driverId) {
-            setDriverLocation({ lat: data.latitude, lng: data.longitude });
-          }
+  // All real-time WebSocket connections managed by a single hook
+  useRealTimeServices({
+    activeOrder,
+    onDriverLocation: (data) => {
+      // Update driver list locations
+      setDrivers(prev => prev.map(d =>
+        d.id === data.driverId ? { ...d, lat: data.latitude, lng: data.longitude } : d
+      ));
+      // If this is the active order's assigned driver, update driverLocation state
+      if (activeOrder && activeOrder.histories) {
+        const assignedHistory = activeOrder.histories.find((h: any) => h.status === 'ASSIGNED');
+        if (assignedHistory && assignedHistory.driverId === data.driverId) {
+          setDriverLocation({ lat: data.latitude, lng: data.longitude });
         }
       }
-    });
-
-    // Initialize Dispatcher WebSocket for Incident Alerts
-    const dispatcherSocket = io(process.env.NEXT_PUBLIC_DISPATCHER_SERVICE_URL || 'http://localhost:8086');
-    dispatcherSocket.on('connect', () => {
-      console.log('Connected to Dispatcher WebSocket Gateway');
-    });
-
-    dispatcherSocket.on('incidentAlert', (data) => {
+    },
+    onIncidentAlert: (data) => {
       console.log('Received Incident Alert:', data);
-      
       // Show an alert immediately (you can replace this with a better UI toast later)
       alert(`${data.title}\n\n${data.message}`);
-
       // Optional: Update driver status to 'offline' visually
       if (data.type === 'NETWORK_ISSUE' && data.driverId) {
-        setDrivers(prev => prev.map(d => 
+        setDrivers(prev => prev.map(d =>
           d.id === data.driverId ? { ...d, status: 'offline' } : d
         ));
       }
-    });
-
-    return () => {
-      socket.disconnect();
-      dispatcherSocket.disconnect();
-    };
-  }, [activeOrder]);
-
-  // Poll for active order status updates
-  useEffect(() => {
-    let intervalId: NodeJS.Timeout;
-
-    if (activeOrder && !['DELIVERED', 'CANCELLED'].includes(activeOrder.status)) {
-      intervalId = setInterval(async () => {
-        try {
-          const res = await fetch(`/api/v1/orders/${activeOrder.id}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data?.data && data.data.status !== activeOrder.status) {
-              setActiveOrder(data.data);
-            }
-          }
-        } catch (error) {
-          console.error("Error polling order status:", error);
-        }
-      }, 3000); // Poll every 3 seconds
-    }
-
-    return () => {
-      if (intervalId) clearInterval(intervalId);
-    };
-  }, [activeOrder]);
+    },
+    onOrderStatusChanged: (orderId, newStatus) => {
+      // Re-fetch full order to get latest histories
+      fetch(`/api/v1/orders/${orderId}`)
+        .then(res => res.json())
+        .then(d => { if (d?.data) setActiveOrder(d.data); })
+        .catch(error => console.error('Error fetching updated order status:', error));
+    },
+  });
 
   const handlePickupSelect = (feature: any) => {
     setPickup(feature);
@@ -204,6 +165,7 @@ export default function DashboardPage() {
       return;
     }
     
+    setIsLocating(true);
     navigator.geolocation.getCurrentPosition(async (position) => {
       const { latitude, longitude } = position.coords;
       try {
@@ -221,9 +183,16 @@ export default function DashboardPage() {
       } catch (error) {
         console.error("Error reverse geocoding:", error);
         alert('Có lỗi xảy ra khi lấy địa chỉ.');
+      } finally {
+        setIsLocating(false);
       }
     }, (error) => {
+      setIsLocating(false);
       alert('Không thể lấy vị trí hiện tại: ' + error.message);
+    }, {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 60000
     });
   };
 
@@ -562,11 +531,12 @@ export default function DashboardPage() {
                         <div className="flex items-center gap-1">
                           <button 
                             type="button" 
+                            disabled={isLocating}
                             onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
-                            className="p-1 hover:text-blue-600 hover:bg-blue-100 transition-colors bg-blue-50 text-blue-500 rounded"
+                            className={`p-1 transition-colors rounded ${isLocating ? 'text-blue-400 bg-blue-50 cursor-not-allowed' : 'hover:text-blue-600 hover:bg-blue-100 bg-blue-50 text-blue-500'}`}
                             title="Lấy vị trí hiện tại của thiết bị"
                           >
-                            <Locate size={16} />
+                            {isLocating ? <div className="w-4 h-4 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div> : <Locate size={16} />}
                           </button>
                           <ChevronRight size={16} />
                         </div>
