@@ -7,6 +7,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 
 // @ts-ignore
 import MapboxLanguage from '@mapbox/mapbox-gl-language';
+import { useSearchParams } from 'next/navigation';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
@@ -30,6 +31,7 @@ type PricingQuote = {
 };
 
 export default function DashboardPage() {
+  const searchParams = useSearchParams();
   const [drivers, setDrivers] = useState<{id: string, name: string, status: string, lat: number, lng: number}[]>([]);
 
   // Base coordinates for HCMC center (Tan Binh/Phu Nhuan area)
@@ -86,6 +88,32 @@ export default function DashboardPage() {
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const mapRef = useRef<any>(null);
+
+  // Auto-load order if trackOrderId is in URL or event is received
+  useEffect(() => {
+    const trackOrderId = searchParams.get('trackOrderId');
+    if (trackOrderId) {
+      fetch(`/api/v1/orders/${trackOrderId}`)
+        .then(res => res.json())
+        .then(d => { if (d?.data) setActiveOrder(d.data); })
+        .catch(err => console.error('Failed to load track order:', err));
+    }
+
+    const handleOrderAccepted = (event: any) => {
+      const orderId = event.detail?.orderId;
+      if (orderId) {
+        fetch(`/api/v1/orders/${orderId}`)
+          .then(res => res.json())
+          .then(d => { if (d?.data) setActiveOrder(d.data); })
+          .catch(err => console.error('Failed to load accepted order:', err));
+      }
+    };
+
+    window.addEventListener('OrderAcceptedEvent', handleOrderAccepted);
+    return () => {
+      window.removeEventListener('OrderAcceptedEvent', handleOrderAccepted);
+    };
+  }, [searchParams]);
 
   // Fetch current user profile to get enterprise address
   const { data: userProfileData } = useGetMeQuery();
@@ -244,16 +272,47 @@ export default function DashboardPage() {
     }
   }, [pickup, dropoff, activeOrder]);
 
+  // Track last fetched location for throttling Mapbox API
+  const lastDriverFetchLoc = useRef<{lat: number, lng: number} | null>(null);
+  
+  // Helper to calculate distance (meters)
+  const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+    const R = 6371e3;
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+    const a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*(Math.PI/180))*Math.cos(lat2*(Math.PI/180))*Math.sin(dLon/2)*Math.sin(dLon/2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  };
+
   // Fetch route from assigned driver to pickup location
   useEffect(() => {
-    if (activeOrder && activeOrder.contact && driverLocation && MAPBOX_TOKEN && !driverRouteFetched) {
+    if (activeOrder && activeOrder.contact && driverLocation && MAPBOX_TOKEN) {
+      // If order is completed, don't route
+      if (activeOrder.status === 'DELIVERED' || activeOrder.status === 'CANCELLED') {
+        setRouteData(null);
+        return;
+      }
+
+      // Check if we need to fetch (either first time, or driver moved > 50 meters)
+      let shouldFetch = false;
+      if (!lastDriverFetchLoc.current) {
+        shouldFetch = true;
+      } else {
+        const dist = getDistance(driverLocation.lat, driverLocation.lng, lastDriverFetchLoc.current.lat, lastDriverFetchLoc.current.lng);
+        if (dist > 50) shouldFetch = true;
+      }
+
+      if (!shouldFetch) return;
+
       const fetchDriverRoute = async () => {
         try {
-          const pickupLng = activeOrder.contact.senderLng;
-          const pickupLat = activeOrder.contact.senderLat;
+          // Determine target location based on status
+          const isDelivering = activeOrder.status === 'PICKED_UP' || activeOrder.status === 'IN_TRANSIT';
+          const targetLng = isDelivering ? activeOrder.contact.receiverLng : activeOrder.contact.senderLng;
+          const targetLat = isDelivering ? activeOrder.contact.receiverLat : activeOrder.contact.senderLat;
           
           const res = await fetch(
-            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${driverLocation.lng},${driverLocation.lat};${pickupLng},${pickupLat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
+            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${driverLocation.lng},${driverLocation.lat};${targetLng},${targetLat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
           );
           const data = await res.json();
           if (data.routes && data.routes.length > 0) {
@@ -263,24 +322,27 @@ export default function DashboardPage() {
               duration: data.routes[0].duration
             });
             
-            // Fit bounds
-            if (mapRef.current) {
+            // Only fit bounds on first fetch
+            if (!lastDriverFetchLoc.current && mapRef.current) {
               const bounds = [
-                [Math.min(driverLocation.lng, pickupLng), Math.min(driverLocation.lat, pickupLat)],
-                [Math.max(driverLocation.lng, pickupLng), Math.max(driverLocation.lat, pickupLat)]
+                [Math.min(driverLocation.lng, targetLng), Math.min(driverLocation.lat, targetLat)],
+                [Math.max(driverLocation.lng, targetLng), Math.max(driverLocation.lat, targetLat)]
               ] as [[number, number], [number, number]];
               mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
             }
+
+            
+            lastDriverFetchLoc.current = { lat: driverLocation.lat, lng: driverLocation.lng };
           }
         } catch (error) {
           console.error("Error fetching driver route", error);
-        } finally {
-          setDriverRouteFetched(true);
         }
       };
       fetchDriverRoute();
+    } else if (!activeOrder) {
+      lastDriverFetchLoc.current = null;
     }
-  }, [activeOrder, driverLocation, driverRouteFetched]);
+  }, [activeOrder, driverLocation]);
 
   useEffect(() => {
     if (!pickup?.center || !dropoff?.center) {
@@ -643,6 +705,12 @@ export default function DashboardPage() {
                      {orderFormError}
                    </p>
                  )}
+                 {orderDetails && Number(dropoffDetails.cod) > 0 && orderDetails.items.reduce((sum: number, item: any) => sum + (Number(item.declaredValue) || 0), 0) < Number(dropoffDetails.cod) && (
+                   <p className="mb-3 rounded-lg bg-orange-50 px-3 py-2 text-sm text-orange-700 flex items-start gap-1.5 border border-orange-100" role="alert">
+                     <span className="text-sm leading-none mt-0.5">⚠️</span>
+                     Lưu ý: Tổng giá trị khai giá đang thấp hơn tiền thu hộ COD. Nếu xảy ra sự cố, hãng chỉ đền bù tối đa theo giá trị Khai giá.
+                   </p>
+                 )}
                  <div className="flex justify-between items-end mb-4 px-2">
                     <span className="text-slate-muted font-medium">Phí vận chuyển (Tạm tính)</span>
                     <span className="text-2xl font-bold text-orange-500">
@@ -679,6 +747,8 @@ export default function DashboardPage() {
         {showOrderDetails && (
           <div className="absolute top-0 left-0 h-full z-20">
             <OrderDetailsPanel 
+              initialData={orderDetails}
+              initialCod={Number(dropoffDetails.cod)}
               onClose={() => setShowOrderDetails(false)}
               onSave={(data) => {
                 setOrderDetails(data);
