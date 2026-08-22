@@ -19,6 +19,7 @@ interface LocationInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
   onSelectLocation?: (location: any | null) => void;
   proximity?: [number, number] | null;
   initialValue?: string;
+  externalValue?: string;
 }
 
 export function LocationInput({
@@ -31,6 +32,7 @@ export function LocationInput({
   onSelectLocation,
   proximity,
   initialValue,
+  externalValue,
   onChange: onChangeProp,
   onInput: onInputProp,
   onFocus: onFocusProp,
@@ -59,6 +61,15 @@ export function LocationInput({
     }
   }, [initialValue]);
 
+  useEffect(() => {
+    if (externalValue) {
+      setQuery(externalValue);
+      selectedQueryRef.current = externalValue;
+      hasSelectedLocationRef.current = true;
+      setHasSelectedLocation(true);
+    }
+  }, [externalValue]);
+
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -69,6 +80,17 @@ export function LocationInput({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const sessionTokenRef = useRef<string>('');
+
+  useEffect(() => {
+    if (!sessionTokenRef.current && typeof crypto !== 'undefined' && crypto.randomUUID) {
+      sessionTokenRef.current = crypto.randomUUID();
+    }
+  }, []);
+
+  const proxLng = proximity?.[0];
+  const proxLat = proximity?.[1];
 
   // Fetch locations from Mapbox API with debounce
   useEffect(() => {
@@ -82,11 +104,10 @@ export function LocationInput({
         return;
       }
 
+      // If the query is exactly what was selected, don't refetch
       if (selectedQueryRef.current === trimmedQuery) {
-        selectedQueryRef.current = null;
         return;
       }
-      selectedQueryRef.current = null;
 
       const tokenCount = countMapboxQueryTokens(trimmedQuery);
       if (trimmedQuery.length > MAX_MAPBOX_QUERY_LENGTH || tokenCount > MAX_MAPBOX_QUERY_TOKENS) {
@@ -104,9 +125,14 @@ export function LocationInput({
         const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
         if (!MAPBOX_TOKEN) throw new Error("Missing Mapbox Token");
 
-        let url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(trimmedQuery)}.json?access_token=${MAPBOX_TOKEN}&country=vn&language=vi&autocomplete=true&limit=5`;
-        if (proximity) {
-          url += `&proximity=${proximity[0]},${proximity[1]}`;
+        // Use Mapbox Search Box API for much better POI results
+        let url = `https://api.mapbox.com/search/searchbox/v1/suggest?q=${encodeURIComponent(trimmedQuery)}&access_token=${MAPBOX_TOKEN}&language=vi&country=vn`;
+        
+        if (sessionTokenRef.current) {
+          url += `&session_token=${sessionTokenRef.current}`;
+        }
+        if (proxLng !== undefined && proxLat !== undefined) {
+          url += `&proximity=${proxLng},${proxLat}`;
         }
 
         const res = await fetch(url);
@@ -115,7 +141,15 @@ export function LocationInput({
           throw new Error(data.message || `Mapbox returned HTTP ${res.status}`);
         }
 
-        setResults(data.features || []);
+        // Map suggestions to the format expected by the component
+        const mappedResults = (data.suggestions || []).map((s: any) => ({
+          id: s.mapbox_id,
+          text: s.name,
+          place_name: s.place_formatted ? `${s.name}, ${s.place_formatted}` : s.name,
+          ...s
+        }));
+
+        setResults(mappedResults);
         setIsOpen(true);
       } catch (error) {
         console.error("Error fetching locations:", error);
@@ -129,7 +163,7 @@ export function LocationInput({
 
     const debounceTimer = setTimeout(fetchLocations, 300);
     return () => clearTimeout(debounceTimer);
-  }, [query]);
+  }, [query, proxLng, proxLat]);
 
   const handleQueryEdited = (nextQuery: string) => {
     selectedQueryRef.current = null;
@@ -145,9 +179,7 @@ export function LocationInput({
     }
   };
 
-  const handleSelect = (feature: any) => {
-    // Mapbox already returns the complete canonical address. Re-prepending text
-    // the user typed can duplicate administrative parts of the address.
+  const handleSelect = async (feature: any) => {
     const finalAddress = feature.place_name;
 
     selectedQueryRef.current = finalAddress.trim();
@@ -156,6 +188,36 @@ export function LocationInput({
     setSearchError(null);
     setHasSelectedLocation(true);
     setIsOpen(false);
+    
+    // For Mapbox Search Box API, we need to retrieve the actual coordinates
+    if (feature.mapbox_id) {
+      try {
+        const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+        let retrieveUrl = `https://api.mapbox.com/search/searchbox/v1/retrieve/${feature.mapbox_id}?access_token=${MAPBOX_TOKEN}`;
+        if (sessionTokenRef.current) {
+          retrieveUrl += `&session_token=${sessionTokenRef.current}`;
+        }
+        
+        const res = await fetch(retrieveUrl);
+        const data = await res.json();
+        
+        if (data.features && data.features.length > 0) {
+          const retrievedFeature = data.features[0];
+          const coords = retrievedFeature.geometry.coordinates;
+          
+          onSelectLocation?.({ 
+            ...feature, 
+            place_name: finalAddress,
+            center: coords // [longitude, latitude]
+          });
+          return;
+        }
+      } catch (err) {
+        console.error("Error retrieving location coordinates:", err);
+      }
+    }
+
+    // Fallback if no retrieve API is needed or it fails
     onSelectLocation?.({ ...feature, place_name: finalAddress });
   };
 

@@ -1,24 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronRight, MoreVertical, Truck } from 'lucide-react';
+import { ChevronRight, MoreVertical, Truck, Locate } from 'lucide-react';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { io } from 'socket.io-client';
 
-const MOCK_DRIVERS = [
-  { id: 'd1', name: 'Nguyễn Văn A', status: 'active', lat: 10.8251, lng: 106.6297 },
-  { id: 'd2', name: 'Trần Thị B', status: 'busy', lat: 10.8120, lng: 106.6450 },
-  { id: 'd3', name: 'Lê Văn C', status: 'offline', lat: 10.8350, lng: 106.6100 },
-  { id: 'd4', name: 'Phạm Văn D', status: 'active', lat: 10.7900, lng: 106.6500 },
-  { id: 'd5', name: 'Hoàng Văn E', status: 'active', lat: 10.7800, lng: 106.6800 },
-];
 // @ts-ignore
 import MapboxLanguage from '@mapbox/mapbox-gl-language';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
+import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -37,6 +30,33 @@ type PricingQuote = {
 };
 
 export default function DashboardPage() {
+  const [drivers, setDrivers] = useState<{id: string, name: string, status: string, lat: number, lng: number}[]>([]);
+
+  // Base coordinates for HCMC center (Tan Binh/Phu Nhuan area)
+  const baseLat = 10.81;
+  const baseLng = 106.65;
+
+  useEffect(() => {
+    fetch('/api/v1/drivers')
+      .then(res => res.json())
+      .then(data => {
+        const driversList = Array.isArray(data) ? data : (data.data && Array.isArray(data.data) ? data.data : null);
+        if (driversList) {
+          const mappedDrivers = driversList.map((d: any) => {
+            return {
+              id: d.id,
+              name: d.fullName || `Tài xế`,
+              status: d.status === 'AVAILABLE' ? 'active' : d.status === 'BUSY' ? 'busy' : 'offline',
+              lat: null,
+              lng: null
+            };
+          });
+          setDrivers(mappedDrivers);
+        }
+      })
+      .catch(err => console.error('Failed to load drivers:', err));
+  }, []);
+
   const [viewState, setViewState] = useState({
     longitude: 106.6297, // TPHCM Coordinates
     latitude: 10.8231,
@@ -45,6 +65,7 @@ export default function DashboardPage() {
 
   const [pickup, setPickup] = useState<any>(null);
   const [dropoff, setDropoff] = useState<any>(null);
+  const [forcePickupAddress, setForcePickupAddress] = useState<string | undefined>(undefined);
   
   // Location specific details
   const [pickupDetails, setPickupDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
@@ -63,6 +84,7 @@ export default function DashboardPage() {
   const [activeOrder, setActiveOrder] = useState<any>(null);
   const [driverLocation, setDriverLocation] = useState<{lat: number, lng: number} | null>(null);
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
   const mapRef = useRef<any>(null);
 
   // Fetch current user profile to get enterprise address
@@ -92,57 +114,86 @@ export default function DashboardPage() {
     }
   }, [userProfileData]);
 
-  // Initialize WebSocket connection
-  useEffect(() => {
-    const socket = io(process.env.NEXT_PUBLIC_LOCATION_SERVICE_URL || 'http://localhost:8085');
-
-    socket.on('connect', () => {
-      console.log('Connected to Location WebSocket Gateway');
-    });
-
-    // Listen to generic driver location updates for testing
-    // In production, this would be driverLocation:${assignedDriverId}
-    socket.on('driverLocation:1', (data) => {
-      console.log('Received driver location update:', data);
-      setDriverLocation({ lat: data.latitude, lng: data.longitude });
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
-
-  // Poll for active order status updates
-  useEffect(() => {
-    let intervalId: NodeJS.Timeout;
-
-    if (activeOrder && !['DELIVERED', 'CANCELLED'].includes(activeOrder.status)) {
-      intervalId = setInterval(async () => {
-        try {
-          const res = await fetch(`/api/v1/orders/${activeOrder.id}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data?.data && data.data.status !== activeOrder.status) {
-              setActiveOrder(data.data);
-            }
-          }
-        } catch (error) {
-          console.error("Error polling order status:", error);
+  // All real-time WebSocket connections managed by a single hook
+  useRealTimeServices({
+    activeOrder,
+    onDriverLocation: (data) => {
+      // Update driver list locations
+      setDrivers(prev => prev.map(d =>
+        d.id === data.driverId ? { ...d, lat: data.latitude, lng: data.longitude } : d
+      ));
+      // If this is the active order's assigned driver, update driverLocation state
+      if (activeOrder && activeOrder.histories) {
+        const assignedHistory = activeOrder.histories.find((h: any) => h.status === 'ASSIGNED');
+        if (assignedHistory && assignedHistory.driverId === data.driverId) {
+          setDriverLocation({ lat: data.latitude, lng: data.longitude });
         }
-      }, 3000); // Poll every 3 seconds
-    }
-
-    return () => {
-      if (intervalId) clearInterval(intervalId);
-    };
-  }, [activeOrder]);
+      }
+    },
+    onIncidentAlert: (data) => {
+      console.log('Received Incident Alert:', data);
+      // Show an alert immediately (you can replace this with a better UI toast later)
+      alert(`${data.title}\n\n${data.message}`);
+      // Optional: Update driver status to 'offline' visually
+      if (data.type === 'NETWORK_ISSUE' && data.driverId) {
+        setDrivers(prev => prev.map(d =>
+          d.id === data.driverId ? { ...d, status: 'offline' } : d
+        ));
+      }
+    },
+    onOrderStatusChanged: (orderId, newStatus) => {
+      // Re-fetch full order to get latest histories
+      fetch(`/api/v1/orders/${orderId}`)
+        .then(res => res.json())
+        .then(d => { if (d?.data) setActiveOrder(d.data); })
+        .catch(error => console.error('Error fetching updated order status:', error));
+    },
+  });
 
   const handlePickupSelect = (feature: any) => {
     setPickup(feature);
     setOrderFormError(null);
+    setForcePickupAddress(undefined); // Reset forced address on manual select
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
+  };
+
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      alert('Trình duyệt không hỗ trợ Geolocation');
+      return;
+    }
+    
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      const { latitude, longitude } = position.coords;
+      try {
+        const res = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?access_token=${MAPBOX_TOKEN}&language=vi`);
+        const data = await res.json();
+        if (data.features && data.features.length > 0) {
+          const feature = data.features[0];
+          setPickup(feature);
+          setForcePickupAddress(feature.place_name);
+          setViewState((prev) => ({ ...prev, longitude, latitude, zoom: 14 }));
+          setOrderFormError(null);
+        } else {
+          alert('Không thể xác định địa chỉ từ toạ độ hiện tại.');
+        }
+      } catch (error) {
+        console.error("Error reverse geocoding:", error);
+        alert('Có lỗi xảy ra khi lấy địa chỉ.');
+      } finally {
+        setIsLocating(false);
+      }
+    }, (error) => {
+      setIsLocating(false);
+      alert('Không thể lấy vị trí hiện tại: ' + error.message);
+    }, {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 60000
+    });
   };
 
   const handleDropoffSelect = (feature: any) => {
@@ -152,6 +203,8 @@ export default function DashboardPage() {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
   };
+
+  const [driverRouteFetched, setDriverRouteFetched] = useState(false);
 
   useEffect(() => {
     if (pickup?.center && dropoff?.center && MAPBOX_TOKEN) {
@@ -183,12 +236,51 @@ export default function DashboardPage() {
         }
       };
       fetchRoute();
-    } else {
+    } else if (!activeOrder) {
       setRouteData(null);
       setRouteInfo(null);
       setRouteProgress(0);
+      setDriverRouteFetched(false);
     }
-  }, [pickup, dropoff]);
+  }, [pickup, dropoff, activeOrder]);
+
+  // Fetch route from assigned driver to pickup location
+  useEffect(() => {
+    if (activeOrder && activeOrder.contact && driverLocation && MAPBOX_TOKEN && !driverRouteFetched) {
+      const fetchDriverRoute = async () => {
+        try {
+          const pickupLng = activeOrder.contact.senderLng;
+          const pickupLat = activeOrder.contact.senderLat;
+          
+          const res = await fetch(
+            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${driverLocation.lng},${driverLocation.lat};${pickupLng},${pickupLat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
+          );
+          const data = await res.json();
+          if (data.routes && data.routes.length > 0) {
+            setRouteData(data.routes[0].geometry);
+            setRouteInfo({
+              distance: data.routes[0].distance,
+              duration: data.routes[0].duration
+            });
+            
+            // Fit bounds
+            if (mapRef.current) {
+              const bounds = [
+                [Math.min(driverLocation.lng, pickupLng), Math.min(driverLocation.lat, pickupLat)],
+                [Math.max(driverLocation.lng, pickupLng), Math.max(driverLocation.lat, pickupLat)]
+              ] as [[number, number], [number, number]];
+              mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
+            }
+          }
+        } catch (error) {
+          console.error("Error fetching driver route", error);
+        } finally {
+          setDriverRouteFetched(true);
+        }
+      };
+      fetchDriverRoute();
+    }
+  }, [activeOrder, driverLocation, driverRouteFetched]);
 
   useEffect(() => {
     if (!pickup?.center || !dropoff?.center) {
@@ -325,7 +417,7 @@ export default function DashboardPage() {
     setIsSubmitting(true);
     try {
         const payload = {
-        customerId: '123e4567-e89b-12d3-a456-426614174000', // Mock UUID for now
+        customerId: userProfileData?.data?.id,
         paymentMethod: 'COD',
         codAmount: dropoffDetails.cod,
         serviceType: orderDetails.serviceType,
@@ -435,10 +527,24 @@ export default function DashboardPage() {
                       dotColorClass="bg-blue-600"
                       hoverTextClass="group-hover:text-primary-blue"
                       placeholder="Bạn muốn lấy hàng ở đâu?"
-                      rightIcon={<ChevronRight size={16} />}
+                      rightIcon={
+                        <div className="flex items-center gap-1">
+                          <button 
+                            type="button" 
+                            disabled={isLocating}
+                            onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
+                            className={`p-1 transition-colors rounded ${isLocating ? 'text-blue-400 bg-blue-50 cursor-not-allowed' : 'hover:text-blue-600 hover:bg-blue-100 bg-blue-50 text-blue-500'}`}
+                            title="Lấy vị trí hiện tại của thiết bị"
+                          >
+                            {isLocating ? <div className="w-4 h-4 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div> : <Locate size={16} />}
+                          </button>
+                          <ChevronRight size={16} />
+                        </div>
+                      }
                       onSelectLocation={handlePickupSelect}
                       proximity={dropoff?.center || [viewState.longitude, viewState.latitude]}
                       initialValue={userProfileData?.data?.enterpriseProfile?.streetAddress || ''}
+                      externalValue={forcePickupAddress}
                     />
                   </div>
 
@@ -601,6 +707,14 @@ export default function DashboardPage() {
               <Marker longitude={dropoff.center[0]} latitude={dropoff.center[1]} color="#f97316" />
             )}
             
+            {/* Active Order Markers */}
+            {activeOrder && activeOrder.contact && (
+              <>
+                <Marker longitude={activeOrder.contact.senderLng} latitude={activeOrder.contact.senderLat} color="#2563eb" />
+                <Marker longitude={activeOrder.contact.receiverLng} latitude={activeOrder.contact.receiverLat} color="#f97316" />
+              </>
+            )}
+            
             {/* Real-time Driver Marker */}
             {driverLocation && (
               <Marker longitude={driverLocation.lng} latitude={driverLocation.lat} anchor="bottom">
@@ -612,7 +726,7 @@ export default function DashboardPage() {
             )}
 
             {/* Drivers Markers */}
-            {MOCK_DRIVERS.map(driver => (
+            {drivers.filter(d => d.lat !== null && d.lng !== null).map(driver => (
               <Marker key={driver.id} longitude={driver.lng} latitude={driver.lat} anchor="bottom">
                 <div className={`p-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.2)] ${
                   driver.status === 'active'

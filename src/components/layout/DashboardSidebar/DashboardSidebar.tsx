@@ -15,13 +15,7 @@ const MENU_ITEMS = [
     color: 'text-purple-500',
     bgColor: 'bg-purple-50'
   },
-  {
-    name: 'Tạo đơn hàng',
-    icon: Truck,
-    path: '/dashboard/orders/create',
-    color: 'text-orange-500',
-    bgColor: 'bg-orange-50'
-  },
+
   {
     name: 'Lịch sử đơn hàng',
     icon: FileText,
