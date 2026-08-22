@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronRight, MoreVertical, Truck } from 'lucide-react';
+import { ChevronRight, MoreVertical, Truck, Locate } from 'lucide-react';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { io } from 'socket.io-client';
@@ -42,17 +42,13 @@ export default function DashboardPage() {
       .then(data => {
         const driversList = Array.isArray(data) ? data : (data.data && Array.isArray(data.data) ? data.data : null);
         if (driversList) {
-          const mappedDrivers = driversList.map((d: any, index: number) => {
-            // Assign deterministic pseudo-random coordinates around base location
-            const latOffset = (index % 3 - 1) * 0.02 + (Math.random() * 0.01);
-            const lngOffset = (Math.floor(index / 3) - 1) * 0.02 + (Math.random() * 0.01);
-            
+          const mappedDrivers = driversList.map((d: any) => {
             return {
               id: d.id,
-              name: d.fullName || `Tài xế ${index + 1}`,
+              name: d.fullName || `Tài xế`,
               status: d.status === 'AVAILABLE' ? 'active' : d.status === 'BUSY' ? 'busy' : 'offline',
-              lat: baseLat + latOffset,
-              lng: baseLng + lngOffset
+              lat: null,
+              lng: null
             };
           });
           setDrivers(mappedDrivers);
@@ -69,6 +65,7 @@ export default function DashboardPage() {
 
   const [pickup, setPickup] = useState<any>(null);
   const [dropoff, setDropoff] = useState<any>(null);
+  const [forcePickupAddress, setForcePickupAddress] = useState<string | undefined>(undefined);
   
   // Location specific details
   const [pickupDetails, setPickupDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
@@ -141,8 +138,29 @@ export default function DashboardPage() {
       }
     });
 
+    // Initialize Dispatcher WebSocket for Incident Alerts
+    const dispatcherSocket = io(process.env.NEXT_PUBLIC_DISPATCHER_SERVICE_URL || 'http://localhost:8086');
+    dispatcherSocket.on('connect', () => {
+      console.log('Connected to Dispatcher WebSocket Gateway');
+    });
+
+    dispatcherSocket.on('incidentAlert', (data) => {
+      console.log('Received Incident Alert:', data);
+      
+      // Show an alert immediately (you can replace this with a better UI toast later)
+      alert(`${data.title}\n\n${data.message}`);
+
+      // Optional: Update driver status to 'offline' visually
+      if (data.type === 'NETWORK_ISSUE' && data.driverId) {
+        setDrivers(prev => prev.map(d => 
+          d.id === data.driverId ? { ...d, status: 'offline' } : d
+        ));
+      }
+    });
+
     return () => {
       socket.disconnect();
+      dispatcherSocket.disconnect();
     };
   }, [activeOrder]);
 
@@ -174,9 +192,39 @@ export default function DashboardPage() {
   const handlePickupSelect = (feature: any) => {
     setPickup(feature);
     setOrderFormError(null);
+    setForcePickupAddress(undefined); // Reset forced address on manual select
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
+  };
+
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      alert('Trình duyệt không hỗ trợ Geolocation');
+      return;
+    }
+    
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      const { latitude, longitude } = position.coords;
+      try {
+        const res = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?access_token=${MAPBOX_TOKEN}&language=vi`);
+        const data = await res.json();
+        if (data.features && data.features.length > 0) {
+          const feature = data.features[0];
+          setPickup(feature);
+          setForcePickupAddress(feature.place_name);
+          setViewState((prev) => ({ ...prev, longitude, latitude, zoom: 14 }));
+          setOrderFormError(null);
+        } else {
+          alert('Không thể xác định địa chỉ từ toạ độ hiện tại.');
+        }
+      } catch (error) {
+        console.error("Error reverse geocoding:", error);
+        alert('Có lỗi xảy ra khi lấy địa chỉ.');
+      }
+    }, (error) => {
+      alert('Không thể lấy vị trí hiện tại: ' + error.message);
+    });
   };
 
   const handleDropoffSelect = (feature: any) => {
@@ -510,10 +558,23 @@ export default function DashboardPage() {
                       dotColorClass="bg-blue-600"
                       hoverTextClass="group-hover:text-primary-blue"
                       placeholder="Bạn muốn lấy hàng ở đâu?"
-                      rightIcon={<ChevronRight size={16} />}
+                      rightIcon={
+                        <div className="flex items-center gap-1">
+                          <button 
+                            type="button" 
+                            onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
+                            className="p-1 hover:text-blue-600 hover:bg-blue-100 transition-colors bg-blue-50 text-blue-500 rounded"
+                            title="Lấy vị trí hiện tại của thiết bị"
+                          >
+                            <Locate size={16} />
+                          </button>
+                          <ChevronRight size={16} />
+                        </div>
+                      }
                       onSelectLocation={handlePickupSelect}
                       proximity={dropoff?.center || [viewState.longitude, viewState.latitude]}
                       initialValue={userProfileData?.data?.enterpriseProfile?.streetAddress || ''}
+                      externalValue={forcePickupAddress}
                     />
                   </div>
 
@@ -695,7 +756,7 @@ export default function DashboardPage() {
             )}
 
             {/* Drivers Markers */}
-            {drivers.map(driver => (
+            {drivers.filter(d => d.lat !== null && d.lng !== null).map(driver => (
               <Marker key={driver.id} longitude={driver.lng} latitude={driver.lat} anchor="bottom">
                 <div className={`p-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.2)] ${
                   driver.status === 'active'
