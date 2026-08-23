@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { X, Plus, Trash, Weight, Maximize, Scale, Package } from 'lucide-react';
 
 interface OrderItem {
+  itemName?: string;
   weight: number;
   length: number;
   width: number;
@@ -20,8 +21,11 @@ interface OrderDetailsPanelProps {
 
 export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: OrderDetailsPanelProps & { initialData?: any, initialCod?: number }) {
   const [items, setItems] = useState<OrderItem[]>(() => {
-    if (initialData?.items) return initialData.items;
-    return [{ weight: 1, length: 10, width: 10, height: 10, quantity: 1, isFragile: false, declaredValue: initialCod || 0 }];
+    if (initialData?.items) return initialData.items.map((item: OrderItem, index: number) => ({
+      ...item,
+      itemName: item.itemName || `Quy cách ${index + 1}`,
+    }));
+    return [{ itemName: 'Kiện tiêu chuẩn', weight: 1, length: 10, width: 10, height: 10, quantity: 1, isFragile: false, declaredValue: initialCod || 0 }];
   });
   const [serviceType, setServiceType] = useState(() => initialData?.serviceType || 'STANDARD');
 
@@ -34,7 +38,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
   };
 
   const handleAddItem = () => {
-    setItems((prev: OrderItem[]) => [...prev, { weight: 1, length: 10, width: 10, height: 10, quantity: 1, isFragile: false, declaredValue: 0 }]);
+    setItems((prev: OrderItem[]) => [...prev, { itemName: `Quy cách ${prev.length + 1}`, weight: 1, length: 10, width: 10, height: 10, quantity: 1, isFragile: false, declaredValue: 0 }]);
   };
 
   const handleRemoveItem = (index: number) => {
@@ -73,9 +77,12 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
         {/* Hàng hoá */}
         <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="font-semibold text-slate-heading text-sm">Chi tiết hàng hoá</h3>
+            <div>
+              <h3 className="font-semibold text-slate-heading text-sm">Quy cách kiện hàng</h3>
+              <p className="mt-1 text-xs text-slate-muted">Mỗi quy cách có thể sinh nhiều kiện vật lý cùng kích thước; hệ thống tạo mã riêng cho từng kiện.</p>
+            </div>
             <button onClick={handleAddItem} className="text-primary-blue hover:text-blue-700 text-sm flex items-center gap-1 font-medium bg-blue-50 px-2 py-1 rounded-md">
-              <Plus size={16} /> Thêm kiện
+              <Plus size={16} /> Thêm quy cách
             </button>
           </div>
           
@@ -83,12 +90,18 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
             {items.map((item: OrderItem, idx: number) => (
               <div key={idx} className="bg-gray-50 p-4 rounded-xl border border-gray-200 relative">
                 <div className="flex justify-between items-center mb-3">
-                  <span className="text-sm font-bold text-slate-heading">Kiện {idx + 1}</span>
+                  <span className="text-sm font-bold text-slate-heading">Quy cách {idx + 1}</span>
                   {items.length > 1 && (
                     <button onClick={() => handleRemoveItem(idx)} className="text-red-500 hover:text-red-600 p-1 hover:bg-red-50 rounded">
                       <Trash size={16} />
                     </button>
                   )}
+                </div>
+
+                <div className="mb-4">
+                  <label className="text-xs text-slate-muted font-medium mb-1.5 block">Tên loại kiện</label>
+                  <input type="text" value={item.itemName || ''} onChange={(e) => handleItemChange(idx, 'itemName', e.target.value)}
+                    className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" placeholder="Ví dụ: Thùng carton 30×20×15" />
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4 mb-4">
@@ -98,7 +111,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                       className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" />
                   </div>
                   <div>
-                    <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Package size={14}/> Số lượng</label>
+                    <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Package size={14}/> Số kiện vật lý</label>
                     <input type="number" min="1" step="1" value={item.quantity} onChange={(e) => handleItemChange(idx, 'quantity', Number(e.target.value))}
                       className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" />
                   </div>
@@ -116,7 +129,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                 </div>
 
                 <div>
-                  <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Scale size={14}/> Giá trị khai giá (VNĐ)</label>
+                  <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Scale size={14}/> Giá trị khai giá / kiện (VNĐ)</label>
                   <input type="number" min="0" value={item.declaredValue} onChange={(e) => handleItemChange(idx, 'declaredValue', Number(e.target.value))}
                     className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white font-semibold text-slate-heading" />
                 </div>
@@ -142,15 +155,12 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
 
       {/* Footer Actions */}
       <div className="p-4 border-t border-gray-100 bg-white shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
-<<<<<<< HEAD
-        {initialCod !== undefined && initialCod > 0 && items.reduce((sum: number, item: OrderItem) => sum + (Number(item.declaredValue) || 0), 0) < initialCod && (
+        {initialCod !== undefined && initialCod > 0 && items.reduce((sum: number, item: OrderItem) => sum + ((Number(item.declaredValue) || 0) * (Number(item.quantity) || 0)), 0) < initialCod && (
           <p className="text-xs text-orange-700 font-medium mb-3 bg-orange-50 p-2.5 rounded-lg flex items-start gap-1.5 border border-orange-100">
             <span className="text-sm leading-none mt-0.5">⚠️</span>
-            Lưu ý: Tổng giá trị khai giá ({items.reduce((sum: number, item: OrderItem) => sum + (Number(item.declaredValue) || 0), 0).toLocaleString('vi-VN')}đ) đang thấp hơn tiền thu hộ COD. Nếu xảy ra sự cố, hãng chỉ đền bù tối đa theo giá trị Khai giá.
+            Lưu ý: Tổng giá trị khai giá ({items.reduce((sum: number, item: OrderItem) => sum + ((Number(item.declaredValue) || 0) * (Number(item.quantity) || 0)), 0).toLocaleString('vi-VN')}đ) đang thấp hơn tiền thu hộ COD. Nếu xảy ra sự cố, hãng chỉ đền bù tối đa theo giá trị Khai giá.
           </p>
         )}
-=======
->>>>>>> 68bd14afd9c3bc679f4c615109eaf7ee11e816b8
         <button 
           onClick={() => onSave({ items, serviceType })}
           className="w-full py-3.5 rounded-xl font-bold text-white bg-primary-blue hover:bg-blue-700 transition-colors shadow-md shadow-blue-500/20"
