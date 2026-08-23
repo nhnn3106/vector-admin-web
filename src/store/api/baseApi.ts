@@ -67,6 +67,6 @@ export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
   // Tags for caching/invalidation
-  tagTypes: ['User', 'Dashboard', 'Driver', 'Vehicle', 'VehicleCategory', 'Task', 'VehicleBooking', 'Incident', 'Manifest', 'Order', 'Dispatch', 'Wallet'],
+  tagTypes: ['User', 'Dashboard', 'Driver', 'Vehicle', 'VehicleCategory', 'Task', 'VehicleBooking', 'Incident', 'Manifest', 'Order', 'Dispatch'],
   endpoints: () => ({}),
 });
