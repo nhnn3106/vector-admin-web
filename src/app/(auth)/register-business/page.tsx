@@ -103,7 +103,7 @@ export default function RegisterBusinessPage() {
           fileName: `license.${ext}`,
           contentType: businessLicenseFile.type,
         });
-        const res = await fetch(`${apiBaseUrl}/v1/upload/presigned-url?${query.toString()}`);
+        const res = await fetch(`${apiBaseUrl}/v1/upload/enterprise/business-license/presigned-url?${query.toString()}`);
         if (!res.ok) throw new Error("Could not get presigned URL");
         const { uploadUrl, fileUrl } = await res.json();
 

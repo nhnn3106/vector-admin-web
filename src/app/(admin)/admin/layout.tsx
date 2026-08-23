@@ -20,6 +20,7 @@ import {
   CaretLeft,
   Path,
   Package,
+  Wallet,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 
@@ -31,6 +32,7 @@ const navItems = [
   { href: '/admin/drivers', label: 'Danh Sách Tài Xế', icon: Users },
   { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
   { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
+  { href: '/admin/finance', label: 'Ví & Thanh Toán', icon: Wallet },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

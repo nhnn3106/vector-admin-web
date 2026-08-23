@@ -88,14 +88,17 @@ export function useRealTimeServices({
     const ORDER_SERVICE_URL =
       process.env.NEXT_PUBLIC_ORDER_SERVICE_URL || 'http://localhost:8083';
 
-    // Read JWT from localStorage (same pattern as baseApi.ts)
-    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
-
     const client = new Client({
       webSocketFactory: () => new SockJS(`${ORDER_SERVICE_URL}/ws/orders`),
-      connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
+      beforeConnect: () => {
+        const currentToken = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+        if (currentToken) {
+          client.connectHeaders = { Authorization: `Bearer ${currentToken}` };
+        }
+      },
       onConnect: () => {
         console.log(`[WS] STOMP connected. Subscribing to order ${activeOrder.id}`);
+        const currentToken = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
         client.subscribe(
           `/topic/orders/${activeOrder.id}`,
           (message) => {
@@ -105,7 +108,7 @@ export function useRealTimeServices({
             }
           },
           // Pass token as subscription header too for extra security
-          token ? { Authorization: `Bearer ${token}` } : {}
+          currentToken ? { Authorization: `Bearer ${currentToken}` } : {}
         );
       },
       onStompError: (frame) => {
