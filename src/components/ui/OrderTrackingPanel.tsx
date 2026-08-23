@@ -53,9 +53,7 @@ export function OrderTrackingPanel({ order, onBack }: OrderTrackingPanelProps) {
       case 'CREATED':
         return { text: 'ĐANG TÌM TÀI XẾ', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200', pulse: true };
       case 'ASSIGNED':
-      case 'PICKING_UP':
         return { text: 'TÀI XẾ ĐÃ NHẬN', color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200', pulse: false };
-      case 'PICKED_UP':
       case 'IN_TRANSIT':
         return { text: 'ĐANG GIAO HÀNG', color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200', pulse: false };
       case 'DELIVERED':

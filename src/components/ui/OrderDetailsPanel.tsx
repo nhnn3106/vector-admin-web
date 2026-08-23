@@ -14,13 +14,11 @@ interface OrderItem {
 }
 
 interface OrderDetailsPanelProps {
-  initialData?: any;
-  initialCod?: number;
   onClose: () => void;
   onSave: (data: any) => void;
 }
 
-export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: OrderDetailsPanelProps) {
+export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: OrderDetailsPanelProps & { initialData?: any, initialCod?: number }) {
   const [items, setItems] = useState<OrderItem[]>(() => {
     if (initialData?.items) return initialData.items;
     return [{ weight: 1, length: 10, width: 10, height: 10, quantity: 1, isFragile: false, declaredValue: initialCod || 0 }];
@@ -144,12 +142,15 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
 
       {/* Footer Actions */}
       <div className="p-4 border-t border-gray-100 bg-white shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
+<<<<<<< HEAD
         {initialCod !== undefined && initialCod > 0 && items.reduce((sum: number, item: OrderItem) => sum + (Number(item.declaredValue) || 0), 0) < initialCod && (
           <p className="text-xs text-orange-700 font-medium mb-3 bg-orange-50 p-2.5 rounded-lg flex items-start gap-1.5 border border-orange-100">
             <span className="text-sm leading-none mt-0.5">⚠️</span>
             Lưu ý: Tổng giá trị khai giá ({items.reduce((sum: number, item: OrderItem) => sum + (Number(item.declaredValue) || 0), 0).toLocaleString('vi-VN')}đ) đang thấp hơn tiền thu hộ COD. Nếu xảy ra sự cố, hãng chỉ đền bù tối đa theo giá trị Khai giá.
           </p>
         )}
+=======
+>>>>>>> 68bd14afd9c3bc679f4c615109eaf7ee11e816b8
         <button 
           onClick={() => onSave({ items, serviceType })}
           className="w-full py-3.5 rounded-xl font-bold text-white bg-primary-blue hover:bg-blue-700 transition-colors shadow-md shadow-blue-500/20"
