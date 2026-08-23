@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   useGetDriversQuery,
@@ -19,10 +20,12 @@ import {
   LockKey,
   ArrowsClockwise,
   CircleNotch,
+  Wallet,
 } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 
 export default function DriversPage() {
+  const router = useRouter();
   const { data: drivers = [], isLoading } = useGetDriversQuery();
   const [createDriver, { isLoading: isCreating }] = useCreateDriverMutation();
   const [updateDriver, { isLoading: isUpdating }] = useUpdateDriverMutation();
@@ -284,6 +287,16 @@ export default function DriversPage() {
                     <p className="font-mono text-slate-700 dark:text-slate-300 font-bold mt-1">
                       {selectedDriver.currentVehicleId || 'Chưa gán xe tải nào.'}
                     </p>
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      onClick={() => router.push(`/admin/finance?driverId=${selectedDriver.id}`)}
+                      className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white font-bold shadow-md shadow-violet-500/20 transition-all active:scale-[0.98]"
+                    >
+                      <Wallet size={18} weight="fill" />
+                      Xem Ví & Thanh Toán Tài Xế
+                    </button>
                   </div>
                 </div>
               ) : null}

@@ -9,7 +9,7 @@ import {
   useCreateVehicleMutation,
 } from '@/store/api/fleetApi';
 import { Vehicle, VehicleType, VehicleStatus } from '@/types/fleet';
-import { Plus, PencilSimple, X, CircleNotch } from '@phosphor-icons/react';
+import { Plus, PencilSimple, X, CircleNotch, UserMinus, UserPlus } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 
 export default function VehiclesPage() {
@@ -54,6 +54,14 @@ export default function VehiclesPage() {
   };
 
 
+
+  const handleRevokeDriver = (vehicleId: string) => {
+    toast.error('Tính năng đang phát triển');
+  };
+
+  const openAssignModal = (vehicle: Vehicle) => {
+    toast.error('Tính năng đang phát triển');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

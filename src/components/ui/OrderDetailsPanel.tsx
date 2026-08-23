@@ -3,6 +3,16 @@
 import React, { useState } from 'react';
 import { X, Plus, Trash, Weight, Maximize, Scale, Package } from 'lucide-react';
 
+interface OrderItem {
+  weight: number;
+  length: number;
+  width: number;
+  height: number;
+  quantity: number;
+  isFragile: boolean;
+  declaredValue: number;
+}
+
 interface OrderDetailsPanelProps {
   initialData?: any;
   initialCod?: number;
@@ -11,14 +21,14 @@ interface OrderDetailsPanelProps {
 }
 
 export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: OrderDetailsPanelProps) {
-  const [items, setItems] = useState(() => {
+  const [items, setItems] = useState<OrderItem[]>(() => {
     if (initialData?.items) return initialData.items;
     return [{ weight: 1, length: 10, width: 10, height: 10, quantity: 1, isFragile: false, declaredValue: initialCod || 0 }];
   });
   const [serviceType, setServiceType] = useState(() => initialData?.serviceType || 'STANDARD');
 
   const handleItemChange = (index: number, field: string, value: any) => {
-    setItems(prev => {
+    setItems((prev: OrderItem[]) => {
       const newItems = [...prev];
       newItems[index] = { ...newItems[index], [field]: value };
       return newItems;
@@ -26,12 +36,12 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
   };
 
   const handleAddItem = () => {
-    setItems(prev => [...prev, { weight: 1, length: 10, width: 10, height: 10, quantity: 1, isFragile: false, declaredValue: 0 }]);
+    setItems((prev: OrderItem[]) => [...prev, { weight: 1, length: 10, width: 10, height: 10, quantity: 1, isFragile: false, declaredValue: 0 }]);
   };
 
   const handleRemoveItem = (index: number) => {
     if (items.length <= 1) return;
-    setItems(prev => prev.filter((_, i) => i !== index));
+    setItems((prev: OrderItem[]) => prev.filter((_: OrderItem, i: number) => i !== index));
   };
 
   return (
@@ -72,7 +82,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
           </div>
           
           <div className="space-y-4">
-            {items.map((item, idx) => (
+            {items.map((item: OrderItem, idx: number) => (
               <div key={idx} className="bg-gray-50 p-4 rounded-xl border border-gray-200 relative">
                 <div className="flex justify-between items-center mb-3">
                   <span className="text-sm font-bold text-slate-heading">Kiện {idx + 1}</span>
@@ -134,10 +144,10 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
 
       {/* Footer Actions */}
       <div className="p-4 border-t border-gray-100 bg-white shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
-        {initialCod !== undefined && initialCod > 0 && items.reduce((sum, item) => sum + (Number(item.declaredValue) || 0), 0) < initialCod && (
+        {initialCod !== undefined && initialCod > 0 && items.reduce((sum: number, item: OrderItem) => sum + (Number(item.declaredValue) || 0), 0) < initialCod && (
           <p className="text-xs text-orange-700 font-medium mb-3 bg-orange-50 p-2.5 rounded-lg flex items-start gap-1.5 border border-orange-100">
             <span className="text-sm leading-none mt-0.5">⚠️</span>
-            Lưu ý: Tổng giá trị khai giá ({items.reduce((sum, item) => sum + (Number(item.declaredValue) || 0), 0).toLocaleString('vi-VN')}đ) đang thấp hơn tiền thu hộ COD. Nếu xảy ra sự cố, hãng chỉ đền bù tối đa theo giá trị Khai giá.
+            Lưu ý: Tổng giá trị khai giá ({items.reduce((sum: number, item: OrderItem) => sum + (Number(item.declaredValue) || 0), 0).toLocaleString('vi-VN')}đ) đang thấp hơn tiền thu hộ COD. Nếu xảy ra sự cố, hãng chỉ đền bù tối đa theo giá trị Khai giá.
           </p>
         )}
         <button 
