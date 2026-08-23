@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronRight, MoreVertical, Truck, Locate } from 'lucide-react';
+import { ChevronRight, MoreVertical, Truck, Locate, Hand, MapPin } from 'lucide-react';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
@@ -66,6 +66,8 @@ export default function DashboardPage() {
   const [pickup, setPickup] = useState<any>(null);
   const [dropoff, setDropoff] = useState<any>(null);
   const [forcePickupAddress, setForcePickupAddress] = useState<string | undefined>(undefined);
+  const [forceDropoffAddress, setForceDropoffAddress] = useState<string | undefined>(undefined);
+  const [activeLocationInput, setActiveLocationInput] = useState<'pickup' | 'dropoff'>('pickup');
   
   // Location specific details
   const [pickupDetails, setPickupDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
@@ -199,8 +201,30 @@ export default function DashboardPage() {
   const handleDropoffSelect = (feature: any) => {
     setDropoff(feature);
     setOrderFormError(null);
+    setForceDropoffAddress(undefined);
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
+    }
+  };
+
+  const handleMapClick = async (evt: any) => {
+    const { lng, lat } = evt.lngLat;
+    
+    try {
+      const res = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${MAPBOX_TOKEN}&language=vi`);
+      const data = await res.json();
+      if (data.features && data.features.length > 0) {
+        const feature = data.features[0];
+        if (activeLocationInput === 'pickup') {
+          handlePickupSelect(feature);
+          setForcePickupAddress(feature.place_name);
+        } else if (activeLocationInput === 'dropoff') {
+          handleDropoffSelect(feature);
+          setForceDropoffAddress(feature.place_name);
+        }
+      }
+    } catch (error) {
+      console.error("Error reverse geocoding:", error);
     }
   };
 
@@ -527,6 +551,7 @@ export default function DashboardPage() {
                       dotColorClass="bg-blue-600"
                       hoverTextClass="group-hover:text-primary-blue"
                       placeholder="Bạn muốn lấy hàng ở đâu?"
+                      onFocus={() => setActiveLocationInput('pickup')}
                       rightIcon={
                         <div className="flex items-center gap-1">
                           <button 
@@ -555,10 +580,12 @@ export default function DashboardPage() {
                       dotColorClass="bg-orange-500"
                       hoverTextClass="group-hover:text-orange-500"
                       placeholder="Bạn muốn giao hàng đến đâu?"
+                      onFocus={() => setActiveLocationInput('dropoff')}
                       showBorder={false}
                       rightIcon={<MoreVertical size={16} />}
                       onSelectLocation={handleDropoffSelect}
                       proximity={pickup?.center || [viewState.longitude, viewState.latitude]}
+                      externalValue={forceDropoffAddress}
                     />
                   </div>
                 </div>
@@ -689,11 +716,14 @@ export default function DashboardPage() {
         )}
 
         {MAPBOX_TOKEN ? (
-          <Map
-            ref={mapRef}
-            {...viewState}
-            onMove={(evt: any) => setViewState(evt.viewState)}
-            mapStyle="mapbox://styles/mapbox/streets-v12"
+          <>
+            <Map
+              ref={mapRef}
+              {...viewState}
+              onMove={(evt: any) => setViewState(evt.viewState)}
+              onClick={handleMapClick}
+              cursor="crosshair"
+              mapStyle="mapbox://styles/mapbox/streets-v12"
             mapboxAccessToken={MAPBOX_TOKEN}
             style={{ width: '100%', height: '100%' }}
             onLoad={(evt: any) => {
@@ -801,6 +831,7 @@ export default function DashboardPage() {
               </Source>
             )}
           </Map>
+          </>
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6">
              <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center mb-4 animate-pulse" />
