@@ -27,6 +27,9 @@ type PricingQuote = {
   surgeMultiplier: number;
   surgeFee: number;
   peakTime: boolean;
+  packageCount: number;
+  totalWeightKg: number;
+  totalVolumeCbm: number;
 };
 
 export default function DashboardPage() {
@@ -307,7 +310,7 @@ export default function DashboardPage() {
   }, [activeOrder, driverLocation, driverRouteFetched]);
 
   useEffect(() => {
-    if (!pickup?.center || !dropoff?.center) {
+    if (!pickup?.center || !dropoff?.center || !Array.isArray(orderDetails?.items) || orderDetails.items.length === 0) {
       setPricingQuote(null);
       setPricingQuoteError(null);
       setIsPricingQuoteLoading(false);
@@ -330,6 +333,13 @@ export default function DashboardPage() {
             pickup: { latitude: pickup.center[1], longitude: pickup.center[0] },
             dropoff: { latitude: dropoff.center[1], longitude: dropoff.center[0] },
             serviceType,
+            packages: orderDetails.items.map((item: any) => ({
+              weight: Number(item.weight),
+              length: Number(item.length),
+              width: Number(item.width),
+              height: Number(item.height),
+              quantity: Number(item.quantity),
+            })),
           }),
         });
         const payload = await response.json().catch(() => null);
@@ -355,7 +365,7 @@ export default function DashboardPage() {
 
     fetchPricingQuote();
     return () => controller.abort();
-  }, [pickup, dropoff, orderDetails?.serviceType]);
+  }, [pickup, dropoff, orderDetails]);
 
   useEffect(() => {
     if (!routeData || !routeData.coordinates) return;
@@ -413,6 +423,7 @@ export default function DashboardPage() {
     }
 
     const hasInvalidItem = orderDetails.items.some((item: any) =>
+      !String(item.itemName || '').trim() ||
       !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1 ||
       ['weight', 'length', 'width', 'height'].some(
         (field) => !Number.isFinite(Number(item[field])) || Number(item[field]) <= 0,
@@ -442,13 +453,14 @@ export default function DashboardPage() {
     try {
         const payload = {
         customerId: userProfileData?.data?.id,
+        enterpriseId: userProfileData?.data?.enterpriseProfile?.id,
         paymentMethod: 'COD',
         codAmount: dropoffDetails.cod,
         serviceType: orderDetails.serviceType,
         priorityType: 'NORMAL',
         notes: dropoffDetails.notes,
-        items: orderDetails.items.map((i: any) => ({
-          itemName: 'Kiện hàng', // DTO expects itemName
+        items: orderDetails.items.map((i: any, iIndex: number) => ({
+          itemName: i.itemName?.trim() || `Quy cách kiện ${iIndex + 1}`,
           quantity: i.quantity,
           weight: i.weight,
           length: i.length,
@@ -639,6 +651,9 @@ export default function DashboardPage() {
                         <span>Phí vận chuyển</span>
                         <span className="font-semibold text-slate-heading">{VND_FORMATTER.format(pricingQuote.shippingFee)}đ</span>
                       </div>
+                      <p className="rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-muted">
+                        Báo giá cho {pricingQuote.packageCount} kiện • {pricingQuote.totalWeightKg.toFixed(1)} kg • {pricingQuote.totalVolumeCbm.toFixed(3)} m³
+                      </p>
                       {pricingQuote.surgeMultiplier > 1 && (
                         <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
                           <span className="font-medium">Phụ phí giờ cao điểm ×{pricingQuote.surgeMultiplier}</span>

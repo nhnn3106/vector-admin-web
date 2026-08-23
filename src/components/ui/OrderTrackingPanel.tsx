@@ -54,8 +54,20 @@ export function OrderTrackingPanel({ order, onBack }: OrderTrackingPanelProps) {
         return { text: 'ĐANG TÌM TÀI XẾ', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200', pulse: true };
       case 'ASSIGNED':
         return { text: 'TÀI XẾ ĐÃ NHẬN', color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200', pulse: false };
+      case 'PARTIALLY_ASSIGNED':
+        return { text: 'ĐÃ PHÂN KIỆN LÊN XE', color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200', pulse: false };
+      case 'PICKING_UP':
+        return { text: 'TÀI XẾ ĐANG ĐẾN ĐIỂM LẤY', color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200', pulse: false };
+      case 'PICKED_UP':
+        return { text: 'ĐÃ LẤY HÀNG', color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-200', pulse: false };
+      case 'PARTIALLY_PICKED_UP':
+        return { text: 'ĐÃ LẤY MỘT PHẦN KIỆN', color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-200', pulse: false };
       case 'IN_TRANSIT':
         return { text: 'ĐANG GIAO HÀNG', color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200', pulse: false };
+      case 'PARTIALLY_IN_TRANSIT':
+        return { text: 'MỘT PHẦN KIỆN ĐANG GIAO', color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200', pulse: false };
+      case 'PARTIALLY_DELIVERED':
+        return { text: 'ĐÃ GIAO MỘT PHẦN KIỆN', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', pulse: false };
       case 'DELIVERED':
         return { text: 'HOÀN THÀNH', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', pulse: false };
       default:
@@ -112,6 +124,23 @@ export function OrderTrackingPanel({ order, onBack }: OrderTrackingPanelProps) {
             <p className="text-sm text-slate-muted mt-2">Hệ thống đang tìm kiếm tài xế gần nhất phù hợp với đơn hàng của bạn.</p>
           )}
         </div>
+
+        {Array.isArray(order.shipmentUnits) && order.shipmentUnits.length > 0 && (
+          <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-bold text-slate-heading flex items-center gap-2"><Package size={18} className="text-primary-blue" /> Kiện hàng</h3>
+              <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">{order.shipmentUnits.length} kiện</span>
+            </div>
+            <div className="space-y-2">
+              {order.shipmentUnits.map((unit: any) => (
+                <div key={unit.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                  <span className="font-mono text-xs font-semibold text-slate-heading">{unit.unitCode}</span>
+                  <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Driver Info (Placeholder if not assigned) */}
         <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
