@@ -39,6 +39,14 @@ const nextConfig: NextConfig = {
         destination: `${process.env.LOCATION_SERVICE_URL || 'http://localhost:8085'}/api/v1/location/:path*`,
       },
       {
+        source: '/api/v1/wallets/:path*',
+        destination: `${process.env.PAYMENT_SERVICE_URL || 'http://localhost:8084'}/api/v1/wallets/:path*`,
+      },
+      {
+        source: '/api/v1/payments/:path*',
+        destination: `${process.env.PAYMENT_SERVICE_URL || 'http://localhost:8084'}/api/v1/payments/:path*`,
+      },
+      {
         source: '/api/:path*',
         destination: `${process.env.FLEET_SERVICE_URL || 'http://localhost:8082'}/api/:path*`,
       },

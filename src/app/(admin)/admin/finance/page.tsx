@@ -237,20 +237,21 @@ function FinanceContent() {
   const { data: manifests = [] } = useGetManifestsQuery();
   const [requestAdvance, { isLoading: isAdvancing }] = useRequestAdvanceT0Mutation();
 
-  // The payment-service uses numeric userId; we use parseInt for the queries
-  const numericDriverId = selectedDriverId ? parseInt(selectedDriverId, 10) : null;
+  // payment-service khai báo userId là String để dùng chung cho cả UUID của IAM
+  // lẫn id số của dữ liệu seed, nên dùng thẳng id tài xế, không parse sang number.
+  const walletUserId = selectedDriverId;
 
-  const { data: wallet, isFetching: walletLoading } = useGetWalletByUserIdQuery(numericDriverId!, {
-    skip: !numericDriverId,
+  const { data: wallet, isFetching: walletLoading } = useGetWalletByUserIdQuery(walletUserId!, {
+    skip: !walletUserId,
   });
-  const { data: transactions = [], isFetching: txLoading } = useGetTransactionsByUserIdQuery(numericDriverId!, {
-    skip: !numericDriverId,
+  const { data: transactions = [], isFetching: txLoading } = useGetTransactionsByUserIdQuery(walletUserId!, {
+    skip: !walletUserId,
   });
-  const { data: advances = [], isFetching: advLoading } = useGetAdvanceHistoryByDriverIdQuery(numericDriverId!, {
-    skip: !numericDriverId,
+  const { data: advances = [], isFetching: advLoading } = useGetAdvanceHistoryByDriverIdQuery(walletUserId!, {
+    skip: !walletUserId,
   });
-  const { data: codQr } = useGetCodSettlementQrQuery(numericDriverId!, {
-    skip: !numericDriverId || activeTab !== 'cod',
+  const { data: codQr } = useGetCodSettlementQrQuery(walletUserId!, {
+    skip: !walletUserId || activeTab !== 'cod',
   });
 
   // ── Derived ───────────────────────────────────────────────────────────
@@ -283,14 +284,14 @@ function FinanceContent() {
 
   // ── Handlers ──────────────────────────────────────────────────────────
   const handleAdvanceSubmit = async () => {
-    if (!numericDriverId || !selectedManifestId || !tripEarnings) {
+    if (!walletUserId || !selectedManifestId || !tripEarnings) {
       toast.error('Vui lòng điền đầy đủ thông tin ứng tiền.');
       return;
     }
     try {
       const manifest = manifests.find((m) => m.id === selectedManifestId);
       const res = await requestAdvance({
-        driverId: numericDriverId,
+        driverId: walletUserId,
         manifestId: selectedManifestId,
         manifestCode: manifest?.manifestCode,
         tripEarnings: parseFloat(tripEarnings),

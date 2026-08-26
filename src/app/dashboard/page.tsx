@@ -12,6 +12,7 @@ import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
+import { authFetch } from '@/lib/authFetch';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -40,7 +41,7 @@ export default function DashboardPage() {
   const baseLng = 106.65;
 
   useEffect(() => {
-    fetch('/api/v1/drivers')
+    authFetch('/api/v1/drivers')
       .then(res => res.json())
       .then(data => {
         const driversList = Array.isArray(data) ? data : (data.data && Array.isArray(data.data) ? data.data : null);
@@ -148,7 +149,7 @@ export default function DashboardPage() {
     },
     onOrderStatusChanged: (orderId, newStatus) => {
       // Re-fetch full order to get latest histories
-      fetch(`/api/v1/orders/${orderId}`)
+      authFetch(`/api/v1/orders/${orderId}`)
         .then(res => res.json())
         .then(d => { if (d?.data) setActiveOrder(d.data); })
         .catch(error => console.error('Error fetching updated order status:', error));
@@ -325,7 +326,7 @@ export default function DashboardPage() {
       setPricingQuoteError(null);
 
       try {
-        const response = await fetch('/api/v1/orders/quote', {
+        const response = await authFetch('/api/v1/orders/quote', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
@@ -483,7 +484,7 @@ export default function DashboardPage() {
         }
       };
 
-      const response = await fetch('/api/v1/orders', {
+      const response = await authFetch('/api/v1/orders', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
