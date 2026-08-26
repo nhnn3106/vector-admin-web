@@ -3,6 +3,8 @@ import { setCredentials, logout } from '../store/authSlice';
 import type { 
   AuthResponse, 
   LoginRequest, 
+  ForgotPasswordRequest,
+  ResetPasswordRequest,
   TokenResponse,
   RegisterRequest,
   EnterpriseRegisterRequest,
@@ -28,6 +30,20 @@ export const authApi = baseApi.injectEndpoints({
           }
         } catch (error) {}
       }
+    }),
+    forgotPassword: builder.mutation<AuthResponse<null>, ForgotPasswordRequest>({
+      query: (data) => ({
+        url: "/v1/auth/forgot-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    resetPassword: builder.mutation<AuthResponse<null>, ResetPasswordRequest>({
+      query: (data) => ({
+        url: "/v1/auth/reset-password",
+        method: "POST",
+        body: data,
+      }),
     }),
     setRole: builder.mutation<AuthResponse<TokenResponse>, RoleSelectionRequest>({
       query: (data) => ({
@@ -124,6 +140,8 @@ export const authApi = baseApi.injectEndpoints({
 
 export const { 
   useLoginMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
   useSocialLoginMutation,
   useRegisterMutation,
   useRegisterEnterpriseMutation,
