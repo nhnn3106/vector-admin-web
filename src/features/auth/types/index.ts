@@ -55,6 +55,16 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface ForgotPasswordRequest {
+  username: string;
+}
+
+export interface ResetPasswordRequest {
+  username: string;
+  otp: string;
+  newPassword: string;
+}
+
 export interface SocialLoginRequest {
   token: string;
   provider: 'GOOGLE';
