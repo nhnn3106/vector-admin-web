@@ -25,6 +25,15 @@ interface UseRealTimeServicesOptions {
  *  - Connection 3 opens when activeOrder is set and not terminal (DELIVERED/CANCELLED),
  *    closes when the order reaches a terminal status or component unmounts.
  */
+/**
+ * Đơn hàng không mang sẵn driverId; tài xế được ghi vào timeline ở bước
+ * ASSIGNED, giống cách dashboard đang đối chiếu khi nhận toạ độ.
+ */
+function assignedDriverIdOf(order: any): string | null {
+  const assigned = order?.histories?.find((h: any) => h.status === 'ASSIGNED');
+  return assigned?.driverId ?? null;
+}
+
 export function useRealTimeServices({
   activeOrder,
   onDriverLocation,
@@ -43,15 +52,32 @@ export function useRealTimeServices({
   const activeOrderRef = useRef(activeOrder);
   activeOrderRef.current = activeOrder;
 
+  const locationSocketRef = useRef<Socket | null>(null);
+
   // ─── Connection 1 & 2: location-service + dispatcher-service ────────────────
+  // Cả hai socket đều xác thực ngay ở bước bắt tay: thiếu token là bị từ chối.
   useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    const auth = token ? { token } : undefined;
+
     // 1. Location service socket
     const locationSocket: Socket = io(
-      process.env.NEXT_PUBLIC_LOCATION_SERVICE_URL || 'http://localhost:8085'
+      process.env.NEXT_PUBLIC_LOCATION_SERVICE_URL || 'http://localhost:8085',
+      { auth }
     );
 
     locationSocket.on('connect', () => {
       console.log('[WS] Connected to location-service');
+      // Gateway chỉ phát cho các phòng đã đăng ký, nên phải xin theo dõi lại
+      // sau mỗi lần kết nối (kể cả khi tự kết nối lại).
+      const driverId = assignedDriverIdOf(activeOrderRef.current);
+      if (driverId) {
+        locationSocket.emit('watchDriver', { driverId });
+      }
+    });
+
+    locationSocket.on('connect_error', (error: Error) => {
+      console.warn(`[WS] location-service từ chối kết nối: ${error.message}`);
     });
 
     locationSocket.onAny((eventName: string, data: any) => {
@@ -60,13 +86,20 @@ export function useRealTimeServices({
       }
     });
 
+    locationSocketRef.current = locationSocket;
+
     // 2. Dispatcher service socket
     const dispatcherSocket: Socket = io(
-      process.env.NEXT_PUBLIC_DISPATCHER_SERVICE_URL || 'http://localhost:8086'
+      process.env.NEXT_PUBLIC_DISPATCHER_SERVICE_URL || 'http://localhost:8086',
+      { auth }
     );
 
     dispatcherSocket.on('connect', () => {
       console.log('[WS] Connected to dispatcher-service');
+    });
+
+    dispatcherSocket.on('connect_error', (error: Error) => {
+      console.warn(`[WS] dispatcher-service từ chối kết nối: ${error.message}`);
     });
 
     dispatcherSocket.on('incidentAlert', (data: any) => {
@@ -75,11 +108,28 @@ export function useRealTimeServices({
 
     // Cleanup: disconnect both on unmount
     return () => {
+      locationSocketRef.current = null;
       locationSocket.disconnect();
       dispatcherSocket.disconnect();
       console.log('[WS] Disconnected from location-service and dispatcher-service');
     };
   }, []); // mount once, no dependency needed — callbacks are via refs
+
+  // Đơn đang theo dõi đổi tài xế thì chuyển phòng cho đúng.
+  const watchedDriverIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const socket = locationSocketRef.current;
+    const driverId = assignedDriverIdOf(activeOrder);
+    if (!socket || watchedDriverIdRef.current === driverId) return;
+
+    if (watchedDriverIdRef.current) {
+      socket.emit('unwatchDriver', { driverId: watchedDriverIdRef.current });
+    }
+    if (driverId) {
+      socket.emit('watchDriver', { driverId });
+    }
+    watchedDriverIdRef.current = driverId;
+  }, [activeOrder]);
 
   // ─── Connection 3: order-service STOMP ──────────────────────────────────────
   useEffect(() => {

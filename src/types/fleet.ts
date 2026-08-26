@@ -47,6 +47,9 @@ export interface VehicleCategoryUpdateRequest {
 export interface Driver {
   id: string;
   userId: string;
+  /** Fleet DriverResponse có trả về, nhưng có thể rỗng khi hồ sơ chưa được đồng bộ từ IAM. */
+  fullName?: string | null;
+  phoneNumber?: string | null;
   licenseNumber: string;
   currentVehicleId: string | null;
   status: DriverStatus;
