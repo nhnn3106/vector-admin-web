@@ -1,0 +1,271 @@
+'use client';
+
+import React, { useState } from 'react';
+import toast from 'react-hot-toast';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ArrowUp,
+  Bank,
+  CheckCircle,
+  Clock,
+  Receipt,
+  WarningCircle,
+  X,
+} from '@phosphor-icons/react';
+
+import {
+  useGetPendingWithdrawalsQuery,
+  useApproveWithdrawalMutation,
+  useRejectWithdrawalMutation,
+} from '@/store/api/paymentApi';
+import { WithdrawalRequest } from '@/types/payment';
+
+function fmtVnd(amount: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** Bao lâu rồi lệnh vẫn chưa được xử lý — cột đáng nhìn nhất của trang này. */
+function waitingFor(iso: string) {
+  const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
+  if (hours < 1) return { label: 'Vừa gửi', urgent: false };
+  if (hours < 24) return { label: `${hours} giờ`, urgent: hours >= 8 };
+  return { label: `${Math.floor(hours / 24)} ngày`, urgent: true };
+}
+
+export default function WithdrawalsPage() {
+  const { data: requests = [], isFetching } = useGetPendingWithdrawalsQuery();
+  const [approve, { isLoading: isApproving }] = useApproveWithdrawalMutation();
+  const [reject, { isLoading: isRejecting }] = useRejectWithdrawalMutation();
+
+  const [rejecting, setRejecting] = useState<WithdrawalRequest | null>(null);
+  const [reason, setReason] = useState('');
+
+  const totalPending = requests.reduce((sum, item) => sum + item.amount, 0);
+  const isBusy = isApproving || isRejecting;
+
+  const handleApprove = async (request: WithdrawalRequest) => {
+    try {
+      await approve(request.id).unwrap();
+      toast.success(`Đã duyệt ${request.requestCode}. Chuyển ${fmtVnd(request.netAmount)}.`);
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Không duyệt được lệnh rút.');
+    }
+  };
+
+  const handleReject = async () => {
+    if (!rejecting) return;
+    if (reason.trim().length < 5) {
+      toast.error('Vui lòng nêu lý do từ chối để người rút biết cần làm gì.');
+      return;
+    }
+    try {
+      await reject({ id: rejecting.id, rejectReason: reason.trim() }).unwrap();
+      toast.success(`Đã từ chối ${rejecting.requestCode}. Tiền đã trả lại ví.`);
+      setRejecting(null);
+      setReason('');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Không từ chối được lệnh rút.');
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-black text-slate-800 dark:text-slate-100">Duyệt Lệnh Rút Tiền</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Tiền đã bị giữ khỏi số dư khả dụng từ lúc tài xế gửi lệnh. Duyệt là lúc tiền rời ví hẳn;
+            từ chối sẽ trả lại nguyên vẹn.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
+          <span className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <Clock size={18} weight="bold" />
+          </span>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Đang chờ duyệt</p>
+            <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">
+              {fmtVnd(totalPending)}
+              <span className="ml-2 text-xs font-semibold text-slate-400">{requests.length} lệnh</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Danh sách */}
+      {isFetching && requests.length === 0 ? (
+        <div className="py-24 text-center text-sm text-slate-400">Đang tải lệnh rút…</div>
+      ) : requests.length === 0 ? (
+        <div className="py-24 flex flex-col items-center gap-3 text-center">
+          <span className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center">
+            <CheckCircle size={26} weight="duotone" />
+          </span>
+          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Không còn lệnh nào chờ duyệt</p>
+          <p className="text-xs text-slate-400">Mọi yêu cầu rút tiền đã được xử lý.</p>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {requests.map((request) => {
+            const waiting = waitingFor(request.requestedAt);
+            return (
+              <div
+                key={request.id}
+                className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center gap-4"
+              >
+                <span className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-500 flex items-center justify-center flex-shrink-0">
+                  <ArrowUp size={18} weight="bold" />
+                </span>
+
+                <div className="min-w-[180px] flex-1">
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100 font-mono">
+                    {request.requestCode}
+                  </p>
+                  <p className="text-[11px] text-slate-400 font-mono truncate">Ví: {request.userId}</p>
+                </div>
+
+                <div className="min-w-[200px] flex items-center gap-2">
+                  <Bank size={16} className="text-slate-400 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+                      {request.bankName}
+                    </p>
+                    <p className="text-[11px] text-slate-400 font-mono truncate">
+                      {request.accountNumber} · {request.accountHolder}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="min-w-[150px]">
+                  <p className="text-sm font-black text-slate-800 dark:text-slate-100 tabular-nums">
+                    {fmtVnd(request.netAmount)}
+                  </p>
+                  <p className="text-[11px] text-slate-400 tabular-nums">
+                    Trừ ví {fmtVnd(request.amount)} · phí {fmtVnd(request.feeAmount)}
+                  </p>
+                </div>
+
+                <div className="min-w-[110px]">
+                  <p
+                    className={`text-xs font-bold ${
+                      waiting.urgent ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'
+                    }`}
+                  >
+                    {waiting.label}
+                  </p>
+                  <p className="text-[11px] text-slate-400">{fmtDate(request.requestedAt)}</p>
+                </div>
+
+                <div className="flex items-center gap-2 ml-auto">
+                  <button
+                    onClick={() => setRejecting(request)}
+                    disabled={isBusy}
+                    className="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
+                  >
+                    Từ chối
+                  </button>
+                  <button
+                    onClick={() => handleApprove(request)}
+                    disabled={isBusy}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+                  >
+                    Đã chuyển khoản
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="flex items-start gap-2 text-[11px] text-slate-400 max-w-2xl">
+        <Receipt size={14} className="flex-shrink-0 mt-0.5" />
+        Bấm &ldquo;Đã chuyển khoản&rdquo; sau khi thực sự chuyển tiền tại ngân hàng. Hệ thống chỉ ghi sổ,
+        không tự động chuyển tiền.
+      </p>
+
+      {/* Hộp thoại từ chối */}
+      <AnimatePresence>
+        {rejecting && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setRejecting(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 10 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 10 }}
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center">
+                    <WarningCircle size={18} weight="bold" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                      Từ chối {rejecting.requestCode}
+                    </h2>
+                    <p className="text-[11px] text-slate-400">
+                      {fmtVnd(rejecting.amount)} sẽ được trả lại số dư khả dụng.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setRejecting(null)}
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <label className="block mt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Lý do từ chối
+              </label>
+              <textarea
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                rows={3}
+                placeholder="Ví dụ: Tên chủ tài khoản không khớp với hồ sơ KYC."
+                className="mt-2 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-blue-400"
+              />
+
+              <div className="mt-4 flex justify-end gap-2">
+                <button
+                  onClick={() => setRejecting(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                >
+                  Huỷ
+                </button>
+                <button
+                  onClick={handleReject}
+                  disabled={isRejecting}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50"
+                >
+                  Xác nhận từ chối
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

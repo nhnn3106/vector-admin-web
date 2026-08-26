@@ -1,0 +1,224 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { useGetMeQuery } from '@/features/auth/api/authApi';
+import {
+  useGetWalletByUserIdQuery,
+  useGetTransactionsByUserIdQuery,
+  useGetDepositQrQuery,
+} from '@/store/api/paymentApi';
+import { PaymentTransaction } from '@/types/payment';
+
+const QUICK_AMOUNTS = [200_000, 500_000, 1_000_000, 5_000_000];
+
+function fmtVnd(amount: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** Chiều tiền theo góc nhìn của doanh nghiệp, không phải của hệ thống. */
+const TX_META: Record<string, { label: string; sign: '+' | '-' }> = {
+  DEPOSIT: { label: 'Nạp tiền vào ví', sign: '+' },
+  PAYMENT: { label: 'Thanh toán cước vận chuyển', sign: '-' },
+  REFUND: { label: 'Hoàn tiền', sign: '+' },
+  COD_SETTLEMENT: { label: 'Nhận tiền thu hộ', sign: '+' },
+  WITHDRAWAL: { label: 'Rút tiền', sign: '-' },
+};
+
+export default function EnterpriseWalletPage() {
+  const { data: profile } = useGetMeQuery();
+  const userId: string | undefined = profile?.data?.id;
+
+  const [depositAmount, setDepositAmount] = useState<number>(QUICK_AMOUNTS[1]);
+
+  const { data: wallet, isFetching: walletLoading } = useGetWalletByUserIdQuery(userId!, {
+    skip: !userId,
+  });
+  const { data: transactions = [], isFetching: txLoading } = useGetTransactionsByUserIdQuery(userId!, {
+    skip: !userId,
+  });
+  const { data: depositQr } = useGetDepositQrQuery(
+    { userId: userId!, amount: depositAmount },
+    { skip: !userId },
+  );
+
+  const spentThisMonth = useMemo(() => {
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    return transactions
+      .filter((tx) => tx.transactionType === 'PAYMENT' && new Date(tx.createdAt) >= startOfMonth)
+      .reduce((sum, tx) => sum + tx.amount, 0);
+  }, [transactions]);
+
+  if (!userId) {
+    return <div className="p-8 text-sm text-slate-500">Đang tải hồ sơ doanh nghiệp…</div>;
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto p-6 lg:p-8">
+      <header className="mb-6">
+        <h1 className="text-xl font-bold text-slate-800">Ví Doanh Nghiệp</h1>
+        <p className="text-sm text-slate-500 mt-1">
+          Nạp tiền trước để đơn được điều phối ngay khi tạo, không phải chờ đối soát.
+        </p>
+      </header>
+
+      {/* Số dư */}
+      <section className="grid gap-4 sm:grid-cols-3 mb-8">
+        <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-100">Số dư khả dụng</p>
+          <p className="text-2xl font-black mt-2 tabular-nums">
+            {walletLoading && !wallet ? '…' : fmtVnd(wallet?.balance ?? 0)}
+          </p>
+          <p className="text-[11px] text-blue-100 mt-2">
+            Đang giữ cho đơn chưa xong: {fmtVnd(wallet?.holdBalance ?? 0)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Tiền thu hộ chờ về
+          </p>
+          <p className="text-2xl font-black mt-2 text-slate-800 tabular-nums">
+            {fmtVnd(wallet?.codHoldingBalance ?? 0)}
+          </p>
+          <p className="text-[11px] text-slate-400 mt-2">Tài xế đã thu, chưa nộp lại công ty.</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Cước đã chi tháng này
+          </p>
+          <p className="text-2xl font-black mt-2 text-slate-800 tabular-nums">{fmtVnd(spentThisMonth)}</p>
+          <p className="text-[11px] text-slate-400 mt-2">
+            {transactions.filter((tx) => tx.transactionType === 'PAYMENT').length} lượt thanh toán
+          </p>
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+        {/* Nạp tiền */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 h-fit">
+          <h2 className="text-sm font-bold text-slate-800">Nạp tiền vào ví</h2>
+          <p className="text-[11px] text-slate-500 mt-1">
+            Chuyển khoản đúng nội dung bên dưới, hệ thống ghi có tự động trong vài giây.
+          </p>
+
+          <div className="flex flex-wrap gap-2 mt-4">
+            {QUICK_AMOUNTS.map((amount) => (
+              <button
+                key={amount}
+                onClick={() => setDepositAmount(amount)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                  depositAmount === amount
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
+                }`}
+              >
+                {new Intl.NumberFormat('vi-VN').format(amount)}
+              </button>
+            ))}
+          </div>
+
+          {depositQr && (
+            <>
+              <div className="mt-5 flex justify-center rounded-xl bg-slate-50 p-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={depositQr.qrImageUrl}
+                  alt={`Mã VietQR nạp ${fmtVnd(depositAmount)}`}
+                  className="w-52 h-52 object-contain"
+                />
+              </div>
+
+              <dl className="mt-4 space-y-2 text-xs">
+                {[
+                  ['Ngân hàng', depositQr.bankName],
+                  ['Số tài khoản', depositQr.accountNumber],
+                  ['Chủ tài khoản', depositQr.accountHolder],
+                  ['Nội dung', depositQr.transferContent],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-3">
+                    <dt className="text-slate-400 flex-shrink-0">{label}</dt>
+                    <dd className="font-semibold text-slate-700 text-right break-all">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+                Giữ nguyên nội dung <strong className="font-mono">{depositQr.transferContent}</strong>.
+                Sai nội dung thì tiền vẫn về công ty nhưng không tự vào ví của bạn.
+              </p>
+            </>
+          )}
+        </section>
+
+        {/* Sổ giao dịch */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-bold text-slate-800 mb-3">Sổ giao dịch</h2>
+
+          {txLoading && transactions.length === 0 ? (
+            <p className="py-12 text-center text-xs text-slate-400">Đang tải giao dịch…</p>
+          ) : transactions.length === 0 ? (
+            <p className="py-12 text-center text-xs text-slate-400">
+              Chưa có giao dịch nào. Nạp tiền để bắt đầu.
+            </p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {transactions.map((tx) => (
+                <TransactionRow key={tx.id} tx={tx} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function TransactionRow({ tx }: { tx: PaymentTransaction }) {
+  const meta = TX_META[tx.transactionType] ?? { label: tx.transactionType, sign: '+' as const };
+  const isCredit = meta.sign === '+';
+
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-semibold text-slate-700">{meta.label}</p>
+        <p className="text-[11px] text-slate-400 truncate">
+          {tx.description || tx.referenceCode || '—'}
+        </p>
+      </div>
+      <div className="text-right flex-shrink-0">
+        <p className={`text-xs font-bold tabular-nums ${isCredit ? 'text-emerald-600' : 'text-red-500'}`}>
+          {meta.sign}
+          {fmtVnd(tx.amount)}
+        </p>
+        <p className="text-[11px] text-slate-400">{fmtDate(tx.createdAt)}</p>
+      </div>
+      <span
+        className={`px-1.5 py-0.5 rounded text-[9px] font-bold flex-shrink-0 ${
+          tx.status === 'SUCCESS'
+            ? 'bg-emerald-50 text-emerald-600'
+            : tx.status === 'FAILED'
+            ? 'bg-red-50 text-red-600'
+            : 'bg-amber-50 text-amber-600'
+        }`}
+      >
+        {tx.status}
+      </span>
+    </li>
+  );
+}

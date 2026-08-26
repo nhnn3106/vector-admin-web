@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Truck, FileText, User, BarChart2, Menu, LogOut } from 'lucide-react';
+import { Truck, FileText, User, BarChart2, Menu, LogOut, Wallet } from 'lucide-react';
 import { useAppDispatch } from '@/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
 
@@ -22,6 +22,13 @@ const MENU_ITEMS = [
     path: '/dashboard/history',
     color: 'text-blue-500',
     bgColor: 'bg-blue-50'
+  },
+  {
+    name: 'Ví doanh nghiệp',
+    icon: Wallet,
+    path: '/dashboard/wallet',
+    color: 'text-amber-500',
+    bgColor: 'bg-amber-50'
   },
   {
     name: 'Tài khoản của tôi',
