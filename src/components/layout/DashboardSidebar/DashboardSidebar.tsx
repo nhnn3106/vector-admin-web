@@ -4,7 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Truck, FileText, User, BarChart2, Menu, LogOut } from 'lucide-react';
-import { useAppDispatch } from '@/store/hooks';
+import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
+import { useLogoutApiMutation } from '@/features/auth/api/authApi';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
 
 const MENU_ITEMS = [
@@ -42,8 +44,24 @@ const MENU_ITEMS = [
 export function DashboardSidebar() {
   const pathname = usePathname();
   const dispatch = useAppDispatch();
+  const refreshToken = useAppSelector((state) => state.auth.refreshToken);
   const router = useRouter();
   const [isExpanded, setIsExpanded] = React.useState(false);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = React.useState(false);
+  const [logoutApi, { isLoading: isLoggingOut }] = useLogoutApiMutation();
+
+  const confirmLogout = async () => {
+    try {
+      if (refreshToken) {
+        await logoutApi({ refreshToken }).unwrap();
+      } else {
+        dispatch(logout());
+      }
+    } finally {
+      setIsLogoutModalOpen(false);
+      router.replace('/login');
+    }
+  };
 
   return (
     <aside className={`flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-50 h-screen overflow-y-auto custom-scrollbar transition-all duration-300 shadow-sm ${isExpanded ? 'w-[240px]' : 'w-[70px] md:w-[80px]'}`}>
@@ -97,10 +115,8 @@ export function DashboardSidebar() {
       {/* Logout Button */}
       <div className="w-full px-3 pb-6 mt-4">
         <button
-          onClick={() => {
-            dispatch(logout());
-            router.push('/login');
-          }}
+          type="button"
+          onClick={() => setIsLogoutModalOpen(true)}
           className={`relative flex items-center ${isExpanded ? 'justify-start px-4 py-3' : 'justify-center aspect-square'} w-full rounded-2xl transition-all duration-200 group hover:bg-red-50`}
           title={isExpanded ? undefined : "Đăng xuất"}
         >
@@ -119,6 +135,12 @@ export function DashboardSidebar() {
           )}
         </button>
       </div>
+      <LogoutConfirmModal
+        isOpen={isLogoutModalOpen}
+        isPending={isLoggingOut}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirm={confirmLogout}
+      />
     </aside>
   );
 }

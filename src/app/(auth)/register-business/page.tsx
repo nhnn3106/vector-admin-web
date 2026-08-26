@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button/Button';
 import { CheckCircle, Building, Mail, Phone, Lock, FileText, ArrowLeft, MapPin } from 'lucide-react';
 import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/features/auth/api/authApi';
 import { LocationInput } from '@/components/ui/LocationInput';
+import { API_CONFIG } from '@/config/api';
 
 export default function RegisterBusinessPage() {
   const router = useRouter();
@@ -98,7 +99,7 @@ export default function RegisterBusinessPage() {
       if (businessLicenseFile) {
         // 1. Xin Presigned URL từ Backend
         const ext = businessLicenseFile.name.split('.').pop();
-        const apiBaseUrl = process.env.NEXT_PUBLIC_IAM_API_URL || '/api';
+        const apiBaseUrl = API_CONFIG.apiBaseUrl;
         const query = new URLSearchParams({
           fileName: `license.${ext}`,
           contentType: businessLicenseFile.type,

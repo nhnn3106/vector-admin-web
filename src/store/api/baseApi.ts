@@ -2,9 +2,10 @@ import { createApi, fetchBaseQuery, BaseQueryFn, FetchArgs, FetchBaseQueryError 
 import { setCredentials, logout } from '@/features/auth/store/authSlice';
 import type { RootState } from '../store';
 import type { AuthResponse, TokenResponse } from '@/features/auth/types';
+import { API_CONFIG } from '@/config/api';
 
 const baseQuery = fetchBaseQuery({ 
-  baseUrl: process.env.NEXT_PUBLIC_IAM_API_URL || '/api',
+  baseUrl: API_CONFIG.apiBaseUrl,
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState).auth?.accessToken;
     if (token) {
