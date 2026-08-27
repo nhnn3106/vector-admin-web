@@ -1,9 +1,14 @@
+/** Khớp enum `OrderStatus` của order-service. */
 export type OrderStatus =
   | 'CREATED'
+  | 'PARTIALLY_ASSIGNED'
   | 'ASSIGNED'
   | 'PICKING_UP'
+  | 'PARTIALLY_PICKED_UP'
   | 'PICKED_UP'
+  | 'PARTIALLY_IN_TRANSIT'
   | 'IN_TRANSIT'
+  | 'PARTIALLY_DELIVERED'
   | 'DELIVERED'
   | 'DELAYED'
   | 'RETURNING'

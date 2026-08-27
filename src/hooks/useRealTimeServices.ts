@@ -5,6 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { API_CONFIG } from '@/config/api';
+import { getAssignedDriverIds, isTerminalOrderStatus } from '@/lib/order';
 
 interface UseRealTimeServicesOptions {
   trackedOrders: any[];
@@ -24,22 +25,9 @@ interface UseRealTimeServicesOptions {
  *
  * Lifecycle rules:
  *  - Connections 1 & 2 open on mount, close on unmount.
- *  - Connection 3 opens when activeOrder is set and not terminal (DELIVERED/CANCELLED),
- *    closes when the order reaches a terminal status or component unmounts.
+ *  - Connection 3 opens while there is at least one đơn chưa kết thúc và chỉ
+ *    dựng lại khi tập id đơn đổi, không dựng lại theo trạng thái.
  */
-/**
- * Đơn hàng không mang sẵn driverId; tài xế được ghi vào timeline ở bước
- * ASSIGNED, giống cách dashboard đang đối chiếu khi nhận toạ độ.
- */
-function assignedDriverIdOf(order: any): string | null {
-  const assigned = order?.histories?.find((h: any) => h.status === 'ASSIGNED');
-  return assigned?.driverId ?? null;
-}
-
-function assignedDriverIdsOf(orders: any[]): string[] {
-  return [...new Set(orders.map(assignedDriverIdOf).filter(Boolean))] as string[];
-}
-
 export function useRealTimeServices({
   trackedOrders,
   onDriverLocation,
@@ -58,15 +46,24 @@ export function useRealTimeServices({
   onDispatchAttentionRef.current = onDispatchAttention;
   onOrderStatusChangedRef.current = onOrderStatusChanged;
 
-  const trackedOrdersRef = useRef(trackedOrders);
-  trackedOrdersRef.current = trackedOrders;
-  const trackedOrderSubscriptionKey = trackedOrders
-    .filter((order) => !['DELIVERED', 'CANCELLED', 'COMPLETED', 'RETURNED'].includes(order.status))
-    .map((order) => `${order.id}:${order.status}`)
+  const liveOrders = trackedOrders.filter((order) => !isTerminalOrderStatus(order?.status));
+  const liveOrdersRef = useRef(liveOrders);
+  liveOrdersRef.current = liveOrders;
+
+  // Khoá effect bằng chuỗi id, không kèm trạng thái: chính socket này là nơi
+  // báo đổi trạng thái, nên khoá kèm trạng thái làm mỗi sự kiện nhận được lại
+  // ngắt và dựng lại toàn bộ kết nối — mất luôn các sự kiện rơi vào khoảng hở.
+  // Danh sách đơn cũng là mảng mới sau mỗi lần poll 10s nên không dùng được
+  // trực tiếp làm dependency.
+  const liveOrderIdsKey = liveOrders
+    .map((order) => order.id)
+    .filter(Boolean)
     .sort()
     .join('|');
+  const assignedDriverIdsKey = getAssignedDriverIds(liveOrders).sort().join('|');
 
   const locationSocketRef = useRef<Socket | null>(null);
+  const watchedDriverIdsRef = useRef(new Set<string>());
 
   // ─── Connection 1 & 2: location-service + dispatcher-service ────────────────
   // Cả hai socket đều xác thực ngay ở bước bắt tay: thiếu token là bị từ chối.
@@ -87,16 +84,17 @@ export function useRealTimeServices({
       console.log('[WS] Connected to location-service');
       // Gateway chỉ phát cho các phòng đã đăng ký, nên phải xin theo dõi lại
       // sau mỗi lần kết nối (kể cả khi tự kết nối lại).
-      for (const driverId of assignedDriverIdsOf(trackedOrdersRef.current)) {
+      const driverIds = getAssignedDriverIds(liveOrdersRef.current);
+      for (const driverId of driverIds) {
         locationSocket.emit('watchDriver', { driverId });
       }
+      // Ghi lại đúng những phòng vừa xin vào; nếu không, lần đồng bộ sau tưởng
+      // đã theo dõi rồi nên bỏ qua và toạ độ không bao giờ về.
+      watchedDriverIdsRef.current = new Set(driverIds);
     });
 
     locationSocket.on('connect_error', (error: Error) => {
       console.warn(`[WS] location-service từ chối kết nối: ${error.message}`);
-    });
-    locationSocket.on('connect_error', (error) => {
-      console.error('[WS] Location socket connection failed:', error.message);
     });
 
     locationSocket.onAny((eventName: string, data: any) => {
@@ -117,9 +115,6 @@ export function useRealTimeServices({
 
     dispatcherSocket.on('connect', () => {
       console.log('[WS] Connected to dispatcher-service');
-    });
-    dispatcherSocket.on('connect_error', (error) => {
-      console.error('[WS] Dispatcher socket connection failed:', error.message);
     });
 
     dispatcherSocket.on('connect_error', (error: Error) => {
@@ -147,17 +142,19 @@ export function useRealTimeServices({
       window.clearTimeout(connectTimer);
       locationSocket.disconnect();
       dispatcherSocket.disconnect();
+      // Socket mới sẽ vào lại phòng từ đầu, nên phải quên các phòng của socket cũ.
+      locationSocketRef.current = null;
+      watchedDriverIdsRef.current = new Set();
       console.log('[WS] Disconnected from location-service and dispatcher-service');
     };
   }, []); // mount once, no dependency needed — callbacks are via refs
 
   // Đơn đang theo dõi đổi tài xế thì chuyển phòng cho đúng.
-  const watchedDriverIdsRef = useRef(new Set<string>());
   useEffect(() => {
     const socket = locationSocketRef.current;
     if (!socket) return;
 
-    const nextDriverIds = new Set(assignedDriverIdsOf(trackedOrders));
+    const nextDriverIds = new Set(assignedDriverIdsKey ? assignedDriverIdsKey.split('|') : []);
     for (const driverId of watchedDriverIdsRef.current) {
       if (!nextDriverIds.has(driverId)) {
         socket.emit('unwatchDriver', { driverId });
@@ -169,14 +166,12 @@ export function useRealTimeServices({
       }
     }
     watchedDriverIdsRef.current = nextDriverIds;
-  }, [trackedOrders]);
+  }, [assignedDriverIdsKey]);
 
   // ─── Connection 3: order-service STOMP ──────────────────────────────────────
   useEffect(() => {
-    const liveOrders = trackedOrders.filter(
-      (order) => !['DELIVERED', 'CANCELLED', 'COMPLETED', 'RETURNED'].includes(order.status),
-    );
-    if (!liveOrders.length) return;
+    const orderIds = liveOrderIdsKey ? liveOrderIdsKey.split('|') : [];
+    if (!orderIds.length) return;
 
     // Read JWT from localStorage (same pattern as baseApi.ts)
     const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
@@ -185,13 +180,17 @@ export function useRealTimeServices({
       webSocketFactory: () => new SockJS(`${API_CONFIG.gatewayUrl}${API_CONFIG.orderSocketPath}`),
       connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
       onConnect: () => {
-        for (const order of liveOrders) {
-          console.log(`[WS] STOMP connected. Subscribing to order ${order.id}`);
+        console.log(`[WS] STOMP connected. Subscribing to ${orderIds.length} order(s)`);
+        for (const orderId of orderIds) {
           client.subscribe(
-            `/topic/orders/${order.id}`,
+            `/topic/orders/${orderId}`,
             (message) => {
-              const data = JSON.parse(message.body);
-              if (data?.orderId) onOrderStatusChangedRef.current(data.orderId, data.status || '');
+              try {
+                const data = JSON.parse(message.body);
+                if (data?.orderId) onOrderStatusChangedRef.current(data.orderId, data.status || '');
+              } catch {
+                console.warn(`[WS] Bỏ qua message không đọc được của đơn ${orderId}`);
+              }
             },
             // Pass token as subscription header too for extra security
             token ? { Authorization: `Bearer ${token}` } : {}
@@ -209,9 +208,9 @@ export function useRealTimeServices({
 
     client.activate();
 
-    // Cleanup: deactivate when order changes or reaches terminal status
+    // Cleanup: deactivate when the tracked order set changes or on unmount
     return () => {
-      client.deactivate();
+      void client.deactivate();
     };
-  }, [trackedOrderSubscriptionKey]);
+  }, [liveOrderIdsKey]);
 }

@@ -38,9 +38,11 @@ const statusLabels: Record<string, string> = {
   PARTIALLY_IN_TRANSIT: "Một phần kiện hàng đang giao",
   PARTIALLY_DELIVERED: "Đã giao một phần kiện hàng",
   DELIVERED: "Đã giao thành công",
+  DELAYED: "Đơn bị chậm trễ",
   RETURNING: "Đang hoàn hàng",
   RETURNED: "Đã hoàn hàng",
-  CANCELLED: "Đơn đã hủy",
+  // order-service viết CANCELED một chữ L (enum OrderStatus).
+  CANCELED: "Đơn đã hủy",
 };
 
 function formatDate(value?: string): string {

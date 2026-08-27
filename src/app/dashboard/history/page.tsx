@@ -8,16 +8,24 @@ import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 
 // Map order statuses to display formatting
+// Khoá phải khớp enum OrderStatus của order-service: CANCELED một chữ L, và
+// không có PENDING/ACCEPTED/COMPLETED — các khoá đó không bao giờ khớp nên đơn
+// rơi về nhãn xám mặc định hiển thị nguyên trạng thái tiếng Anh.
 const STATUS_CONFIG: Record<string, { bg: string, text: string, icon: any, label: string }> = {
   'CREATED': { bg: 'bg-blue-100', text: 'text-blue-700', icon: Clock, label: 'Mới tạo' },
-  'PENDING': { bg: 'bg-yellow-100', text: 'text-yellow-700', icon: Clock, label: 'Chờ xử lý' },
-  'ACCEPTED': { bg: 'bg-indigo-100', text: 'text-indigo-700', icon: CheckCircle, label: 'Đã tiếp nhận' },
+  'PARTIALLY_ASSIGNED': { bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Truck, label: 'Phân tài xế một phần' },
   'ASSIGNED': { bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Truck, label: 'Đã phân tài xế' },
   'PICKING_UP': { bg: 'bg-orange-100', text: 'text-orange-700', icon: Truck, label: 'Đang lấy hàng' },
+  'PARTIALLY_PICKED_UP': { bg: 'bg-orange-100', text: 'text-orange-700', icon: Truck, label: 'Đã lấy một phần' },
+  'PICKED_UP': { bg: 'bg-orange-100', text: 'text-orange-700', icon: Truck, label: 'Đã lấy hàng' },
+  'PARTIALLY_IN_TRANSIT': { bg: 'bg-purple-100', text: 'text-purple-700', icon: Truck, label: 'Một phần đang giao' },
   'IN_TRANSIT': { bg: 'bg-purple-100', text: 'text-purple-700', icon: Truck, label: 'Đang giao' },
+  'PARTIALLY_DELIVERED': { bg: 'bg-green-100', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao một phần' },
   'DELIVERED': { bg: 'bg-green-100', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao' },
-  'COMPLETED': { bg: 'bg-green-100', text: 'text-green-700', icon: CheckCircle, label: 'Hoàn thành' },
-  'CANCELLED': { bg: 'bg-red-100', text: 'text-red-700', icon: XCircle, label: 'Đã hủy' },
+  'DELAYED': { bg: 'bg-yellow-100', text: 'text-yellow-700', icon: Clock, label: 'Chậm trễ' },
+  'RETURNING': { bg: 'bg-amber-100', text: 'text-amber-700', icon: Truck, label: 'Đang hoàn hàng' },
+  'RETURNED': { bg: 'bg-amber-100', text: 'text-amber-700', icon: XCircle, label: 'Đã hoàn hàng' },
+  'CANCELED': { bg: 'bg-red-100', text: 'text-red-700', icon: XCircle, label: 'Đã hủy' },
 };
 
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {

@@ -2,6 +2,7 @@ import React from 'react';
 import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
+import { getAssignedDriverId } from '@/lib/order';
 
 interface OrderTrackingPanelProps {
   order: any;
@@ -11,9 +12,8 @@ interface OrderTrackingPanelProps {
 }
 
 export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAttention }: OrderTrackingPanelProps) {
-  const hasAssignedDriver = Array.isArray(order?.histories) && order.histories.some(
-    (history: any) => Boolean(history.driverId),
-  );
+  const assignedDriverId = getAssignedDriverId(order);
+  const hasAssignedDriver = Boolean(assignedDriverId);
 
   // Format currency
   const formatMoney = (amount: number) => {
@@ -24,36 +24,47 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
   const [driverInfo, setDriverInfo] = React.useState({ name: 'Đang tải...', plate: 'Đang tải...' });
 
   React.useEffect(() => {
-    if (order.status !== 'CREATED' && order.histories) {
-      const assignedHistory = order.histories.find((h: any) => h.status === 'ASSIGNED');
-      if (assignedHistory && assignedHistory.driverId) {
-        const fetchDriverAndVehicle = async () => {
-          try {
-            // Fetch driver to get vehicleId
-            const driverRes = await authFetch(`/api/v1/drivers/${assignedHistory.driverId}`);
-            if (driverRes.ok) {
-              const driverData = await driverRes.json();
-              
-              if (driverData.currentVehicleId) {
-                // Fetch vehicle to get plateNumber
-                const vehicleRes = await authFetch(`/api/v1/vehicles/${driverData.currentVehicleId}`);
-                if (vehicleRes.ok) {
-                  const vehicleData = await vehicleRes.json();
-                  setDriverInfo({
-                    name: driverData.fullName || 'Tài xế Vector',
-                    plate: vehicleData.plateNumber || driverData.licenseNumber || 'N/A'
-                  });
-                }
-              }
-            }
-          } catch (e) {
-            console.error('Failed to fetch driver/vehicle info', e);
-          }
-        };
-        fetchDriverAndVehicle();
-      }
+    // Chuyển sang đơn khác thì phải xoá thông tin tài xế cũ, nếu không panel
+    // hiển thị tài xế của đơn trước đó.
+    if (!assignedDriverId) {
+      setDriverInfo({ name: 'Chưa có tài xế', plate: '—' });
+      return;
     }
-  }, [order]);
+
+    setDriverInfo({ name: 'Đang tải...', plate: 'Đang tải...' });
+
+    let isCurrent = true;
+    const fetchDriverAndVehicle = async () => {
+      try {
+        // Fetch driver to get vehicleId
+        const driverRes = await authFetch(`/api/v1/drivers/${assignedDriverId}`);
+        if (!driverRes.ok) return;
+
+        const driverData = await driverRes.json();
+        const name = driverData.fullName || 'Tài xế Vector';
+        let plate = driverData.licenseNumber || 'N/A';
+
+        if (driverData.currentVehicleId) {
+          // Fetch vehicle to get plateNumber
+          const vehicleRes = await authFetch(`/api/v1/vehicles/${driverData.currentVehicleId}`);
+          if (vehicleRes.ok) {
+            const vehicleData = await vehicleRes.json();
+            plate = vehicleData.plateNumber || plate;
+          }
+        }
+
+        // Tài xế chưa gắn xe thì vẫn phải hiện tên, không để kẹt "Đang tải...".
+        if (isCurrent) setDriverInfo({ name, plate });
+      } catch (e) {
+        console.error('Failed to fetch driver/vehicle info', e);
+      }
+    };
+
+    fetchDriverAndVehicle();
+    return () => {
+      isCurrent = false;
+    };
+  }, [assignedDriverId]);
 
   // Helper to get status color and icon
   const getStatusDisplay = (status: string) => {

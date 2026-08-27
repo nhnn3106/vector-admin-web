@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ChevronRight, MoreVertical, Truck, Locate, Hand, MapPin } from 'lucide-react';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -13,6 +13,7 @@ import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { authFetch } from '@/lib/authFetch';
+import { getAssignedDriverId, isTerminalOrderStatus } from '@/lib/order';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -37,13 +38,6 @@ type DriverLocation = {
   lat: number;
   lng: number;
   lastSeenAt?: string;
-};
-
-const TERMINAL_ORDER_STATUSES = new Set(['DELIVERED', 'CANCELLED', 'COMPLETED', 'RETURNED']);
-
-const getAssignedDriverId = (order: any): string | null => {
-  const assignment = order?.histories?.find((history: any) => history.driverId);
-  return assignment?.driverId ?? null;
 };
 
 const ActiveOrdersStrip = ({
@@ -151,33 +145,53 @@ export default function DashboardPage() {
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const mapRef = useRef<any>(null);
+  // Địa chỉ mặc định chỉ điền một lần; người dùng xoá ô để gõ lại thì không
+  // được nhảy về địa chỉ doanh nghiệp giữa chừng.
+  const pickupSeededRef = useRef(false);
 
   // Fetch current user profile to get enterprise address
   const { data: userProfileData } = useGetMeQuery();
 
+  // Thông tin người gửi lấy từ hồ sơ doanh nghiệp: form không có ô nhập nào cho
+  // bên gửi, mà order-service bắt buộc senderName/senderPhone không rỗng.
   useEffect(() => {
-    if (userProfileData?.data?.enterpriseProfile && !pickup) {
-      const enterprise = userProfileData.data.enterpriseProfile;
-      if (enterprise.longitude && enterprise.latitude && enterprise.streetAddress) {
-        const defaultPickup = {
-          center: [enterprise.longitude, enterprise.latitude],
-          place_name: enterprise.streetAddress,
-          text: enterprise.companyLegalName || 'Địa chỉ doanh nghiệp',
-        };
-        setPickup(defaultPickup);
-        setPickupDetails(prev => ({
-          ...prev,
-          name: enterprise.companyLegalName || '',
-        }));
-        setViewState(prev => ({
-          ...prev,
-          longitude: enterprise.longitude as number,
-          latitude: enterprise.latitude as number,
-          zoom: 14
-        }));
-      }
-    }
+    const profile = userProfileData?.data;
+    if (!profile?.enterpriseProfile) return;
+
+    setPickupDetails(prev => ({
+      ...prev,
+      name: prev.name || profile.enterpriseProfile?.companyLegalName || '',
+      phone: prev.phone || profile.phoneNumber || '',
+    }));
   }, [userProfileData]);
+
+  /**
+   * Điểm lấy hàng mặc định của doanh nghiệp. Tách ra khỏi effect để dùng lại
+   * được lúc dọn form sau khi tạo đơn.
+   */
+  const defaultEnterprisePickup = useMemo(() => {
+    const enterprise = userProfileData?.data?.enterpriseProfile;
+    if (!enterprise?.longitude || !enterprise?.latitude || !enterprise?.streetAddress) return null;
+
+    return {
+      center: [enterprise.longitude, enterprise.latitude] as [number, number],
+      place_name: enterprise.streetAddress,
+      text: enterprise.companyLegalName || 'Địa chỉ doanh nghiệp',
+    };
+  }, [userProfileData]);
+
+  useEffect(() => {
+    if (!defaultEnterprisePickup || pickupSeededRef.current) return;
+
+    pickupSeededRef.current = true;
+    setPickup(defaultEnterprisePickup);
+    setViewState(prev => ({
+      ...prev,
+      longitude: defaultEnterprisePickup.center[0],
+      latitude: defaultEnterprisePickup.center[1],
+      zoom: 14
+    }));
+  }, [defaultEnterprisePickup]);
 
   useEffect(() => {
     const customerId = userProfileData?.data?.id;
@@ -193,7 +207,7 @@ export default function DashboardPage() {
 
         const result = await response.json();
         const summaries = (result.data?.content || []).filter(
-          (order: any) => !TERMINAL_ORDER_STATUSES.has(order.status),
+          (order: any) => !isTerminalOrderStatus(order.status),
         );
         const ordersWithHistories = await Promise.all(
           summaries.map(async (order: any) => {
@@ -264,7 +278,7 @@ export default function DashboardPage() {
 
           const refreshedOrder = result.data;
           setActiveOrders((current) => {
-            if (TERMINAL_ORDER_STATUSES.has(refreshedOrder.status)) {
+            if (isTerminalOrderStatus(refreshedOrder.status)) {
               return current.filter((order) => order.id !== refreshedOrder.id);
             }
             const isKnownOrder = current.some((order) => order.id === refreshedOrder.id);
@@ -287,6 +301,7 @@ export default function DashboardPage() {
   const selectedDriverLocation = selectedDriverId ? driverLocations[selectedDriverId] ?? null : null;
 
   const handlePickupSelect = (feature: any) => {
+    pickupSeededRef.current = true;
     setPickup(feature);
     setOrderFormError(null);
     setForcePickupAddress(undefined); // Reset forced address on manual select
@@ -540,6 +555,12 @@ export default function DashboardPage() {
       return 'Vui lòng chọn địa điểm giao hàng hợp lệ.';
     }
 
+    // Bên gửi lấy từ hồ sơ doanh nghiệp. Thiếu thì báo thẳng thay vì gửi số
+    // điện thoại giả — tài xế sẽ gọi vào số đó khi cần liên hệ lấy hàng.
+    if (!pickupDetails.name.trim() || !pickupDetails.phone.trim()) {
+      return 'Hồ sơ doanh nghiệp chưa có tên hoặc số điện thoại liên hệ. Vui lòng cập nhật hồ sơ trước khi tạo đơn.';
+    }
+
     if (!dropoffDetails.name.trim()) {
       return 'Vui lòng nhập tên người nhận.';
     }
@@ -605,8 +626,8 @@ export default function DashboardPage() {
           declaredValue: i.declaredValue
         })),
         contact: {
-          senderName: pickupDetails.name || 'Người gửi mặc định',
-          senderPhone: pickupDetails.phone || '0901234567',
+          senderName: pickupDetails.name,
+          senderPhone: pickupDetails.phone,
           senderAddress: pickup.place_name,
           senderLat: pickup.center[1],
           senderLng: pickup.center[0],
@@ -641,9 +662,13 @@ export default function DashboardPage() {
       setActiveOrders((current) => [createdOrder, ...current.filter((order) => order.id !== createdOrder.id)]);
       setActiveOrder(createdOrder);
 
-      // Reset form
-      setPickup(null);
+      // Reset form. Điểm lấy hàng quay về địa chỉ doanh nghiệp thay vì để
+      // trống: LocationInput được dựng lại vẫn hiển thị địa chỉ đó, nếu state
+      // rỗng thì form nhìn như đã điền mà nút tạo đơn lại bị khoá.
+      setPickup(defaultEnterprisePickup);
+      setForcePickupAddress(defaultEnterprisePickup?.place_name);
       setDropoff(null);
+      setForceDropoffAddress(undefined);
       setOrderDetails(null);
       setDropoffDetails({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '', cod: 0 });
 
