@@ -88,7 +88,8 @@ export default function DashboardPage() {
   const [orderDetails, setOrderDetails] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeOrder, setActiveOrder] = useState<any>(null);
-  const [driverLocation, setDriverLocation] = useState<{lat: number, lng: number} | null>(null);
+  const [driverLocation, setDriverLocation] = useState<{lat: number, lng: number, lastSeenAt?: string} | null>(null);
+  const [dispatchAttention, setDispatchAttention] = useState<{reason: string, timestamp?: string} | null>(null);
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const mapRef = useRef<any>(null);
@@ -132,7 +133,7 @@ export default function DashboardPage() {
       if (activeOrder && activeOrder.histories) {
         const assignedHistory = activeOrder.histories.find((h: any) => h.status === 'ASSIGNED');
         if (assignedHistory && assignedHistory.driverId === data.driverId) {
-          setDriverLocation({ lat: data.latitude, lng: data.longitude });
+          setDriverLocation({ lat: data.latitude, lng: data.longitude, lastSeenAt: data.timestamp });
         }
       }
     },
@@ -147,11 +148,24 @@ export default function DashboardPage() {
         ));
       }
     },
+    onDispatchAttention: (data) => {
+      if (activeOrder?.id && data.orderIds?.includes(activeOrder.id)) {
+        setDispatchAttention({
+          reason: data.reason || 'Hệ thống chưa tìm được tài xế hợp lệ cho đơn hàng này.',
+          timestamp: data.timestamp,
+        });
+      }
+    },
     onOrderStatusChanged: (orderId, newStatus) => {
       // Re-fetch full order to get latest histories
       authFetch(`/api/v1/orders/${orderId}`)
         .then(res => res.json())
-        .then(d => { if (d?.data) setActiveOrder(d.data); })
+        .then(d => {
+          if (d?.data) {
+            setActiveOrder(d.data);
+            if (d.data.status !== 'CREATED') setDispatchAttention(null);
+          }
+        })
         .catch(error => console.error('Error fetching updated order status:', error));
     },
   });
@@ -503,6 +517,8 @@ export default function DashboardPage() {
       const createdOrder = data.data;
 
       // Set active tracking order
+      setDispatchAttention(null);
+      setDriverLocation(null);
       setActiveOrder(createdOrder);
 
       // Reset form
@@ -533,8 +549,12 @@ export default function DashboardPage() {
         {activeOrder ? (
           <OrderTrackingPanel 
             order={activeOrder} 
+            driverLocation={driverLocation}
+            dispatchAttention={dispatchAttention}
             onBack={() => {
               setActiveOrder(null);
+              setDispatchAttention(null);
+              setDriverLocation(null);
               setRouteData(null);
               setRouteInfo(null);
             }} 
