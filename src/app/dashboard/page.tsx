@@ -33,6 +33,63 @@ type PricingQuote = {
   totalVolumeCbm: number;
 };
 
+type DriverLocation = {
+  lat: number;
+  lng: number;
+  lastSeenAt?: string;
+};
+
+const TERMINAL_ORDER_STATUSES = new Set(['DELIVERED', 'CANCELLED', 'COMPLETED', 'RETURNED']);
+
+const getAssignedDriverId = (order: any): string | null => {
+  const assignment = order?.histories?.find((history: any) => history.driverId);
+  return assignment?.driverId ?? null;
+};
+
+const ActiveOrdersStrip = ({
+  orders,
+  selectedOrderId,
+  drivers,
+  onSelectOrder,
+}: {
+  orders: any[];
+  selectedOrderId?: string;
+  drivers: { id: string; name: string }[];
+  onSelectOrder: (order: any) => void;
+}) => (
+  <div className="border-b border-border-strong/50 bg-white px-4 py-3">
+    <div className="mb-2 flex items-center justify-between">
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-muted">Đơn đang theo dõi</p>
+      <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">{orders.length}</span>
+    </div>
+    <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
+      {orders.map((order) => {
+        const driverId = getAssignedDriverId(order);
+        const driver = drivers.find((item) => item.id === driverId);
+        const isSelected = order.id === selectedOrderId;
+
+        return (
+          <button
+            key={order.id}
+            type="button"
+            onClick={() => onSelectOrder(order)}
+            className={`min-w-[168px] rounded-xl border px-3 py-2 text-left transition-all duration-200 active:scale-[0.98] ${
+              isSelected
+                ? 'border-primary-500 bg-primary-50 shadow-sm'
+                : 'border-border-strong/60 bg-slate-50 hover:border-primary-300 hover:bg-white'
+            }`}
+          >
+            <p className="truncate text-sm font-bold text-slate-heading">{order.orderCode}</p>
+            <p className="mt-1 truncate text-xs text-slate-muted">
+              {driver ? driver.name : driverId ? 'Tài xế đã nhận đơn' : 'Đang tìm tài xế'}
+            </p>
+          </button>
+        );
+      })}
+    </div>
+  </div>
+);
+
 export default function DashboardPage() {
   const [drivers, setDrivers] = useState<{id: string, name: string, status: string, lat: number, lng: number}[]>([]);
 
@@ -87,8 +144,9 @@ export default function DashboardPage() {
   const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [orderDetails, setOrderDetails] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeOrders, setActiveOrders] = useState<any[]>([]);
   const [activeOrder, setActiveOrder] = useState<any>(null);
-  const [driverLocation, setDriverLocation] = useState<{lat: number, lng: number, lastSeenAt?: string} | null>(null);
+  const [driverLocations, setDriverLocations] = useState<Record<string, DriverLocation>>({});
   const [dispatchAttention, setDispatchAttention] = useState<{reason: string, timestamp?: string} | null>(null);
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
@@ -121,21 +179,62 @@ export default function DashboardPage() {
     }
   }, [userProfileData]);
 
+  useEffect(() => {
+    const customerId = userProfileData?.data?.id;
+    if (!customerId) return;
+
+    let isCurrent = true;
+    const refreshActiveOrders = async () => {
+      try {
+        const response = await authFetch(
+          `/api/v1/orders?customerId=${customerId}&size=50&sortBy=createdAt&sortDir=desc`,
+        );
+        if (!response.ok) return;
+
+        const result = await response.json();
+        const summaries = (result.data?.content || []).filter(
+          (order: any) => !TERMINAL_ORDER_STATUSES.has(order.status),
+        );
+        const ordersWithHistories = await Promise.all(
+          summaries.map(async (order: any) => {
+            const detailResponse = await authFetch(`/api/v1/orders/${order.id}`);
+            if (!detailResponse.ok) return order;
+            const detailResult = await detailResponse.json();
+            return detailResult.data || order;
+          }),
+        );
+
+        if (!isCurrent) return;
+        setActiveOrders(ordersWithHistories);
+        setActiveOrder((current: any) => {
+          if (!current) return current;
+          return ordersWithHistories.find((order: any) => order.id === current.id) || current;
+        });
+      } catch (error) {
+        console.error('Failed to refresh active orders:', error);
+      }
+    };
+
+    void refreshActiveOrders();
+    const refreshTimer = window.setInterval(() => void refreshActiveOrders(), 10_000);
+    return () => {
+      isCurrent = false;
+      window.clearInterval(refreshTimer);
+    };
+  }, [userProfileData?.data?.id]);
+
   // All real-time WebSocket connections managed by a single hook
   useRealTimeServices({
-    activeOrder,
+    trackedOrders: activeOrders,
     onDriverLocation: (data) => {
       // Update driver list locations
       setDrivers(prev => prev.map(d =>
         d.id === data.driverId ? { ...d, lat: data.latitude, lng: data.longitude } : d
       ));
-      // If this is the active order's assigned driver, update driverLocation state
-      if (activeOrder && activeOrder.histories) {
-        const assignedHistory = activeOrder.histories.find((h: any) => h.status === 'ASSIGNED');
-        if (assignedHistory && assignedHistory.driverId === data.driverId) {
-          setDriverLocation({ lat: data.latitude, lng: data.longitude, lastSeenAt: data.timestamp });
-        }
-      }
+      setDriverLocations(prev => ({
+        ...prev,
+        [data.driverId]: { lat: data.latitude, lng: data.longitude, lastSeenAt: data.timestamp },
+      }));
     },
     onIncidentAlert: (data) => {
       console.log('Received Incident Alert:', data);
@@ -156,19 +255,36 @@ export default function DashboardPage() {
         });
       }
     },
-    onOrderStatusChanged: (orderId, newStatus) => {
-      // Re-fetch full order to get latest histories
-      authFetch(`/api/v1/orders/${orderId}`)
-        .then(res => res.json())
-        .then(d => {
-          if (d?.data) {
-            setActiveOrder(d.data);
-            if (d.data.status !== 'CREATED') setDispatchAttention(null);
-          }
-        })
-        .catch(error => console.error('Error fetching updated order status:', error));
+    onOrderStatusChanged: (orderId) => {
+      const refreshOrder = async () => {
+        try {
+          const response = await authFetch(`/api/v1/orders/${orderId}`);
+          const result = await response.json();
+          if (!result?.data) return;
+
+          const refreshedOrder = result.data;
+          setActiveOrders((current) => {
+            if (TERMINAL_ORDER_STATUSES.has(refreshedOrder.status)) {
+              return current.filter((order) => order.id !== refreshedOrder.id);
+            }
+            const isKnownOrder = current.some((order) => order.id === refreshedOrder.id);
+            return isKnownOrder
+              ? current.map((order) => order.id === refreshedOrder.id ? refreshedOrder : order)
+              : [refreshedOrder, ...current];
+          });
+          setActiveOrder((current: any) => current?.id === refreshedOrder.id ? refreshedOrder : current);
+          if (refreshedOrder.status !== 'CREATED') setDispatchAttention(null);
+        } catch (error) {
+          console.error('Error fetching updated order status:', error);
+        }
+      };
+
+      void refreshOrder();
     },
   });
+
+  const selectedDriverId = getAssignedDriverId(activeOrder);
+  const selectedDriverLocation = selectedDriverId ? driverLocations[selectedDriverId] ?? null : null;
 
   const handlePickupSelect = (feature: any) => {
     setPickup(feature);
@@ -249,6 +365,10 @@ export default function DashboardPage() {
   const [driverRouteFetched, setDriverRouteFetched] = useState(false);
 
   useEffect(() => {
+    setDriverRouteFetched(false);
+  }, [activeOrder?.id]);
+
+  useEffect(() => {
     if (pickup?.center && dropoff?.center && MAPBOX_TOKEN) {
       const fetchRoute = async () => {
         try {
@@ -288,14 +408,14 @@ export default function DashboardPage() {
 
   // Fetch route from assigned driver to pickup location
   useEffect(() => {
-    if (activeOrder && activeOrder.contact && driverLocation && MAPBOX_TOKEN && !driverRouteFetched) {
+    if (activeOrder && activeOrder.contact && selectedDriverLocation && MAPBOX_TOKEN && !driverRouteFetched) {
       const fetchDriverRoute = async () => {
         try {
           const pickupLng = activeOrder.contact.senderLng;
           const pickupLat = activeOrder.contact.senderLat;
           
           const res = await fetch(
-            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${driverLocation.lng},${driverLocation.lat};${pickupLng},${pickupLat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
+            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${selectedDriverLocation.lng},${selectedDriverLocation.lat};${pickupLng},${pickupLat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
           );
           const data = await res.json();
           if (data.routes && data.routes.length > 0) {
@@ -308,8 +428,8 @@ export default function DashboardPage() {
             // Fit bounds
             if (mapRef.current) {
               const bounds = [
-                [Math.min(driverLocation.lng, pickupLng), Math.min(driverLocation.lat, pickupLat)],
-                [Math.max(driverLocation.lng, pickupLng), Math.max(driverLocation.lat, pickupLat)]
+                [Math.min(selectedDriverLocation.lng, pickupLng), Math.min(selectedDriverLocation.lat, pickupLat)],
+                [Math.max(selectedDriverLocation.lng, pickupLng), Math.max(selectedDriverLocation.lat, pickupLat)]
               ] as [[number, number], [number, number]];
               mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
             }
@@ -322,7 +442,7 @@ export default function DashboardPage() {
       };
       fetchDriverRoute();
     }
-  }, [activeOrder, driverLocation, driverRouteFetched]);
+  }, [activeOrder, selectedDriverLocation, driverRouteFetched]);
 
   useEffect(() => {
     if (!pickup?.center || !dropoff?.center || !Array.isArray(orderDetails?.items) || orderDetails.items.length === 0) {
@@ -518,7 +638,7 @@ export default function DashboardPage() {
 
       // Set active tracking order
       setDispatchAttention(null);
-      setDriverLocation(null);
+      setActiveOrders((current) => [createdOrder, ...current.filter((order) => order.id !== createdOrder.id)]);
       setActiveOrder(createdOrder);
 
       // Reset form
@@ -541,25 +661,34 @@ export default function DashboardPage() {
         coordinates: routeData.coordinates.slice(0, Math.max(2, Math.floor(routeProgress)))
       }
     : null;
+  const trackedDriverIds = [...new Set(activeOrders.map(getAssignedDriverId).filter(Boolean))] as string[];
 
   return (
     <div className="flex-1 min-w-0 flex h-full bg-surface-paper overflow-hidden">
       {/* Left panel - Booking Form or Tracking Panel */}
       <div className="w-[400px] flex-shrink-0 flex flex-col h-full bg-surface-paper z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
-        {activeOrder ? (
-          <OrderTrackingPanel 
-            order={activeOrder} 
-            driverLocation={driverLocation}
-            dispatchAttention={dispatchAttention}
-            onBack={() => {
-              setActiveOrder(null);
-              setDispatchAttention(null);
-              setDriverLocation(null);
-              setRouteData(null);
-              setRouteInfo(null);
-            }} 
+        {activeOrders.length > 0 && (
+          <ActiveOrdersStrip
+            orders={activeOrders}
+            selectedOrderId={activeOrder?.id}
+            drivers={drivers}
+            onSelectOrder={setActiveOrder}
           />
-        ) : (
+        )}
+        <div className="flex min-h-0 flex-1 flex-col">
+          {activeOrder ? (
+            <OrderTrackingPanel
+              order={activeOrder}
+              driverLocation={selectedDriverLocation}
+              dispatchAttention={dispatchAttention}
+              onBack={() => {
+                setActiveOrder(null);
+                setDispatchAttention(null);
+                setRouteData(null);
+                setRouteInfo(null);
+              }}
+            />
+          ) : (
           <>
             {/* Header */}
             <div className="bg-[#00264d] text-white p-6 rounded-br-3xl">
@@ -732,7 +861,8 @@ export default function DashboardPage() {
               </div>
             </div>
           </>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Right panel - Map Area */}
@@ -781,18 +911,23 @@ export default function DashboardPage() {
               </>
             )}
             
-            {/* Real-time Driver Marker */}
-            {driverLocation && (
-              <Marker longitude={driverLocation.lng} latitude={driverLocation.lat} anchor="bottom">
-                <div className="p-2 rounded-full shadow-lg bg-blue-500 text-white relative group cursor-pointer transition-all duration-300 hover:scale-110 border-2 border-white">
-                  <Truck size={16} strokeWidth={2.5} />
-                  <div className="absolute inset-0 rounded-full border-2 border-blue-500 animate-ping opacity-75"></div>
-                </div>
-              </Marker>
-            )}
+            {/* Real-time markers for every driver assigned to this business's open orders */}
+            {trackedDriverIds.map((driverId) => {
+              const location = driverLocations[driverId];
+              if (!location) return null;
+
+              return (
+                <Marker key={driverId} longitude={location.lng} latitude={location.lat} anchor="bottom">
+                  <div className="relative cursor-pointer rounded-full border-2 border-white bg-blue-500 p-2 text-white shadow-lg transition-all duration-300 hover:scale-110">
+                    <Truck size={16} strokeWidth={2.5} />
+                    <div className="absolute inset-0 animate-ping rounded-full border-2 border-blue-500 opacity-75"></div>
+                  </div>
+                </Marker>
+              );
+            })}
 
             {/* Drivers Markers */}
-            {drivers.filter(d => d.lat !== null && d.lng !== null).map(driver => (
+            {drivers.filter(d => d.lat !== null && d.lng !== null && !trackedDriverIds.includes(d.id)).map(driver => (
               <Marker key={driver.id} longitude={driver.lng} latitude={driver.lat} anchor="bottom">
                 <div className={`p-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.2)] ${
                   driver.status === 'active'

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Truck, FileText, User, BarChart2, Menu, LogOut } from 'lucide-react';
+import { Truck, FileText, User, BarChart2, Menu, LogOut, Wallet } from 'lucide-react';
 import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
 import { useLogoutApiMutation } from '@/features/auth/api/authApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
