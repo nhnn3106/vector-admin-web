@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button/Button';
 import { CheckCircle, Building, Mail, Phone, Lock, FileText, ArrowLeft, MapPin } from 'lucide-react';
 import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/features/auth/api/authApi';
 import { LocationInput } from '@/components/ui/LocationInput';
+import { API_CONFIG } from '@/config/api';
 
 export default function RegisterBusinessPage() {
   const router = useRouter();
@@ -98,12 +99,12 @@ export default function RegisterBusinessPage() {
       if (businessLicenseFile) {
         // 1. Xin Presigned URL từ Backend
         const ext = businessLicenseFile.name.split('.').pop();
-        const apiBaseUrl = process.env.NEXT_PUBLIC_IAM_API_URL || '/api';
+        const apiBaseUrl = API_CONFIG.apiBaseUrl;
         const query = new URLSearchParams({
           fileName: `license.${ext}`,
           contentType: businessLicenseFile.type,
         });
-        const res = await fetch(`${apiBaseUrl}/v1/upload/enterprise/business-license/presigned-url?${query.toString()}`);
+        const res = await fetch(`${apiBaseUrl}/v1/upload/presigned-url?${query.toString()}`);
         if (!res.ok) throw new Error("Could not get presigned URL");
         const { uploadUrl, fileUrl } = await res.json();
 

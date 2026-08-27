@@ -4,11 +4,13 @@ import { useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
+import { API_CONFIG } from '@/config/api';
 
 interface UseRealTimeServicesOptions {
   activeOrder: any;
-  onDriverLocation: (data: { driverId: string; latitude: number; longitude: number }) => void;
+  onDriverLocation: (data: { driverId: string; latitude: number; longitude: number; timestamp?: string }) => void;
   onIncidentAlert: (data: any) => void;
+  onDispatchAttention: (data: { orderIds?: string[]; reason?: string; timestamp?: string }) => void;
   onOrderStatusChanged: (orderId: string, newStatus: string) => void;
 }
 
@@ -29,15 +31,18 @@ export function useRealTimeServices({
   activeOrder,
   onDriverLocation,
   onIncidentAlert,
+  onDispatchAttention,
   onOrderStatusChanged,
 }: UseRealTimeServicesOptions) {
 
   // Use refs to ensure stable references inside effects
   const onDriverLocationRef = useRef(onDriverLocation);
   const onIncidentAlertRef = useRef(onIncidentAlert);
+  const onDispatchAttentionRef = useRef(onDispatchAttention);
   const onOrderStatusChangedRef = useRef(onOrderStatusChanged);
   onDriverLocationRef.current = onDriverLocation;
   onIncidentAlertRef.current = onIncidentAlert;
+  onDispatchAttentionRef.current = onDispatchAttention;
   onOrderStatusChangedRef.current = onOrderStatusChanged;
 
   const activeOrderRef = useRef(activeOrder);
@@ -45,13 +50,23 @@ export function useRealTimeServices({
 
   // ─── Connection 1 & 2: location-service + dispatcher-service ────────────────
   useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    if (!token) return;
+    const auth = { token };
+
     // 1. Location service socket
-    const locationSocket: Socket = io(
-      process.env.NEXT_PUBLIC_LOCATION_SERVICE_URL || 'http://localhost:8085'
-    );
+    const locationSocket: Socket = io(API_CONFIG.gatewayUrl, {
+      path: API_CONFIG.locationSocketPath,
+      auth,
+      transports: ['websocket'],
+      autoConnect: false,
+    });
 
     locationSocket.on('connect', () => {
       console.log('[WS] Connected to location-service');
+    });
+    locationSocket.on('connect_error', (error) => {
+      console.error('[WS] Location socket connection failed:', error.message);
     });
 
     locationSocket.onAny((eventName: string, data: any) => {
@@ -61,20 +76,39 @@ export function useRealTimeServices({
     });
 
     // 2. Dispatcher service socket
-    const dispatcherSocket: Socket = io(
-      process.env.NEXT_PUBLIC_DISPATCHER_SERVICE_URL || 'http://localhost:8086'
-    );
+    const dispatcherSocket: Socket = io(API_CONFIG.gatewayUrl, {
+      path: API_CONFIG.dispatchSocketPath,
+      auth,
+      transports: ['websocket'],
+      autoConnect: false,
+    });
 
     dispatcherSocket.on('connect', () => {
       console.log('[WS] Connected to dispatcher-service');
+    });
+    dispatcherSocket.on('connect_error', (error) => {
+      console.error('[WS] Dispatcher socket connection failed:', error.message);
     });
 
     dispatcherSocket.on('incidentAlert', (data: any) => {
       onIncidentAlertRef.current(data);
     });
 
+    dispatcherSocket.on('dispatcher.manual_intervention_required', (data: any) => {
+      onDispatchAttentionRef.current(data);
+    });
+
+    // React Strict Mode runs an extra setup/cleanup cycle in development.
+    // Defer the handshake so the temporary setup is cleaned up before it opens
+    // a WebSocket that would immediately be closed.
+    const connectTimer = window.setTimeout(() => {
+      locationSocket.connect();
+      dispatcherSocket.connect();
+    }, 0);
+
     // Cleanup: disconnect both on unmount
     return () => {
+      window.clearTimeout(connectTimer);
       locationSocket.disconnect();
       dispatcherSocket.disconnect();
       console.log('[WS] Disconnected from location-service and dispatcher-service');
@@ -85,30 +119,22 @@ export function useRealTimeServices({
   useEffect(() => {
     if (!activeOrder || ['DELIVERED', 'CANCELLED'].includes(activeOrder.status)) return;
 
-    const ORDER_SERVICE_URL =
-      process.env.NEXT_PUBLIC_ORDER_SERVICE_URL || 'http://localhost:8083';
+    // Read JWT from localStorage (same pattern as baseApi.ts)
+    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
 
     const client = new Client({
-      webSocketFactory: () => new SockJS(`${ORDER_SERVICE_URL}/ws/orders`),
-      beforeConnect: () => {
-        const currentToken = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
-        if (currentToken) {
-          client.connectHeaders = { Authorization: `Bearer ${currentToken}` };
-        }
-      },
+      webSocketFactory: () => new SockJS(`${API_CONFIG.gatewayUrl}${API_CONFIG.orderSocketPath}`),
+      connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
       onConnect: () => {
         console.log(`[WS] STOMP connected. Subscribing to order ${activeOrder.id}`);
-        const currentToken = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
         client.subscribe(
           `/topic/orders/${activeOrder.id}`,
           (message) => {
             const data = JSON.parse(message.body);
-            if (data.status && data.status !== activeOrderRef.current?.status) {
-              onOrderStatusChangedRef.current(data.orderId, data.status);
-            }
+            if (data?.orderId) onOrderStatusChangedRef.current(data.orderId, data.status || '');
           },
           // Pass token as subscription header too for extra security
-          currentToken ? { Authorization: `Bearer ${currentToken}` } : {}
+          token ? { Authorization: `Bearer ${token}` } : {}
         );
       },
       onStompError: (frame) => {

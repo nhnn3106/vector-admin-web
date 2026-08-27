@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
 import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X } from 'lucide-react';
 import Link from 'next/link';
+import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
 
 // Map order statuses to display formatting
 const STATUS_CONFIG: Record<string, { bg: string, text: string, icon: any, label: string }> = {
@@ -40,6 +41,8 @@ export default function OrderHistoryPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [driverLocation, setDriverLocation] = useState<{ lat: number; lng: number; lastSeenAt?: string } | null>(null);
 
   useEffect(() => {
     if (userProfileData?.data?.id) {
@@ -63,6 +66,78 @@ export default function OrderHistoryPage() {
       setIsLoading(false);
     }
   }, [userProfileData]);
+
+  useEffect(() => {
+    const orderId = selectedOrder?.id;
+    if (!orderId) return;
+
+    let isCurrent = true;
+    let firstLoad = true;
+    setIsDetailLoading(true);
+    const refreshOrder = async () => {
+      try {
+        const response = await fetch(`/api/v1/orders/${orderId}`);
+        const result = await response.json();
+        if (isCurrent && result?.data) {
+          setSelectedOrder((current: any) => current?.id === orderId ? result.data : current);
+        }
+      } catch (error) {
+        console.error('Failed to load order detail:', error);
+      } finally {
+        if (isCurrent && firstLoad) setIsDetailLoading(false);
+        firstLoad = false;
+      }
+    };
+
+    void refreshOrder();
+    const timer = window.setInterval(() => void refreshOrder(), 10_000);
+    return () => {
+      isCurrent = false;
+      window.clearInterval(timer);
+    };
+  }, [selectedOrder?.id]);
+
+  const assignedDriverId = Array.isArray(selectedOrder?.histories)
+    ? [...selectedOrder.histories].reverse().find((history: any) => history.driverId)?.driverId
+    : undefined;
+
+  useEffect(() => {
+    if (!assignedDriverId) {
+      setDriverLocation(null);
+      return;
+    }
+
+    let isCurrent = true;
+    const refreshLocation = async () => {
+      try {
+        const response = await fetch(`/api/v1/locations/drivers/${assignedDriverId}`);
+        const result = await response.json();
+        const location = result?.data;
+        if (isCurrent) {
+          setDriverLocation(location ? {
+            lat: Number(location.latitude),
+            lng: Number(location.longitude),
+            lastSeenAt: location.lastSeenAt,
+          } : null);
+        }
+      } catch (error) {
+        console.error('Failed to load driver location:', error);
+        if (isCurrent) setDriverLocation(null);
+      }
+    };
+
+    void refreshLocation();
+    const timer = window.setInterval(() => void refreshLocation(), 10_000);
+    return () => {
+      isCurrent = false;
+      window.clearInterval(timer);
+    };
+  }, [assignedDriverId]);
+
+  const openOrderDetails = (order: any) => {
+    setDriverLocation(null);
+    setSelectedOrder(order);
+  };
 
   return (
     <div className="h-full bg-surface-background p-6 overflow-y-auto w-full">
@@ -168,24 +243,13 @@ export default function OrderHistoryPage() {
                           </div>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                            {['CREATED', 'ASSIGNED', 'PICKING_UP', 'IN_TRANSIT'].includes(order.status) && (
-                              <Link 
-                                href={`/dashboard?trackOrderId=${order.id}`}
-                                className="inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-orange-600 bg-orange-50 rounded-xl hover:bg-orange-100 transition-colors"
-                              >
-                                <MapPin className="w-4 h-4" />
-                                Lộ trình
-                              </Link>
-                            )}
-                            <button 
-                              onClick={() => setSelectedOrder(order)}
-                              className="inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-primary-600 bg-primary-50 rounded-xl hover:bg-primary-100 transition-colors"
-                            >
-                              <Eye className="w-4 h-4" />
-                              Chi tiết
-                            </button>
-                          </div>
+                          <button 
+                            onClick={() => openOrderDetails(order)}
+                            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary-600 bg-primary-50 rounded-xl hover:bg-primary-100 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
+                          >
+                            <Eye className="w-4 h-4" />
+                            Chi tiết
+                          </button>
                         </td>
                       </tr>
                     );
@@ -213,7 +277,7 @@ export default function OrderHistoryPage() {
       {/* Details Modal Overlay */}
       {selectedOrder && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-3xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="px-6 py-5 border-b border-border-strong flex justify-between items-center bg-slate-50/50">
               <div className="flex items-center gap-3">
@@ -223,7 +287,10 @@ export default function OrderHistoryPage() {
                 </span>
               </div>
               <button 
-                onClick={() => setSelectedOrder(null)}
+                onClick={() => {
+                  setSelectedOrder(null);
+                  setDriverLocation(null);
+                }}
                 className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -232,6 +299,9 @@ export default function OrderHistoryPage() {
 
             {/* Modal Content */}
             <div className="p-6 overflow-y-auto custom-scrollbar flex flex-col gap-6">
+              {isDetailLoading && (
+                <p className="text-sm text-slate-muted">Đang tải tiến trình và vị trí tài xế...</p>
+              )}
               
               {/* Route Info */}
               <div className="bg-slate-50 rounded-2xl p-5 border border-border-strong/50">
@@ -259,6 +329,11 @@ export default function OrderHistoryPage() {
                   </div>
                 </div>
               </div>
+
+              <OrderProgressDetails
+                order={selectedOrder}
+                driverLocation={driverLocation}
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Items Info */}

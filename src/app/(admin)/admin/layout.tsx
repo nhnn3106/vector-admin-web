@@ -2,10 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { toggleSidebar } from '@/store/slices/appSlice';
 import { AuthGuard } from '@/components/auth/AuthGuard';
+import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
+import { useLogoutApiMutation } from '@/features/auth/api/authApi';
 import { logout } from '@/features/auth/store/authSlice';
 import {
   List,
@@ -20,7 +22,6 @@ import {
   CaretLeft,
   Path,
   Package,
-  Wallet,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 
@@ -32,14 +33,17 @@ const navItems = [
   { href: '/admin/drivers', label: 'Danh Sách Tài Xế', icon: Users },
   { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
   { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
-  { href: '/admin/finance', label: 'Ví & Thanh Toán', icon: Wallet },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const dispatch = useAppDispatch();
   const isSidebarOpen = useAppSelector((state) => state.app.isSidebarOpen);
+  const refreshToken = useAppSelector((state) => state.auth.refreshToken);
   const [theme, setTheme] = React.useState<'light' | 'dark'>('light');
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = React.useState(false);
+  const [logoutApi, { isLoading: isLoggingOut }] = useLogoutApiMutation();
 
   React.useEffect(() => {
     // Detect system theme or previous settings
@@ -55,6 +59,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setTheme(nextTheme);
     localStorage.setItem('theme', nextTheme);
     document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+  };
+
+  const confirmLogout = async () => {
+    try {
+      if (refreshToken) {
+        await logoutApi({ refreshToken }).unwrap();
+      } else {
+        dispatch(logout());
+      }
+    } finally {
+      setIsLogoutModalOpen(false);
+      router.replace('/login');
+    }
   };
 
   return (
@@ -152,10 +169,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               
               {/* Logout Button */}
               <button
-                onClick={() => {
-                  dispatch(logout());
-                  window.location.href = '/login';
-                }}
+                type="button"
+                onClick={() => setIsLogoutModalOpen(true)}
                 className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 text-sm font-semibold hover:bg-red-500/20 transition-colors"
               >
                 Đăng Xuất
@@ -169,6 +184,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </main>
         </div>
         <Toaster position="top-right" />
+        <LogoutConfirmModal
+          isOpen={isLogoutModalOpen}
+          isPending={isLoggingOut}
+          onClose={() => setIsLogoutModalOpen(false)}
+          onConfirm={confirmLogout}
+        />
       </div>
     </AuthGuard>
   );

@@ -125,7 +125,7 @@ export default function LoginPage() {
                   }
                 />
                 <div className="text-right mt-1">
-                  <a href="#" className="text-[11px] font-medium text-primary-blue hover:opacity-80 transition-opacity">Forgot password?</a>
+                  <Link href="/forgot-password" className="text-[11px] font-medium text-primary-blue hover:opacity-80 transition-opacity">Forgot password?</Link>
                 </div>
               </div>
 

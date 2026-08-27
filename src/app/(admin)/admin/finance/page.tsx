@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
+import { useSearchParams } from 'next/navigation';
 import {
   Wallet,
   CurrencyDollar,
@@ -216,11 +217,15 @@ function AdvanceRow({ adv }: { adv: DriverAdvanceT0 }) {
   );
 }
 
+import { Suspense } from 'react';
+
 // ── Main Page ─────────────────────────────────────────────────────────────
 
-export default function FinancePage() {
-  // Driver id is a string (matches Driver.id type)
-  const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
+function FinanceContent() {
+  const searchParams = useSearchParams();
+  const initialDriverId = searchParams.get('driverId');
+
+  const [selectedDriverId, setSelectedDriverId] = useState<string | null>(initialDriverId);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'transactions' | 'advances' | 'cod'>('transactions');
   const [isAdvanceModalOpen, setIsAdvanceModalOpen] = useState(false);
@@ -860,5 +865,13 @@ export default function FinancePage() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export default function FinancePage() {
+  return (
+    <Suspense fallback={<div className="flex h-[calc(100vh-6rem)] items-center justify-center text-slate-400">Đang tải...</div>}>
+      <FinanceContent />
+    </Suspense>
   );
 }

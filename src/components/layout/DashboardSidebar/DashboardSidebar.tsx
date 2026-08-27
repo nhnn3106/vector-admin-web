@@ -4,7 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Truck, FileText, User, BarChart2, Menu, LogOut } from 'lucide-react';
-import { useAppDispatch } from '@/store/hooks';
+import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
+import { useLogoutApiMutation } from '@/features/auth/api/authApi';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
 
 const MENU_ITEMS = [
@@ -42,12 +44,33 @@ const MENU_ITEMS = [
 export function DashboardSidebar() {
   const pathname = usePathname();
   const dispatch = useAppDispatch();
+  const refreshToken = useAppSelector((state) => state.auth.refreshToken);
   const router = useRouter();
+  const [isExpanded, setIsExpanded] = React.useState(false);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = React.useState(false);
+  const [logoutApi, { isLoading: isLoggingOut }] = useLogoutApiMutation();
+
+  const confirmLogout = async () => {
+    try {
+      if (refreshToken) {
+        await logoutApi({ refreshToken }).unwrap();
+      } else {
+        dispatch(logout());
+      }
+    } finally {
+      setIsLogoutModalOpen(false);
+      router.replace('/login');
+    }
+  };
 
   return (
-    <aside className="w-[70px] md:w-[80px] flex-shrink-0 flex flex-col items-center bg-surface-main border-r border-border-strong/50 z-50 h-screen overflow-y-auto custom-scrollbar transition-all duration-300 shadow-sm">
+    <aside className={`flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-50 h-screen overflow-y-auto custom-scrollbar transition-all duration-300 shadow-sm ${isExpanded ? 'w-[240px]' : 'w-[70px] md:w-[80px]'}`}>
       {/* Top Header / Hamburger */}
-      <div className="h-16 w-full flex items-center justify-center border-b border-border-strong/30 cursor-pointer hover:bg-gray-50 transition-colors">
+      <div
+        className={`h-16 w-full flex items-center ${isExpanded ? 'justify-between px-6' : 'justify-center'} border-b border-border-strong/30 cursor-pointer hover:bg-gray-50 transition-colors`}
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        {isExpanded && <span className="font-bold text-primary text-lg">Vector</span>}
         <Menu className="text-slate-heading w-6 h-6" />
       </div>
 
@@ -59,20 +82,28 @@ export function DashboardSidebar() {
             <Link
               key={item.path}
               href={item.path}
-              className={`relative flex items-center justify-center w-full aspect-square rounded-2xl transition-all duration-200 group
+              className={`relative flex items-center ${isExpanded ? 'justify-start px-4 py-3' : 'justify-center aspect-square'} w-full rounded-2xl transition-all duration-200 group
                 ${isActive ? item.bgColor : 'hover:bg-gray-50'}
               `}
-              title={item.name}
+              title={isExpanded ? undefined : item.name}
             >
               {isActive && (
-                <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full ${item.color.replace('text-', 'bg-')}`} />
+                <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 ${isExpanded ? 'h-8' : 'h-8'} rounded-r-full ${item.color.replace('text-', 'bg-')}`} />
               )}
-              <item.icon className={`w-6 h-6 ${isActive ? item.color : 'text-slate-muted group-hover:text-slate-heading'}`} />
+              <item.icon className={`w-6 h-6 flex-shrink-0 ${isActive ? item.color : 'text-slate-muted group-hover:text-slate-heading'}`} />
               
+              {isExpanded && (
+                <span className={`ml-4 text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isActive ? 'text-slate-heading' : 'text-slate-muted group-hover:text-slate-heading'}`}>
+                  {item.name}
+                </span>
+              )}
+
               {/* Tooltip on hover */}
-              <div className="absolute left-full ml-4 px-3 py-2 bg-slate-heading text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-                {item.name}
-              </div>
+              {!isExpanded && (
+                <div className="absolute left-full ml-4 px-3 py-2 bg-slate-heading text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                  {item.name}
+                </div>
+              )}
             </Link>
           );
         })}
@@ -84,20 +115,32 @@ export function DashboardSidebar() {
       {/* Logout Button */}
       <div className="w-full px-3 pb-6 mt-4">
         <button
-          onClick={() => {
-            dispatch(logout());
-            router.push('/login');
-          }}
-          className="relative flex items-center justify-center w-full aspect-square rounded-2xl transition-all duration-200 group hover:bg-red-50"
-          title="Đăng xuất"
+          type="button"
+          onClick={() => setIsLogoutModalOpen(true)}
+          className={`relative flex items-center ${isExpanded ? 'justify-start px-4 py-3' : 'justify-center aspect-square'} w-full rounded-2xl transition-all duration-200 group hover:bg-red-50`}
+          title={isExpanded ? undefined : "Đăng xuất"}
         >
-          <LogOut className="w-6 h-6 text-slate-muted group-hover:text-red-500" />
+          <LogOut className="w-6 h-6 flex-shrink-0 text-slate-muted group-hover:text-red-500" />
           
-          <div className="absolute left-full ml-4 px-3 py-2 bg-slate-heading text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-            Đăng xuất
-          </div>
+          {isExpanded && (
+             <span className="ml-4 text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300 text-slate-muted group-hover:text-red-500">
+               Đăng xuất
+             </span>
+          )}
+
+          {!isExpanded && (
+            <div className="absolute left-full ml-4 px-3 py-2 bg-slate-heading text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+              Đăng xuất
+            </div>
+          )}
         </button>
       </div>
+      <LogoutConfirmModal
+        isOpen={isLogoutModalOpen}
+        isPending={isLoggingOut}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirm={confirmLogout}
+      />
     </aside>
   );
 }
