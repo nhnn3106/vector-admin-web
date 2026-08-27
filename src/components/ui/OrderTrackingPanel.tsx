@@ -1,12 +1,15 @@
 import React from 'react';
 import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft } from 'lucide-react';
+import { OrderProgressDetails } from './OrderProgressDetails';
 
 interface OrderTrackingPanelProps {
   order: any;
   onBack: () => void;
+  driverLocation?: { lat: number; lng: number; lastSeenAt?: string } | null;
+  dispatchAttention?: { reason: string; timestamp?: string } | null;
 }
 
-export function OrderTrackingPanel({ order, onBack }: OrderTrackingPanelProps) {
+export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAttention }: OrderTrackingPanelProps) {
   // Format currency
   const formatMoney = (amount: number) => {
     if (!amount) return '0đ';
@@ -124,6 +127,12 @@ export function OrderTrackingPanel({ order, onBack }: OrderTrackingPanelProps) {
             <p className="text-sm text-slate-muted mt-2">Hệ thống đang tìm kiếm tài xế gần nhất phù hợp với đơn hàng của bạn.</p>
           )}
         </div>
+
+        <OrderProgressDetails
+          order={order}
+          driverLocation={driverLocation}
+          dispatchAttention={dispatchAttention}
+        />
 
         {Array.isArray(order.shipmentUnits) && order.shipmentUnits.length > 0 && (
           <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
