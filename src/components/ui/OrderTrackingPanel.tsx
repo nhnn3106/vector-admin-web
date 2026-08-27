@@ -11,6 +11,10 @@ interface OrderTrackingPanelProps {
 }
 
 export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAttention }: OrderTrackingPanelProps) {
+  const hasAssignedDriver = Array.isArray(order?.histories) && order.histories.some(
+    (history: any) => Boolean(history.driverId),
+  );
+
   // Format currency
   const formatMoney = (amount: number) => {
     if (!amount) return '0đ';
@@ -132,6 +136,7 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
         <OrderProgressDetails
           order={order}
           driverLocation={driverLocation}
+          showDriverLocation={hasAssignedDriver}
           dispatchAttention={dispatchAttention}
         />
 

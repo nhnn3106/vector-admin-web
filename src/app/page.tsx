@@ -34,7 +34,7 @@ export default function Home() {
 
     if (userProfileData?.data) {
       const roles = userProfileData.data.roles || [];
-      if (roles.includes('ADMIN') || roles.includes('DISPATCHER')) {
+      if (roles.includes('SUPER_ADMIN') || roles.includes('DISPATCHER')) {
         router.push('/admin');
       } else {
         router.push('/dashboard');

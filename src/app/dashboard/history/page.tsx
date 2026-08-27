@@ -40,10 +40,10 @@ const formatDate = (dateString: string) => {
 export default function OrderHistoryPage() {
   const { data: userProfileData } = useGetMeQuery();
   const [orders, setOrders] = useState<any[]>([]);
+  const [driverNamesById, setDriverNamesById] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
-  const [driverLocation, setDriverLocation] = useState<{ lat: number; lng: number; lastSeenAt?: string } | null>(null);
 
   useEffect(() => {
     if (userProfileData?.data?.id) {
@@ -52,7 +52,35 @@ export default function OrderHistoryPage() {
           const res = await authFetch(`/api/v1/orders?customerId=${userProfileData.data.id}&size=50&sortBy=createdAt&sortDir=desc`);
           if (res.ok) {
             const result = await res.json();
-            setOrders(result.data?.content || []);
+            const orderSummaries = result.data?.content || [];
+            const [ordersWithHistories, driversResponse] = await Promise.all([
+              Promise.all(orderSummaries.map(async (order: any) => {
+                try {
+                  const detailResponse = await authFetch(`/api/v1/orders/${order.id}`);
+                  if (!detailResponse.ok) return order;
+                  const detailResult = await detailResponse.json();
+                  return detailResult.data || order;
+                } catch {
+                  return order;
+                }
+              })),
+              authFetch('/api/v1/drivers'),
+            ]);
+
+            if (driversResponse.ok) {
+              const driversResult = await driversResponse.json();
+              const drivers = Array.isArray(driversResult)
+                ? driversResult
+                : Array.isArray(driversResult.data)
+                  ? driversResult.data
+                  : Array.isArray(driversResult.data?.content)
+                    ? driversResult.data.content
+                    : [];
+              setDriverNamesById(Object.fromEntries(
+                drivers.map((driver: any) => [driver.id, driver.fullName || `Tài xế ${driver.id.slice(0, 8)}`]),
+              ));
+            }
+            setOrders(ordersWithHistories);
           }
         } catch (error) {
           console.error("Failed to fetch orders:", error);
@@ -98,45 +126,7 @@ export default function OrderHistoryPage() {
     };
   }, [selectedOrder?.id]);
 
-  const assignedDriverId = Array.isArray(selectedOrder?.histories)
-    ? [...selectedOrder.histories].reverse().find((history: any) => history.driverId)?.driverId
-    : undefined;
-
-  useEffect(() => {
-    if (!assignedDriverId) {
-      setDriverLocation(null);
-      return;
-    }
-
-    let isCurrent = true;
-    const refreshLocation = async () => {
-      try {
-        const response = await fetch(`/api/v1/locations/drivers/${assignedDriverId}`);
-        const result = await response.json();
-        const location = result?.data;
-        if (isCurrent) {
-          setDriverLocation(location ? {
-            lat: Number(location.latitude),
-            lng: Number(location.longitude),
-            lastSeenAt: location.lastSeenAt,
-          } : null);
-        }
-      } catch (error) {
-        console.error('Failed to load driver location:', error);
-        if (isCurrent) setDriverLocation(null);
-      }
-    };
-
-    void refreshLocation();
-    const timer = window.setInterval(() => void refreshLocation(), 10_000);
-    return () => {
-      isCurrent = false;
-      window.clearInterval(timer);
-    };
-  }, [assignedDriverId]);
-
   const openOrderDetails = (order: any) => {
-    setDriverLocation(null);
     setSelectedOrder(order);
   };
 
@@ -170,7 +160,7 @@ export default function OrderHistoryPage() {
         {/* Table Section */}
         <div className="bg-surface-main rounded-2xl border border-border-strong/50 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[800px]">
+            <table className="w-full text-left border-collapse min-w-[950px]">
               <thead>
                 <tr className="border-b border-border-strong/50 bg-slate-50/50">
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Mã Đơn</th>
@@ -178,6 +168,7 @@ export default function OrderHistoryPage() {
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Tuyến Đường</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Cước Phí</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Trạng Thái</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Tài xế nhận đơn</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider text-right">Thao Tác</th>
                 </tr>
               </thead>
@@ -194,12 +185,13 @@ export default function OrderHistoryPage() {
                       </td>
                       <td className="px-6 py-5"><div className="h-4 bg-slate-200 rounded w-20"></div></td>
                       <td className="px-6 py-5"><div className="h-6 bg-slate-200 rounded-full w-28"></div></td>
+                      <td className="px-6 py-5"><div className="h-6 bg-slate-200 rounded-full w-32"></div></td>
                       <td className="px-6 py-5 text-right"><div className="h-8 bg-slate-200 rounded-lg w-24 inline-block"></div></td>
                     </tr>
                   ))
                 ) : orders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-16 text-center text-slate-muted">
+                    <td colSpan={7} className="px-6 py-16 text-center text-slate-muted">
                       <div className="flex flex-col items-center justify-center">
                         <FileText className="w-12 h-12 text-slate-300 mb-4" />
                         <p className="text-lg font-medium text-slate-heading">Chưa có đơn hàng nào</p>
@@ -211,6 +203,9 @@ export default function OrderHistoryPage() {
                   orders.map((order) => {
                     const statusConfig = STATUS_CONFIG[order.status] || { bg: 'bg-gray-100', text: 'text-gray-700', icon: Clock, label: order.status };
                     const StatusIcon = statusConfig.icon;
+                    const assignedDriverIds = [...new Set(
+                      (order.histories || []).map((history: any) => history.driverId).filter(Boolean),
+                    )] as string[];
                     
                     return (
                       <tr key={order.id} className="hover:bg-slate-50/50 transition-colors group">
@@ -242,6 +237,24 @@ export default function OrderHistoryPage() {
                             <StatusIcon className="w-3.5 h-3.5" />
                             {statusConfig.label}
                           </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          {assignedDriverIds.length ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {assignedDriverIds.map((driverId) => (
+                                <span
+                                  key={driverId}
+                                  className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700"
+                                  title={driverId}
+                                >
+                                  <Truck className="h-3.5 w-3.5" />
+                                  {driverNamesById[driverId] || `Tài xế ${driverId.slice(0, 8)}`}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-sm text-slate-muted">Chưa phân tài xế</span>
+                          )}
                         </td>
                         <td className="px-6 py-4 text-right">
                           <button 
@@ -287,11 +300,8 @@ export default function OrderHistoryPage() {
                   {selectedOrder.orderCode}
                 </span>
               </div>
-              <button 
-                onClick={() => {
-                  setSelectedOrder(null);
-                  setDriverLocation(null);
-                }}
+              <button
+                onClick={() => setSelectedOrder(null)}
                 className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -301,7 +311,7 @@ export default function OrderHistoryPage() {
             {/* Modal Content */}
             <div className="p-6 overflow-y-auto custom-scrollbar flex flex-col gap-6">
               {isDetailLoading && (
-                <p className="text-sm text-slate-muted">Đang tải tiến trình và vị trí tài xế...</p>
+                <p className="text-sm text-slate-muted">Đang tải tiến trình đơn hàng...</p>
               )}
               
               {/* Route Info */}
@@ -333,7 +343,7 @@ export default function OrderHistoryPage() {
 
               <OrderProgressDetails
                 order={selectedOrder}
-                driverLocation={driverLocation}
+                showDriverLocation={false}
               />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
