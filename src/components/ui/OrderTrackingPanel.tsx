@@ -1,6 +1,7 @@
 import React from 'react';
 import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
+import { authFetch } from '@/lib/authFetch';
 
 interface OrderTrackingPanelProps {
   order: any;
@@ -25,13 +26,13 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
         const fetchDriverAndVehicle = async () => {
           try {
             // Fetch driver to get vehicleId
-            const driverRes = await fetch(`/api/v1/drivers/${assignedHistory.driverId}`);
+            const driverRes = await authFetch(`/api/v1/drivers/${assignedHistory.driverId}`);
             if (driverRes.ok) {
               const driverData = await driverRes.json();
               
               if (driverData.currentVehicleId) {
                 // Fetch vehicle to get plateNumber
-                const vehicleRes = await fetch(`/api/v1/vehicles/${driverData.currentVehicleId}`);
+                const vehicleRes = await authFetch(`/api/v1/vehicles/${driverData.currentVehicleId}`);
                 if (vehicleRes.ok) {
                   const vehicleData = await vehicleRes.json();
                   setDriverInfo({

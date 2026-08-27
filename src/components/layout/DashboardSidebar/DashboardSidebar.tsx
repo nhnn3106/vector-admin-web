@@ -26,6 +26,13 @@ const MENU_ITEMS = [
     bgColor: 'bg-blue-50'
   },
   {
+    name: 'Ví doanh nghiệp',
+    icon: Wallet,
+    path: '/dashboard/wallet',
+    color: 'text-amber-500',
+    bgColor: 'bg-amber-50'
+  },
+  {
     name: 'Tài khoản của tôi',
     icon: User,
     path: '/dashboard/account',

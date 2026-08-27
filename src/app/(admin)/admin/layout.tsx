@@ -22,8 +22,12 @@ import {
   CaretLeft,
   Path,
   Package,
+  Wallet,
+  ArrowUp,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
+
+const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
 
 const navItems = [
   { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
@@ -33,6 +37,8 @@ const navItems = [
   { href: '/admin/drivers', label: 'Danh Sách Tài Xế', icon: Users },
   { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
   { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
+  { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
+  { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -75,7 +81,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <AuthGuard>
+    <AuthGuard roles={ADMIN_ROLES}>
       <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
         {/* Sidebar */}
         <aside

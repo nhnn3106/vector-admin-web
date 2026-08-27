@@ -5,6 +5,7 @@ import { useGetMeQuery } from '@/features/auth/api/authApi';
 import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X } from 'lucide-react';
 import Link from 'next/link';
 import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
+import { authFetch } from '@/lib/authFetch';
 
 // Map order statuses to display formatting
 const STATUS_CONFIG: Record<string, { bg: string, text: string, icon: any, label: string }> = {
@@ -48,7 +49,7 @@ export default function OrderHistoryPage() {
     if (userProfileData?.data?.id) {
       const fetchOrders = async () => {
         try {
-          const res = await fetch(`/api/v1/orders?customerId=${userProfileData.data.id}&size=50&sortBy=createdAt&sortDir=desc`);
+          const res = await authFetch(`/api/v1/orders?customerId=${userProfileData.data.id}&size=50&sortBy=createdAt&sortDir=desc`);
           if (res.ok) {
             const result = await res.json();
             setOrders(result.data?.content || []);

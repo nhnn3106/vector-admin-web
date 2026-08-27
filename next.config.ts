@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
         destination: `${gatewayUrl}/v1/auth/:path*`,
       },
       {
+        source: '/api/v1/wallets/:path*',
+        destination: `${process.env.PAYMENT_SERVICE_URL || 'http://localhost:8084'}/api/v1/wallets/:path*`,
+      },
+      {
+        source: '/api/v1/payments/:path*',
+        destination: `${process.env.PAYMENT_SERVICE_URL || 'http://localhost:8084'}/api/v1/payments/:path*`,
+      },
+      {
         source: '/api/:path*',
         destination: `${gatewayUrl}/api/:path*`,
       },
