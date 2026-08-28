@@ -9,7 +9,8 @@ import {
   Navigation,
 } from "lucide-react";
 
-type DriverLocation = {
+type DriverLocationEntry = {
+  driverId: string;
   lat: number;
   lng: number;
   lastSeenAt?: string;
@@ -22,7 +23,7 @@ type DispatchAttention = {
 
 interface OrderProgressDetailsProps {
   order: any;
-  driverLocation?: DriverLocation | null;
+  driverLocations?: DriverLocationEntry[];
   showDriverLocation?: boolean;
   dispatchAttention?: DispatchAttention | null;
 }
@@ -60,7 +61,7 @@ function formatDate(value?: string): string {
 
 export function OrderProgressDetails({
   order,
-  driverLocation,
+  driverLocations = [],
   showDriverLocation = true,
   dispatchAttention,
 }: OrderProgressDetailsProps) {
@@ -136,23 +137,32 @@ export function OrderProgressDetails({
       {showDriverLocation && (
         <div className="rounded-xl border border-border-strong/40 bg-white p-4 shadow-sm">
           <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-heading">
-            <Navigation size={18} className="text-emerald-600" /> Vị trí tài xế
-            hiện tại
+            <Navigation size={18} className="text-emerald-600" />{" "}
+            {driverLocations.length > 1
+              ? "Vị trí các tài xế hiện tại"
+              : "Vị trí tài xế hiện tại"}
           </h3>
-          {driverLocation ? (
-            <div className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
-              <p className="font-semibold">Đang nhận tín hiệu vị trí</p>
-              <p className="mt-1 text-xs text-emerald-700">
-                Cập nhật: {formatDate(driverLocation.lastSeenAt)}
-              </p>
-              <a
-                className="mt-2 inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
-                href={`https://www.google.com/maps?q=${driverLocation.lat},${driverLocation.lng}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MapPin size={14} /> Mở vị trí trên bản đồ
-              </a>
+          {driverLocations.length > 0 ? (
+            <div className="space-y-2">
+              {driverLocations.map((location) => (
+                <div
+                  key={location.driverId}
+                  className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900"
+                >
+                  <p className="font-semibold">Đang nhận tín hiệu vị trí</p>
+                  <p className="mt-1 text-xs text-emerald-700">
+                    Cập nhật: {formatDate(location.lastSeenAt)}
+                  </p>
+                  <a
+                    className="mt-2 inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
+                    href={`https://www.google.com/maps?q=${location.lat},${location.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MapPin size={14} /> Mở vị trí trên bản đồ
+                  </a>
+                </div>
+              ))}
             </div>
           ) : (
             <p className="text-sm text-slate-muted">

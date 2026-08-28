@@ -57,6 +57,35 @@ export interface OrderHistory {
   createdAt: string;
 }
 
+/** Khớp enum `ShipmentUnitStatus` của order-service. */
+export type ShipmentUnitStatus =
+  | 'CREATED'
+  | 'ASSIGNED'
+  | 'PICKING_UP'
+  | 'PICKED_UP'
+  | 'IN_TRANSIT'
+  | 'DELIVERED'
+  | 'DELAYED'
+  | 'RETURNING'
+  | 'RETURNED'
+  | 'CANCELED';
+
+/**
+ * Một kiện hàng (parcel) trong đơn. Một đơn có thể tách thành nhiều
+ * shipmentUnits, mỗi kiện có thể do một tài xế khác nhau đảm nhận cùng lúc —
+ * đó là lý do order-level status có các mốc PARTIALLY_*.
+ */
+export interface ShipmentUnit {
+  id: string;
+  orderItemId: string;
+  unitCode: string;
+  unitNumber: number;
+  status: ShipmentUnitStatus;
+  driverId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Order {
   id: string;
   orderCode: string;
@@ -76,4 +105,5 @@ export interface Order {
   contact?: OrderContact;
   items?: OrderItem[];
   histories?: OrderHistory[];
+  shipmentUnits?: ShipmentUnit[];
 }

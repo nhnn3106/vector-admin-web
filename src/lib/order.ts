@@ -52,6 +52,25 @@ export function getAssignedDriverId(order: any): string | null {
   return latest?.driverId ?? null;
 }
 
+/**
+ * Một đơn có thể tách thành nhiều shipmentUnits, mỗi kiện do MỘT tài xế khác
+ * nhau đảm nhận cùng lúc (order-service trả driverId trực tiếp trên từng phần
+ * tử `shipmentUnits`, không cần suy từ history nữa). Hàm này trả về tập
+ * driverId khác nhau, không rỗng, đang được gán cho đơn.
+ *
+ * Đơn cũ chưa có shipmentUnits[].driverId (hoặc chưa tải chi tiết đơn) thì lùi
+ * về cách suy tài xế gần nhất từ history như trước — để không vỡ các đơn
+ * một-tài-xế đang chạy.
+ */
+export function getAssignedDriverIdsForOrder(order: any): string[] {
+  const shipmentUnits = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
+  const fromUnits = [...new Set(shipmentUnits.map((unit: any) => unit?.driverId).filter(Boolean))] as string[];
+  if (fromUnits.length > 0) return fromUnits;
+
+  const legacyDriverId = getAssignedDriverId(order);
+  return legacyDriverId ? [legacyDriverId] : [];
+}
+
 export function getAssignedDriverIds(orders: any[]): string[] {
-  return [...new Set(orders.map(getAssignedDriverId).filter(Boolean))] as string[];
+  return [...new Set(orders.flatMap(getAssignedDriverIdsForOrder))] as string[];
 }

@@ -13,7 +13,7 @@ import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverId, isTerminalOrderStatus } from '@/lib/order';
+import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus } from '@/lib/order';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -39,6 +39,8 @@ type DriverLocation = {
   lng: number;
   lastSeenAt?: string;
 };
+
+type DriverLocationEntry = DriverLocation & { driverId: string };
 
 const ActiveOrdersStrip = ({
   orders,
@@ -297,8 +299,20 @@ export default function DashboardPage() {
     },
   });
 
-  const selectedDriverId = getAssignedDriverId(activeOrder);
-  const selectedDriverLocation = selectedDriverId ? driverLocations[selectedDriverId] ?? null : null;
+  // Đơn có thể tách nhiều kiện, mỗi kiện do một tài xế khác nhau đảm nhận
+  // cùng lúc, nên panel/bản đồ cần theo dõi TẤT CẢ tài xế của đơn đang xem,
+  // không chỉ một người.
+  const selectedDriverIds = getAssignedDriverIdsForOrder(activeOrder);
+  const selectedDriverLocations: DriverLocationEntry[] = selectedDriverIds
+    .map((driverId) => {
+      const location = driverLocations[driverId];
+      return location ? { driverId, ...location } : null;
+    })
+    .filter((entry): entry is DriverLocationEntry => entry !== null);
+  // Vẫn cần một vị trí "chính" để dựng lộ trình tài xế -> điểm lấy hàng trên
+  // bản đồ; lấy tài xế đầu tiên có toạ độ, giữ nguyên hành vi cũ khi chỉ có
+  // một tài xế.
+  const primaryDriverLocation = selectedDriverLocations[0] ?? null;
 
   const handlePickupSelect = (feature: any) => {
     pickupSeededRef.current = true;
@@ -421,16 +435,19 @@ export default function DashboardPage() {
     }
   }, [pickup, dropoff, activeOrder]);
 
-  // Fetch route from assigned driver to pickup location
+  // Fetch route from assigned driver to pickup location. Đơn nhiều tài xế thì
+  // chỉ vẽ lộ trình cho tài xế "chính" (người đầu tiên có toạ độ) — vẽ lộ
+  // trình riêng cho từng tài xế là việc của bản đồ điều phối, không phải panel
+  // theo dõi đơn này.
   useEffect(() => {
-    if (activeOrder && activeOrder.contact && selectedDriverLocation && MAPBOX_TOKEN && !driverRouteFetched) {
+    if (activeOrder && activeOrder.contact && primaryDriverLocation && MAPBOX_TOKEN && !driverRouteFetched) {
       const fetchDriverRoute = async () => {
         try {
           const pickupLng = activeOrder.contact.senderLng;
           const pickupLat = activeOrder.contact.senderLat;
-          
+
           const res = await fetch(
-            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${selectedDriverLocation.lng},${selectedDriverLocation.lat};${pickupLng},${pickupLat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
+            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${primaryDriverLocation.lng},${primaryDriverLocation.lat};${pickupLng},${pickupLat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
           );
           const data = await res.json();
           if (data.routes && data.routes.length > 0) {
@@ -439,12 +456,12 @@ export default function DashboardPage() {
               distance: data.routes[0].distance,
               duration: data.routes[0].duration
             });
-            
+
             // Fit bounds
             if (mapRef.current) {
               const bounds = [
-                [Math.min(selectedDriverLocation.lng, pickupLng), Math.min(selectedDriverLocation.lat, pickupLat)],
-                [Math.max(selectedDriverLocation.lng, pickupLng), Math.max(selectedDriverLocation.lat, pickupLat)]
+                [Math.min(primaryDriverLocation.lng, pickupLng), Math.min(primaryDriverLocation.lat, pickupLat)],
+                [Math.max(primaryDriverLocation.lng, pickupLng), Math.max(primaryDriverLocation.lat, pickupLat)]
               ] as [[number, number], [number, number]];
               mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
             }
@@ -457,7 +474,7 @@ export default function DashboardPage() {
       };
       fetchDriverRoute();
     }
-  }, [activeOrder, selectedDriverLocation, driverRouteFetched]);
+  }, [activeOrder, primaryDriverLocation, driverRouteFetched]);
 
   useEffect(() => {
     if (!pickup?.center || !dropoff?.center || !Array.isArray(orderDetails?.items) || orderDetails.items.length === 0) {
@@ -686,7 +703,9 @@ export default function DashboardPage() {
         coordinates: routeData.coordinates.slice(0, Math.max(2, Math.floor(routeProgress)))
       }
     : null;
-  const trackedDriverIds = [...new Set(activeOrders.map(getAssignedDriverId).filter(Boolean))] as string[];
+  // Đơn nhiều tài xế: mỗi đơn có thể đóng góp nhiều driverId khác nhau, không
+  // chỉ một — getAssignedDriverIds đã gộp qua shipmentUnits của từng đơn.
+  const trackedDriverIds = getAssignedDriverIds(activeOrders);
 
   return (
     <div className="flex-1 min-w-0 flex h-full bg-surface-paper overflow-hidden">
@@ -704,7 +723,7 @@ export default function DashboardPage() {
           {activeOrder ? (
             <OrderTrackingPanel
               order={activeOrder}
-              driverLocation={selectedDriverLocation}
+              driverLocations={selectedDriverLocations}
               dispatchAttention={dispatchAttention}
               onBack={() => {
                 setActiveOrder(null);
