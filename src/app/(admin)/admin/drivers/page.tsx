@@ -162,8 +162,16 @@ export default function DriversPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 font-mono font-semibold text-slate-700 dark:text-slate-300">
-                      {driver.licenseNumber}
+                    <td className="px-6 py-4">
+                      <p className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                        {driver.licenseNumber}
+                      </p>
+                      {driver.licenseClass && (
+                        <p className="text-[10px] text-slate-400 mt-0.5">
+                          Hạng {driver.licenseClass}
+                          {driver.licenseExpiryDate ? ` · hết hạn ${driver.licenseExpiryDate}` : ''}
+                        </p>
+                      )}
                     </td>
                     <td className="px-6 py-4 font-mono">
                       {driver.currentVehicleId ? (
@@ -272,6 +280,9 @@ export default function DriversPage() {
                       <p className="font-mono font-bold text-blue-500 text-sm mt-1">
                         {selectedDriver.licenseNumber}
                       </p>
+                      {selectedDriver.licenseClass && (
+                        <p className="text-slate-400 text-[10px] mt-1">Hạng {selectedDriver.licenseClass}</p>
+                      )}
                     </div>
 
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
@@ -281,6 +292,34 @@ export default function DriversPage() {
                       </p>
                     </div>
                   </div>
+
+                  {(selectedDriver.licenseIssueDate || selectedDriver.licenseExpiryDate || selectedDriver.licenseFrontImageUrl) && (
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
+                      <span className="text-slate-400 font-semibold">GIẤY PHÉP LÁI XE:</span>
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        {selectedDriver.licenseIssueDate && (
+                          <span className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[10px] text-slate-600 dark:text-slate-300">
+                            Cấp: {selectedDriver.licenseIssueDate}
+                          </span>
+                        )}
+                        {selectedDriver.licenseExpiryDate && (
+                          <span className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[10px] text-slate-600 dark:text-slate-300">
+                            Hết hạn: {selectedDriver.licenseExpiryDate}
+                          </span>
+                        )}
+                        {selectedDriver.licenseFrontImageUrl && (
+                          <a
+                            href={selectedDriver.licenseFrontImageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-semibold text-[10px] hover:bg-blue-500/20"
+                          >
+                            Xem ảnh GPLX
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
                     <span className="text-slate-400 font-semibold">XE ĐANG ĐƯỢC GÁN:</span>

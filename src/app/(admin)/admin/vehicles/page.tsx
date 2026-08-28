@@ -43,13 +43,17 @@ export default function VehiclesPage() {
   };
 
   const openEditModal = (vehicle: Vehicle) => {
+    // Self-declared vehicles (via the driver-app AI document scan) normally
+    // arrive with real dimensions already read off the giấy đăng kiểm; these
+    // fallbacks only matter if that read failed and dispatcher-service would
+    // otherwise refuse the vehicle for having no capacity numbers at all.
     setEditingVehicle(vehicle);
     setPlateNumber(vehicle.plateNumber);
-    setVehicleType(vehicle.vehicleType);
-    setMaxWeight(vehicle.maxWeight);
-    setBoxLength(vehicle.boxLength);
-    setBoxWidth(vehicle.boxWidth);
-    setBoxHeight(vehicle.boxHeight);
+    setVehicleType(vehicle.vehicleType ?? 'TRUCK');
+    setMaxWeight(vehicle.maxWeight ?? 1500);
+    setBoxLength(vehicle.boxLength ?? 4.2);
+    setBoxWidth(vehicle.boxWidth ?? 2.0);
+    setBoxHeight(vehicle.boxHeight ?? 2.2);
     setIsModalOpen(true);
   };
 
@@ -127,9 +131,19 @@ export default function VehiclesPage() {
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
-                      {v.vehicleType}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+                        {v.vehicleType ?? 'Chưa rõ loại'}
+                      </span>
+                      {(v.maxWeight == null || v.boxLength == null || v.boxWidth == null || v.boxHeight == null) && (
+                        <span
+                          className="px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wide"
+                          title="Không đọc được đầy đủ thông số từ giấy đăng kiểm — bổ sung tay hoặc chờ tài xế nộp lại ảnh rõ hơn."
+                        >
+                          Thiếu thông số
+                        </span>
+                      )}
+                    </div>
 
                     <div className="flex items-center gap-1">
                       <button
@@ -144,21 +158,62 @@ export default function VehiclesPage() {
                   <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 leading-tight tracking-tight">
                     {v.plateNumber}
                   </h3>
+                  {v.brand && (
+                    <p className="text-xs text-slate-400 mt-0.5">{v.brand}{v.color ? ` · ${v.color}` : ''}</p>
+                  )}
 
                   <div className="mt-4 grid grid-cols-2 gap-4 text-xs border-b border-slate-100 dark:border-slate-800/60 pb-4">
                     <div>
                       <span className="block text-slate-400 font-medium">Capacity Weight</span>
                       <span className="font-semibold font-mono text-slate-700 dark:text-slate-350">
-                        {v.maxWeight.toLocaleString()} kg
+                        {v.maxWeight != null ? `${v.maxWeight.toLocaleString()} kg` : '—'}
                       </span>
                     </div>
                     <div>
                       <span className="block text-slate-400 font-medium">Internal Volume</span>
                       <span className="font-semibold font-mono text-slate-700 dark:text-slate-350">
-                        {v.boxLength}x{v.boxWidth}x{v.boxHeight} m
+                        {v.boxLength != null && v.boxWidth != null && v.boxHeight != null
+                          ? `${v.boxLength}x${v.boxWidth}x${v.boxHeight} m`
+                          : '—'}
                       </span>
                     </div>
                   </div>
+
+                  {/* Registration / Inspection Documents (alias từ iam-service) */}
+                  {(v.inspectionExpiryDate || v.registrationCertificateFrontImageUrl || v.inspectionCertificateImageUrl) && (
+                    <div className="mt-4 pt-2 border-b border-slate-100 dark:border-slate-800/60 pb-4">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                        Giấy Tờ Xe
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        {v.inspectionExpiryDate && (
+                          <span className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-900 font-mono text-slate-600 dark:text-slate-300">
+                            Hạn kiểm định: {v.inspectionExpiryDate}
+                          </span>
+                        )}
+                        {v.registrationCertificateFrontImageUrl && (
+                          <a
+                            href={v.registrationCertificateFrontImageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-semibold hover:bg-blue-500/20"
+                          >
+                            Xem cà vẹt xe
+                          </a>
+                        )}
+                        {v.inspectionCertificateImageUrl && (
+                          <a
+                            href={v.inspectionCertificateImageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-semibold hover:bg-blue-500/20"
+                          >
+                            Xem giấy đăng kiểm
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Driver Assignment Block */}
                   <div className="mt-4 pt-2">

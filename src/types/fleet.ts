@@ -51,6 +51,12 @@ export interface Driver {
   fullName?: string | null;
   phoneNumber?: string | null;
   licenseNumber: string;
+  /** Alias mirrored from iam-service (driver.document_submitted); có thể rỗng khi tài xế chưa nộp giấy tờ. */
+  licenseClass?: string | null;
+  licenseIssueDate?: string | null;
+  licenseExpiryDate?: string | null;
+  licenseFrontImageUrl?: string | null;
+  licenseBackImageUrl?: string | null;
   currentVehicleId: string | null;
   status: DriverStatus;
 }
@@ -74,11 +80,18 @@ export interface DriverStatusUpdateRequest {
 export interface Vehicle {
   id: string;
   plateNumber: string;
-  vehicleType: VehicleType;
-  maxWeight: number;
-  boxLength: number;
-  boxWidth: number;
-  boxHeight: number;
+  vehicleType: VehicleType | null;
+  maxWeight: number | null;
+  boxLength: number | null;
+  boxWidth: number | null;
+  boxHeight: number | null;
+  /** Alias mirrored from iam-service (driver.document_submitted); rỗng cho tới khi có tài xế khai báo hoặc admin nhập tay. */
+  brand?: string | null;
+  color?: string | null;
+  registrationCertificateFrontImageUrl?: string | null;
+  registrationCertificateBackImageUrl?: string | null;
+  inspectionExpiryDate?: string | null;
+  inspectionCertificateImageUrl?: string | null;
   currentDriverId: string | null;
   status: VehicleStatus;
 }
