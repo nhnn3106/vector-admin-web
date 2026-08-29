@@ -26,6 +26,7 @@ import {
   ArrowUp,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
 
@@ -172,7 +173,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 Live Connected
               </div>
-              
+
+              <NotificationBell />
+
               {/* Logout Button */}
               <button
                 type="button"

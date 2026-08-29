@@ -1,0 +1,119 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import toast from 'react-hot-toast';
+import { Bell } from '@phosphor-icons/react';
+import { useNotificationSocket } from '@/hooks/useNotificationSocket';
+import { baseApi } from '@/store/api/baseApi';
+import { useAppDispatch } from '@/store/hooks';
+import {
+  useGetNotificationsQuery,
+  useGetUnreadNotificationCountQuery,
+  useMarkAllNotificationsAsReadMutation,
+  useMarkNotificationAsReadMutation,
+  type AppNotification,
+} from '@/store/api/notificationApi';
+
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const minutes = Math.floor(diffMs / 60_000);
+  if (minutes < 1) return 'Vừa xong';
+  if (minutes < 60) return `${minutes} phút trước`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} giờ trước`;
+  return `${Math.floor(hours / 24)} ngày trước`;
+}
+
+export function NotificationBell() {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const dispatch = useAppDispatch();
+
+  // Fallback khi socket rớt/không kết nối được: vẫn có badge đúng sau tối đa 60s.
+  const { data: unread } = useGetUnreadNotificationCountQuery(undefined, { pollingInterval: 60_000 });
+  const { data: list, isFetching } = useGetNotificationsQuery({ limit: 10 }, { skip: !isOpen });
+  const [markAsRead] = useMarkNotificationAsReadMutation();
+  const [markAllAsRead] = useMarkAllNotificationsAsReadMutation();
+
+  useNotificationSocket((notification) => {
+    dispatch(baseApi.util.invalidateTags([{ type: 'Notification', id: 'LIST' }, { type: 'Notification', id: 'UNREAD_COUNT' }]));
+    toast(notification.title, { icon: '🔔', duration: 5000 });
+  });
+
+  const handleToggle = () => setIsOpen((prev) => !prev);
+
+  const handleItemClick = (notification: AppNotification) => {
+    if (!notification.read) {
+      markAsRead(notification._id);
+    }
+  };
+
+  return (
+    <div className="relative" ref={containerRef}>
+      <button
+        type="button"
+        onClick={handleToggle}
+        className="relative w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        aria-label="Thông báo"
+      >
+        <Bell size={20} weight={unread?.count ? 'fill' : 'regular'} />
+        {!!unread?.count && (
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+            {unread.count > 99 ? '99+' : unread.count}
+          </span>
+        )}
+      </button>
+
+      {isOpen && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+          <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 shadow-lg z-50">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/60 dark:border-slate-800/60">
+              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Thông báo</span>
+              <button
+                type="button"
+                onClick={() => markAllAsRead()}
+                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                Đánh dấu tất cả đã đọc
+              </button>
+            </div>
+
+            {isFetching && !list ? (
+              <div className="px-4 py-6 text-center text-sm text-slate-400">Đang tải...</div>
+            ) : !list?.items.length ? (
+              <div className="px-4 py-6 text-center text-sm text-slate-400">Chưa có thông báo nào.</div>
+            ) : (
+              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                {list.items.map((notification) => (
+                  <li key={notification._id}>
+                    <button
+                      type="button"
+                      onClick={() => handleItemClick(notification)}
+                      className={`w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors ${
+                        notification.read ? 'opacity-60' : ''
+                      }`}
+                    >
+                      <div className="flex items-start gap-2">
+                        {!notification.read && <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
+                            {notification.title}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{notification.body}</p>
+                          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+                            {formatRelativeTime(notification.createdAt)}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
