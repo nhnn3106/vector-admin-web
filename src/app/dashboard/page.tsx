@@ -303,16 +303,24 @@ export default function DashboardPage() {
   // cùng lúc, nên panel/bản đồ cần theo dõi TẤT CẢ tài xế của đơn đang xem,
   // không chỉ một người.
   const selectedDriverIds = getAssignedDriverIdsForOrder(activeOrder);
-  const selectedDriverLocations: DriverLocationEntry[] = selectedDriverIds
-    .map((driverId) => {
-      const location = driverLocations[driverId];
-      return location ? { driverId, ...location } : null;
-    })
-    .filter((entry): entry is DriverLocationEntry => entry !== null);
+  const selectedDriverLocations: DriverLocationEntry[] = useMemo(
+    () =>
+      selectedDriverIds
+        .map((driverId) => {
+          const location = driverLocations[driverId];
+          return location ? { driverId, ...location } : null;
+        })
+        .filter((entry): entry is DriverLocationEntry => entry !== null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedDriverIds.join(','), driverLocations]
+  );
   // Vẫn cần một vị trí "chính" để dựng lộ trình tài xế -> điểm lấy hàng trên
   // bản đồ; lấy tài xế đầu tiên có toạ độ, giữ nguyên hành vi cũ khi chỉ có
   // một tài xế.
-  const primaryDriverLocation = selectedDriverLocations[0] ?? null;
+  const primaryDriverLocation = useMemo(
+    () => selectedDriverLocations[0] ?? null,
+    [selectedDriverLocations]
+  );
 
   const handlePickupSelect = (feature: any) => {
     pickupSeededRef.current = true;
@@ -395,7 +403,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     setDriverRouteFetched(false);
-  }, [activeOrder?.id]);
+  }, [activeOrder?.id, primaryDriverLocation?.driverId]);
 
   useEffect(() => {
     if (pickup?.center && dropoff?.center && MAPBOX_TOKEN) {
