@@ -7,14 +7,10 @@ import { API_CONFIG } from '@/config/api';
 const baseQuery = fetchBaseQuery({ 
   baseUrl: API_CONFIG.apiBaseUrl,
   prepareHeaders: (headers, { getState }) => {
-    const token = (getState() as RootState).auth?.accessToken;
+    const localToken = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+    const token = localToken || (getState() as RootState).auth?.accessToken;
     if (token) {
       headers.set('authorization', `Bearer ${token}`);
-    } else if (typeof window !== 'undefined') {
-      const localToken = localStorage.getItem('accessToken');
-      if (localToken) {
-        headers.set('authorization', `Bearer ${localToken}`);
-      }
     }
     return headers;
   },
@@ -29,7 +25,8 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
 
   if (result.error && result.error.status === 401) {
     const state = api.getState() as RootState;
-    const refreshToken = state.auth?.refreshToken || (typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null);
+    const localRefreshToken = typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null;
+    const refreshToken = localRefreshToken || state.auth?.refreshToken;
 
     if (refreshToken) {
       // try to get a new token
@@ -68,6 +65,6 @@ export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
   // Tags for caching/invalidation
-  tagTypes: ['User', 'Dashboard', 'Driver', 'Vehicle', 'VehicleCategory', 'Task', 'VehicleBooking', 'Incident', 'Manifest', 'Order', 'Dispatch', 'Wallet', 'WalletTransaction', 'DriverAdvance', 'Withdrawal'],
+  tagTypes: ['User', 'Dashboard', 'Driver', 'Vehicle', 'VehicleCategory', 'Task', 'VehicleBooking', 'Incident', 'Manifest', 'Order', 'Dispatch', 'Wallet', 'WalletTransaction', 'DriverAdvance', 'Withdrawal', 'Notification'],
   endpoints: () => ({}),
 });
