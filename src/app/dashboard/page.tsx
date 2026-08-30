@@ -10,7 +10,9 @@ import MapboxLanguage from '@mapbox/mapbox-gl-language';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
+import { SavedAddressQuickPick } from '@/components/ui/SavedAddressQuickPick';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
+import { useGetSavedAddressesQuery, type SavedAddress } from '@/store/api/savedAddressApi';
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus } from '@/lib/order';
@@ -167,11 +169,26 @@ export default function DashboardPage() {
     }));
   }, [userProfileData]);
 
+  const { data: savedAddresses } = useGetSavedAddressesQuery(undefined, {
+    skip: !userProfileData?.data?.enterpriseProfile,
+  });
+
   /**
-   * Điểm lấy hàng mặc định của doanh nghiệp. Tách ra khỏi effect để dùng lại
+   * Điểm lấy hàng mặc định: ưu tiên địa chỉ được đánh dấu "mặc định" trong sổ
+   * địa chỉ (quản lý ở trang Tài khoản); nếu doanh nghiệp chưa thiết lập thì
+   * quay về địa chỉ đăng ký KYC như trước. Tách ra khỏi effect để dùng lại
    * được lúc dọn form sau khi tạo đơn.
    */
   const defaultEnterprisePickup = useMemo(() => {
+    const defaultAddress = savedAddresses?.find((address) => address.isDefault);
+    if (defaultAddress) {
+      return {
+        center: [defaultAddress.longitude, defaultAddress.latitude] as [number, number],
+        place_name: defaultAddress.address,
+        text: defaultAddress.label || 'Địa chỉ mặc định',
+      };
+    }
+
     const enterprise = userProfileData?.data?.enterpriseProfile;
     if (!enterprise?.longitude || !enterprise?.latitude || !enterprise?.streetAddress) return null;
 
@@ -180,7 +197,7 @@ export default function DashboardPage() {
       place_name: enterprise.streetAddress,
       text: enterprise.companyLegalName || 'Địa chỉ doanh nghiệp',
     };
-  }, [userProfileData]);
+  }, [userProfileData, savedAddresses]);
 
   useEffect(() => {
     if (!defaultEnterprisePickup || pickupSeededRef.current) return;
@@ -376,6 +393,19 @@ export default function DashboardPage() {
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
+  };
+
+  // Chọn nhanh từ sổ địa chỉ: điểm lấy hàng chỉ cần đổi vị trí (người gửi vẫn
+  // là doanh nghiệp), còn điểm giao hàng thì điền cả vị trí lẫn người nhận.
+  const handlePickupQuickPick = (address: SavedAddress) => {
+    handlePickupSelect({ center: [address.longitude, address.latitude], place_name: address.address });
+    setForcePickupAddress(address.address);
+  };
+
+  const handleDropoffQuickPick = (address: SavedAddress) => {
+    handleDropoffSelect({ center: [address.longitude, address.latitude], place_name: address.address });
+    setForceDropoffAddress(address.address);
+    setDropoffDetails((prev) => ({ ...prev, name: address.recipientName, phone: address.recipientPhone }));
   };
 
   const handleMapClick = async (evt: any) => {
@@ -768,8 +798,9 @@ export default function DashboardPage() {
                       onFocus={() => setActiveLocationInput('pickup')}
                       rightIcon={
                         <div className="flex items-center gap-1">
-                          <button 
-                            type="button" 
+                          <SavedAddressQuickPick onSelect={handlePickupQuickPick} title="Chọn điểm lấy hàng từ sổ địa chỉ" />
+                          <button
+                            type="button"
                             disabled={isLocating}
                             onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
                             className={`p-1 transition-colors rounded ${isLocating ? 'text-blue-400 bg-blue-50 cursor-not-allowed' : 'hover:text-blue-600 hover:bg-blue-100 bg-blue-50 text-blue-500'}`}
@@ -782,7 +813,7 @@ export default function DashboardPage() {
                       }
                       onSelectLocation={handlePickupSelect}
                       proximity={dropoff?.center || [viewState.longitude, viewState.latitude]}
-                      initialValue={userProfileData?.data?.enterpriseProfile?.streetAddress || ''}
+                      initialValue={defaultEnterprisePickup?.place_name || ''}
                       externalValue={forcePickupAddress}
                     />
                   </div>
@@ -796,7 +827,12 @@ export default function DashboardPage() {
                       placeholder="Bạn muốn giao hàng đến đâu?"
                       onFocus={() => setActiveLocationInput('dropoff')}
                       showBorder={false}
-                      rightIcon={<MoreVertical size={16} />}
+                      rightIcon={
+                        <div className="flex items-center gap-1">
+                          <SavedAddressQuickPick onSelect={handleDropoffQuickPick} title="Chọn điểm giao hàng từ sổ địa chỉ" />
+                          <MoreVertical size={16} />
+                        </div>
+                      }
                       onSelectLocation={handleDropoffSelect}
                       proximity={pickup?.center || [viewState.longitude, viewState.latitude]}
                       externalValue={forceDropoffAddress}

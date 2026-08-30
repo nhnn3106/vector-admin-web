@@ -41,6 +41,7 @@ export interface CurrentUser {
   displayName: string | null;
   avatarUrl: string | null;
   phoneVerified: boolean;
+  emailVerified: boolean;
   roleSelected: boolean;
   status: UserStatus;
   loginType: LoginType;
@@ -48,6 +49,40 @@ export interface CurrentUser {
   driverProfile: DriverProfile | null;
   enterpriseProfile: EnterpriseProfile | null;
   roles: string[];
+}
+
+export interface UpdateProfileRequest {
+  displayName?: string;
+  avatarUrl?: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface RequestEmailChangeRequest {
+  newEmail: string;
+}
+
+export interface ConfirmEmailChangeRequest {
+  newEmail: string;
+  otp: string;
+}
+
+export interface RequestPhoneChangeRequest {
+  newPhoneNumber: string;
+}
+
+export interface ConfirmPhoneChangeRequest {
+  newPhoneNumber: string;
+  otp: string;
+}
+
+export interface UpdateEnterpriseAddressRequest {
+  streetAddress: string;
+  longitude: number;
+  latitude: number;
 }
 
 export interface LoginRequest {

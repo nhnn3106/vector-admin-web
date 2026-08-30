@@ -24,6 +24,7 @@ import {
   Package,
   Wallet,
   ArrowUp,
+  UserCircle,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
@@ -40,6 +41,7 @@ const navItems = [
   { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
   { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
+  { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
