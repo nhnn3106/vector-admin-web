@@ -254,13 +254,17 @@ export function LocationInput({
             onFocus={(event) => {
               const input = event.currentTarget;
               // Chrome evaluates autofill when the field gains focus. Deferring
-              // editability until the next task prevents its native popup while
-              // preserving normal click, keyboard, and Mapbox interactions.
-              window.setTimeout(() => {
+              // editability until right after (via a microtask, not a timer)
+              // prevents its native popup while guaranteeing the field is
+              // editable before the browser processes the user's next
+              // keystroke — a macrotask-based delay can be pushed back by
+              // unrelated main-thread work (e.g. a Mapbox GL map mounting
+              // alongside this input) and silently swallow typed characters.
+              queueMicrotask(() => {
                 if (document.activeElement === input) {
                   setIsInputEditable(true);
                 }
-              }, 0);
+              });
               if (results.length > 0) setIsOpen(true);
               onFocusProp?.(event);
             }}
