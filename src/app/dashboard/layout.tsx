@@ -15,12 +15,12 @@ export default function DashboardLayout({
   return (
     <AuthGuard roles={ALLOWED_ROLES}>
       <Toaster position="top-right" />
+      <div className="fixed top-4 right-6 z-50 rounded-full bg-surface-main shadow-lg border border-border-strong/30">
+        <NotificationBell />
+      </div>
       <div className="flex h-screen w-screen overflow-hidden bg-surface-paper">
         <DashboardSidebar />
         <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          <header className="h-14 flex-shrink-0 flex items-center justify-end px-6 border-b border-border-strong/30 bg-surface-main">
-            <NotificationBell />
-          </header>
           <div className="flex-1 min-h-0 overflow-hidden">{children}</div>
         </main>
       </div>
