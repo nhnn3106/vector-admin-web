@@ -8,6 +8,7 @@
 type TokenResponse = {
   accessToken: string;
   refreshToken?: string;
+  refreshTokenExpiresAt?: number;
   roleSelected?: boolean;
 };
 
@@ -16,6 +17,7 @@ let refreshPromise: Promise<string | null> | null = null;
 const clearStoredCredentials = () => {
   localStorage.removeItem('accessToken');
   localStorage.removeItem('refreshToken');
+  localStorage.removeItem('refreshTokenExpiresAt');
   localStorage.removeItem('isRoleSelected');
 };
 
@@ -47,6 +49,9 @@ const refreshAccessToken = async (): Promise<string | null> => {
           localStorage.setItem('refreshToken', tokens.refreshToken);
         } else {
           localStorage.removeItem('refreshToken');
+        }
+        if (typeof tokens.refreshTokenExpiresAt === 'number') {
+          localStorage.setItem('refreshTokenExpiresAt', tokens.refreshTokenExpiresAt.toString());
         }
         if (typeof tokens.roleSelected === 'boolean') {
           localStorage.setItem('isRoleSelected', tokens.roleSelected.toString());

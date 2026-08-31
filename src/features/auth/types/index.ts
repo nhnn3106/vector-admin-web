@@ -9,6 +9,7 @@ export interface TokenResponse {
   refreshToken: string;
   tokenType: string;
   expiresIn: number;
+  refreshTokenExpiresAt: number;
   roleSelected: boolean;
 }
 
