@@ -96,7 +96,7 @@ export default function LoginPage() {
             <p className="text-slate-body text-xs text-center">Please enter your details to sign in.</p>
           </div>
 
-          <div className="overflow-y-auto flex-1 custom-scrollbar px-1 pb-1">
+          <div className="overflow-y-auto flex-1 no-scrollbar px-1 pb-1">
             <form onSubmit={handleLogin} className="flex flex-col gap-4">
 
               <Input

@@ -287,7 +287,7 @@ export function LocationInput({
 
       {/* Autocomplete Dropdown */}
       {isOpen && (query.trim() !== '') && (
-        <div className="absolute top-full left-8 right-0 mt-2 bg-white rounded-xl shadow-lg border border-gray-100 z-50 max-h-60 overflow-y-auto custom-scrollbar py-2">
+        <div className="absolute top-full left-8 right-0 mt-2 bg-white rounded-xl shadow-lg border border-gray-100 z-50 max-h-60 overflow-y-auto no-scrollbar py-2">
           {searchError ? (
             <div className="px-4 py-3 text-sm text-red-600" role="alert">{searchError}</div>
           ) : isLoading ? (

@@ -13,6 +13,7 @@ import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
 import { SavedAddressQuickPick } from '@/components/ui/SavedAddressQuickPick';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
 import { useGetSavedAddressesQuery, type SavedAddress } from '@/store/api/savedAddressApi';
+import { useGetWalletByUserIdQuery, useGetDepositQrQuery } from '@/store/api/paymentApi';
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus } from '@/lib/order';
@@ -138,7 +139,8 @@ export default function DashboardPage() {
   const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
   const [isPricingQuoteLoading, setIsPricingQuoteLoading] = useState(false);
   const [pricingQuoteError, setPricingQuoteError] = useState<string | null>(null);
-  
+  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'PREPAID'>('COD');
+
   const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [orderDetails, setOrderDetails] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -172,6 +174,28 @@ export default function DashboardPage() {
   const { data: savedAddresses } = useGetSavedAddressesQuery(undefined, {
     skip: !userProfileData?.data?.enterpriseProfile,
   });
+
+  // Ví doanh nghiệp — chỉ cần khi chọn thanh toán trực tuyến, nhưng cứ giữ nóng
+  // sẵn để không có độ trễ lúc người dùng bấm đổi phương thức thanh toán.
+  const businessUserId = userProfileData?.data?.id;
+  const { data: wallet, refetch: refetchWallet } = useGetWalletByUserIdQuery(businessUserId!, {
+    skip: !businessUserId,
+  });
+  const walletShortfall = paymentMethod === 'PREPAID' && pricingQuote
+    ? Math.max(0, pricingQuote.shippingFee - (wallet?.balance ?? 0))
+    : 0;
+  const { data: depositQr } = useGetDepositQrQuery(
+    { userId: businessUserId!, amount: walletShortfall },
+    { skip: !businessUserId || walletShortfall <= 0 },
+  );
+
+  // Ví ghi có gần như tức thời qua webhook Sepay; nhưng người dùng đang đứng
+  // nhìn màn hình đợi nạp nên vẫn cần tự làm mới thay vì bắt họ bấm lại từ đầu.
+  useEffect(() => {
+    if (walletShortfall <= 0) return;
+    const timer = window.setInterval(() => void refetchWallet(), 4000);
+    return () => window.clearInterval(timer);
+  }, [walletShortfall, refetchWallet]);
 
   /**
    * Điểm lấy hàng mặc định: ưu tiên địa chỉ được đánh dấu "mặc định" trong sổ
@@ -436,7 +460,7 @@ export default function DashboardPage() {
   }, [activeOrder?.id, primaryDriverLocation?.driverId]);
 
   useEffect(() => {
-    if (pickup?.center && dropoff?.center && MAPBOX_TOKEN) {
+    if (!activeOrder && pickup?.center && dropoff?.center && MAPBOX_TOKEN) {
       const fetchRoute = async () => {
         try {
           // Use driving-traffic profile for shortest travel time considering live traffic
@@ -665,7 +689,7 @@ export default function DashboardPage() {
         const payload = {
         customerId: userProfileData?.data?.id,
         enterpriseId: userProfileData?.data?.enterpriseProfile?.id,
-        paymentMethod: 'COD',
+        paymentMethod,
         codAmount: dropoffDetails.cod,
         serviceType: orderDetails.serviceType,
         priorityType: 'NORMAL',
@@ -761,7 +785,6 @@ export default function DashboardPage() {
           {activeOrder ? (
             <OrderTrackingPanel
               order={activeOrder}
-              driverLocations={selectedDriverLocations}
               dispatchAttention={dispatchAttention}
               onBack={() => {
                 setActiveOrder(null);
@@ -778,7 +801,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Form Content */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-4 mt-2">
+            <div className="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col gap-4 mt-2">
               
               {/* Route Section */}
               <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
@@ -855,6 +878,73 @@ export default function DashboardPage() {
                       <span className="text-sm font-medium text-slate-heading whitespace-nowrap">Thu hộ COD (VNĐ)</span>
                       <input type="number" placeholder="0" value={dropoffDetails.cod || ''} onChange={e => setDropoffDetails(p => ({...p, cod: Number(e.target.value)}))} className="min-w-0 flex-1 text-sm text-right font-bold text-orange-600 border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
                     </div>
+
+                    <div>
+                      <span className="text-sm font-medium text-slate-heading">Thanh toán phí ship</span>
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod('COD')}
+                          className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                            paymentMethod === 'COD'
+                              ? 'border-primary-blue bg-blue-50 text-primary-blue'
+                              : 'border-gray-200 text-slate-muted hover:border-blue-300'
+                          }`}
+                        >
+                          Người nhận trả (COD)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod('PREPAID')}
+                          className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                            paymentMethod === 'PREPAID'
+                              ? 'border-primary-blue bg-blue-50 text-primary-blue'
+                              : 'border-gray-200 text-slate-muted hover:border-blue-300'
+                          }`}
+                        >
+                          Thanh toán qua ví
+                        </button>
+                      </div>
+
+                      {paymentMethod === 'PREPAID' && pricingQuote && (
+                        walletShortfall > 0 ? (
+                          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                            <p className="text-xs font-semibold text-amber-800">
+                              Ví không đủ tiền — thiếu {VND_FORMATTER.format(walletShortfall)}đ. Nạp đúng nội dung bên dưới
+                              để hệ thống ghi có tự động rồi đặt đơn lại.
+                            </p>
+                            {depositQr && (
+                              <div className="mt-3 flex items-center gap-3">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={depositQr.qrImageUrl}
+                                  alt={`Mã VietQR nạp ${VND_FORMATTER.format(walletShortfall)}đ`}
+                                  className="h-24 w-24 flex-shrink-0 rounded-md bg-white object-contain"
+                                />
+                                <dl className="min-w-0 flex-1 space-y-1 text-[11px]">
+                                  <div className="flex justify-between gap-2">
+                                    <dt className="text-amber-700">Ngân hàng</dt>
+                                    <dd className="font-semibold text-amber-900">{depositQr.bankName}</dd>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <dt className="text-amber-700">Số tài khoản</dt>
+                                    <dd className="font-semibold text-amber-900">{depositQr.accountNumber}</dd>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <dt className="text-amber-700">Nội dung</dt>
+                                    <dd className="break-all font-mono font-semibold text-amber-900">{depositQr.transferContent}</dd>
+                                  </div>
+                                </dl>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-[11px] text-emerald-600">
+                            Ví đủ tiền, số dư sẽ bị giữ đúng phí ship khi đặt đơn.
+                          </p>
+                        )
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -929,12 +1019,12 @@ export default function DashboardPage() {
                       {pricingQuote ? `${VND_FORMATTER.format(pricingQuote.shippingFee)}đ` : '0đ'}
                     </span>
                  </div>
-                 <button 
+                 <button
                    onClick={handleCreateOrder}
-                   disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote}
+                   disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote || walletShortfall > 0}
                    className={`w-full py-3.5 rounded-xl font-bold text-white transition-colors shadow-lg flex items-center justify-center gap-2 ${
-                   pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading
-                    ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30' 
+                   pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading && walletShortfall <= 0
+                    ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30'
                     : 'bg-gray-300 cursor-not-allowed shadow-none'
                  }`}>
                     {isSubmitting ? (
@@ -975,8 +1065,8 @@ export default function DashboardPage() {
               ref={mapRef}
               {...viewState}
               onMove={(evt: any) => setViewState(evt.viewState)}
-              onClick={handleMapClick}
-              cursor="crosshair"
+              onClick={activeOrder ? undefined : handleMapClick}
+              cursor={activeOrder ? 'grab' : 'crosshair'}
               mapStyle="mapbox://styles/mapbox/streets-v12"
             mapboxAccessToken={MAPBOX_TOKEN}
             style={{ width: '100%', height: '100%' }}
@@ -984,10 +1074,10 @@ export default function DashboardPage() {
               evt.target.addControl(new MapboxLanguage({ defaultLanguage: 'vi' }));
             }}
           >
-            {pickup?.center && (
+            {!activeOrder && pickup?.center && (
               <Marker longitude={pickup.center[0]} latitude={pickup.center[1]} color="#2563eb" />
             )}
-            {dropoff?.center && (
+            {!activeOrder && dropoff?.center && (
               <Marker longitude={dropoff.center[0]} latitude={dropoff.center[1]} color="#f97316" />
             )}
             

@@ -359,7 +359,7 @@ function FinanceContent() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1.5">
+          <div className="flex-1 overflow-y-auto no-scrollbar p-2 space-y-1.5">
             {filteredDrivers.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs">
                 <Truck size={36} className="mx-auto mb-2 opacity-30" />
@@ -557,7 +557,7 @@ function FinanceContent() {
                 </div>
 
                 {/* Tab content */}
-                <div className="flex-1 overflow-y-auto p-3 custom-scrollbar">
+                <div className="flex-1 overflow-y-auto no-scrollbar p-3">
                   <AnimatePresence mode="wait">
 
                     {/* ── Transactions ── */}

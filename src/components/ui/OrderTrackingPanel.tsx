@@ -4,13 +4,6 @@ import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverIdsForOrder } from '@/lib/order';
 
-interface DriverLocationEntry {
-  driverId: string;
-  lat: number;
-  lng: number;
-  lastSeenAt?: string;
-}
-
 interface DriverCardInfo {
   name: string;
   plate: string;
@@ -19,11 +12,10 @@ interface DriverCardInfo {
 interface OrderTrackingPanelProps {
   order: any;
   onBack: () => void;
-  driverLocations?: DriverLocationEntry[];
   dispatchAttention?: { reason: string; timestamp?: string } | null;
 }
 
-export function OrderTrackingPanel({ order, onBack, driverLocations = [], dispatchAttention }: OrderTrackingPanelProps) {
+export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTrackingPanelProps) {
   // Một đơn có thể tách nhiều kiện, mỗi kiện do một tài xế khác nhau đảm nhận
   // cùng lúc — nên đây là danh sách, không còn một driverId duy nhất.
   const assignedDriverIds = getAssignedDriverIdsForOrder(order);
@@ -143,7 +135,7 @@ export function OrderTrackingPanel({ order, onBack, driverLocations = [], dispat
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-4 -mt-4 z-10">
+      <div className="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col gap-4 -mt-4 z-10">
         
         {/* Status Card with Radar Animation if CREATED */}
         <div className="bg-white rounded-xl p-5 shadow-sm border border-border-strong/40 flex flex-col items-center justify-center text-center">
@@ -170,8 +162,6 @@ export function OrderTrackingPanel({ order, onBack, driverLocations = [], dispat
 
         <OrderProgressDetails
           order={order}
-          driverLocations={driverLocations}
-          showDriverLocation={hasAssignedDriver}
           dispatchAttention={dispatchAttention}
         />
 

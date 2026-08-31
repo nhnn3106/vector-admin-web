@@ -1,20 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock3,
-  MapPin,
-  Navigation,
-} from "lucide-react";
-
-type DriverLocationEntry = {
-  driverId: string;
-  lat: number;
-  lng: number;
-  lastSeenAt?: string;
-};
+import { AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
 
 type DispatchAttention = {
   reason: string;
@@ -23,8 +10,6 @@ type DispatchAttention = {
 
 interface OrderProgressDetailsProps {
   order: any;
-  driverLocations?: DriverLocationEntry[];
-  showDriverLocation?: boolean;
   dispatchAttention?: DispatchAttention | null;
 }
 
@@ -61,8 +46,6 @@ function formatDate(value?: string): string {
 
 export function OrderProgressDetails({
   order,
-  driverLocations = [],
-  showDriverLocation = true,
   dispatchAttention,
 }: OrderProgressDetailsProps) {
   const histories = Array.isArray(order?.histories)
@@ -100,20 +83,32 @@ export function OrderProgressDetails({
           <ol className="ml-2 border-l-2 border-slate-200 pl-5">
             {histories.map((history: any, index: number) => {
               const isLatest = index === histories.length - 1;
+              // A history row that repeats the previous row's status never
+              // represents a real lifecycle change — dispatcher-service logs
+              // "needs manual attention" retry notes this way, reusing the
+              // order's current (unchanged) status and putting the actual
+              // message in `description`. Render those as attention notes
+              // instead of a duplicate status headline.
+              const isAttentionNote =
+                index > 0 && histories[index - 1].status === history.status;
               return (
                 <li
                   key={history.id || `${history.status}-${index}`}
                   className="relative pb-5 last:pb-0"
                 >
                   <span
-                    className={`absolute -left-[30px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ${isLatest ? "bg-primary-600" : "bg-slate-300"}`}
+                    className={`absolute -left-[30px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ${isAttentionNote ? "bg-amber-400" : isLatest ? "bg-primary-600" : "bg-slate-300"}`}
                   >
-                    {isLatest && (
+                    {isLatest && !isAttentionNote && (
                       <CheckCircle2 size={10} className="text-white" />
                     )}
                   </span>
-                  <p className="text-sm font-semibold text-slate-heading">
-                    {statusLabels[history.status] || history.status}
+                  <p
+                    className={`text-sm font-semibold ${isAttentionNote ? "text-amber-700" : "text-slate-heading"}`}
+                  >
+                    {isAttentionNote
+                      ? "Cần điều phối thủ công"
+                      : statusLabels[history.status] || history.status}
                   </p>
                   {history.description && (
                     <p className="mt-0.5 text-sm text-slate-muted">
@@ -133,44 +128,6 @@ export function OrderProgressDetails({
           </p>
         )}
       </div>
-
-      {showDriverLocation && (
-        <div className="rounded-xl border border-border-strong/40 bg-white p-4 shadow-sm">
-          <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-heading">
-            <Navigation size={18} className="text-emerald-600" />{" "}
-            {driverLocations.length > 1
-              ? "Vị trí các tài xế hiện tại"
-              : "Vị trí tài xế hiện tại"}
-          </h3>
-          {driverLocations.length > 0 ? (
-            <div className="space-y-2">
-              {driverLocations.map((location) => (
-                <div
-                  key={location.driverId}
-                  className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900"
-                >
-                  <p className="font-semibold">Đang nhận tín hiệu vị trí</p>
-                  <p className="mt-1 text-xs text-emerald-700">
-                    Cập nhật: {formatDate(location.lastSeenAt)}
-                  </p>
-                  <a
-                    className="mt-2 inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
-                    href={`https://www.google.com/maps?q=${location.lat},${location.lng}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <MapPin size={14} /> Mở vị trí trên bản đồ
-                  </a>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-muted">
-              Chưa có vị trí tài xế mới trong 60 giây gần đây.
-            </p>
-          )}
-        </div>
-      )}
     </div>
   );
 }

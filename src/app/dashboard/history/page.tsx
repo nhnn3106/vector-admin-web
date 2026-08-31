@@ -139,7 +139,7 @@ export default function OrderHistoryPage() {
   };
 
   return (
-    <div className="h-full bg-surface-background p-6 overflow-y-auto w-full">
+    <div className="h-full bg-surface-background p-6 overflow-y-auto no-scrollbar w-full">
       <div className="max-w-6xl mx-auto space-y-6">
         
         {/* Header Section */}
@@ -317,7 +317,7 @@ export default function OrderHistoryPage() {
             </div>
 
             {/* Modal Content */}
-            <div className="p-6 overflow-y-auto custom-scrollbar flex flex-col gap-6">
+            <div className="p-6 overflow-y-auto no-scrollbar flex flex-col gap-6">
               {isDetailLoading && (
                 <p className="text-sm text-slate-muted">Đang tải tiến trình đơn hàng...</p>
               )}
@@ -351,7 +351,6 @@ export default function OrderHistoryPage() {
 
               <OrderProgressDetails
                 order={selectedOrder}
-                showDriverLocation={false}
               />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

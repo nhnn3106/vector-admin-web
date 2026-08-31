@@ -36,7 +36,7 @@ export function LocationDetailsPanel({ type, onClose, onSave }: LocationDetailsP
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-4 bg-gray-50/50">
+      <div className="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col gap-4 bg-gray-50/50">
         
         {/* Chi tiết địa điểm */}
         <div className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">

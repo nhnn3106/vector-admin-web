@@ -29,6 +29,12 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
   });
   const [serviceType, setServiceType] = useState(() => initialData?.serviceType || 'STANDARD');
 
+  // Number inputs here always carry a pre-filled default (weight: 1, size: 10...).
+  // Without this, clicking in just places the caret next to the existing digit
+  // instead of replacing it, so typing merges into it (e.g. "1" + "90" -> "190" in
+  // the wrong order, like "00190") instead of overwriting.
+  const selectOnFocus = (e: React.FocusEvent<HTMLInputElement>) => e.target.select();
+
   const handleItemChange = (index: number, field: string, value: any) => {
     setItems((prev: OrderItem[]) => {
       const newItems = [...prev];
@@ -62,7 +68,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-6 bg-gray-50/50">
+      <div className="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col gap-6 bg-gray-50/50">
         
         {/* Dịch vụ */}
         <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
@@ -107,12 +113,12 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                 <div className="grid grid-cols-2 gap-4 mb-4">
                   <div>
                     <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Weight size={14}/> Trọng lượng (kg)</label>
-                    <input type="number" min="0.1" step="0.1" value={item.weight} onChange={(e) => handleItemChange(idx, 'weight', Number(e.target.value))}
+                    <input type="number" min="0.1" step="0.1" value={item.weight} onChange={(e) => handleItemChange(idx, 'weight', Number(e.target.value))} onFocus={selectOnFocus}
                       className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" />
                   </div>
                   <div>
                     <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Package size={14}/> Số kiện vật lý</label>
-                    <input type="number" min="1" step="1" value={item.quantity} onChange={(e) => handleItemChange(idx, 'quantity', Number(e.target.value))}
+                    <input type="number" min="1" step="1" value={item.quantity} onChange={(e) => handleItemChange(idx, 'quantity', Number(e.target.value))} onFocus={selectOnFocus}
                       className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" />
                   </div>
                 </div>
@@ -120,17 +126,17 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                 <div className="mb-4">
                   <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Maximize size={14}/> Kích thước (D x R x C cm)</label>
                   <div className="flex items-center gap-2">
-                    <input type="number" min="1" value={item.length} onChange={(e) => handleItemChange(idx, 'length', Number(e.target.value))} className="w-full text-sm p-2.5 border border-gray-300 rounded-lg text-center outline-none focus:ring-1 focus:ring-primary-blue bg-white" placeholder="D" />
+                    <input type="number" min="1" value={item.length} onChange={(e) => handleItemChange(idx, 'length', Number(e.target.value))} onFocus={selectOnFocus} className="w-full text-sm p-2.5 border border-gray-300 rounded-lg text-center outline-none focus:ring-1 focus:ring-primary-blue bg-white" placeholder="D" />
                     <span className="text-gray-400 text-xs font-medium">x</span>
-                    <input type="number" min="1" value={item.width} onChange={(e) => handleItemChange(idx, 'width', Number(e.target.value))} className="w-full text-sm p-2.5 border border-gray-300 rounded-lg text-center outline-none focus:ring-1 focus:ring-primary-blue bg-white" placeholder="R" />
+                    <input type="number" min="1" value={item.width} onChange={(e) => handleItemChange(idx, 'width', Number(e.target.value))} onFocus={selectOnFocus} className="w-full text-sm p-2.5 border border-gray-300 rounded-lg text-center outline-none focus:ring-1 focus:ring-primary-blue bg-white" placeholder="R" />
                     <span className="text-gray-400 text-xs font-medium">x</span>
-                    <input type="number" min="1" value={item.height} onChange={(e) => handleItemChange(idx, 'height', Number(e.target.value))} className="w-full text-sm p-2.5 border border-gray-300 rounded-lg text-center outline-none focus:ring-1 focus:ring-primary-blue bg-white" placeholder="C" />
+                    <input type="number" min="1" value={item.height} onChange={(e) => handleItemChange(idx, 'height', Number(e.target.value))} onFocus={selectOnFocus} className="w-full text-sm p-2.5 border border-gray-300 rounded-lg text-center outline-none focus:ring-1 focus:ring-primary-blue bg-white" placeholder="C" />
                   </div>
                 </div>
 
                 <div>
                   <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Scale size={14}/> Giá trị khai giá / kiện (VNĐ)</label>
-                  <input type="number" min="0" value={item.declaredValue} onChange={(e) => handleItemChange(idx, 'declaredValue', Number(e.target.value))}
+                  <input type="number" min="0" value={item.declaredValue} onChange={(e) => handleItemChange(idx, 'declaredValue', Number(e.target.value))} onFocus={selectOnFocus}
                     className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white font-semibold text-slate-heading" />
                 </div>
                 
