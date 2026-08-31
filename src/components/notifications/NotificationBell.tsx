@@ -67,7 +67,7 @@ export function NotificationBell() {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 shadow-lg z-50">
+          <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto no-scrollbar rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 shadow-lg z-50">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/60 dark:border-slate-800/60">
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Thông báo</span>
               <button
@@ -84,7 +84,7 @@ export function NotificationBell() {
             ) : !list?.items.length ? (
               <div className="px-4 py-6 text-center text-sm text-slate-400">Chưa có thông báo nào.</div>
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              <ul className="divide-y divide-slate-100 dark:divide-slate-800 ">
                 {list.items.map((notification) => (
                   <li key={notification._id}>
                     <button

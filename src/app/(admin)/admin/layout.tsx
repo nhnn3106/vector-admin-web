@@ -113,7 +113,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+          <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto no-scrollbar">
             {navItems.map((item) => {
               const isActive = pathname === item.href;
               const Icon = item.icon;

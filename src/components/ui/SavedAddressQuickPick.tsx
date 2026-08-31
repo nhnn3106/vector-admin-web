@@ -30,7 +30,7 @@ export function SavedAddressQuickPick({ onSelect, title = 'Chọn từ sổ đ�
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 w-72 max-h-80 overflow-y-auto rounded-xl border border-border-strong/60 bg-white shadow-lg z-50 custom-scrollbar">
+          <div className="absolute right-0 top-full mt-2 w-72 max-h-80 overflow-y-auto rounded-xl border border-border-strong/60 bg-white shadow-lg z-50 no-scrollbar">
             <div className="px-4 py-2.5 border-b border-border-strong/40">
               <span className="text-xs font-semibold text-slate-heading">Sổ địa chỉ</span>
             </div>

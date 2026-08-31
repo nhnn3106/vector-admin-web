@@ -71,7 +71,7 @@ export function DashboardSidebar() {
   };
 
   return (
-    <aside className={`flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-50 h-screen overflow-y-auto custom-scrollbar transition-all duration-300 shadow-sm ${isExpanded ? 'w-[240px]' : 'w-[70px] md:w-[80px]'}`}>
+    <aside className={`flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-50 h-screen overflow-y-auto no-scrollbar transition-all duration-300 shadow-sm ${isExpanded ? 'w-[240px]' : 'w-[70px] md:w-[80px]'}`}>
       {/* Top Header / Hamburger */}
       <div
         className={`h-16 w-full flex items-center ${isExpanded ? 'justify-between px-6' : 'justify-center'} border-b border-border-strong/30 cursor-pointer hover:bg-gray-50 transition-colors`}

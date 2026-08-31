@@ -210,7 +210,7 @@ export default function RegisterBusinessPage() {
             )}
           </div>
 
-          <div className="overflow-y-auto flex-1 custom-scrollbar">
+          <div className="overflow-y-auto flex-1 no-scrollbar">
             {step === 1 && (
               <form onSubmit={handleNextStep} className="flex flex-col gap-4 animate-[fadeIn_0.3s_ease-out] px-1 pb-1">
                 <div className="flex flex-col gap-1">

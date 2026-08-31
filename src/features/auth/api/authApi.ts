@@ -38,6 +38,21 @@ export const authApi = baseApi.injectEndpoints({
         } catch (error) {}
       }
     }),
+    refresh: builder.mutation<AuthResponse<TokenResponse>, { refreshToken: string }>({
+      query: (data) => ({
+        url: '/v1/auth/refresh',
+        method: 'POST',
+        body: data,
+      }),
+      async onQueryStarted(args, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.data) {
+            dispatch(setCredentials(data.data));
+          }
+        } catch (error) {}
+      }
+    }),
     forgotPassword: builder.mutation<AuthResponse<null>, ForgotPasswordRequest>({
       query: (data) => ({
         url: "/v1/auth/forgot-password",
@@ -201,6 +216,7 @@ export const authApi = baseApi.injectEndpoints({
 
 export const {
   useLoginMutation,
+  useRefreshMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
   useSocialLoginMutation,
