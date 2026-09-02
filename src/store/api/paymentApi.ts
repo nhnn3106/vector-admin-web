@@ -5,6 +5,7 @@ import {
   DriverAdvanceT0,
   DriverAdvanceRequest,
   CodSettlementQr,
+  CodOutstanding,
   WithdrawalRequest,
   WalletDepositQr,
 } from '@/types/payment';
@@ -64,6 +65,13 @@ export const paymentApi = baseApi.injectEndpoints({
       providesTags: (result, error, driverId) => [{ type: 'Wallet', id: driverId }],
     }),
 
+    /** Bảng đối soát COD chưa nộp — chỉ vai trò back-office gọi được. */
+    getCodOutstanding: builder.query<CodOutstanding[], void>({
+      query: () => '/v1/wallets/cod-outstanding',
+      // Mọi biến động ví đều đổi số dư COD, nên bám tag ví ở mức danh sách.
+      providesTags: [{ type: 'Wallet', id: 'COD_OUTSTANDING' }],
+    }),
+
     // =========================================================
     // Nạp ví
     // =========================================================
@@ -113,6 +121,7 @@ export const {
   useGetAdvanceHistoryByDriverIdQuery,
   useRequestAdvanceT0Mutation,
   useGetCodSettlementQrQuery,
+  useGetCodOutstandingQuery,
   useGetDepositQrQuery,
   useGetPendingWithdrawalsQuery,
   useApproveWithdrawalMutation,

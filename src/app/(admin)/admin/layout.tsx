@@ -24,6 +24,7 @@ import {
   Package,
   Wallet,
   ArrowUp,
+  Coins,
   UserCircle,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
@@ -41,6 +42,7 @@ const navItems = [
   { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
   { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
+  { href: '/admin/cod-outstanding', label: 'COD Chưa Nộp', icon: Coins },
   { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
 ];
 

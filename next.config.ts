@@ -14,14 +14,10 @@ const nextConfig: NextConfig = {
         source: '/api/v1/auth/:path*',
         destination: `${gatewayUrl}/v1/auth/:path*`,
       },
-      {
-        source: '/api/v1/wallets/:path*',
-        destination: `${process.env.PAYMENT_SERVICE_URL || 'http://localhost:8084'}/api/v1/wallets/:path*`,
-      },
-      {
-        source: '/api/v1/payments/:path*',
-        destination: `${process.env.PAYMENT_SERVICE_URL || 'http://localhost:8084'}/api/v1/payments/:path*`,
-      },
+      // Ví và thanh toán đi chung đường với mọi thứ còn lại: gateway đã định
+      // tuyến /api/v1/wallets và /api/v1/payments sang payment-service. Trỏ
+      // thẳng cổng 8084 ở đây là chừa lại một đường vòng qua mặt gateway, và
+      // sẽ chết ngay khi ánh xạ cổng nội bộ bị đóng.
       {
         source: '/api/:path*',
         destination: `${gatewayUrl}/api/:path*`,

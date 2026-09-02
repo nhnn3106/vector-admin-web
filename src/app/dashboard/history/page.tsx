@@ -113,7 +113,7 @@ export default function OrderHistoryPage() {
     setIsDetailLoading(true);
     const refreshOrder = async () => {
       try {
-        const response = await fetch(`/api/v1/orders/${orderId}`);
+        const response = await authFetch(`/api/v1/orders/${orderId}`);
         const result = await response.json();
         if (isCurrent && result?.data) {
           setSelectedOrder((current: any) => current?.id === orderId ? result.data : current);
