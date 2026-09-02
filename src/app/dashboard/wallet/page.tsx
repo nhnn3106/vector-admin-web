@@ -28,12 +28,20 @@ function fmtDate(iso: string) {
   });
 }
 
-/** Chiều tiền theo góc nhìn của doanh nghiệp, không phải của hệ thống. */
+/**
+ * Chiều tiền theo góc nhìn của doanh nghiệp, không phải của hệ thống.
+ * Đủ toàn bộ TransactionType phía payment-service — thiếu loại nào thì dòng
+ * đó rơi về hiển thị tên kỹ thuật (vd. "COD_REMITTANCE_TO_BUSINESS") thay vì
+ * nhãn tiếng Việt, nên khi payment-service thêm loại mới phải cập nhật cả ở
+ * đây và {@code (admin)/admin/finance/page.tsx} (map tương tự cho phía ví
+ * tài xế).
+ */
 const TX_META: Record<string, { label: string; sign: '+' | '-' }> = {
   DEPOSIT: { label: 'Nạp tiền vào ví', sign: '+' },
-  PAYMENT: { label: 'Thanh toán cước vận chuyển', sign: '-' },
-  REFUND: { label: 'Hoàn tiền', sign: '+' },
+  PAYMENT: { label: 'Giữ tiền phí ship', sign: '-' },
+  REFUND: { label: 'Hoàn tiền phí ship', sign: '+' },
   COD_SETTLEMENT: { label: 'Nhận tiền thu hộ', sign: '+' },
+  COD_REMITTANCE_TO_BUSINESS: { label: 'Nhận tiền hàng thu hộ', sign: '+' },
   WITHDRAWAL: { label: 'Rút tiền', sign: '-' },
 };
 
@@ -43,11 +51,15 @@ export default function EnterpriseWalletPage() {
 
   const [depositAmount, setDepositAmount] = useState<number>(QUICK_AMOUNTS[1]);
 
+  // Không có socket riêng cho ví (giống WalletWidget) — poll để trang không
+  // đứng yên khi số dư đổi ở nơi khác (đặt đơn giữ tiền, đối soát COD...).
   const { data: wallet, isFetching: walletLoading } = useGetWalletByUserIdQuery(userId!, {
     skip: !userId,
+    pollingInterval: 30_000,
   });
   const { data: transactions = [], isFetching: txLoading } = useGetTransactionsByUserIdQuery(userId!, {
     skip: !userId,
+    pollingInterval: 30_000,
   });
   const { data: depositQr } = useGetDepositQrQuery(
     { userId: userId!, amount: depositAmount },

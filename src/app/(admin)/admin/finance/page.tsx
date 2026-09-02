@@ -54,12 +54,48 @@ function fmtDate(iso: string) {
   });
 }
 
+/**
+ * Đủ toàn bộ TransactionType phía payment-service (xem
+ * fit.iuh.se.paymentservice.entity.TransactionType) — trước đây chỉ có 5/17
+ * loại, các bút toán ký quỹ/waterfall (chiếm phần lớn lịch sử ví tài xế) rơi
+ * về hiển thị tên kỹ thuật thô như "DRIVER_ESCROW_HOLD". `sign` khớp với
+ * CREDIT_TYPES bên payment-service (PaymentTransactionNotifyListener) để
+ * không hiển thị sai chiều tiền.
+ */
 const TX_CONFIG: Record<
   string,
   { label: string; icon: React.ReactNode; color: string; bg: string; sign: '+' | '-' }
 > = {
   DEPOSIT: {
     label: 'Nạp tiền',
+    icon: <ArrowDown size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    sign: '+',
+  },
+  COLLATERAL_DEPOSIT: {
+    label: 'Nạp ký quỹ',
+    icon: <ArrowDown size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    sign: '+',
+  },
+  WITHDRAWAL: {
+    label: 'Rút tiền',
+    icon: <ArrowUp size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  PAYMENT: {
+    label: 'Giữ tiền phí ship',
+    icon: <ArrowUp size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  REFUND: {
+    label: 'Hoàn tiền phí ship',
     icon: <ArrowDown size={14} />,
     color: 'text-emerald-600 dark:text-emerald-400',
     bg: 'bg-emerald-100 dark:bg-emerald-900/30',
@@ -86,12 +122,75 @@ const TX_CONFIG: Record<
     bg: 'bg-violet-100 dark:bg-violet-900/30',
     sign: '+',
   },
-  WITHDRAWAL: {
-    label: 'Rút tiền',
+  GROSS_EARNING: {
+    label: 'Cước gộp chuyến',
+    icon: <Truck size={14} />,
+    color: 'text-slate-600 dark:text-slate-300',
+    bg: 'bg-slate-100 dark:bg-slate-800/60',
+    sign: '+',
+  },
+  PLATFORM_FEE_DEDUCTION: {
+    label: 'Phí nền tảng',
+    icon: <Percent size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  OVERDUE_COD_DEDUCTION: {
+    label: 'Trừ nợ COD',
+    icon: <Percent size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  MARGIN_LOAN_DISBURSEMENT: {
+    label: 'Giải ngân vay ký quỹ',
+    icon: <ArrowDown size={14} />,
+    color: 'text-violet-600 dark:text-violet-400',
+    bg: 'bg-violet-100 dark:bg-violet-900/30',
+    sign: '+',
+  },
+  MARGIN_LOAN_REPAYMENT: {
+    label: 'Trừ nợ vay ký quỹ',
+    icon: <Percent size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  NET_PAYOUT: {
+    label: 'Thực nhận chuyến',
+    icon: <CheckCircle size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    sign: '+',
+  },
+  DRIVER_ESCROW_HOLD: {
+    label: 'Giữ ký quỹ tiền hàng',
+    icon: <ArrowUp size={14} />,
+    color: 'text-amber-600 dark:text-amber-400',
+    bg: 'bg-amber-100 dark:bg-amber-900/30',
+    sign: '-',
+  },
+  DRIVER_ESCROW_REFUND: {
+    label: 'Hoàn ký quỹ tiền hàng',
+    icon: <ArrowDown size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    sign: '+',
+  },
+  COD_REMITTANCE_TO_BUSINESS: {
+    label: 'Chuyển tiền hàng cho doanh nghiệp',
     icon: <ArrowUp size={14} />,
     color: 'text-red-500 dark:text-red-400',
     bg: 'bg-red-100 dark:bg-red-900/30',
     sign: '-',
+  },
+  SHIPPING_FEE_PAYOUT: {
+    label: 'Nhận phí vận chuyển',
+    icon: <Truck size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    sign: '+',
   },
 };
 
