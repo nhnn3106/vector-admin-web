@@ -401,7 +401,7 @@ export default function KycApprovalsPage() {
                         {v.vehicleType}
                       </td>
                       <td className="px-6 py-4 font-mono">
-                        {(v.maxWeight / 1000).toFixed(1)} Tấn ({v.maxWeight} kg)
+                        {((v.maxWeight ?? 0) / 1000).toFixed(1)} Tấn ({v.maxWeight ?? 0} kg)
                       </td>
                       <td className="px-6 py-4 font-mono text-slate-500">
                         {v.boxLength} x {v.boxWidth} x {v.boxHeight} m
@@ -630,9 +630,9 @@ export default function KycApprovalsPage() {
                         <p className="font-semibold text-slate-400">CBM THÙNG:</p>
                         <p className="font-mono font-bold text-blue-500 mt-1">
                           {(
-                            selectedVehicleDetail.boxLength *
-                            selectedVehicleDetail.boxWidth *
-                            selectedVehicleDetail.boxHeight
+                            (selectedVehicleDetail.boxLength ?? 0) *
+                            (selectedVehicleDetail.boxWidth ?? 0) *
+                            (selectedVehicleDetail.boxHeight ?? 0)
                           ).toFixed(2)}{' '}
                           m³
                         </p>

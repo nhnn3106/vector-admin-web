@@ -11,6 +11,15 @@ import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/fea
 import { LocationInput } from '@/components/ui/LocationInput';
 import { API_CONFIG } from '@/config/api';
 
+/** Khớp với ALLOWED_REGISTRATION_CONTENT_TYPES của storage-service. */
+const ALLOWED_LICENSE_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+];
+
 export default function RegisterBusinessPage() {
   const router = useRouter();
   const [registerEnterprise] = useRegisterEnterpriseMutation();
@@ -97,6 +106,12 @@ export default function RegisterBusinessPage() {
     try {
       let businessLicenseUrl = "";
       if (businessLicenseFile) {
+        // Storage chỉ ký URL cho các loại tệp giấy tờ. Chặn ngay ở đây để người
+        // dùng thấy lý do, thay vì nhận 400 trống không từ backend.
+        if (!ALLOWED_LICENSE_TYPES.includes(businessLicenseFile.type)) {
+          throw new Error('Giấy phép kinh doanh chỉ nhận ảnh JPG, PNG, WebP hoặc tệp PDF.');
+        }
+
         // 1. Xin Presigned URL từ Backend
         const ext = businessLicenseFile.name.split('.').pop();
         const apiBaseUrl = API_CONFIG.apiBaseUrl;
@@ -104,7 +119,12 @@ export default function RegisterBusinessPage() {
           fileName: `license.${ext}`,
           contentType: businessLicenseFile.type,
         });
-        const res = await fetch(`${apiBaseUrl}/v1/upload/presigned-url?${query.toString()}`);
+        // Nhánh `registration` là đường public duy nhất của storage-service —
+        // người đăng ký chưa có tài khoản nên chưa thể có token. Đường cũ
+        // `/v1/upload/presigned-url` không tồn tại ở storage-service.
+        const res = await fetch(
+          `${apiBaseUrl}/v1/upload/registration/business-license/presigned-url?${query.toString()}`,
+        );
         if (!res.ok) throw new Error("Could not get presigned URL");
         const { uploadUrl, fileUrl } = await res.json();
 
@@ -357,7 +377,7 @@ export default function RegisterBusinessPage() {
                       )}
                       <input 
                         type="file" 
-                        accept=".pdf,.jpg,.jpeg,.png"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp"
                         className="hidden"
                         onChange={(e) => {
                           if (e.target.files && e.target.files[0]) {

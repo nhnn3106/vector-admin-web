@@ -120,6 +120,21 @@ export interface WithdrawalRequest {
   processedAt?: string | null;
 }
 
+/** Một dòng trong bảng COD chưa nộp của kế toán. */
+export interface CodOutstanding {
+  /** Khoá ví — id người dùng IAM, khớp với `Driver.userId` của fleet-service. */
+  userId: string;
+  /** Tiền mặt đã thu hộ nhưng chưa nộp lại. */
+  codHoldingBalance: number;
+  /** Trần thu hộ; chạm trần là khoá không nhận đơn COD mới. */
+  codLimit: number;
+  isCodLocked: boolean;
+  balance: number;
+  marginLoanBalance: number;
+  /** Khoản thu hộ cũ nhất chưa được bù đắp; null khi số dư treo đến từ nguồn khác. */
+  oldestUnsettledAt: string | null;
+}
+
 export interface WalletDepositQr {
   userId: string;
   suggestedAmount: number;
