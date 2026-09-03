@@ -2,10 +2,19 @@
 
 import React, { useEffect, useState } from 'react';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
-import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X } from 'lucide-react';
+import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X, Ban } from 'lucide-react';
 import Link from 'next/link';
+import toast from 'react-hot-toast';
 import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
+
+// Đơn ở các trạng thái này chưa giao xong nên vẫn huỷ được — khớp đúng logic
+// phía OrderServiceImpl.cancelOrder (chặn DELIVERED/CANCELED, còn RETURNING/
+// RETURNED tuy kỹ thuật gọi được nhưng không còn ý nghĩa nên cũng ẩn nút).
+const CANCELLABLE_STATUSES = new Set([
+  'CREATED', 'PARTIALLY_ASSIGNED', 'ASSIGNED', 'PICKING_UP',
+  'PARTIALLY_PICKED_UP', 'PICKED_UP', 'PARTIALLY_IN_TRANSIT', 'IN_TRANSIT',
+]);
 
 // Map order statuses to display formatting
 // Khoá phải khớp enum OrderStatus của order-service: CANCELED một chữ L, và
@@ -52,6 +61,8 @@ export default function OrderHistoryPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<any>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     if (userProfileData?.data?.id) {
@@ -136,6 +147,29 @@ export default function OrderHistoryPage() {
 
   const openOrderDetails = (order: any) => {
     setSelectedOrder(order);
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget) return;
+    setIsCancelling(true);
+    try {
+      const params = new URLSearchParams({ reason: 'Huỷ bởi doanh nghiệp từ trang lịch sử đơn hàng' });
+      if (userProfileData?.data?.id) params.set('cancelledByUserId', userProfileData.data.id);
+      const res = await authFetch(`/api/v1/orders/${cancelTarget.id}/cancel?${params.toString()}`, { method: 'POST' });
+      const result = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(result?.message || 'Không thể huỷ đơn hàng.');
+      }
+      const updated = result?.data;
+      setOrders((prev) => prev.map((o) => (o.id === cancelTarget.id ? { ...o, ...updated } : o)));
+      setSelectedOrder((prev: any) => (prev?.id === cancelTarget.id ? { ...prev, ...updated } : prev));
+      toast.success(`Đã huỷ đơn ${cancelTarget.orderCode}.`);
+      setCancelTarget(null);
+    } catch (error: any) {
+      toast.error(error.message || 'Không thể huỷ đơn hàng.');
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   return (
@@ -265,13 +299,24 @@ export default function OrderHistoryPage() {
                           )}
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <button 
-                            onClick={() => openOrderDetails(order)}
-                            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary-600 bg-primary-50 rounded-xl hover:bg-primary-100 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
-                          >
-                            <Eye className="w-4 h-4" />
-                            Chi tiết
-                          </button>
+                          <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+                            <button
+                              onClick={() => openOrderDetails(order)}
+                              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary-600 bg-primary-50 rounded-xl hover:bg-primary-100 transition-colors"
+                            >
+                              <Eye className="w-4 h-4" />
+                              Chi tiết
+                            </button>
+                            {CANCELLABLE_STATUSES.has(order.status) && (
+                              <button
+                                onClick={() => setCancelTarget(order)}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
+                              >
+                                <Ban className="w-4 h-4" />
+                                Huỷ đơn
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -384,10 +429,16 @@ export default function OrderHistoryPage() {
                       <span className="text-slate-muted">Phương thức</span>
                       <span className="font-medium text-slate-heading">{selectedOrder.paymentMethod}</span>
                     </div>
-                    <div className="flex justify-between items-center pb-3 border-b border-slate-200">
-                      <span className="text-slate-muted">Thu hộ (COD)</span>
-                      <span className="font-medium text-slate-heading">{selectedOrder.codAmount ? VND_FORMATTER.format(selectedOrder.codAmount) : '0 ₫'}</span>
-                    </div>
+                    {selectedOrder.paymentMethod === 'COD' && (
+                      <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+                        <span className="text-slate-muted">Thu hộ (COD)</span>
+                        <span className="font-medium text-slate-heading">
+                          {VND_FORMATTER.format((selectedOrder.items || []).reduce(
+                            (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,
+                          ))}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex justify-between items-center pt-1">
                       <span className="font-medium text-slate-heading">Cước vận chuyển</span>
                       <span className="text-lg font-bold text-primary-600">{selectedOrder.shippingFee ? VND_FORMATTER.format(selectedOrder.shippingFee) : '---'}</span>
@@ -397,7 +448,63 @@ export default function OrderHistoryPage() {
               </div>
 
             </div>
+
+            {CANCELLABLE_STATUSES.has(selectedOrder.status) && (
+              <div className="px-6 py-4 border-t border-border-strong bg-slate-50/50 flex justify-end">
+                <button
+                  onClick={() => setCancelTarget(selectedOrder)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
+                >
+                  <Ban className="w-4 h-4" />
+                  Huỷ đơn hàng này
+                </button>
+              </div>
+            )}
           </div>
+        </div>
+      )}
+
+      {/* Cancel Confirmation Modal */}
+      {cancelTarget && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={() => {
+            if (!isCancelling) setCancelTarget(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-2xl border border-white/70 bg-white p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)]"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-600">Huỷ đơn hàng</p>
+            <h2 className="mt-2 text-lg font-bold tracking-tight text-slate-900">
+              Huỷ đơn {cancelTarget.orderCode}?
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Đơn sẽ chuyển sang trạng thái Đã huỷ. Nếu đã đặt trước (PREPAID), phí ship đang giữ sẽ được hoàn lại vào ví ngay. Hành động này không thể hoàn tác.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                disabled={isCancelling}
+                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCancel}
+                disabled={isCancelling}
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isCancelling ? 'Đang huỷ...' : 'Xác nhận huỷ đơn'}
+              </button>
+            </div>
+          </section>
         </div>
       )}
     </div>

@@ -12,15 +12,17 @@ export type TransactionType =
   | 'WITHDRAWAL'
   | 'PAYMENT'
   | 'REFUND'
-  | 'COD_COLLECTED'
-  | 'COD_SETTLEMENT'
   | 'ADVANCE_T0_DISBURSEMENT'
   | 'GROSS_EARNING'
   | 'PLATFORM_FEE_DEDUCTION'
-  | 'OVERDUE_COD_DEDUCTION'
   | 'MARGIN_LOAN_DISBURSEMENT'
   | 'MARGIN_LOAN_REPAYMENT'
-  | 'NET_PAYOUT';
+  | 'NET_PAYOUT'
+  | 'DRIVER_ESCROW_HOLD'
+  | 'DRIVER_ESCROW_REFUND'
+  | 'DRIVER_ESCROW_REMITTED'
+  | 'COD_REMITTANCE_TO_BUSINESS'
+  | 'SHIPPING_FEE_PAYOUT';
 
 export type TransactionStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
 
@@ -28,12 +30,8 @@ export interface Wallet {
   id: number;
   userId: string;
   balance: number;
-  /** Tiền đang giữ cho các đơn chưa hoàn thành. */
+  /** Tiền đang giữ cho các đơn chưa hoàn thành (escrow ký quỹ theo đơn). */
   holdBalance: number;
-  /** Tiền mặt tài xế đã thu hộ nhưng chưa nộp lại. */
-  codHoldingBalance: number;
-  codLimit: number;
-  isCodLocked: boolean;
   /** Ví ký quỹ của tài xế. */
   depositBalance: number;
   /** Dư nợ vay ký quỹ. */
@@ -80,17 +78,6 @@ export interface DriverAdvanceT0 {
   disbursedAt: string;
 }
 
-export interface CodSettlementQr {
-  driverId: string;
-  amountToSettle: number;
-  bankName: string;
-  accountNumber: string;
-  accountHolder: string;
-  transferContent: string;
-  /** Quick-link VietQR, dùng trực tiếp làm src của thẻ img. */
-  qrImageUrl: string;
-}
-
 export interface DriverAdvanceRequest {
   driverId: string;
   manifestId: string;
@@ -118,21 +105,6 @@ export interface WithdrawalRequest {
   processedBy?: string | null;
   requestedAt: string;
   processedAt?: string | null;
-}
-
-/** Một dòng trong bảng COD chưa nộp của kế toán. */
-export interface CodOutstanding {
-  /** Khoá ví — id người dùng IAM, khớp với `Driver.userId` của fleet-service. */
-  userId: string;
-  /** Tiền mặt đã thu hộ nhưng chưa nộp lại. */
-  codHoldingBalance: number;
-  /** Trần thu hộ; chạm trần là khoá không nhận đơn COD mới. */
-  codLimit: number;
-  isCodLocked: boolean;
-  balance: number;
-  marginLoanBalance: number;
-  /** Khoản thu hộ cũ nhất chưa được bù đắp; null khi số dư treo đến từ nguồn khác. */
-  oldestUnsettledAt: string | null;
 }
 
 export interface WalletDepositQr {

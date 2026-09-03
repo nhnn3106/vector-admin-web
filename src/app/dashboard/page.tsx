@@ -131,7 +131,7 @@ export default function DashboardPage() {
   
   // Location specific details
   const [pickupDetails, setPickupDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
-  const [dropoffDetails, setDropoffDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '', cod: 0 });
+  const [dropoffDetails, setDropoffDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
 
   const [routeData, setRouteData] = useState<any>(null);
   const [routeProgress, setRouteProgress] = useState<number>(0);
@@ -649,10 +649,6 @@ export default function DashboardPage() {
       return 'Số điện thoại người nhận không hợp lệ.';
     }
 
-    if (!Number.isFinite(Number(dropoffDetails.cod)) || Number(dropoffDetails.cod) < 0) {
-      return 'Tiền COD phải là một số không âm.';
-    }
-
     if (!orderDetails || !Array.isArray(orderDetails.items) || orderDetails.items.length === 0) {
       return 'Vui lòng khai báo ít nhất một kiện hàng.';
     }
@@ -690,7 +686,6 @@ export default function DashboardPage() {
         customerId: userProfileData?.data?.id,
         enterpriseId: userProfileData?.data?.enterpriseProfile?.id,
         paymentMethod,
-        codAmount: dropoffDetails.cod,
         serviceType: orderDetails.serviceType,
         priorityType: 'NORMAL',
         notes: dropoffDetails.notes,
@@ -749,7 +744,7 @@ export default function DashboardPage() {
       setDropoff(null);
       setForceDropoffAddress(undefined);
       setOrderDetails(null);
-      setDropoffDetails({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '', cod: 0 });
+      setDropoffDetails({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
 
     } catch (error) {
       console.error(error);
@@ -874,10 +869,6 @@ export default function DashboardPage() {
                        <input type="tel" required inputMode="tel" minLength={9} maxLength={20} placeholder="Số điện thoại *" value={dropoffDetails.phone} onChange={e => { setDropoffDetails(p => ({...p, phone: e.target.value})); setOrderFormError(null); }} className="min-w-0 flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
                     </div>
                     <input type="text" placeholder="Ghi chú địa chỉ (VD: Mặt tiền, Hẻm...)" value={dropoffDetails.notes} onChange={e => setDropoffDetails(p => ({...p, notes: e.target.value}))} className="w-full text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
-                    <div className="flex items-center gap-3 bg-orange-50/50 p-2.5 rounded-lg border border-orange-100">
-                      <span className="text-sm font-medium text-slate-heading whitespace-nowrap">Thu hộ COD (VNĐ)</span>
-                      <input type="number" placeholder="0" value={dropoffDetails.cod || ''} onChange={e => setDropoffDetails(p => ({...p, cod: Number(e.target.value)}))} className="min-w-0 flex-1 text-sm text-right font-bold text-orange-600 border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
-                    </div>
 
                     <div>
                       <span className="text-sm font-medium text-slate-heading">Thanh toán phí ship</span>
@@ -905,6 +896,12 @@ export default function DashboardPage() {
                           Thanh toán qua ví
                         </button>
                       </div>
+
+                      {paymentMethod === 'COD' && (
+                        <p className="mt-3 text-xs text-slate-muted">
+                          Người nhận sẽ trả tổng giá trị khai báo của các kiện hàng (nhập ở bước khai báo kiện bên dưới) cộng với phí ship.
+                        </p>
+                      )}
 
                       {paymentMethod === 'PREPAID' && pricingQuote && (
                         walletShortfall > 0 ? (
