@@ -37,6 +37,11 @@ export function NotificationBell() {
 
   useNotificationSocket((notification) => {
     dispatch(baseApi.util.invalidateTags([{ type: 'Notification', id: 'LIST' }, { type: 'Notification', id: 'UNREAD_COUNT' }]));
+    // Biến động ví (nạp/rút/COD đối soát...) phải thấy ngay, không đợi vòng
+    // poll 30s tiếp theo của WalletWidget/trang Ví — xem ghi chú trong đó.
+    if (notification.type === 'WALLET_TRANSACTION') {
+      dispatch(baseApi.util.invalidateTags([{ type: 'Wallet' }, { type: 'WalletTransaction' }]));
+    }
     toast(notification.title, { icon: '🔔', duration: 5000 });
   });
 

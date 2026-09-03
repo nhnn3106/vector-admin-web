@@ -48,6 +48,8 @@ export interface OrderItem {
   widthCm?: number;
   heightCm?: number;
   price?: number;
+  /** Giá trị khai báo của kiện — cơ sở ký quỹ tài xế, và với đơn COD cũng là tiền thu hộ. */
+  declaredValue?: number;
 }
 
 export interface OrderHistory {
@@ -95,7 +97,6 @@ export interface Order {
   finalAmount?: number;
   paymentMethod?: string;
   paymentStatus?: string;
-  codAmount?: number;
   status: OrderStatus;
   serviceType: ServiceType;
   priorityType: PriorityType;

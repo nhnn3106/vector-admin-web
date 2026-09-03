@@ -40,7 +40,6 @@ const TX_META: Record<string, { label: string; sign: '+' | '-' }> = {
   DEPOSIT: { label: 'Nạp tiền vào ví', sign: '+' },
   PAYMENT: { label: 'Giữ tiền phí ship', sign: '-' },
   REFUND: { label: 'Hoàn tiền phí ship', sign: '+' },
-  COD_SETTLEMENT: { label: 'Nhận tiền thu hộ', sign: '+' },
   COD_REMITTANCE_TO_BUSINESS: { label: 'Nhận tiền hàng thu hộ', sign: '+' },
   WITHDRAWAL: { label: 'Rút tiền', sign: '-' },
 };
@@ -51,8 +50,8 @@ export default function EnterpriseWalletPage() {
 
   const [depositAmount, setDepositAmount] = useState<number>(QUICK_AMOUNTS[1]);
 
-  // Không có socket riêng cho ví (giống WalletWidget) — poll để trang không
-  // đứng yên khi số dư đổi ở nơi khác (đặt đơn giữ tiền, đối soát COD...).
+  // NotificationBell invalidate tag Wallet khi có thông báo WALLET_TRANSACTION
+  // (giống WalletWidget) — poll ở đây chỉ là lưới an toàn khi socket rớt.
   const { data: wallet, isFetching: walletLoading } = useGetWalletByUserIdQuery(userId!, {
     skip: !userId,
     pollingInterval: 30_000,
@@ -89,7 +88,7 @@ export default function EnterpriseWalletPage() {
       </header>
 
       {/* Số dư */}
-      <section className="grid gap-4 sm:grid-cols-3 mb-8">
+      <section className="grid gap-4 sm:grid-cols-2 mb-8">
         <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-100">Số dư khả dụng</p>
           <p className="text-2xl font-black mt-2 tabular-nums">
@@ -98,16 +97,6 @@ export default function EnterpriseWalletPage() {
           <p className="text-[11px] text-blue-100 mt-2">
             Đang giữ cho đơn chưa xong: {fmtVnd(wallet?.holdBalance ?? 0)}
           </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Tiền thu hộ chờ về
-          </p>
-          <p className="text-2xl font-black mt-2 text-slate-800 tabular-nums">
-            {fmtVnd(wallet?.codHoldingBalance ?? 0)}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-2">Tài xế đã thu, chưa nộp lại công ty.</p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5">

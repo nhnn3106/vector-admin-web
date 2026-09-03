@@ -284,12 +284,18 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
                  <span className="font-semibold text-slate-heading">{order.paymentMethod === 'COD' ? 'Tiền mặt' : order.paymentMethod}</span>
               </div>
               
-              <div className="pt-3 border-t border-dashed border-gray-200">
-                <div className="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-100">
-                   <span className="text-sm font-bold text-orange-800">Tiền cần thu hộ (COD)</span>
-                   <span className="text-lg font-bold text-orange-600">{formatMoney(order.codAmount)}</span>
+              {order.paymentMethod === 'COD' && (
+                <div className="pt-3 border-t border-dashed border-gray-200">
+                  <div className="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-100">
+                     <span className="text-sm font-bold text-orange-800">Tiền cần thu hộ (COD)</span>
+                     <span className="text-lg font-bold text-orange-600">
+                       {formatMoney((order.items || []).reduce(
+                         (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,
+                       ))}
+                     </span>
+                  </div>
                 </div>
-              </div>
+              )}
            </div>
         </div>
 
