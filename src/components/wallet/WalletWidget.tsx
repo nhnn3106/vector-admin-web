@@ -22,7 +22,9 @@ export function WalletWidget() {
 
   const { data: wallet, isFetching } = useGetWalletByUserIdQuery(userId!, {
     skip: !userId,
-    // Không có socket riêng cho ví: polling để widget tự cập nhật khi số dư đổi ở nơi khác.
+    // NotificationBell invalidate tag Wallet khi có thông báo WALLET_TRANSACTION
+    // (cập nhật gần như ngay lập tức); polling ở đây chỉ là lưới an toàn cho
+    // lúc socket rớt hoặc biến động ví không kèm thông báo.
     pollingInterval: 30_000,
   });
 
