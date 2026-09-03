@@ -329,7 +329,23 @@ export default function DashboardPage() {
               ? current.map((order) => order.id === refreshedOrder.id ? refreshedOrder : order)
               : [refreshedOrder, ...current];
           });
-          setActiveOrder((current: any) => current?.id === refreshedOrder.id ? refreshedOrder : current);
+          // Giao thành công thì rời khỏi panel theo dõi đơn này ngay: còn đơn
+          // khác đang theo dõi (doanh nghiệp giao nhiều đơn cùng lúc) thì
+          // chuyển sang đơn đó luôn, hết đơn mới quay về form tạo đơn — không
+          // để kẹt ở trạng thái "HOÀN THÀNH" chờ bấm back qua từng đơn.
+          const isViewingDeliveredOrder = refreshedOrder.status === 'DELIVERED' && activeOrder?.id === refreshedOrder.id;
+          const nextTrackedOrder = isViewingDeliveredOrder
+            ? activeOrders.find((order) => order.id !== refreshedOrder.id) ?? null
+            : null;
+
+          setActiveOrder((current: any) => {
+            if (current?.id !== refreshedOrder.id) return current;
+            return refreshedOrder.status === 'DELIVERED' ? nextTrackedOrder : refreshedOrder;
+          });
+          if (isViewingDeliveredOrder && !nextTrackedOrder) {
+            setRouteData(null);
+            setRouteInfo(null);
+          }
           if (refreshedOrder.status !== 'CREATED') setDispatchAttention(null);
         } catch (error) {
           console.error('Error fetching updated order status:', error);
