@@ -6,10 +6,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
-import { CheckCircle, Building, Mail, Phone, Lock, FileText, ArrowLeft, MapPin } from 'lucide-react';
+import { CheckCircle, Building, Mail, Phone, Lock, FileText, ArrowLeft, MapPin, Locate } from 'lucide-react';
 import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/features/auth/api/authApi';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { API_CONFIG } from '@/config/api';
+
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
 /** Khớp với ALLOWED_REGISTRATION_CONTENT_TYPES của storage-service. */
 const ALLOWED_LICENSE_TYPES = [
@@ -44,6 +46,46 @@ export default function RegisterBusinessPage() {
   const [latitude, setLatitude] = useState<number | null>(null);
   const [businessLicenseFile, setBusinessLicenseFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isLocating, setIsLocating] = useState(false);
+  const [forceStreetAddress, setForceStreetAddress] = useState<string | undefined>(undefined);
+
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      alert('Trình duyệt không hỗ trợ Geolocation');
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      const { latitude: lat, longitude: lng } = position.coords;
+      try {
+        const res = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${MAPBOX_TOKEN}&language=vi`);
+        const data = await res.json();
+        if (data.features && data.features.length > 0) {
+          const feature = data.features[0];
+          setLongitude(lng);
+          setLatitude(lat);
+          setStreetAddress(feature.place_name);
+          setForceStreetAddress(feature.place_name);
+          if (errors.streetAddress) setErrors(prev => ({ ...prev, streetAddress: '' }));
+        } else {
+          alert('Không thể xác định địa chỉ từ toạ độ hiện tại.');
+        }
+      } catch (error) {
+        console.error("Error reverse geocoding:", error);
+        alert('Có lỗi xảy ra khi lấy địa chỉ.');
+      } finally {
+        setIsLocating(false);
+      }
+    }, (error) => {
+      setIsLocating(false);
+      alert('Không thể lấy vị trí hiện tại: ' + error.message);
+    }, {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 60000
+    });
+  };
 
   const validateStep1 = () => {
     const newErrors: Record<string, string> = {};
@@ -345,6 +387,17 @@ export default function RegisterBusinessPage() {
                       hoverTextClass="hover:text-primary-blue"
                       showBorder={false}
                       className="flex-1 px-4 py-3.5"
+                      rightIcon={
+                        <button
+                          type="button"
+                          disabled={isLocating}
+                          onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
+                          className={`p-1 transition-colors rounded ${isLocating ? 'text-blue-400 bg-blue-50 cursor-not-allowed' : 'hover:text-primary-blue hover:bg-blue-100 bg-blue-50 text-blue-500'}`}
+                          title="Lấy vị trí hiện tại của thiết bị"
+                        >
+                          {isLocating ? <div className="w-4 h-4 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div> : <Locate size={16} />}
+                        </button>
+                      }
                       onSelectLocation={(loc) => {
                         if (loc && loc.center) {
                           setLongitude(loc.center[0]);
@@ -357,6 +410,7 @@ export default function RegisterBusinessPage() {
                           setStreetAddress('');
                         }
                       }}
+                      externalValue={forceStreetAddress}
                     />
                   </div>
                   {errors.streetAddress && <span className="text-red-500 text-xs ml-1">{errors.streetAddress}</span>}
