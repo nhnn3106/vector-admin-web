@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { MapPinned, Plus, Pencil, Trash2, User, Phone, X, Check, Star } from 'lucide-react';
+import { MapPinned, Plus, Pencil, Trash2, User, Phone, X, Check, Star, Locate } from 'lucide-react';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { MapAddressPicker } from '@/components/ui/MapAddressPicker';
 import { Input } from '@/components/ui/Input/Input';
@@ -16,6 +16,8 @@ import {
   type SavedAddress,
   type SavedAddressRequest,
 } from '@/store/api/savedAddressApi';
+
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
 const emptyDraft = (): SavedAddressRequest & { center: [number, number] | null } => ({
   label: '',
@@ -49,6 +51,43 @@ function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormP
       center: [initial.longitude, initial.latitude] as [number, number],
     };
   });
+  const [isLocating, setIsLocating] = useState(false);
+  const [forceAddress, setForceAddress] = useState<string | undefined>(undefined);
+
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error('Trình duyệt không hỗ trợ Geolocation');
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      const { latitude: lat, longitude: lng } = position.coords;
+      try {
+        const res = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${MAPBOX_TOKEN}&language=vi`);
+        const data = await res.json();
+        if (data.features && data.features.length > 0) {
+          const feature = data.features[0];
+          setDraft((p) => ({ ...p, address: feature.place_name, center: [lng, lat] }));
+          setForceAddress(feature.place_name);
+        } else {
+          toast.error('Không thể xác định địa chỉ từ toạ độ hiện tại.');
+        }
+      } catch (error) {
+        console.error('Error reverse geocoding:', error);
+        toast.error('Có lỗi xảy ra khi lấy địa chỉ.');
+      } finally {
+        setIsLocating(false);
+      }
+    }, (error) => {
+      setIsLocating(false);
+      toast.error('Không thể lấy vị trí hiện tại: ' + error.message);
+    }, {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 60000,
+    });
+  };
 
   const handleSave = async () => {
     if (!draft.center) {
@@ -84,7 +123,18 @@ function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormP
           hoverTextClass="group-hover:text-primary-blue"
           placeholder="Tìm và chọn địa chỉ"
           initialValue={initial?.address}
-          rightIcon={<MapPinned size={16} />}
+          externalValue={forceAddress}
+          rightIcon={
+            <button
+              type="button"
+              disabled={isLocating}
+              onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
+              className={`p-1 transition-colors rounded ${isLocating ? 'text-blue-400 bg-blue-50 cursor-not-allowed' : 'hover:text-primary-blue hover:bg-blue-100 bg-blue-50 text-blue-500'}`}
+              title="Lấy vị trí hiện tại của thiết bị"
+            >
+              {isLocating ? <div className="w-4 h-4 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div> : <Locate size={16} />}
+            </button>
+          }
           onSelectLocation={(location) => {
             if (location?.center) {
               setDraft((p) => ({ ...p, address: location.place_name, center: location.center }));
