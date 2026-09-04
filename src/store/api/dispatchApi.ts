@@ -3,6 +3,7 @@ import {
   Manifest,
   AutoDispatchPlanRequest,
   AutoDispatchPlanResponse,
+  ManualAssignRequest,
 } from '@/types/dispatch';
 
 export const dispatchApi = baseApi.injectEndpoints({
@@ -45,6 +46,21 @@ export const dispatchApi = baseApi.injectEndpoints({
         { type: 'Task', id: 'LIST' },
       ],
     }),
+
+    manualAssignOrder: builder.mutation<{ success: boolean; data: Manifest }, ManualAssignRequest>({
+      query: (body) => ({
+        url: '/v1/dispatch/manual-assign',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [
+        { type: 'Manifest', id: 'LIST' },
+        { type: 'Order', id: 'LIST' },
+        { type: 'Vehicle', id: 'LIST' },
+        { type: 'Driver', id: 'LIST' },
+        { type: 'Task', id: 'LIST' },
+      ],
+    }),
   }),
 });
 
@@ -52,4 +68,5 @@ export const {
   useGetManifestsQuery,
   useGetManifestByIdQuery,
   useTriggerAutoDispatchMutation,
+  useManualAssignOrderMutation,
 } = dispatchApi;

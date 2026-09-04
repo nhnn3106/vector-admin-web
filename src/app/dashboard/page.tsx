@@ -156,7 +156,7 @@ export default function DashboardPage() {
   const pickupSeededRef = useRef(false);
 
   // Fetch current user profile to get enterprise address
-  const { data: userProfileData } = useGetMeQuery();
+  const { data: userProfileData, isLoading: isProfileLoading } = useGetMeQuery();
 
   // Thông tin người gửi lấy từ hồ sơ doanh nghiệp: form không có ô nhập nào cho
   // bên gửi, mà order-service bắt buộc senderName/senderPhone không rỗng.
@@ -171,9 +171,16 @@ export default function DashboardPage() {
     }));
   }, [userProfileData]);
 
-  const { data: savedAddresses } = useGetSavedAddressesQuery(undefined, {
+  const { data: savedAddresses, isLoading: isSavedAddressesLoading } = useGetSavedAddressesQuery(undefined, {
     skip: !userProfileData?.data?.enterpriseProfile,
   });
+
+  // Sổ địa chỉ chỉ bắt đầu tải sau khi hồ sơ (có enterpriseProfile) tải xong,
+  // nên luôn có một khoảng savedAddresses = undefined. Nếu seed pickup ngay
+  // lúc đó, defaultEnterprisePickup sẽ rơi về địa chỉ KYC (fallback) thay vì
+  // địa chỉ mặc định thật trong sổ, và ref khoá lại khiến nó không bao giờ
+  // được cập nhật nữa dù sổ địa chỉ tải xong sau đó.
+  const isAddressBookSettled = !isProfileLoading && !isSavedAddressesLoading;
 
   // Ví doanh nghiệp — chỉ cần khi chọn thanh toán trực tuyến, nhưng cứ giữ nóng
   // sẵn để không có độ trễ lúc người dùng bấm đổi phương thức thanh toán.
@@ -224,17 +231,22 @@ export default function DashboardPage() {
   }, [userProfileData, savedAddresses]);
 
   useEffect(() => {
-    if (!defaultEnterprisePickup || pickupSeededRef.current) return;
+    if (!isAddressBookSettled || !defaultEnterprisePickup || pickupSeededRef.current) return;
 
     pickupSeededRef.current = true;
     setPickup(defaultEnterprisePickup);
+    // LocationInput chỉ tự đồng bộ initialValue lúc query còn rỗng; đến lúc
+    // effect này chạy, initialValue có thể đã bị khoá vào giá trị fallback
+    // (địa chỉ KYC) render trước đó khi savedAddresses chưa tải xong — phải
+    // ép ghi đè qua externalValue để ô input hiển thị đúng địa chỉ mặc định.
+    setForcePickupAddress(defaultEnterprisePickup.place_name);
     setViewState(prev => ({
       ...prev,
       longitude: defaultEnterprisePickup.center[0],
       latitude: defaultEnterprisePickup.center[1],
       zoom: 14
     }));
-  }, [defaultEnterprisePickup]);
+  }, [defaultEnterprisePickup, isAddressBookSettled]);
 
   useEffect(() => {
     const customerId = userProfileData?.data?.id;

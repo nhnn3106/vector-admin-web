@@ -75,3 +75,10 @@ export interface AutoDispatchPlanResponse {
   unassignedOrderIds: string[];
   manifests: Manifest[];
 }
+
+/** Dispatch Board drag-and-drop: assign one order directly to one chosen vehicle. */
+export interface ManualAssignRequest {
+  orderId: string;
+  vehicleId: string;
+  driverId?: string;
+}
