@@ -36,6 +36,15 @@ export interface Manifest {
   updatedAt: string;
 }
 
+/** Compact manifest identity used by order tracking. */
+export interface ManifestSummary {
+  id: string;
+  manifestCode: string;
+  status: string;
+  totalOrders: number;
+  createdAt: string;
+}
+
 export interface LocationDto {
   lat: number;
   lng: number;

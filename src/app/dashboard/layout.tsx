@@ -22,7 +22,7 @@ export default function DashboardLayout({
           <NotificationBell />
         </div>
       </div>
-      <div className="flex h-screen w-screen overflow-hidden bg-surface-paper">
+      <div className="fixed inset-0 flex overflow-hidden bg-surface-paper">
         <DashboardSidebar />
         <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-hidden">{children}</div>
