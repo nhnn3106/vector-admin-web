@@ -93,27 +93,33 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           }`}
         >
           {/* Header */}
-          <div className="h-16 flex items-center justify-between px-6 border-b border-slate-200/60 dark:border-slate-800/60">
-            <div className="flex items-center gap-3 overflow-hidden">
+          <div className="relative h-16 flex items-center justify-center border-b border-slate-200/60 dark:border-slate-800/60">
+            <div
+              className={`absolute left-6 flex items-center gap-3 overflow-hidden transition-all duration-300 ease-in-out ${
+                isSidebarOpen ? 'max-w-48 opacity-100' : 'max-w-0 opacity-0 -translate-x-2 pointer-events-none'
+              }`}
+            >
               <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 text-white font-extrabold text-lg select-none">
                 V
               </div>
-              {isSidebarOpen && (
-                <span className="font-bold text-base tracking-tight whitespace-nowrap bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent">
-                  Vector Fleet
-                </span>
-              )}
+              <span className="font-bold text-base tracking-tight whitespace-nowrap bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent">
+                Vector Fleet
+              </span>
             </div>
             <button
               onClick={() => dispatch(toggleSidebar())}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              aria-label={isSidebarOpen ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
+              title={isSidebarOpen ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
+              className={`absolute p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-300 ease-in-out ${
+                isSidebarOpen ? 'right-4' : 'left-1/2 -translate-x-1/2'
+              }`}
             >
               {isSidebarOpen ? <CaretLeft size={20} /> : <List size={20} />}
             </button>
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto no-scrollbar">
+          <nav className={`flex-1 py-6 space-y-1.5 overflow-y-auto no-scrollbar ${isSidebarOpen ? 'px-4' : 'px-2'}`}>
             {navItems.map((item) => {
               const isActive = pathname === item.href;
               const Icon = item.icon;
@@ -121,20 +127,29 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 select-none group relative ${
+                  className={`flex items-center py-3 rounded-xl transition-all duration-200 select-none group relative ${
+                    isSidebarOpen ? 'gap-4 px-4' : 'justify-center px-0'
+                  } ${
                     isActive
                       ? 'bg-blue-500 text-white font-semibold shadow-md shadow-blue-500/10'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                   }`}
                 >
                   <Icon size={22} weight={isActive ? 'bold' : 'regular'} className="flex-shrink-0" />
-                  {isSidebarOpen ? (
-                    <span className="text-[0.95rem] tracking-tight">{item.label}</span>
-                  ) : (
-                    <span className="absolute left-16 bg-slate-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
-                      {item.label}
-                    </span>
-                  )}
+                  <span
+                    className={`overflow-hidden whitespace-nowrap text-[0.95rem] tracking-tight transition-all duration-300 ease-in-out ${
+                      isSidebarOpen ? 'max-w-48 opacity-100' : 'max-w-0 opacity-0'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                  <span
+                    className={`absolute left-16 bg-slate-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap pointer-events-none z-50 transition-opacity duration-200 ${
+                      isSidebarOpen ? 'opacity-0' : 'opacity-0 group-hover:opacity-100'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}

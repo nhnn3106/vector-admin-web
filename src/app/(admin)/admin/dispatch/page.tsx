@@ -1,6 +1,19 @@
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragStartEvent,
+  type DragEndEvent,
+  type DragOverEvent,
+} from '@dnd-kit/core';
 import { motion } from 'framer-motion';
 import Map, { Source, Layer, Marker, Popup } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -39,6 +52,7 @@ import {
 import { useGetOrdersQuery } from '@/store/api/orderApi';
 import { useGetVehiclesQuery, useGetDriversQuery } from '@/store/api/fleetApi';
 import { useFleetLocations } from '@/hooks/useFleetLocations';
+import { useDispatchRoute } from '@/hooks/useDispatchRoute';
 import { Manifest, ManifestStop } from '@/types/dispatch';
 import { Order } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
@@ -52,6 +66,56 @@ const ZONES = [
   { id: 'HCM-EAST', name: 'Khu Đông (TP. Thủ Đức)' },
   { id: 'HCM-WEST', name: 'Khu Tây (Tân Bình, Bình Tân, Q.6)' },
 ];
+
+// Vật thể đang kéo: cả đơn, hoặc một kiện (shipment unit) lẻ trong đơn.
+type DragPayload = { kind: 'order' | 'unit'; order: Order; unitId?: string };
+// Đích thả: một xe (tạo chuyến mới) hoặc một chuyến đang chạy (chèn add-on).
+type DropPayload = { kind: 'vehicle'; vehicle: Vehicle } | { kind: 'manifest'; manifest: Manifest };
+
+function Draggable({
+  id,
+  data,
+  className,
+  children,
+}: {
+  id: string;
+  data: DragPayload;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data });
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      className={`${className || ''} cursor-grab active:cursor-grabbing ${isDragging ? 'opacity-40' : ''}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Droppable({
+  id,
+  data,
+  disabled,
+  className,
+  children,
+}: {
+  id: string;
+  data: DropPayload;
+  disabled?: boolean;
+  className?: string;
+  children: (state: { isOver: boolean }) => React.ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id, data, disabled });
+  return (
+    <div ref={setNodeRef} className={className}>
+      {children({ isOver: isOver && !disabled })}
+    </div>
+  );
+}
 
 export default function DispatchBoardPage() {
   const mapRef = useRef<any>(null);
@@ -87,16 +151,20 @@ export default function DispatchBoardPage() {
   const [manualAssignOrder, { isLoading: isManualAssigning }] = useManualAssignOrderMutation();
 
   // State
-  const [activeTab, setActiveTab] = useState<'manifests' | 'orders' | 'fleet'>('manifests');
+  const [activeTab, setActiveTab] = useState<'manifests' | 'orders' | 'fleet'>('orders');
   const [selectedZone, setSelectedZone] = useState<string>('HCM-ALL');
   const [selectedManifestId, setSelectedManifestId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [popupInfo, setPopupInfo] = useState<ManifestStop | null>(null);
   const [mapStyle, setMapStyle] = useState<'streets' | 'satellite'>('streets');
   const [routeGeoJson, setRouteGeoJson] = useState<any>(null);
-  const [redispatchPanelOpen, setRedispatchPanelOpen] = useState<boolean>(true);
-  const [draggedOrder, setDraggedOrder] = useState<Order | null>(null);
-  const [dragOverVehicleId, setDragOverVehicleId] = useState<string | null>(null);
+  const [redispatchPanelOpen, setRedispatchPanelOpen] = useState<boolean>(false);
+  const [routeDetailsOpen, setRouteDetailsOpen] = useState<boolean>(false);
+  const [draggedItem, setDraggedItem] = useState<DragPayload | null>(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+
+  // Kéo đủ 6px mới bắt đầu drag để click bung danh sách kiện không bị nuốt.
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const [viewState, setViewState] = useState({
     longitude: 106.6881,
@@ -133,9 +201,16 @@ export default function DispatchBoardPage() {
     refetchCanceledOrders();
   };
 
-  // Tổng cân nặng / thể tích kiện hàng của một đơn — cơ sở so khớp với thùng xe.
-  const getOrderDemand = (order: Order) => {
-    const items = order.items || [];
+  // Nhu cầu tải/thể tích/kích thước lớn nhất của một đơn, hoặc chỉ của một kiện
+  // (shipment unit) khi kéo kiện lẻ — cơ sở so khớp với thùng xe.
+  const getOrderDemand = (order: Order, unitId?: string) => {
+    let items = order.items || [];
+    if (unitId) {
+      // Một kiện = một parcel của một orderItem (quantity 1). Chỉ tính đúng item đó.
+      const unit = (order.shipmentUnits || []).find((u) => u.id === unitId);
+      const item = items.find((i) => i.id === unit?.orderItemId);
+      items = item ? [{ ...item, quantity: 1 }] : [];
+    }
     const weightKg = items.reduce((sum, item) => sum + (item.weightKg || 0) * (item.quantity || 1), 0);
     const volumeCbm = items.reduce(
       (sum, item) =>
@@ -153,18 +228,42 @@ export default function DispatchBoardPage() {
     return { weightKg, volumeCbm, maxDims };
   };
 
-  // Kiểm tra đơn có "vừa" xe không: tải trọng, thể tích thùng, và kích thước
-  // từng kiện (xoay chiều tự do) so với 3 cạnh thùng xe. Đây là phép kiểm tra
-  // nhanh trên UI trước — dispatcher-service vẫn tự kiểm tra lại khi thả.
-  const checkVehicleFit = (order: Order, vehicle: Vehicle) => {
-    const demand = getOrderDemand(order);
+  // Tải/thể tích một xe đang chở trên chuyến đang chạy (các stop PICKUP đã lấy
+  // trừ DELIVERY đã giao) — để kiểm "còn chỗ" khi thả vào manifest đang chạy.
+  const getManifestLoad = (manifest: Manifest) => {
+    let weightKg = 0;
+    let volumeCbm = 0;
+    for (const stop of manifest.stops || []) {
+      if (['SUCCESS', 'COMPLETED'].includes(stop.status)) {
+        if (stop.stopType === 'PICKUP') {
+          weightKg += stop.weightKg || 0;
+          volumeCbm += stop.volumeCbm || 0;
+        } else if (stop.stopType === 'DELIVERY') {
+          weightKg -= stop.weightKg || 0;
+          volumeCbm -= stop.volumeCbm || 0;
+        }
+      }
+    }
+    return { weightKg: Math.max(0, weightKg), volumeCbm: Math.max(0, volumeCbm) };
+  };
+
+  // Kiểm tra "vừa" xe: tải trọng, thể tích thùng, và kích thước từng kiện (xoay
+  // chiều tự do) so với 3 cạnh thùng. `currentLoad` để trừ phần xe đang chở khi
+  // thả vào chuyến đang chạy. Đây là phép kiểm nhanh trên UI — dispatcher-service
+  // vẫn chặn cứng lại khi thả.
+  const checkVehicleFit = (order: Order, vehicle: Vehicle, unitId?: string, currentLoad?: { weightKg: number; volumeCbm: number }) => {
+    const demand = getOrderDemand(order, unitId);
+    const usedWeight = currentLoad?.weightKg || 0;
+    const usedVolume = currentLoad?.volumeCbm || 0;
     const maxWeightKg = vehicle.maxWeight || 0;
     const maxVolumeCbm =
       vehicle.boxLength && vehicle.boxWidth && vehicle.boxHeight
         ? (vehicle.boxLength * vehicle.boxWidth * vehicle.boxHeight) / 1_000_000
         : 0;
-    const weightOk = maxWeightKg <= 0 || demand.weightKg <= maxWeightKg;
-    const volumeOk = maxVolumeCbm <= 0 || demand.volumeCbm <= maxVolumeCbm;
+    const remainingWeight = maxWeightKg - usedWeight;
+    const remainingVolume = maxVolumeCbm - usedVolume;
+    const weightOk = maxWeightKg <= 0 || demand.weightKg <= remainingWeight;
+    const volumeOk = maxVolumeCbm <= 0 || demand.volumeCbm <= remainingVolume;
     let dimsOk = true;
     if (vehicle.boxLength && vehicle.boxWidth && vehicle.boxHeight) {
       const box = [vehicle.boxLength, vehicle.boxWidth, vehicle.boxHeight].sort((a, b) => a - b);
@@ -186,23 +285,48 @@ export default function DispatchBoardPage() {
     };
   };
 
-  const handleOrderDragStart = (order: Order) => {
-    setDraggedOrder(order);
-    setActiveTab('fleet');
+  const refetchAllDispatch = () => {
+    refetchManifests();
+    refetchOrders();
+    refetchVehicles();
+    refetchDrivers();
+    refetchRedispatchOrders();
   };
 
-  const handleOrderDragEnd = () => {
-    setDraggedOrder(null);
-    setDragOverVehicleId(null);
+  const handleDragStart = (event: DragStartEvent) => {
+    const data = event.active.data.current as DragPayload | undefined;
+    if (data) setDraggedItem(data);
   };
 
-  const handleDropOnVehicle = async (vehicle: Vehicle) => {
-    const order = draggedOrder;
-    setDraggedOrder(null);
-    setDragOverVehicleId(null);
-    if (!order) return;
+  const handleDragEnd = (event: DragEndEvent) => {
+    const drag = event.active.data.current as DragPayload | undefined;
+    const drop = event.over?.data.current as DropPayload | undefined;
+    setDraggedItem(null);
+    if (!drag || !drop) return;
+    if (isManualAssigning) {
+      toast('Một thao tác điều phối đang được xử lý. Vui lòng chờ hoàn tất.');
+      return;
+    }
+    const shipmentUnitIds = drag.kind === 'unit' && drag.unitId ? [drag.unitId] : undefined;
+    if (drop.kind === 'vehicle') {
+      void handleAssignToVehicle(drag.order, drop.vehicle, shipmentUnitIds);
+    } else {
+      void handleAppendToManifest(drag.order, drop.manifest, shipmentUnitIds);
+    }
+  };
 
-    const fit = checkVehicleFit(order, vehicle);
+  // Nhãn cho toast/thông báo: "đơn ORD-1" hoặc "kiện Uxx của đơn ORD-1".
+  const dragLabel = (order: Order, shipmentUnitIds?: string[]) => {
+    if (shipmentUnitIds?.length) {
+      const unit = (order.shipmentUnits || []).find((u) => u.id === shipmentUnitIds[0]);
+      return `kiện ${unit?.unitCode || shipmentUnitIds[0]} (đơn ${order.orderCode})`;
+    }
+    return `đơn ${order.orderCode}`;
+  };
+
+  const handleAssignToVehicle = async (order: Order, vehicle: Vehicle, shipmentUnitIds?: string[]) => {
+    const label = dragLabel(order, shipmentUnitIds);
+    const fit = checkVehicleFit(order, vehicle, shipmentUnitIds?.[0]);
     if (!fit.isActive) {
       toast.error(`Xe ${vehicle.plateNumber} hiện không hoạt động (${vehicle.status}).`);
       return;
@@ -212,23 +336,33 @@ export default function DispatchBoardPage() {
       return;
     }
     if (!fit.fits) {
-      toast.error(`Đơn ${order.orderCode} không vừa xe ${vehicle.plateNumber} (vượt tải trọng hoặc kích thước thùng).`);
+      toast.error(`${label} không vừa xe ${vehicle.plateNumber} (vượt tải trọng hoặc kích thước thùng).`);
       return;
     }
 
     try {
-      toast.loading(`Đang điều phối ${order.orderCode} vào xe ${vehicle.plateNumber}...`, { id: 'manual-assign' });
-      await manualAssignOrder({ orderId: order.id, vehicleId: vehicle.id }).unwrap();
+      toast.loading(`Đang điều phối ${label} vào xe ${vehicle.plateNumber}...`, { id: 'manual-assign' });
+      await manualAssignOrder({ orderId: order.id, vehicleId: vehicle.id, shipmentUnitIds }).unwrap();
       toast.dismiss('manual-assign');
-      toast.success(`Đã điều phối đơn ${order.orderCode} vào xe ${vehicle.plateNumber}!`);
-      refetchManifests();
-      refetchOrders();
-      refetchVehicles();
-      refetchDrivers();
-      refetchRedispatchOrders();
+      toast.success(`Đã điều phối ${label} vào xe ${vehicle.plateNumber}!`);
+      refetchAllDispatch();
     } catch (error: any) {
       toast.dismiss('manual-assign');
       toast.error(error?.data?.message || error?.message || 'Điều phối thất bại.');
+    }
+  };
+
+  const handleAppendToManifest = async (order: Order, manifest: Manifest, shipmentUnitIds?: string[]) => {
+    const label = dragLabel(order, shipmentUnitIds);
+    try {
+      toast.loading(`Đang đề xuất bổ sung ${label} vào chuyến ${manifest.manifestCode}...`, { id: 'manual-assign' });
+      await manualAssignOrder({ orderId: order.id, targetManifestId: manifest.id, shipmentUnitIds }).unwrap();
+      toast.dismiss('manual-assign');
+      toast.success(`Đã gửi đề xuất bổ sung ${label} tới tài xế của chuyến ${manifest.manifestCode}. Chờ tài xế nhận.`);
+      refetchAllDispatch();
+    } catch (error: any) {
+      toast.dismiss('manual-assign');
+      toast.error(error?.data?.message || error?.message || 'Không chèn được vào chuyến đang chạy.');
     }
   };
 
@@ -239,6 +373,7 @@ export default function DispatchBoardPage() {
     }
     return manifests.find((m) => m.id === selectedManifestId) || manifests[0] || null;
   }, [manifests, selectedManifestId]);
+  const { route: safeRouteGeoJson } = useDispatchRoute(selectedManifest, MAPBOX_TOKEN);
 
   // Set initial selected manifest
   useEffect(() => {
@@ -284,13 +419,19 @@ export default function DispatchBoardPage() {
     const sortedStops = [...stopsWithCoords].sort((a, b) => a.sequenceOrder - b.sequenceOrder);
     const coordinates = sortedStops.map((s) => [s.lng!, s.lat!]);
 
+    const controller = new AbortController();
+
     // Try fetching driving directions from Mapbox if token available
     if (MAPBOX_TOKEN && coordinates.length >= 2) {
       const coordString = coordinates.map((c) => `${c[0]},${c[1]}`).join(';');
       fetch(
         `https://api.mapbox.com/directions/v5/mapbox/driving/${coordString}?geometries=geojson&overview=full&access_token=${MAPBOX_TOKEN}`,
+        { signal: controller.signal },
       )
-        .then((res) => res.json())
+        .then((res) => {
+          if (!res.ok) throw new Error('Unable to load route');
+          return res.json();
+        })
         .then((data) => {
           if (data.routes && data.routes[0]) {
             setRouteGeoJson({
@@ -310,7 +451,8 @@ export default function DispatchBoardPage() {
             });
           }
         })
-        .catch(() => {
+        .catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
           // Fallback to straight line
           setRouteGeoJson({
             type: 'Feature',
@@ -349,6 +491,7 @@ export default function DispatchBoardPage() {
         { padding: 70, duration: 1200 },
       );
     }
+    return () => controller.abort();
   }, [selectedManifest]);
 
   const handleRefreshAll = () => {
@@ -356,6 +499,7 @@ export default function DispatchBoardPage() {
     refetchOrders();
     refetchVehicles();
     refetchDrivers();
+    refetchRedispatchOrders();
     toast.success('Dữ liệu điều phối đã được làm mới!');
   };
 
@@ -366,9 +510,31 @@ export default function DispatchBoardPage() {
   }, [manifests]);
 
   return (
-    <div className="flex min-w-0 h-[calc(100vh-4rem)] -m-8 bg-surface-paper overflow-hidden">
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setDraggedItem(null)}
+    >
+    <>
+    <style jsx global>{`
+      .dispatch-board [class*='emerald'], .dispatch-board [class*='teal'] {
+        color: #2563eb !important;
+        border-color: #bfdbfe !important;
+        background-color: #eff6ff !important;
+        background-image: none !important;
+      }
+      .dispatch-board [class*='orange'], .dispatch-board [class*='red'] {
+        color: #a16207 !important;
+        border-color: #fde68a !important;
+        background-color: #fffbeb !important;
+        background-image: none !important;
+      }
+    `}</style>
+    <div className="dispatch-board flex min-w-0 h-[calc(100vh-4rem)] -m-8 bg-surface-paper overflow-hidden">
       {/* Left Panel — dashboard-style fixed width */}
-      <div className="w-[400px] flex-shrink-0 flex flex-col h-full bg-surface-paper border-r border-border-strong/60 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+      <div className="w-[340px] flex-shrink-0 flex flex-col h-full bg-surface-paper border-r border-border-strong/60 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
         {/* Navy header block, matching /dashboard */}
         <div className="bg-[#00264d] text-white p-6 rounded-br-3xl flex-shrink-0">
           <div className="flex items-start justify-between gap-2">
@@ -400,6 +566,7 @@ export default function DispatchBoardPage() {
             </select>
             <button
               onClick={handleRefreshAll}
+              disabled={isManifestsLoading || isOrdersLoading}
               title="Làm mới dữ liệu"
               className="p-2 rounded-lg bg-white/10 border border-white/20 text-white hover:bg-white/20 transition-colors flex-shrink-0"
             >
@@ -409,7 +576,7 @@ export default function DispatchBoardPage() {
         </div>
 
         {/* Compact KPI strip */}
-        <div className="flex min-w-0 items-center gap-2 px-4 py-3 overflow-x-auto no-scrollbar flex-shrink-0 border-b border-border-strong/40">
+        <div className="hidden">
           <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
             <p className="text-[10px] text-slate-muted flex items-center gap-1"><Package size={11} /> Chờ Điều Phối</p>
             <p className="text-base font-bold text-slate-heading">{pendingOrders.length}</p>
@@ -507,15 +674,24 @@ export default function DispatchBoardPage() {
                   filteredManifests.map((manifest) => {
                     const isSelected = selectedManifest?.id === manifest.id;
                     const stopCount = manifest.stops ? manifest.stops.length : 0;
+                    const isAppendable = manifest.status === 'ASSIGNED' || manifest.status === 'IN_PROGRESS';
                     return (
-                      <div
+                      <Droppable
                         key={manifest.id}
+                        id={`manifest:${manifest.id}`}
+                        data={{ kind: 'manifest', manifest }}
+                        disabled={!isAppendable || !draggedItem}
+                      >
+                        {({ isOver }) => (
+                      <div
                         onClick={() => setSelectedManifestId(manifest.id)}
                         className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
-                          isSelected
+                          isOver
+                            ? 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-400/40'
+                            : isSelected
                             ? 'bg-blue-50/60 border-blue-500/80 shadow-sm ring-1 ring-blue-500/30'
                             : 'bg-white border-slate-200/70 hover:border-slate-300'
-                        }`}
+                        } ${isAppendable && draggedItem ? 'outline-dashed outline-1 outline-emerald-300 outline-offset-2' : ''}`}
                       >
                         <div className="flex items-start justify-between">
                           <div>
@@ -573,6 +749,8 @@ export default function DispatchBoardPage() {
                           </div>
                         </div>
                       </div>
+                        )}
+                      </Droppable>
                     );
                   })
                 )}
@@ -588,45 +766,71 @@ export default function DispatchBoardPage() {
                     Không có đơn hàng nào chờ gom.
                   </div>
                 ) : (
-                  filteredOrders.map((order) => (
-                    <div
-                      key={order.id}
-                      draggable
-                      onDragStart={() => handleOrderDragStart(order)}
-                      onDragEnd={handleOrderDragEnd}
-                      className={`p-3.5 rounded-xl border bg-white text-xs space-y-2 cursor-grab active:cursor-grabbing transition-all hover:shadow-md ${
-                        draggedOrder?.id === order.id
-                          ? 'border-blue-400 opacity-50'
-                          : 'border-slate-200/70'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-800 flex items-center gap-1">
-                          <DotsSixVertical size={14} className="text-slate-300" />
-                          {order.orderCode}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                            {order.status}
+                  filteredOrders.map((order) => {
+                    const createdUnits = (order.shipmentUnits || []).filter((u) => u.status === 'CREATED');
+                    const isExpanded = expandedOrderId === order.id;
+                    return (
+                    <div key={order.id} className="rounded-xl border border-slate-200/70 bg-white">
+                      <Draggable id={`order:${order.id}`} data={{ kind: 'order', order }} className="p-3.5 text-xs space-y-2 transition-all hover:shadow-md rounded-t-xl">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-800 flex items-center gap-1">
+                            <DotsSixVertical size={14} className="text-slate-300" />
+                            {order.orderCode}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
-                            {order.serviceType}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              {order.status}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
+                              {order.serviceType}
+                            </span>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="space-y-1 text-[11px] text-slate-600">
-                        <div className="flex items-start gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-blue-500 mt-1 flex-shrink-0" />
-                          <span className="truncate"><strong>Lấy:</strong> {order.contact?.senderAddress || 'Chưa có địa chỉ'}</span>
+                        <div className="space-y-1 text-[11px] text-slate-600">
+                          <div className="flex items-start gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-blue-500 mt-1 flex-shrink-0" />
+                            <span className="truncate"><strong>Lấy:</strong> {order.contact?.senderAddress || 'Chưa có địa chỉ'}</span>
+                          </div>
+                          <div className="flex items-start gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-orange-500 mt-1 flex-shrink-0" />
+                            <span className="truncate"><strong>Giao:</strong> {order.contact?.receiverAddress || 'Chưa có địa chỉ'}</span>
+                          </div>
                         </div>
-                        <div className="flex items-start gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-orange-500 mt-1 flex-shrink-0" />
-                          <span className="truncate"><strong>Giao:</strong> {order.contact?.receiverAddress || 'Chưa có địa chỉ'}</span>
+                      </Draggable>
+
+                      {createdUnits.length > 0 && (
+                        <div className="px-3.5 pb-2">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
+                            className="w-full flex items-center justify-between text-[10px] font-semibold text-slate-500 hover:text-slate-700 py-1"
+                          >
+                            <span className="flex items-center gap-1"><Cube size={12} /> {createdUnits.length} kiện — kéo từng kiện để tách</span>
+                            <CaretRight size={11} className={`transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                          </button>
+                          {isExpanded && (
+                            <div className="mt-1 space-y-1">
+                              {createdUnits.map((unit) => (
+                                <Draggable
+                                  key={unit.id}
+                                  id={`unit:${order.id}:${unit.id}`}
+                                  data={{ kind: 'unit', order, unitId: unit.id }}
+                                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50 text-[10px] text-slate-600 transition-all"
+                                >
+                                  <DotsSixVertical size={11} className="text-slate-300 flex-shrink-0" />
+                                  <Cube size={11} className="text-blue-500 flex-shrink-0" />
+                                  <span className="font-semibold text-slate-700">{unit.unitCode}</span>
+                                  <span className="text-slate-400 ml-auto">Kiện #{unit.unitNumber}</span>
+                                </Draggable>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      </div>
+                      )}
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </>
             )}
@@ -641,27 +845,18 @@ export default function DispatchBoardPage() {
                   </div>
                 ) : (
                   vehicles.map((v) => {
-                    const isDragTarget = !!draggedOrder && dragOverVehicleId === v.id;
-                    const fit = draggedOrder && isDragTarget ? checkVehicleFit(draggedOrder, v) : null;
-                    const showRed = !!fit && !fit.fits;
                     const driver = drivers.find((d) => d.id === v.currentDriverId);
                     return (
+                      <Droppable key={v.id} id={`vehicle-card:${v.id}`} data={{ kind: 'vehicle', vehicle: v }} disabled={!draggedItem}>
+                        {({ isOver }) => {
+                          const fit = draggedItem && isOver ? checkVehicleFit(draggedItem.order, v, draggedItem.unitId) : null;
+                          const showRed = !!fit && !fit.fits;
+                          return (
                       <div
-                        key={v.id}
-                        onDragOver={(e) => {
-                          if (!draggedOrder) return;
-                          e.preventDefault();
-                          if (dragOverVehicleId !== v.id) setDragOverVehicleId(v.id);
-                        }}
-                        onDragLeave={() => setDragOverVehicleId((cur) => (cur === v.id ? null : cur))}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          handleDropOnVehicle(v);
-                        }}
                         className={`p-3.5 rounded-xl border text-xs space-y-1.5 transition-all ${
                           showRed
                             ? 'border-red-400 bg-red-50/80 ring-2 ring-red-400/40'
-                            : isDragTarget
+                            : isOver
                             ? 'border-emerald-400 bg-emerald-50/80 ring-2 ring-emerald-400/40'
                             : 'border-slate-200/70 bg-white'
                         }`}
@@ -672,12 +867,12 @@ export default function DispatchBoardPage() {
                               className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
                                 showRed
                                   ? 'bg-red-500 text-white'
-                                  : isDragTarget
+                                  : isOver
                                   ? 'bg-emerald-500 text-white'
                                   : 'bg-slate-100 text-slate-500'
                               }`}
                             >
-                              <Car size={14} weight={isDragTarget ? 'fill' : 'regular'} />
+                              <Car size={14} weight={isOver ? 'fill' : 'regular'} />
                             </span>
                             <span className="font-bold text-slate-800">
                               {v.plateNumber}
@@ -702,7 +897,7 @@ export default function DispatchBoardPage() {
                           Tài xế: <strong>{driver?.fullName || 'Chưa gán'}</strong>
                         </p>
 
-                        {isDragTarget && fit && (
+                        {isOver && fit && (
                           <div
                             className={`mt-2 pt-2 border-t text-[10px] space-y-1 ${
                               showRed
@@ -715,13 +910,16 @@ export default function DispatchBoardPage() {
                               <strong>{v.boxLength || 0}×{v.boxWidth || 0}×{v.boxHeight || 0} cm</strong>
                             </div>
                             <div className="flex justify-between">
-                              <span>Tải trọng cần / xe còn:</span>
+                              <span>Tải trọng cần / xe tối đa:</span>
                               <strong>{fit.demand.weightKg.toFixed(1)}kg / {fit.maxWeightKg}kg</strong>
                             </div>
                             <div className="flex justify-between">
-                              <span>Thể tích cần / xe còn:</span>
+                              <span>Thể tích cần / xe tối đa:</span>
                               <strong>{fit.demand.volumeCbm.toFixed(2)}m³ / {fit.maxVolumeCbm.toFixed(2)}m³</strong>
                             </div>
+                            {draggedItem?.kind === 'unit' && (
+                              <p className="text-slate-500">Đang tách 1 kiện khỏi đơn {draggedItem.order.orderCode}.</p>
+                            )}
                             {!fit.hasDriver ? (
                               <p className="font-bold">⚠ Xe chưa có tài xế được gán.</p>
                             ) : !fit.isActive ? (
@@ -734,6 +932,9 @@ export default function DispatchBoardPage() {
                           </div>
                         )}
                       </div>
+                          );
+                        }}
+                      </Droppable>
                     );
                   })
                 )}
@@ -770,12 +971,26 @@ export default function DispatchBoardPage() {
             {/* Map Style Controls */}
             <div className="flex items-center gap-2">
               <span
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-semibold text-blue-700"
                 title="Số xe đã duyệt & đang hoạt động đang có vị trí GPS trên bản đồ"
               >
                 <Truck size={13} weight="fill" />
                 {Object.keys(fleetLocations).length}/{activeVehiclesWithDriver.length} xe đang hiển thị
               </span>
+              <button
+                type="button"
+                onClick={() => setRouteDetailsOpen((open) => !open)}
+                className="px-3 py-1.5 rounded-lg bg-[#00264d] text-[11px] font-semibold text-white hover:bg-[#003b76] transition-colors"
+              >
+                Lộ trình
+              </button>
+              <button
+                type="button"
+                onClick={() => setRedispatchPanelOpen((open) => !open)}
+                className="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
+              >
+                Cần xử lý ({redispatchOrders.length})
+              </button>
               <button
                 onClick={() => setMapStyle(mapStyle === 'streets' ? 'satellite' : 'streets')}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-700 hover:bg-slate-50 transition-colors"
@@ -786,6 +1001,7 @@ export default function DispatchBoardPage() {
           </div>
 
           {/* Floating Redispatch/Cancelled Panel — top-right corner */}
+          {redispatchPanelOpen && (
           <div className="absolute top-16 right-3 z-20 w-72 max-h-[calc(100%-4.5rem)] flex flex-col bg-white/95 backdrop-blur border border-amber-300/70 rounded-2xl shadow-lg overflow-hidden">
             <button
               type="button"
@@ -813,17 +1029,12 @@ export default function DispatchBoardPage() {
                   </p>
                 ) : (
                   redispatchOrders.map((order) => (
-                    <div
+                    <Draggable
                       key={order.id}
-                      draggable
-                      onDragStart={() => handleOrderDragStart(order)}
-                      onDragEnd={handleOrderDragEnd}
-                      className={`p-2.5 rounded-xl border cursor-grab active:cursor-grabbing text-[11px] bg-white transition-all hover:shadow-md hover:-translate-y-0.5 ${
-                        draggedOrder?.id === order.id
-                          ? 'opacity-50 border-blue-400'
-                          : order.status === 'CANCELED'
-                          ? 'border-red-200'
-                          : 'border-orange-200'
+                      id={`redispatch:${order.id}`}
+                      data={{ kind: 'order', order }}
+                      className={`p-2.5 rounded-xl border text-[11px] bg-white transition-all hover:shadow-md hover:-translate-y-0.5 ${
+                        order.status === 'CANCELED' ? 'border-red-200' : 'border-orange-200'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -844,13 +1055,14 @@ export default function DispatchBoardPage() {
                       <p className="truncate text-slate-500">
                         {order.contact?.receiverAddress || 'Chưa có địa chỉ giao'}
                       </p>
-                      <p className="mt-1 text-[10px] text-slate-400">Kéo vào một xe ở tab &quot;Đội Xe&quot; để điều phối lại</p>
-                    </div>
+                      <p className="mt-1 text-[10px] text-slate-400">Kéo vào một xe (tab &quot;Đội Xe&quot;) hoặc một chuyến đang chạy để điều phối lại</p>
+                    </Draggable>
                   ))
                 )}
               </div>
             )}
           </div>
+          )}
 
           {/* Map Container */}
           <div className="flex-1 relative bg-slate-100 overflow-hidden">
@@ -875,8 +1087,8 @@ export default function DispatchBoardPage() {
                 }}
               >
                 {/* Route Line Layer */}
-                {routeGeoJson && (
-                  <Source id="route-source" type="geojson" data={routeGeoJson}>
+                {(safeRouteGeoJson || routeGeoJson) && (
+                  <Source id="route-source" type="geojson" data={safeRouteGeoJson || routeGeoJson}>
                     <Layer
                       id="route-line-bg"
                       type="line"
@@ -938,9 +1150,6 @@ export default function DispatchBoardPage() {
                 {activeVehiclesWithDriver.map((v) => {
                   const loc = v.currentDriverId ? fleetLocations[v.currentDriverId] : undefined;
                   if (!loc) return null;
-                  const isDragTarget = !!draggedOrder && dragOverVehicleId === v.id;
-                  const fit = draggedOrder && isDragTarget ? checkVehicleFit(draggedOrder, v) : null;
-                  const showRed = !!fit && !fit.fits;
                   return (
                     <Marker
                       key={`vehicle-${v.id}`}
@@ -952,31 +1161,29 @@ export default function DispatchBoardPage() {
                         setVehiclePopupInfo({ vehicle: v, longitude: loc.longitude, latitude: loc.latitude });
                       }}
                     >
-                      <div
-                        onDragOver={(e) => {
-                          if (!draggedOrder) return;
-                          e.preventDefault();
-                          if (dragOverVehicleId !== v.id) setDragOverVehicleId(v.id);
+                      <Droppable id={`vehicle-marker:${v.id}`} data={{ kind: 'vehicle', vehicle: v }} disabled={!draggedItem}>
+                        {({ isOver }) => {
+                          const fit = draggedItem && isOver ? checkVehicleFit(draggedItem.order, v, draggedItem.unitId) : null;
+                          const showRed = !!fit && !fit.fits;
+                          return (
+                          <div
+                            className={`relative cursor-pointer rounded-full border-2 border-white p-1.5 text-white shadow-lg transition-transform hover:scale-110 ${
+                              showRed
+                                ? 'bg-red-500 scale-125 ring-4 ring-red-300/50'
+                                : isOver
+                                ? 'bg-amber-500 scale-125 ring-4 ring-amber-300/50'
+                                : 'bg-emerald-600'
+                            }`}
+                            title={`${v.plateNumber} (${v.status})`}
+                          >
+                            <Truck size={14} weight="fill" />
+                            {!isOver && (
+                              <span className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-60" />
+                            )}
+                          </div>
+                          );
                         }}
-                        onDragLeave={() => setDragOverVehicleId((cur) => (cur === v.id ? null : cur))}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          handleDropOnVehicle(v);
-                        }}
-                        className={`relative cursor-pointer rounded-full border-2 border-white p-1.5 text-white shadow-lg transition-transform hover:scale-110 ${
-                          showRed
-                            ? 'bg-red-500 scale-125 ring-4 ring-red-300/50'
-                            : isDragTarget
-                            ? 'bg-amber-500 scale-125 ring-4 ring-amber-300/50'
-                            : 'bg-emerald-600'
-                        }`}
-                        title={`${v.plateNumber} (${v.status})`}
-                      >
-                        <Truck size={14} weight="fill" />
-                        {!isDragTarget && (
-                          <span className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-60" />
-                        )}
-                      </div>
+                      </Droppable>
                     </Marker>
                   );
                 })}
@@ -1052,7 +1259,7 @@ export default function DispatchBoardPage() {
           </div>
 
           {/* Bottom Stop Sequence Timeline (When Manifest is Selected) */}
-          {selectedManifest && selectedManifest.stops && selectedManifest.stops.length > 0 && (
+          {routeDetailsOpen && selectedManifest && selectedManifest.stops && selectedManifest.stops.length > 0 && (
             <div className="h-44 min-w-0 border-t border-slate-200/80 bg-white/95 backdrop-blur p-3 flex flex-col flex-shrink-0 z-10">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -1117,5 +1324,18 @@ export default function DispatchBoardPage() {
           )}
         </div>
     </div>
+    </>
+
+    <DragOverlay dropAnimation={null}>
+      {draggedItem ? (
+        <div className="px-3 py-2 rounded-xl bg-primary-blue text-white text-xs font-bold shadow-2xl flex items-center gap-1.5">
+          <DotsSixVertical size={14} />
+          {draggedItem.kind === 'unit'
+            ? `Kiện ${(draggedItem.order.shipmentUnits || []).find((u) => u.id === draggedItem.unitId)?.unitCode || ''}`
+            : `Đơn ${draggedItem.order.orderCode}`}
+        </div>
+      ) : null}
+    </DragOverlay>
+    </DndContext>
   );
 }
