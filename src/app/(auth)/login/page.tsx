@@ -63,7 +63,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-surface-paper">
+    <div className="fixed inset-0 flex overflow-hidden bg-surface-paper">
       {/* Left Panel - Hidden on small screens */}
       <div className="hidden md:block flex-1 relative bg-gray-50">
         <Image

@@ -261,11 +261,21 @@ export default function OrderHistoryPage() {
                           <div className="flex flex-col gap-1.5 text-sm">
                             <div className="flex items-center gap-2 truncate">
                               <div className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-                              <span className="truncate text-slate-body" title={order.contact?.senderAddress}>{order.contact?.senderAddress || 'N/A'}</span>
+                              <span
+                                className={`truncate ${order.contact?.senderLabel ? 'font-semibold text-slate-heading' : 'text-slate-body'}`}
+                                title={order.contact?.senderAddress}
+                              >
+                                {order.contact?.senderLabel || order.contact?.senderAddress || 'N/A'}
+                              </span>
                             </div>
                             <div className="flex items-center gap-2 truncate">
                               <div className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
-                              <span className="truncate text-slate-body" title={order.contact?.receiverAddress}>{order.contact?.receiverAddress || 'N/A'}</span>
+                              <span
+                                className={`truncate ${order.contact?.receiverLabel ? 'font-semibold text-slate-heading' : 'text-slate-body'}`}
+                                title={order.contact?.receiverAddress}
+                              >
+                                {order.contact?.receiverLabel || order.contact?.receiverAddress || 'N/A'}
+                              </span>
                             </div>
                           </div>
                         </td>
@@ -380,6 +390,9 @@ export default function OrderHistoryPage() {
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-blue-500 shadow-sm" />
                     <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Điểm lấy hàng</p>
+                    {selectedOrder.contact?.senderLabel && (
+                      <p className="font-bold text-slate-heading">{selectedOrder.contact.senderLabel}</p>
+                    )}
                     <p className="font-medium text-slate-heading">{selectedOrder.contact?.senderName} <span className="text-slate-muted font-normal">• {selectedOrder.contact?.senderPhone}</span></p>
                     <p className="text-sm text-slate-body mt-1">{selectedOrder.contact?.senderAddress}</p>
                   </div>
@@ -388,6 +401,9 @@ export default function OrderHistoryPage() {
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-orange-500 shadow-sm" />
                     <p className="text-xs font-semibold text-orange-600 uppercase tracking-wider mb-1">Điểm giao hàng</p>
+                    {selectedOrder.contact?.receiverLabel && (
+                      <p className="font-bold text-slate-heading">{selectedOrder.contact.receiverLabel}</p>
+                    )}
                     <p className="font-medium text-slate-heading">{selectedOrder.contact?.receiverName} <span className="text-slate-muted font-normal">• {selectedOrder.contact?.receiverPhone}</span></p>
                     <p className="text-sm text-slate-body mt-1">{selectedOrder.contact?.receiverAddress}</p>
                   </div>

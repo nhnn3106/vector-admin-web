@@ -3,6 +3,7 @@ import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronL
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverIdsForOrder } from '@/lib/order';
+import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
 
 interface DriverCardInfo {
   name: string;
@@ -21,6 +22,14 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
   const assignedDriverIds = getAssignedDriverIdsForOrder(order);
   const hasAssignedDriver = assignedDriverIds.length > 0;
   const assignedDriverIdsKey = assignedDriverIds.join('|');
+  const shipmentUnitIds = Array.isArray(order.shipmentUnits)
+    ? order.shipmentUnits.map((unit: { id?: string }) => unit.id).filter(Boolean) as string[]
+    : [];
+  const { data: manifestSummaries = [] } = useGetManifestSummariesByOrderQuery(
+    { orderId: order.id, shipmentUnitIds },
+    { skip: !order?.id },
+  );
+  const manifestCodes = manifestSummaries.map((manifest) => manifest.manifestCode);
 
   // Format currency
   const formatMoney = (amount: number) => {
@@ -131,6 +140,12 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
               <Copy size={16} className="opacity-70 group-hover:opacity-100" />
             </button>
           </div>
+          {manifestCodes.length > 0 && (
+            <p className="mt-2 text-xs font-medium text-white/80">
+              Chuyến: <span className="font-mono font-semibold text-white">{manifestCodes[0]}</span>
+              {manifestCodes.length > 1 && <span> · +{manifestCodes.length - 1}</span>}
+            </p>
+          )}
         </div>
       </div>
 
@@ -251,6 +266,9 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
                  </div>
                  <div className="flex-1">
                    <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Điểm lấy hàng</p>
+                   {contact.senderLabel && (
+                     <p className="text-sm font-bold text-slate-heading">{contact.senderLabel}</p>
+                   )}
                    <p className="text-sm font-bold text-slate-heading mb-1">{contact.senderName} <span className="text-slate-400 font-normal">({contact.senderPhone})</span></p>
                    <p className="text-sm text-slate-muted line-clamp-2">{contact.senderAddress}</p>
                  </div>
@@ -262,6 +280,9 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
                  </div>
                  <div className="flex-1">
                    <p className="text-xs font-semibold text-orange-500 uppercase tracking-wider mb-1">Điểm giao hàng</p>
+                   {contact.receiverLabel && (
+                     <p className="text-sm font-bold text-slate-heading">{contact.receiverLabel}</p>
+                   )}
                    <p className="text-sm font-bold text-slate-heading mb-1">{contact.receiverName} <span className="text-slate-400 font-normal">({contact.receiverPhone})</span></p>
                    <p className="text-sm text-slate-muted line-clamp-2">{contact.receiverAddress}</p>
                  </div>

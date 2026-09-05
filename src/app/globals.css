@@ -40,9 +40,18 @@
     color: transparent;
   }
 
+  /* no-scrollbar đánh dấu "đây là 1 vùng cuộn tự quản lý, không có thanh cuộn
+     hiển thị" — nhưng ẩn thanh cuộn không có nghĩa là chặn scroll-chaining:
+     khi lăn chuột đến hết mức của vùng này, trình duyệt vẫn đẩy phần cuộn dư
+     lên phần tử cha kế tiếp có thể cuộn được, dù cha đó overflow-hidden. Nếu
+     cha có nội dung cao hơn viewport dù chỉ 1px, cả app (map, sidebar, header
+     cố định) sẽ bị dịch chuyển theo. overscroll-behavior: contain dừng việc
+     chaining ngay tại đây.
+   */
   .no-scrollbar {
     scrollbar-width: none;
     -ms-overflow-style: none;
+    overscroll-behavior: contain;
   }
 
   .no-scrollbar::-webkit-scrollbar {

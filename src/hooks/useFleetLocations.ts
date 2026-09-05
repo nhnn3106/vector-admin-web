@@ -10,6 +10,7 @@ export interface FleetLocationEntry {
   longitude: number;
   latitude: number;
   timestamp?: string;
+  isStale?: boolean;
 }
 
 /**
@@ -43,6 +44,7 @@ export function useFleetLocations(driverIds: string[]) {
           longitude: loc.longitude,
           latitude: loc.latitude,
           timestamp: loc.lastSeenAt,
+          isStale: loc.isStale,
         };
       }
       return next;
@@ -81,7 +83,10 @@ export function useFleetLocations(driverIds: string[]) {
 
     socket.onAny((eventName: string, data: FleetLocationEntry) => {
       if (eventName.startsWith('driverLocation:') && data?.driverId) {
-        setLocations((prev) => ({ ...prev, [data.driverId]: data }));
+        setLocations((prev) => ({
+          ...prev,
+          [data.driverId]: { ...data, isStale: false },
+        }));
       }
     });
 

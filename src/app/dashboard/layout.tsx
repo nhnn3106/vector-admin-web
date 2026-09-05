@@ -6,7 +6,7 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { WalletWidget } from '@/components/wallet/WalletWidget';
 
 // Hằng số ở phạm vi module: mảng mới mỗi lần render sẽ làm effect của guard chạy lại.
-const ALLOWED_ROLES = ['BUSINESS', 'SUPER_ADMIN', 'DISPATCHER'];
+const ALLOWED_ROLES = ['BUSINESS'];
 
 export default function DashboardLayout({
   children,
@@ -22,7 +22,7 @@ export default function DashboardLayout({
           <NotificationBell />
         </div>
       </div>
-      <div className="flex h-screen w-screen overflow-hidden bg-surface-paper">
+      <div className="fixed inset-0 flex overflow-hidden bg-surface-paper">
         <DashboardSidebar />
         <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-hidden">{children}</div>

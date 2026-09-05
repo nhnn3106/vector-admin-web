@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ChevronRight, MoreVertical, Truck, Locate, Hand, MapPin } from 'lucide-react';
+import toast from 'react-hot-toast';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
@@ -12,9 +13,14 @@ import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
 import { SavedAddressQuickPick } from '@/components/ui/SavedAddressQuickPick';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
-import { useGetSavedAddressesQuery, type SavedAddress } from '@/store/api/savedAddressApi';
+import {
+  useGetSavedAddressesQuery,
+  useCreateSavedAddressMutation,
+  type SavedAddress,
+} from '@/store/api/savedAddressApi';
 import { useGetWalletByUserIdQuery, useGetDepositQrQuery } from '@/store/api/paymentApi';
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
+import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus } from '@/lib/order';
 
@@ -41,9 +47,37 @@ type DriverLocation = {
   lat: number;
   lng: number;
   lastSeenAt?: string;
+  isStale?: boolean;
 };
 
 type DriverLocationEntry = DriverLocation & { driverId: string };
+
+type DriverRouteSnapshot = {
+  contextKey: string;
+  lat: number;
+  lng: number;
+  fetchedAt: number;
+};
+
+const DRIVER_ROUTE_REFRESH_DISTANCE_METERS = 75;
+const DRIVER_ROUTE_REFRESH_INTERVAL_MS = 30_000;
+
+function distanceInMeters(
+  first: { lat: number; lng: number },
+  second: { lat: number; lng: number },
+): number {
+  const earthRadiusMeters = 6_371_000;
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeDelta = toRadians(second.lat - first.lat);
+  const longitudeDelta = toRadians(second.lng - first.lng);
+  const a =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(toRadians(first.lat)) *
+      Math.cos(toRadians(second.lat)) *
+      Math.sin(longitudeDelta / 2) ** 2;
+
+  return 2 * earthRadiusMeters * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 const ActiveOrdersStrip = ({
   orders,
@@ -79,6 +113,11 @@ const ActiveOrdersStrip = ({
             }`}
           >
             <p className="truncate text-sm font-bold text-slate-heading">{order.orderCode}</p>
+            {order.contact?.receiverLabel && (
+              <p className="mt-0.5 truncate text-xs font-semibold text-orange-600">
+                → {order.contact.receiverLabel}
+              </p>
+            )}
             <p className="mt-1 truncate text-xs text-slate-muted">
               {driver ? driver.name : driverId ? 'Tài xế đã nhận đơn' : 'Đang tìm tài xế'}
             </p>
@@ -133,6 +172,14 @@ export default function DashboardPage() {
   const [pickupDetails, setPickupDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
   const [dropoffDetails, setDropoffDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
 
+  // Tên gợi nhớ điểm lấy/giao do doanh nghiệp tự đặt ("Kho Quận 7", "Bạn hàng
+  // ABC"). Thuần nội bộ doanh nghiệp: gửi kèm đơn để lịch sử đơn đọc lại được,
+  // nhưng cố ý không đi vào luồng điều phối — dispatcher và app tài xế vẫn chỉ
+  // làm việc trên địa chỉ thật.
+  const [pickupLabel, setPickupLabel] = useState('');
+  const [dropoffLabel, setDropoffLabel] = useState('');
+  const [saveDropoffToBook, setSaveDropoffToBook] = useState(false);
+
   const [routeData, setRouteData] = useState<any>(null);
   const [routeProgress, setRouteProgress] = useState<number>(0);
   const [routeInfo, setRouteInfo] = useState<{distance: number, duration: number} | null>(null);
@@ -151,6 +198,11 @@ export default function DashboardPage() {
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const mapRef = useRef<any>(null);
+  const driverRouteSnapshotRef = useRef<DriverRouteSnapshot | null>(null);
+  const driverRouteRequestRef = useRef<{
+    contextKey: string;
+    controller: AbortController;
+  } | null>(null);
   // Địa chỉ mặc định chỉ điền một lần; người dùng xoá ô để gõ lại thì không
   // được nhảy về địa chỉ doanh nghiệp giữa chừng.
   const pickupSeededRef = useRef(false);
@@ -174,6 +226,7 @@ export default function DashboardPage() {
   const { data: savedAddresses, isLoading: isSavedAddressesLoading } = useGetSavedAddressesQuery(undefined, {
     skip: !userProfileData?.data?.enterpriseProfile,
   });
+  const [createSavedAddress] = useCreateSavedAddressMutation();
 
   // Sổ địa chỉ chỉ bắt đầu tải sau khi hồ sơ (có enterpriseProfile) tải xong,
   // nên luôn có một khoảng savedAddresses = undefined. Nếu seed pickup ngay
@@ -188,6 +241,18 @@ export default function DashboardPage() {
   const { data: wallet, refetch: refetchWallet } = useGetWalletByUserIdQuery(businessUserId!, {
     skip: !businessUserId,
   });
+  // Điểm giao đã nằm sẵn trong sổ thì không mời lưu lại nữa. So khớp theo toạ
+  // độ với sai số ~1e-4 độ (~11m): cùng một địa điểm chọn lại từ bản đồ hiếm
+  // khi trả về đúng tới từng chữ số lẻ.
+  const isDropoffAlreadySaved = useMemo(() => {
+    if (!dropoff?.center || !savedAddresses) return false;
+    return savedAddresses.some(
+      (item) =>
+        Math.abs(item.latitude - dropoff.center[1]) < 1e-4 &&
+        Math.abs(item.longitude - dropoff.center[0]) < 1e-4,
+    );
+  }, [dropoff, savedAddresses]);
+
   const walletShortfall = paymentMethod === 'PREPAID' && pricingQuote
     ? Math.max(0, pricingQuote.shippingFee - (wallet?.balance ?? 0))
     : 0;
@@ -217,6 +282,10 @@ export default function DashboardPage() {
         center: [defaultAddress.longitude, defaultAddress.latitude] as [number, number],
         place_name: defaultAddress.address,
         text: defaultAddress.label || 'Địa chỉ mặc định',
+        // Tách khỏi `text` (vốn có sẵn giá trị dự phòng để hiển thị): chỉ tên
+        // doanh nghiệp thực sự đặt mới được coi là alias, tránh điền sẵn một
+        // nhãn máy sinh vào ô mà họ tưởng là mình đã tự đặt.
+        label: defaultAddress.label || '',
       };
     }
 
@@ -227,6 +296,7 @@ export default function DashboardPage() {
       center: [enterprise.longitude, enterprise.latitude] as [number, number],
       place_name: enterprise.streetAddress,
       text: enterprise.companyLegalName || 'Địa chỉ doanh nghiệp',
+      label: '',
     };
   }, [userProfileData, savedAddresses]);
 
@@ -240,6 +310,7 @@ export default function DashboardPage() {
     // (địa chỉ KYC) render trước đó khi savedAddresses chưa tải xong — phải
     // ép ghi đè qua externalValue để ô input hiển thị đúng địa chỉ mặc định.
     setForcePickupAddress(defaultEnterprisePickup.place_name);
+    setPickupLabel(defaultEnterprisePickup.label || '');
     setViewState(prev => ({
       ...prev,
       longitude: defaultEnterprisePickup.center[0],
@@ -302,7 +373,12 @@ export default function DashboardPage() {
       ));
       setDriverLocations(prev => ({
         ...prev,
-        [data.driverId]: { lat: data.latitude, lng: data.longitude, lastSeenAt: data.timestamp },
+        [data.driverId]: {
+          lat: data.latitude,
+          lng: data.longitude,
+          lastSeenAt: data.timestamp,
+          isStale: false,
+        },
       }));
     },
     onIncidentAlert: (data) => {
@@ -372,6 +448,43 @@ export default function DashboardPage() {
   // cùng lúc, nên panel/bản đồ cần theo dõi TẤT CẢ tài xế của đơn đang xem,
   // không chỉ một người.
   const selectedDriverIds = getAssignedDriverIdsForOrder(activeOrder);
+  const trackedFleetLocations = useFleetLocations(selectedDriverIds);
+
+  // The socket supplies live updates, while the snapshot supplies the last
+  // successful GPS fix after reconnecting or during a temporary driver outage.
+  // Never let an older snapshot overwrite a newer socket update.
+  useEffect(() => {
+    const snapshots = Object.values(trackedFleetLocations);
+    if (!snapshots.length) return;
+
+    setDriverLocations((previous) => {
+      let changed = false;
+      const next = { ...previous };
+
+      for (const snapshot of snapshots) {
+        const incomingTimestamp = snapshot.timestamp ? Date.parse(snapshot.timestamp) : Number.NaN;
+        const currentTimestamp = next[snapshot.driverId]?.lastSeenAt
+          ? Date.parse(next[snapshot.driverId].lastSeenAt!)
+          : Number.NaN;
+        if (
+          Number.isFinite(currentTimestamp) &&
+          (!Number.isFinite(incomingTimestamp) || currentTimestamp > incomingTimestamp)
+        ) {
+          continue;
+        }
+
+        next[snapshot.driverId] = {
+          lat: snapshot.latitude,
+          lng: snapshot.longitude,
+          lastSeenAt: snapshot.timestamp,
+          isStale: snapshot.isStale,
+        };
+        changed = true;
+      }
+
+      return changed ? next : previous;
+    });
+  }, [trackedFleetLocations]);
   const selectedDriverLocations: DriverLocationEntry[] = useMemo(
     () =>
       selectedDriverIds
@@ -390,12 +503,48 @@ export default function DashboardPage() {
     () => selectedDriverLocations[0] ?? null,
     [selectedDriverLocations]
   );
+  const trackingDestination = useMemo(() => {
+    const contact = activeOrder?.contact;
+    if (!contact) return null;
+
+    // Once pickup is confirmed, the driver app navigates to delivery. Keep
+    // this customer-facing map on the same operational phase instead of
+    // always routing back to the pickup address.
+    const isDeliveryPhase = [
+      'PICKED_UP',
+      'PARTIALLY_PICKED_UP',
+      'IN_TRANSIT',
+      'PARTIALLY_IN_TRANSIT',
+      'PARTIALLY_DELIVERED',
+    ].includes(activeOrder.status);
+    const lng = isDeliveryPhase ? contact.receiverLng : contact.senderLng;
+    const lat = isDeliveryPhase ? contact.receiverLat : contact.senderLat;
+
+    if (!Number.isFinite(Number(lng)) || !Number.isFinite(Number(lat))) {
+      return null;
+    }
+
+    return {
+      lng: Number(lng),
+      lat: Number(lat),
+      phase: isDeliveryPhase ? 'DELIVERY' : 'PICKUP',
+    };
+  }, [
+    activeOrder?.status,
+    activeOrder?.contact?.senderLng,
+    activeOrder?.contact?.senderLat,
+    activeOrder?.contact?.receiverLng,
+    activeOrder?.contact?.receiverLat,
+  ]);
 
   const handlePickupSelect = (feature: any) => {
     pickupSeededRef.current = true;
     setPickup(feature);
     setOrderFormError(null);
     setForcePickupAddress(undefined); // Reset forced address on manual select
+    // Đổi địa điểm thì tên gợi nhớ cũ không còn đúng nữa. Các handler quick-pick
+    // gọi hàm này trước rồi mới set label nên không bị xoá nhầm.
+    setPickupLabel('');
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
@@ -442,6 +591,8 @@ export default function DashboardPage() {
     setDropoff(feature);
     setOrderFormError(null);
     setForceDropoffAddress(undefined);
+    setDropoffLabel('');
+    setSaveDropoffToBook(false);
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
@@ -452,12 +603,16 @@ export default function DashboardPage() {
   const handlePickupQuickPick = (address: SavedAddress) => {
     handlePickupSelect({ center: [address.longitude, address.latitude], place_name: address.address });
     setForcePickupAddress(address.address);
+    setPickupLabel(address.label || '');
   };
 
   const handleDropoffQuickPick = (address: SavedAddress) => {
     handleDropoffSelect({ center: [address.longitude, address.latitude], place_name: address.address });
     setForceDropoffAddress(address.address);
+    setDropoffLabel(address.label || '');
     setDropoffDetails((prev) => ({ ...prev, name: address.recipientName, phone: address.recipientPhone }));
+    // Đã có sẵn trong sổ thì không hỏi lưu lại nữa.
+    setSaveDropoffToBook(false);
   };
 
   const handleMapClick = async (evt: any) => {
@@ -481,22 +636,28 @@ export default function DashboardPage() {
     }
   };
 
-  const [driverRouteFetched, setDriverRouteFetched] = useState(false);
+  useEffect(() => {
+    driverRouteRequestRef.current?.controller.abort();
+    driverRouteRequestRef.current = null;
+    driverRouteSnapshotRef.current = null;
+    setRouteData(null);
+    setRouteInfo(null);
+    setRouteProgress(0);
+  }, [activeOrder?.id, activeOrder?.status, primaryDriverLocation?.driverId]);
 
   useEffect(() => {
-    setDriverRouteFetched(false);
-  }, [activeOrder?.id, primaryDriverLocation?.driverId]);
+    const controller = new AbortController();
 
-  useEffect(() => {
     if (!activeOrder && pickup?.center && dropoff?.center && MAPBOX_TOKEN) {
       const fetchRoute = async () => {
         try {
           // Use driving-traffic profile for shortest travel time considering live traffic
           const res = await fetch(
-            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pickup.center.join(',')};${dropoff.center.join(',')}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
+            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pickup.center.join(',')};${dropoff.center.join(',')}?geometries=geojson&access_token=${MAPBOX_TOKEN}`,
+            { signal: controller.signal },
           );
           const data = await res.json();
-          if (data.routes && data.routes.length > 0) {
+          if (!controller.signal.aborted && data.routes && data.routes.length > 0) {
             setRouteData(data.routes[0].geometry);
             setRouteInfo({
               distance: data.routes[0].distance,
@@ -513,6 +674,7 @@ export default function DashboardPage() {
             }
           }
         } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
           console.error("Error fetching route", error);
         }
       };
@@ -521,8 +683,8 @@ export default function DashboardPage() {
       setRouteData(null);
       setRouteInfo(null);
       setRouteProgress(0);
-      setDriverRouteFetched(false);
     }
+    return () => controller.abort();
   }, [pickup, dropoff, activeOrder]);
 
   // Fetch route from assigned driver to pickup location. Đơn nhiều tài xế thì
@@ -530,41 +692,93 @@ export default function DashboardPage() {
   // trình riêng cho từng tài xế là việc của bản đồ điều phối, không phải panel
   // theo dõi đơn này.
   useEffect(() => {
-    if (activeOrder && activeOrder.contact && primaryDriverLocation && MAPBOX_TOKEN && !driverRouteFetched) {
-      const fetchDriverRoute = async () => {
-        try {
-          const pickupLng = activeOrder.contact.senderLng;
-          const pickupLat = activeOrder.contact.senderLat;
+    if (!activeOrder || !primaryDriverLocation || !trackingDestination || !MAPBOX_TOKEN) return;
 
-          const res = await fetch(
-            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${primaryDriverLocation.lng},${primaryDriverLocation.lat};${pickupLng},${pickupLat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
-          );
-          const data = await res.json();
-          if (data.routes && data.routes.length > 0) {
-            setRouteData(data.routes[0].geometry);
-            setRouteInfo({
-              distance: data.routes[0].distance,
-              duration: data.routes[0].duration
-            });
+    const contextKey = [
+      activeOrder.id,
+      primaryDriverLocation.driverId,
+      trackingDestination.phase,
+      trackingDestination.lng,
+      trackingDestination.lat,
+    ].join(':');
+    const previousSnapshot = driverRouteSnapshotRef.current;
+    const elapsedSinceLastRoute = previousSnapshot
+      ? Date.now() - previousSnapshot.fetchedAt
+      : Number.POSITIVE_INFINITY;
+    const driverMovedMeters =
+      previousSnapshot?.contextKey === contextKey
+        ? distanceInMeters(primaryDriverLocation, previousSnapshot)
+        : Number.POSITIVE_INFINITY;
+    const shouldRefreshRoute =
+      previousSnapshot?.contextKey !== contextKey ||
+      driverMovedMeters >= DRIVER_ROUTE_REFRESH_DISTANCE_METERS ||
+      elapsedSinceLastRoute >= DRIVER_ROUTE_REFRESH_INTERVAL_MS;
 
-            // Fit bounds
-            if (mapRef.current) {
-              const bounds = [
-                [Math.min(primaryDriverLocation.lng, pickupLng), Math.min(primaryDriverLocation.lat, pickupLat)],
-                [Math.max(primaryDriverLocation.lng, pickupLng), Math.max(primaryDriverLocation.lat, pickupLat)]
-              ] as [[number, number], [number, number]];
-              mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
-            }
+    if (!shouldRefreshRoute || driverRouteRequestRef.current?.contextKey === contextKey) return;
+
+    // A route for another order, driver, or destination must not overwrite this map.
+    driverRouteRequestRef.current?.controller.abort();
+    const controller = new AbortController();
+    driverRouteRequestRef.current = { contextKey, controller };
+
+    const fetchDriverRoute = async () => {
+      try {
+        const res = await fetch(
+          `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${primaryDriverLocation.lng},${primaryDriverLocation.lat};${trackingDestination.lng},${trackingDestination.lat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`,
+          { signal: controller.signal },
+        );
+        const data = await res.json();
+        const isCurrentRequest = driverRouteRequestRef.current?.controller === controller;
+        if (!controller.signal.aborted && isCurrentRequest && data.routes && data.routes.length > 0) {
+          driverRouteSnapshotRef.current = {
+            contextKey,
+            lat: primaryDriverLocation.lat,
+            lng: primaryDriverLocation.lng,
+            fetchedAt: Date.now(),
+          };
+          setRouteData(data.routes[0].geometry);
+          setRouteInfo({
+            distance: data.routes[0].distance,
+            duration: data.routes[0].duration,
+          });
+
+          // Do not reframe on every GPS packet; only the first route for a
+          // newly selected order/driver/destination should move the camera.
+          if (mapRef.current && previousSnapshot?.contextKey !== contextKey) {
+            const bounds = [
+              [Math.min(primaryDriverLocation.lng, trackingDestination.lng), Math.min(primaryDriverLocation.lat, trackingDestination.lat)],
+              [Math.max(primaryDriverLocation.lng, trackingDestination.lng), Math.max(primaryDriverLocation.lat, trackingDestination.lat)],
+            ] as [[number, number], [number, number]];
+            mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
           }
-        } catch (error) {
-          console.error("Error fetching driver route", error);
-        } finally {
-          setDriverRouteFetched(true);
         }
-      };
-      fetchDriverRoute();
-    }
-  }, [activeOrder, primaryDriverLocation, driverRouteFetched]);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        console.error('Error fetching driver route', error);
+      } finally {
+        if (driverRouteRequestRef.current?.controller === controller) {
+          driverRouteRequestRef.current = null;
+        }
+      }
+    };
+
+    void fetchDriverRoute();
+  }, [
+    activeOrder?.id,
+    primaryDriverLocation?.driverId,
+    primaryDriverLocation?.lat,
+    primaryDriverLocation?.lng,
+    trackingDestination?.lng,
+    trackingDestination?.lat,
+    trackingDestination?.phase,
+  ]);
+
+  useEffect(
+    () => () => {
+      driverRouteRequestRef.current?.controller.abort();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!pickup?.center || !dropoff?.center || !Array.isArray(orderDetails?.items) || orderDetails.items.length === 0) {
@@ -728,11 +942,13 @@ export default function DashboardPage() {
           declaredValue: i.declaredValue
         })),
         contact: {
+          senderLabel: pickupLabel.trim() || undefined,
           senderName: pickupDetails.name,
           senderPhone: pickupDetails.phone,
           senderAddress: pickup.place_name,
           senderLat: pickup.center[1],
           senderLng: pickup.center[0],
+          receiverLabel: dropoffLabel.trim() || undefined,
           receiverName: dropoffDetails.name,
           receiverPhone: dropoffDetails.phone,
           receiverAddress: dropoff.place_name,
@@ -759,6 +975,24 @@ export default function DashboardPage() {
 
       const createdOrder = data.data;
 
+      // Điểm giao vừa nhập tay: lưu vào sổ để lần sau chọn nhanh bằng tên thay
+      // vì gõ lại địa chỉ. Cố ý không await — sổ địa chỉ lỗi thì đơn vẫn đã tạo
+      // thành công, không được để nó làm hỏng luồng tạo đơn.
+      const bookLabel = dropoffLabel.trim();
+      if (saveDropoffToBook && bookLabel) {
+        createSavedAddress({
+          label: bookLabel,
+          recipientName: dropoffDetails.name.trim(),
+          recipientPhone: dropoffDetails.phone.trim(),
+          address: dropoff.place_name,
+          latitude: dropoff.center[1],
+          longitude: dropoff.center[0],
+        })
+          .unwrap()
+          .then(() => toast.success(`Đã lưu "${bookLabel}" vào sổ địa chỉ`))
+          .catch(() => toast.error('Đơn đã tạo, nhưng chưa lưu được địa chỉ vào sổ.'));
+      }
+
       // Set active tracking order
       setDispatchAttention(null);
       setActiveOrders((current) => [createdOrder, ...current.filter((order) => order.id !== createdOrder.id)]);
@@ -773,6 +1007,9 @@ export default function DashboardPage() {
       setForceDropoffAddress(undefined);
       setOrderDetails(null);
       setDropoffDetails({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
+      setPickupLabel(defaultEnterprisePickup?.label || '');
+      setDropoffLabel('');
+      setSaveDropoffToBook(false);
 
     } catch (error) {
       console.error(error);
@@ -791,6 +1028,20 @@ export default function DashboardPage() {
   // Đơn nhiều tài xế: mỗi đơn có thể đóng góp nhiều driverId khác nhau, không
   // chỉ một — getAssignedDriverIds đã gộp qua shipmentUnits của từng đơn.
   const trackedDriverIds = getAssignedDriverIds(activeOrders);
+  const handleSelectTrackedOrder = (order: any) => {
+    if (order.id === activeOrder?.id) return;
+
+    // Đổi đơn phải gỡ toàn bộ dữ liệu phụ thuộc đơn cũ ngay trong cùng render.
+    // Các effect fetch tuyến sẽ nạp lại bằng tài xế và điểm lấy của đơn mới.
+    setRouteData(null);
+    setRouteInfo(null);
+    setRouteProgress(0);
+    driverRouteRequestRef.current?.controller.abort();
+    driverRouteRequestRef.current = null;
+    driverRouteSnapshotRef.current = null;
+    setDispatchAttention(null);
+    setActiveOrder(order);
+  };
 
   return (
     <div className="flex-1 min-w-0 flex h-full bg-surface-paper overflow-hidden">
@@ -801,7 +1052,7 @@ export default function DashboardPage() {
             orders={activeOrders}
             selectedOrderId={activeOrder?.id}
             drivers={drivers}
-            onSelectOrder={setActiveOrder}
+            onSelectOrder={handleSelectTrackedOrder}
           />
         )}
         <div className="flex min-h-0 flex-1 flex-col">
@@ -862,6 +1113,14 @@ export default function DashboardPage() {
                       initialValue={defaultEnterprisePickup?.place_name || ''}
                       externalValue={forcePickupAddress}
                     />
+                    <input
+                      type="text"
+                      maxLength={100}
+                      placeholder="Tên gợi nhớ điểm lấy (VD: Kho Quận 7)"
+                      value={pickupLabel}
+                      onChange={(e) => setPickupLabel(e.target.value)}
+                      className="ml-8 rounded-lg border border-dashed border-gray-300 bg-slate-50/60 p-2 text-xs text-slate-heading outline-none placeholder:text-slate-400 focus:border-primary-blue focus:bg-white focus:ring-1 focus:ring-primary-blue"
+                    />
                   </div>
 
                   <div className="flex flex-col gap-3">
@@ -883,6 +1142,14 @@ export default function DashboardPage() {
                       proximity={pickup?.center || [viewState.longitude, viewState.latitude]}
                       externalValue={forceDropoffAddress}
                     />
+                    <input
+                      type="text"
+                      maxLength={100}
+                      placeholder="Tên gợi nhớ điểm giao (VD: Bạn hàng ABC)"
+                      value={dropoffLabel}
+                      onChange={(e) => setDropoffLabel(e.target.value)}
+                      className="ml-8 rounded-lg border border-dashed border-gray-300 bg-slate-50/60 p-2 text-xs text-slate-heading outline-none placeholder:text-slate-400 focus:border-primary-blue focus:bg-white focus:ring-1 focus:ring-primary-blue"
+                    />
                   </div>
                 </div>
               </div>
@@ -897,6 +1164,24 @@ export default function DashboardPage() {
                        <input type="tel" required inputMode="tel" minLength={9} maxLength={20} placeholder="Số điện thoại *" value={dropoffDetails.phone} onChange={e => { setDropoffDetails(p => ({...p, phone: e.target.value})); setOrderFormError(null); }} className="min-w-0 flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
                     </div>
                     <input type="text" placeholder="Ghi chú địa chỉ (VD: Mặt tiền, Hẻm...)" value={dropoffDetails.notes} onChange={e => setDropoffDetails(p => ({...p, notes: e.target.value}))} className="w-full text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+
+                    {/* Chỉ mời lưu khi doanh nghiệp đã đặt tên và địa chỉ chưa
+                        có trong sổ — lưu một mục không tên thì lần sau vẫn phải
+                        đọc lại địa chỉ thô, đúng thứ tính năng này muốn tránh. */}
+                    {dropoffLabel.trim() && !isDropoffAlreadySaved && (
+                      <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-slate-50 p-2.5">
+                        <input
+                          type="checkbox"
+                          checked={saveDropoffToBook}
+                          onChange={(e) => setSaveDropoffToBook(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 flex-shrink-0 accent-blue-600"
+                        />
+                        <span className="text-xs text-slate-body">
+                          Lưu <span className="font-semibold text-slate-heading">{dropoffLabel.trim()}</span> vào sổ địa chỉ
+                          để lần sau chọn nhanh
+                        </span>
+                      </label>
+                    )}
 
                     <div>
                       <span className="text-sm font-medium text-slate-heading">Thanh toán phí ship</span>
@@ -979,11 +1264,11 @@ export default function DashboardPage() {
                 <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 flex justify-between items-center animate-in fade-in slide-in-from-bottom-2 duration-500">
                    <div>
                       <p className="text-xs text-blue-600 font-medium uppercase tracking-wider mb-1">Đường đi nhanh nhất</p>
-                      <p className="text-xl font-bold text-slate-heading">{Math.round((pricingQuote?.durationMinutes ?? routeInfo.duration / 60))} phút</p>
+                      <p className="text-xl font-bold text-slate-heading">{Math.round(activeOrder ? routeInfo.duration / 60 : (pricingQuote?.durationMinutes ?? routeInfo.duration / 60))} phút</p>
                    </div>
                    <div className="text-right">
                       <p className="text-xs text-slate-muted mb-1">Khoảng cách</p>
-                      <p className="font-semibold text-slate-heading">{(pricingQuote?.distanceKm ?? routeInfo.distance / 1000).toFixed(1)} km</p>
+                      <p className="font-semibold text-slate-heading">{(activeOrder ? routeInfo.distance / 1000 : (pricingQuote?.distanceKm ?? routeInfo.distance / 1000)).toFixed(1)} km</p>
                    </div>
 
                    <div className="sr-only" aria-live="polite">
@@ -1114,23 +1399,26 @@ export default function DashboardPage() {
               </>
             )}
             
-            {/* Real-time markers for every driver assigned to this business's open orders */}
-            {trackedDriverIds.map((driverId) => {
-              const location = driverLocations[driverId];
-              if (!location) return null;
-
+            {/* Khi theo dõi một đơn, chỉ hiển thị tài xế của chính đơn đó. */}
+            {selectedDriverLocations.map((location) => {
+              const isStale = Boolean(location.isStale);
               return (
-                <Marker key={driverId} longitude={location.lng} latitude={location.lat} anchor="bottom">
-                  <div className="relative cursor-pointer rounded-full border-2 border-white bg-blue-500 p-2 text-white shadow-lg transition-all duration-300 hover:scale-110">
+                <Marker key={location.driverId} longitude={location.lng} latitude={location.lat} anchor="bottom">
+                  <div
+                    title={isStale ? 'Vị trí gần nhất — đang chờ tài xế có mạng trở lại' : 'Vị trí tài xế theo thời gian thực'}
+                    className={`relative cursor-pointer rounded-full border-2 border-white p-2 text-white shadow-lg transition-all duration-300 hover:scale-110 ${
+                      isStale ? 'bg-slate-500' : 'bg-blue-500'
+                    }`}
+                  >
                     <Truck size={16} strokeWidth={2.5} />
-                    <div className="absolute inset-0 animate-ping rounded-full border-2 border-blue-500 opacity-75"></div>
+                    {!isStale && <div className="absolute inset-0 animate-ping rounded-full border-2 border-blue-500 opacity-75"></div>}
                   </div>
                 </Marker>
               );
             })}
 
             {/* Drivers Markers */}
-            {drivers.filter(d => d.lat !== null && d.lng !== null && !trackedDriverIds.includes(d.id)).map(driver => (
+            {!activeOrder && drivers.filter(d => d.lat !== null && d.lng !== null && !trackedDriverIds.includes(d.id)).map(driver => (
               <Marker key={driver.id} longitude={driver.lng} latitude={driver.lat} anchor="bottom">
                 <div className={`p-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.2)] ${
                   driver.status === 'active'

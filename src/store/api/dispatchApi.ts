@@ -1,6 +1,7 @@
 import { baseApi } from './baseApi';
 import {
   Manifest,
+  ManifestSummary,
   AutoDispatchPlanRequest,
   AutoDispatchPlanResponse,
   ManualAssignRequest,
@@ -30,6 +31,28 @@ export const dispatchApi = baseApi.injectEndpoints({
         return response as Manifest;
       },
       providesTags: (result, error, id) => [{ type: 'Manifest', id }],
+    }),
+
+    getManifestSummariesByOrder: builder.query<
+      ManifestSummary[],
+      { orderId: string; shipmentUnitIds?: string[] }
+    >({
+      query: ({ orderId, shipmentUnitIds = [] }) => {
+        const query = new URLSearchParams();
+        if (shipmentUnitIds.length > 0) {
+          query.set('shipmentUnitIds', shipmentUnitIds.join(','));
+        }
+        const suffix = query.size > 0 ? `?${query.toString()}` : '';
+        return `/v1/manifests/by-order/${encodeURIComponent(orderId)}${suffix}`;
+      },
+      transformResponse: (response: { success?: boolean; data?: ManifestSummary[] } | ManifestSummary[]) => {
+        if (Array.isArray(response)) return response;
+        return response.data || [];
+      },
+      providesTags: (result) =>
+        result
+          ? result.map(({ id }) => ({ type: 'Manifest' as const, id }))
+          : [],
     }),
 
     triggerAutoDispatch: builder.mutation<AutoDispatchPlanResponse, AutoDispatchPlanRequest>({
@@ -67,6 +90,7 @@ export const dispatchApi = baseApi.injectEndpoints({
 export const {
   useGetManifestsQuery,
   useGetManifestByIdQuery,
+  useGetManifestSummariesByOrderQuery,
   useTriggerAutoDispatchMutation,
   useManualAssignOrderMutation,
 } = dispatchApi;
