@@ -6,7 +6,7 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { WalletWidget } from '@/components/wallet/WalletWidget';
 
 // Hằng số ở phạm vi module: mảng mới mỗi lần render sẽ làm effect của guard chạy lại.
-const ALLOWED_ROLES = ['BUSINESS', 'SUPER_ADMIN', 'DISPATCHER'];
+const ALLOWED_ROLES = ['BUSINESS'];
 
 export default function DashboardLayout({
   children,
