@@ -1,7 +1,7 @@
 // Fleet Management Types
 
 export type VehicleType = 'TRUCK' | 'VAN' | 'MOTORBIKE';
-export type DriverStatus = 'AVAILABLE' | 'BUSY' | 'OFFLINE';
+export type DriverStatus = 'AVAILABLE' | 'BUSY' | 'OFFLINE' | 'INCIDENT';
 export type VehicleStatus = 'ACTIVE' | 'MAINTENANCE' | 'BROKEN';
 export type TaskType = 'PICKUP' | 'DELIVERY';
 export type TaskStatus = 'ASSIGNED' | 'EN_ROUTE' | 'ARRIVED' | 'SUCCESS' | 'FAILED' | 'CANCELLED';

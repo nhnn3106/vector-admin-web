@@ -47,6 +47,7 @@ export default function AdminOverview() {
   const totalDrivers = drivers.length;
   const availableDrivers = drivers.filter((d) => d.status === 'AVAILABLE').length;
   const pendingKycDrivers = drivers.filter((d) => d.status === 'OFFLINE' || (d as any).status === 'PENDING').length;
+  const incidentDrivers = drivers.filter((d) => d.status === 'INCIDENT').length;
 
   const activeIncidents = incidents.filter((i) => i.status !== 'RESOLVED').length;
 
@@ -123,6 +124,11 @@ export default function AdminOverview() {
             <p className="text-[10px] text-blue-500 font-semibold mt-1">
               ● {pendingKycDrivers} hồ sơ chờ duyệt KYC
             </p>
+            {incidentDrivers > 0 && (
+              <p className="text-[10px] text-red-500 font-semibold mt-1">
+                ● {incidentDrivers} tài xế đang khoá do tai nạn
+              </p>
+            )}
           </div>
           <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
             <Users size={24} />
