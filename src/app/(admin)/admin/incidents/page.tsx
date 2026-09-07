@@ -108,7 +108,25 @@ export default function IncidentsPage() {
                       )}
                     </td>
                     <td className="px-6 py-4 font-semibold text-rose-500 uppercase">
-                      {inc.incidentType}
+                      <div className="flex items-center gap-2">
+                        {inc.incidentType}
+                        {inc.incidentType === 'ACCIDENT' && (
+                          <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold uppercase animate-pulse">
+                            Tai Nạn
+                          </span>
+                        )}
+                      </div>
+                      {inc.incidentType === 'ACCIDENT' && (
+                        <div className="text-[9px] font-normal normal-case text-slate-400 mt-0.5">
+                          {inc.driverConfirmationStatus === 'PENDING'
+                            ? 'Đang chờ tài xế xác nhận...'
+                            : inc.driverConfirmationStatus === 'CONFIRMED_ACCIDENT'
+                            ? 'Tự động xác nhận (tài xế không phản hồi sau 5 phút)'
+                            : inc.driverConfirmationStatus === 'CONFIRMED_OK'
+                            ? 'Tài xế đã xác nhận an toàn'
+                            : 'Tài xế tự báo cáo'}
+                        </div>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <span
