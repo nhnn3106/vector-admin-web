@@ -13,6 +13,16 @@ export interface DriverKycResponse {
   licenseClass: string;
   licenseFrontUrl: string;
   licenseBackUrl: string;
+  /** Self-declared vehicle (giấy đăng kiểm), joined 1:1 from DriverVehicleDocument. Null when the driver hasn't submitted a vehicle yet. */
+  vehicleImageUrl: string | null;
+  vehiclePlateNumber: string | null;
+  vehicleType: string | null;
+  vehicleBrand: string | null;
+  vehicleMaxWeightKg: number | null;
+  vehicleBoxLengthCm: number | null;
+  vehicleBoxWidthCm: number | null;
+  vehicleBoxHeightCm: number | null;
+  vehicleInspectionExpiryDate: string | null;
   verifyStatus: VerifyStatus;
   rejectReason?: string;
   createdAt: string;
