@@ -8,7 +8,7 @@ import {
   useVerifyKycDriverMutation,
   useVerifyKycEnterpriseMutation,
 } from '@/store/api/iamApi';
-import { ShieldCheck, Check, X, Eye, User, Buildings, IdentificationCard, Truck } from '@phosphor-icons/react';
+import { ShieldCheck, Check, X, Eye, User, Buildings, IdentificationCard, Truck, ArrowSquareOut } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 
 export default function KycApprovalsPage() {
@@ -374,11 +374,30 @@ export default function KycApprovalsPage() {
                   </div>
                   <div className="grid grid-cols-1 gap-4 mt-4">
                     <div>
-                      <p className="text-slate-500 text-xs font-semibold mb-2">GIẤY PHÉP KINH DOANH (GPKD)</p>
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-slate-500 text-xs font-semibold">GIẤY PHÉP KINH DOANH (PDF)</p>
+                        {selectedEnterprise.businessLicenseUrl && (
+                          <a
+                            href={selectedEnterprise.businessLicenseUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-blue-500 hover:text-blue-600 text-[10px] font-semibold"
+                          >
+                            <ArrowSquareOut size={14} />
+                            Mở trong tab mới
+                          </a>
+                        )}
+                      </div>
                       {selectedEnterprise.businessLicenseUrl ? (
-                        <img src={selectedEnterprise.businessLicenseUrl} alt="GPKD" className="w-full h-auto rounded-lg border border-slate-200 dark:border-slate-800" />
+                        <iframe
+                          src={selectedEnterprise.businessLicenseUrl}
+                          title="Giấy phép kinh doanh"
+                          className="w-full h-[500px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white"
+                        />
                       ) : (
-                        <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">Chưa có ảnh GPKD</div>
+                        <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">
+                          Doanh nghiệp chưa nộp giấy phép kinh doanh
+                        </div>
                       )}
                     </div>
                   </div>

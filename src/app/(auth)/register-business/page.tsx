@@ -11,14 +11,8 @@ import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/fea
 import { LocationInput } from '@/components/ui/LocationInput';
 import { API_CONFIG } from '@/config/api';
 
-/** Khớp với ALLOWED_REGISTRATION_CONTENT_TYPES của storage-service. */
-const ALLOWED_LICENSE_TYPES = [
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-  'application/pdf',
-];
+/** Khớp với ALLOWED_REGISTRATION_CONTENT_TYPES của storage-service — chỉ PDF để admin duyệt được. */
+const ALLOWED_LICENSE_TYPES = ['application/pdf'];
 
 export default function RegisterBusinessPage() {
   const router = useRouter();
@@ -69,6 +63,9 @@ export default function RegisterBusinessPage() {
     
     if (!streetAddress || longitude === null || latitude === null) newErrors.streetAddress = 'Vui lòng chọn Địa chỉ từ gợi ý';
 
+    if (!businessLicenseFile) newErrors.businessLicenseFile = 'Vui lòng nộp giấy phép kinh doanh (PDF)';
+    else if (!ALLOWED_LICENSE_TYPES.includes(businessLicenseFile.type)) newErrors.businessLicenseFile = 'Giấy phép kinh doanh phải là file PDF';
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -106,10 +103,10 @@ export default function RegisterBusinessPage() {
     try {
       let businessLicenseUrl = "";
       if (businessLicenseFile) {
-        // Storage chỉ ký URL cho các loại tệp giấy tờ. Chặn ngay ở đây để người
-        // dùng thấy lý do, thay vì nhận 400 trống không từ backend.
+        // Storage chỉ ký URL cho PDF. Chặn ngay ở đây để người dùng thấy lý do,
+        // thay vì nhận 400 trống không từ backend.
         if (!ALLOWED_LICENSE_TYPES.includes(businessLicenseFile.type)) {
-          throw new Error('Giấy phép kinh doanh chỉ nhận ảnh JPG, PNG, WebP hoặc tệp PDF.');
+          throw new Error('Giấy phép kinh doanh phải là file PDF.');
         }
 
         // 1. Xin Presigned URL từ Backend
@@ -373,11 +370,11 @@ export default function RegisterBusinessPage() {
                       {businessLicenseFile ? (
                         <span className="text-primary-blue font-medium truncate max-w-[200px]">{businessLicenseFile.name}</span>
                       ) : (
-                        <span className="text-slate-muted">Tải lên Giấy phép kinh doanh *</span>
+                        <span className="text-slate-muted">Tải lên Giấy phép kinh doanh (PDF) *</span>
                       )}
-                      <input 
-                        type="file" 
-                        accept=".pdf,.jpg,.jpeg,.png,.webp"
+                      <input
+                        type="file"
+                        accept=".pdf,application/pdf"
                         className="hidden"
                         onChange={(e) => {
                           if (e.target.files && e.target.files[0]) {
