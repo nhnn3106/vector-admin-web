@@ -2,14 +2,22 @@
 
 import React from "react";
 import { AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
+import { EvidenceImage } from "@/components/ui/EvidenceImage";
+import type { OrderHistory } from "@/types/order";
 
 type DispatchAttention = {
   reason: string;
   timestamp?: string;
 };
 
+type TimelineHistory = OrderHistory & { timestamp?: string };
+
 interface OrderProgressDetailsProps {
-  order: any;
+  order: {
+    id?: string;
+    orderCode?: string;
+    histories?: TimelineHistory[];
+  } | null;
   dispatchAttention?: DispatchAttention | null;
 }
 
@@ -81,8 +89,12 @@ export function OrderProgressDetails({
         </h3>
         {histories.length ? (
           <ol className="ml-2 border-l-2 border-slate-200 pl-5">
-            {histories.map((history: any, index: number) => {
+            {histories.map((history, index) => {
               const isLatest = index === histories.length - 1;
+              const evidenceImageUrl =
+                typeof history.evidenceImageUrl === "string"
+                  ? history.evidenceImageUrl.trim()
+                  : "";
               // A history row that repeats the previous row's status never
               // represents a real lifecycle change — dispatcher-service logs
               // "needs manual attention" retry notes this way, reusing the
@@ -93,7 +105,7 @@ export function OrderProgressDetails({
                 index > 0 && histories[index - 1].status === history.status;
               return (
                 <li
-                  key={history.id || `${history.status}-${index}`}
+                  key={`${order?.id || ""}:${history.id || `${history.status}-${index}`}`}
                   className="relative pb-5 last:pb-0"
                 >
                   <span
@@ -118,6 +130,13 @@ export function OrderProgressDetails({
                   <p className="mt-1 text-xs text-slate-400">
                     {formatDate(history.createdAt || history.timestamp)}
                   </p>
+                  {evidenceImageUrl && (
+                    <EvidenceImage
+                      key={evidenceImageUrl}
+                      src={evidenceImageUrl}
+                      alt={`Bằng chứng giao nhận (POD)${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${statusLabels[history.status] || history.status}, ${formatDate(history.createdAt || history.timestamp)}`}
+                    />
+                  )}
                 </li>
               );
             })}
