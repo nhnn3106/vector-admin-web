@@ -55,6 +55,14 @@ export interface OrderItem {
 export interface OrderHistory {
   id?: string;
   status: OrderStatus;
+  locationHubId?: number | null;
+  driverId?: string | null;
+  shipmentUnitId?: string | null;
+  description?: string | null;
+  updatedByUserId?: string | null;
+  /** One image URL from OrderHistoryResponse; POD notes are in description. */
+  evidenceImageUrl?: string | null;
+  /** Legacy cached payloads only; the current API uses description. */
   notes?: string;
   createdAt: string;
 }
