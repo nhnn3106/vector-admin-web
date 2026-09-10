@@ -61,6 +61,36 @@ export interface Manifest {
   stops: ManifestStop[];
   createdAt: string;
   updatedAt: string;
+  version: number;
+}
+
+export type EtaSource =
+  | 'CURRENT_GPS'
+  | 'ROUTE_PLAN'
+  | 'FALLBACK'
+  | 'UNAVAILABLE';
+
+export type EtaRoutingProvider = 'OSRM' | 'HAVERSINE' | 'NONE';
+
+export interface ManifestStopEta {
+  stopId: string;
+  sequence: number;
+  type: ManifestStopType;
+  status: ManifestStopStatus;
+  estimatedArrivalAt: string | null;
+  estimatedDurationRemainingSeconds: number | null;
+  actualArrivalAt: string | null;
+}
+
+export interface ManifestEta {
+  manifestId: string;
+  routeVersion: number;
+  etaCalculatedAt: string;
+  etaSource: EtaSource;
+  etaStale: boolean;
+  routingProvider: EtaRoutingProvider;
+  gpsLastSeenAt: string | null;
+  stops: ManifestStopEta[];
 }
 
 /** Compact manifest identity used by order tracking. */

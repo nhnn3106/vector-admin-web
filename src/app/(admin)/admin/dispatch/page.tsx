@@ -56,6 +56,7 @@ import { useDispatchRoute } from '@/hooks/useDispatchRoute';
 import { Manifest, ManifestStop } from '@/types/dispatch';
 import { Order } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
+import { ManifestEtaTimeline } from '@/components/ui/ManifestEtaTimeline';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
@@ -1260,7 +1261,7 @@ export default function DispatchBoardPage() {
 
           {/* Bottom Stop Sequence Timeline (When Manifest is Selected) */}
           {routeDetailsOpen && selectedManifest && selectedManifest.stops && selectedManifest.stops.length > 0 && (
-            <div className="h-44 min-w-0 border-t border-slate-200/80 bg-white/95 backdrop-blur p-3 flex flex-col flex-shrink-0 z-10">
+            <div className="h-72 min-w-0 border-t border-slate-200/80 bg-white/95 backdrop-blur p-3 flex flex-col flex-shrink-0 z-10">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <Clock size={16} className="text-blue-500" />
@@ -1271,54 +1272,63 @@ export default function DispatchBoardPage() {
                 </span>
               </div>
 
-              <div className="flex-1 min-w-0 overflow-x-auto flex items-center gap-3 pb-1 custom-scrollbar">
-                {selectedManifest.stops
-                  .slice()
-                  .sort((a, b) => a.sequenceOrder - b.sequenceOrder)
-                  .map((stop, idx) => {
-                    const isPickup = stop.stopType === 'PICKUP';
-                    return (
-                      <div
-                        key={stop.id}
-                        onClick={() => {
-                          if (stop.lat && stop.lng && mapRef.current) {
-                            mapRef.current.flyTo({
-                              center: [stop.lng, stop.lat],
-                              zoom: 14,
-                              duration: 800,
-                            });
-                            setPopupInfo(stop);
-                          }
-                        }}
-                        className="flex-shrink-0 w-64 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition-all cursor-pointer text-xs group relative"
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span
-                            className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white ${
-                              isPickup ? 'bg-emerald-500' : 'bg-orange-500'
-                            }`}
-                          >
-                            {stop.sequenceOrder}
-                          </span>
-                          <span
-                            className={`text-[10px] font-bold ${
-                              isPickup ? 'text-emerald-600' : 'text-orange-500'
-                            }`}
-                          >
-                            {isPickup ? 'LẤY HÀNG (PICKUP)' : 'GIAO HÀNG (DELIVERY)'}
-                          </span>
+              <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto custom-scrollbar lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.7fr)] lg:overflow-hidden">
+                <div className="min-w-0 overflow-x-auto flex items-center gap-3 pb-1 custom-scrollbar">
+                  {selectedManifest.stops
+                    .slice()
+                    .sort((a, b) => a.sequenceOrder - b.sequenceOrder)
+                    .map((stop) => {
+                      const isPickup = stop.stopType === 'PICKUP';
+                      return (
+                        <div
+                          key={stop.id}
+                          onClick={() => {
+                            if (stop.lat && stop.lng && mapRef.current) {
+                              mapRef.current.flyTo({
+                                center: [stop.lng, stop.lat],
+                                zoom: 14,
+                                duration: 800,
+                              });
+                              setPopupInfo(stop);
+                            }
+                          }}
+                          className="flex-shrink-0 w-64 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition-all cursor-pointer text-xs group relative"
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white ${
+                                isPickup ? 'bg-emerald-500' : 'bg-orange-500'
+                              }`}
+                            >
+                              {stop.sequenceOrder}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold ${
+                                isPickup ? 'text-emerald-600' : 'text-orange-500'
+                              }`}
+                            >
+                              {isPickup ? 'LẤY HÀNG (PICKUP)' : 'GIAO HÀNG (DELIVERY)'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-700 line-clamp-2 leading-tight">
+                            {stop.address || 'Địa chỉ điểm dừng'}
+                          </p>
+                          {stop.orderCode && (
+                            <span className="text-[10px] text-slate-400 block mt-1">
+                              {stop.orderCode}
+                            </span>
+                          )}
                         </div>
-                        <p className="text-[11px] text-slate-700 line-clamp-2 leading-tight">
-                          {stop.address || 'Địa chỉ điểm dừng'}
-                        </p>
-                        {stop.orderCode && (
-                          <span className="text-[10px] text-slate-400 block mt-1">
-                            {stop.orderCode}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                </div>
+                <div className="min-h-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 custom-scrollbar">
+                  <ManifestEtaTimeline
+                    manifestId={selectedManifest.id}
+                    title="ETA tuyến hiện tại"
+                    compact
+                  />
+                </div>
               </div>
             </div>
           )}
