@@ -1,6 +1,7 @@
 import { baseApi } from './baseApi';
 import {
   Manifest,
+  ManifestEta,
   ManifestSummary,
   AutoDispatchPlanRequest,
   AutoDispatchPlanResponse,
@@ -29,6 +30,15 @@ export const dispatchApi = baseApi.injectEndpoints({
       transformResponse: (response: { success?: boolean; data?: Manifest } | Manifest) => {
         if ('data' in response && response.data) return response.data;
         return response as Manifest;
+      },
+      providesTags: (result, error, id) => [{ type: 'Manifest', id }],
+    }),
+
+    getManifestEtas: builder.query<ManifestEta, string>({
+      query: (id) => `/v1/manifests/${encodeURIComponent(id)}/etas`,
+      transformResponse: (response: { success?: boolean; data?: ManifestEta } | ManifestEta) => {
+        if ('data' in response && response.data) return response.data;
+        return response as ManifestEta;
       },
       providesTags: (result, error, id) => [{ type: 'Manifest', id }],
     }),
@@ -90,6 +100,7 @@ export const dispatchApi = baseApi.injectEndpoints({
 export const {
   useGetManifestsQuery,
   useGetManifestByIdQuery,
+  useGetManifestEtasQuery,
   useGetManifestSummariesByOrderQuery,
   useTriggerAutoDispatchMutation,
   useManualAssignOrderMutation,

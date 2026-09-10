@@ -4,6 +4,7 @@ import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverIdsForOrder } from '@/lib/order';
 import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
+import { ManifestEtaTimeline } from './ManifestEtaTimeline';
 
 interface DriverCardInfo {
   name: string;
@@ -30,6 +31,9 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
     { skip: !order?.id },
   );
   const manifestCodes = manifestSummaries.map((manifest) => manifest.manifestCode);
+  const activeManifestSummaries = manifestSummaries.filter((manifest) =>
+    ['ASSIGNED', 'IN_PROGRESS'].includes(manifest.status),
+  );
 
   // Format currency
   const formatMoney = (amount: number) => {
@@ -179,6 +183,14 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
           order={order}
           dispatchAttention={dispatchAttention}
         />
+
+        {activeManifestSummaries.map((manifest) => (
+          <ManifestEtaTimeline
+            key={manifest.id}
+            manifestId={manifest.id}
+            title={`ETA chuyến ${manifest.manifestCode}`}
+          />
+        ))}
 
         {Array.isArray(order.shipmentUnits) && order.shipmentUnits.length > 0 && (
           <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
