@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const { isAuthenticated, isRoleSelected } = useSelector((state: RootState) => state.auth);
 
@@ -24,6 +25,16 @@ export default function LoginPage() {
       router.push('/dashboard');
     }
   }, [isAuthenticated, router]);
+
+  // Bị đưa về đây do session vừa bị thu hồi (đăng nhập ở thiết bị khác) —
+  // xem baseApi.ts/authFetch.ts. sessionStorage vì chỉ cần hiện đúng 1 lần.
+  useEffect(() => {
+    const notice = sessionStorage.getItem('authNotice');
+    if (notice === 'session-revoked') {
+      setAuthNotice('Tài khoản vừa được đăng nhập ở một thiết bị khác nên phiên này đã kết thúc.');
+      sessionStorage.removeItem('authNotice');
+    }
+  }, []);
 
   const [login, { isLoading, error }] = useLoginMutation();
   const [socialLogin, { isLoading: isSocialLoading }] = useSocialLoginMutation();
@@ -97,6 +108,11 @@ export default function LoginPage() {
           </div>
 
           <div className="overflow-y-auto flex-1 no-scrollbar px-1 pb-1">
+            {authNotice && (
+              <div className="text-amber-700 text-sm text-center bg-amber-50 p-2 rounded-lg mb-4">
+                {authNotice}
+              </div>
+            )}
             <form onSubmit={handleLogin} className="flex flex-col gap-4">
 
               <Input

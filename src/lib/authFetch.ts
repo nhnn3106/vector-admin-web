@@ -41,6 +41,12 @@ const refreshAccessToken = async (): Promise<string | null> => {
 
         if (!response.ok || !tokens?.accessToken) {
           clearStoredCredentials();
+          // Xem giải thích tương ứng trong baseApi.ts: refresh 401 ở đây có
+          // thể là phiên bị thu hồi do đăng nhập ở thiết bị khác.
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem('authNotice', 'session-revoked');
+            window.location.href = '/login';
+          }
           return null;
         }
 

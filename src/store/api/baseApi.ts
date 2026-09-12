@@ -59,6 +59,15 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
             }
           }
           api.dispatch(logout());
+          // Refresh token không còn hợp lệ nữa - hoặc hết hạn thật, hoặc bị
+          // thu hồi vì tài khoản vừa đăng nhập ở thiết bị khác (xem
+          // revokeAllSessions bên iam-service). AuthGuard chỉ kiểm tra token
+          // lúc mount nên tự nó không phản ứng ngay với logout() ở giữa
+          // phiên; điều hướng cứng để không phải chờ lần chuyển trang kế tiếp.
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem('authNotice', 'session-revoked');
+            window.location.href = '/login';
+          }
           return false;
         })().finally(() => {
           refreshPromise = null;
