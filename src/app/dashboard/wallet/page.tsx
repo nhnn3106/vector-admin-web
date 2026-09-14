@@ -10,6 +10,8 @@ import {
 import { PaymentTransaction } from '@/types/payment';
 
 const QUICK_AMOUNTS = [200_000, 500_000, 1_000_000, 5_000_000];
+const MIN_DEPOSIT_AMOUNT = 10_000;
+const CUSTOM_AMOUNT_DEBOUNCE_MS = 500;
 
 function fmtVnd(amount: number) {
   return new Intl.NumberFormat('vi-VN', {
@@ -49,6 +51,33 @@ export default function EnterpriseWalletPage() {
   const userId: string | undefined = profile?.data?.id;
 
   const [depositAmount, setDepositAmount] = useState<number>(QUICK_AMOUNTS[1]);
+  const [customAmountInput, setCustomAmountInput] = useState('');
+  const [customAmountError, setCustomAmountError] = useState<string | null>(null);
+
+  const handleCustomAmountChange = (raw: string) => {
+    const digitsOnly = raw.replace(/[^\d]/g, '');
+    setCustomAmountInput(digitsOnly);
+  };
+
+  // Debounce commit vào depositAmount: gõ xong mới bắn query lấy QR mới, tránh
+  // sinh hàng loạt mã nạp (mỗi lần đổi amount là một mã dùng-một-lần mới, xem
+  // WalletService#generateDepositCode) khi người dùng còn đang gõ dở.
+  React.useEffect(() => {
+    if (customAmountInput === '') {
+      setCustomAmountError(null);
+      return;
+    }
+    const parsed = Number(customAmountInput);
+    const timer = setTimeout(() => {
+      if (!Number.isFinite(parsed) || parsed < MIN_DEPOSIT_AMOUNT) {
+        setCustomAmountError(`Số tiền tối thiểu ${fmtVnd(MIN_DEPOSIT_AMOUNT)}`);
+        return;
+      }
+      setCustomAmountError(null);
+      setDepositAmount(parsed);
+    }, CUSTOM_AMOUNT_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [customAmountInput]);
 
   // NotificationBell invalidate tag Wallet khi có thông báo WALLET_TRANSACTION
   // (giống WalletWidget) — poll ở đây chỉ là lưới an toàn khi socket rớt.
@@ -122,9 +151,13 @@ export default function EnterpriseWalletPage() {
             {QUICK_AMOUNTS.map((amount) => (
               <button
                 key={amount}
-                onClick={() => setDepositAmount(amount)}
+                onClick={() => {
+                  setCustomAmountInput('');
+                  setCustomAmountError(null);
+                  setDepositAmount(amount);
+                }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                  depositAmount === amount
+                  depositAmount === amount && customAmountInput === ''
                     ? 'bg-blue-600 text-white border-blue-600'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
                 }`}
@@ -132,6 +165,31 @@ export default function EnterpriseWalletPage() {
                 {new Intl.NumberFormat('vi-VN').format(amount)}
               </button>
             ))}
+          </div>
+
+          <div className="mt-3">
+            <label className="text-[11px] text-slate-500" htmlFor="custom-deposit-amount">
+              Hoặc nhập số tiền khác
+            </label>
+            <div className="relative mt-1">
+              <input
+                id="custom-deposit-amount"
+                type="text"
+                inputMode="numeric"
+                placeholder={`Từ ${new Intl.NumberFormat('vi-VN').format(MIN_DEPOSIT_AMOUNT)}`}
+                value={customAmountInput === '' ? '' : new Intl.NumberFormat('vi-VN').format(Number(customAmountInput))}
+                onChange={(e) => handleCustomAmountChange(e.target.value)}
+                className={`w-full rounded-lg border px-3 py-1.5 pr-10 text-xs font-bold text-slate-700 outline-none transition-colors focus:border-blue-400 ${
+                  customAmountError ? 'border-red-300' : 'border-slate-200'
+                }`}
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
+                đ
+              </span>
+            </div>
+            {customAmountError && (
+              <p className="mt-1 text-[11px] text-red-500">{customAmountError}</p>
+            )}
           </div>
 
           {depositQr && (
