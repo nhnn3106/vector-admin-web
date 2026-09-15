@@ -6,6 +6,9 @@ import {
   DriverAdvanceRequest,
   WithdrawalRequest,
   WalletDepositQr,
+  BankAccount,
+  BankAccountCreate,
+  WithdrawalCreate,
 } from '@/types/payment';
 
 /**
@@ -84,6 +87,62 @@ export const paymentApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (result) => withdrawalTags(result),
     }),
+
+    // =========================================================
+    // Tài khoản ngân hàng nhận tiền của chính mình
+    // =========================================================
+    getMyBankAccounts: builder.query<BankAccount[], void>({
+      query: () => '/v1/wallets/bank-accounts',
+      providesTags: [{ type: 'BankAccount', id: 'MINE' }],
+    }),
+    addBankAccount: builder.mutation<BankAccount, BankAccountCreate>({
+      query: (body) => ({
+        url: '/v1/wallets/bank-accounts',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [{ type: 'BankAccount', id: 'MINE' }],
+    }),
+    setDefaultBankAccount: builder.mutation<BankAccount, number>({
+      query: (id) => ({
+        url: `/v1/wallets/bank-accounts/${id}/default`,
+        method: 'PATCH',
+      }),
+      invalidatesTags: [{ type: 'BankAccount', id: 'MINE' }],
+    }),
+    deleteBankAccount: builder.mutation<void, number>({
+      query: (id) => ({
+        url: `/v1/wallets/bank-accounts/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: [{ type: 'BankAccount', id: 'MINE' }],
+    }),
+
+    // =========================================================
+    // Lệnh rút tiền của chính mình
+    // =========================================================
+    getMyWithdrawals: builder.query<WithdrawalRequest[], void>({
+      query: () => '/v1/wallets/withdrawals',
+      providesTags: [{ type: 'Withdrawal', id: 'MINE' }],
+    }),
+    requestWithdrawal: builder.mutation<WithdrawalRequest, WithdrawalCreate>({
+      query: (body) => ({
+        url: '/v1/wallets/withdrawals',
+        method: 'POST',
+        body,
+      }),
+      // Tạo lệnh rút chuyển tiền từ balance sang holdBalance ngay lập tức, nên
+      // phải nạp lại cả ví và sổ giao dịch, không chỉ danh sách lệnh rút.
+      invalidatesTags: (result) => [
+        { type: 'Withdrawal', id: 'MINE' },
+        ...(result?.userId
+          ? [
+              { type: 'Wallet' as const, id: result.userId },
+              { type: 'WalletTransaction' as const, id: result.userId },
+            ]
+          : []),
+      ],
+    }),
   }),
 });
 
@@ -106,4 +165,10 @@ export const {
   useGetPendingWithdrawalsQuery,
   useApproveWithdrawalMutation,
   useRejectWithdrawalMutation,
+  useGetMyBankAccountsQuery,
+  useAddBankAccountMutation,
+  useSetDefaultBankAccountMutation,
+  useDeleteBankAccountMutation,
+  useGetMyWithdrawalsQuery,
+  useRequestWithdrawalMutation,
 } = paymentApi;

@@ -107,6 +107,32 @@ export interface WithdrawalRequest {
   processedAt?: string | null;
 }
 
+export interface BankAccount {
+  id: number;
+  userId: string;
+  /** Mã ngân hàng theo chuẩn VietQR, ví dụ MB, VCB, TCB. */
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BankAccountCreate {
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  isDefault?: boolean;
+}
+
+export interface WithdrawalCreate {
+  amount: number;
+  bankAccountId?: number;
+}
+
 export interface WalletDepositQr {
   userId: string;
   suggestedAmount: number;
@@ -115,4 +141,6 @@ export interface WalletDepositQr {
   accountHolder: string;
   transferContent: string;
   qrImageUrl: string;
+  /** Mã ngắn trong transferContent hết hạn sau mốc này (ISO-8601, LocalDateTime backend không có 'Z'). */
+  expiresAt: string;
 }

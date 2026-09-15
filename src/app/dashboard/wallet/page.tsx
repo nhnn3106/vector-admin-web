@@ -8,6 +8,7 @@ import {
   useGetDepositQrQuery,
 } from '@/store/api/paymentApi';
 import { PaymentTransaction } from '@/types/payment';
+import { WithdrawSection } from './WithdrawSection';
 
 const QUICK_AMOUNTS = [200_000, 500_000, 1_000_000, 5_000_000];
 const MIN_DEPOSIT_AMOUNT = 10_000;
@@ -19,6 +20,33 @@ function fmtVnd(amount: number) {
     currency: 'VND',
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+/** Đếm ngược tới khi mã ngắn trong nội dung CK hết hạn (xem WalletService#DEPOSIT_CODE_TTL, hiện 24h). */
+function useCountdown(expiresAt: string | undefined) {
+  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+
+  React.useEffect(() => {
+    if (!expiresAt) {
+      setRemainingMs(null);
+      return;
+    }
+    const target = new Date(expiresAt).getTime();
+    const tick = () => setRemainingMs(target - Date.now());
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [expiresAt]);
+
+  return remainingMs;
+}
+
+function fmtCountdown(ms: number) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
 function fmtDate(iso: string) {
@@ -93,6 +121,7 @@ export default function EnterpriseWalletPage() {
     { userId: userId!, amount: depositAmount },
     { skip: !userId },
   );
+  const depositRemainingMs = useCountdown(depositQr?.expiresAt);
 
   const spentThisMonth = useMemo(() => {
     const startOfMonth = new Date();
@@ -140,6 +169,7 @@ export default function EnterpriseWalletPage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+        <div className="flex flex-col gap-6">
         {/* Nạp tiền */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 h-fit">
           <h2 className="text-sm font-bold text-slate-800">Nạp tiền vào ví</h2>
@@ -221,9 +251,29 @@ export default function EnterpriseWalletPage() {
                 Giữ nguyên nội dung <strong className="font-mono">{depositQr.transferContent}</strong>.
                 Sai nội dung thì tiền vẫn về công ty nhưng không tự vào ví của bạn.
               </p>
+
+              {depositRemainingMs !== null && (
+                <p
+                  className={`mt-2 rounded-lg px-3 py-2 text-[11px] ${
+                    depositRemainingMs > 0 ? 'bg-slate-50 text-slate-500' : 'bg-red-50 text-red-600'
+                  }`}
+                >
+                  {depositRemainingMs > 0 ? (
+                    <>
+                      Mã hết hạn sau <strong className="font-mono tabular-nums">{fmtCountdown(depositRemainingMs)}</strong>.
+                      Quét/chuyển sau mốc này sẽ không tự vào ví.
+                    </>
+                  ) : (
+                    'Mã đã hết hạn. Chọn lại một mức tiền (hoặc nhập lại số tiền khác) để tạo mã mới.'
+                  )}
+                </p>
+              )}
             </>
           )}
         </section>
+
+        <WithdrawSection />
+        </div>
 
         {/* Sổ giao dịch */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
