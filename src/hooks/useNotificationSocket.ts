@@ -35,8 +35,20 @@ export function useNotificationSocket(onNotification: (notification: AppNotifica
 
     const connectTimer = window.setTimeout(() => socket.connect(), 0);
 
+    // Chrome đóng cứng WebSocket khi trang vào bfcache (back/forward); component
+    // không unmount nên phải tự bắt pageshow để nối lại. connect() no-op nếu
+    // socket đã kết nối rồi nên gọi lại thoải mái.
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        console.log('[WS] Trang phục hồi từ bfcache, kết nối lại notification-service');
+        socket.connect();
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+
     return () => {
       window.clearTimeout(connectTimer);
+      window.removeEventListener('pageshow', handlePageShow);
       socket.disconnect();
     };
   }, []);

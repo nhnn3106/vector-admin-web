@@ -137,9 +137,23 @@ export function useRealTimeServices({
       dispatcherSocket.connect();
     }, 0);
 
+    // Chrome đóng cứng mọi WebSocket khi trang vào bfcache (back/forward).
+    // Component không unmount nên effect này không tự chạy lại — phải tự
+    // bắt pageshow để nối lại, nếu không dashboard câm luôn realtime tới
+    // khi user F5 thủ công. connect() là no-op nếu socket đã kết nối rồi.
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        console.log('[WS] Trang phục hồi từ bfcache, kết nối lại location/dispatcher-service');
+        locationSocket.connect();
+        dispatcherSocket.connect();
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+
     // Cleanup: disconnect both on unmount
     return () => {
       window.clearTimeout(connectTimer);
+      window.removeEventListener('pageshow', handlePageShow);
       locationSocket.disconnect();
       dispatcherSocket.disconnect();
       // Socket mới sẽ vào lại phòng từ đầu, nên phải quên các phòng của socket cũ.
@@ -208,8 +222,19 @@ export function useRealTimeServices({
 
     client.activate();
 
+    // Cũng chết theo bfcache như hai socket kia — activate() tự no-op nếu
+    // client đã active nên gọi lại vô tội vạ ở đây là an toàn.
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        console.log('[WS] Trang phục hồi từ bfcache, kết nối lại STOMP order-service');
+        client.activate();
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+
     // Cleanup: deactivate when the tracked order set changes or on unmount
     return () => {
+      window.removeEventListener('pageshow', handlePageShow);
       void client.deactivate();
     };
   }, [liveOrderIdsKey]);
