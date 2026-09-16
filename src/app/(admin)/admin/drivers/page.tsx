@@ -61,9 +61,9 @@ export default function DriversPage() {
   const [plateNumber, setPlateNumber] = useState('');
   const [vehicleType, setVehicleType] = useState<VehicleType>('TRUCK');
   const [maxWeight, setMaxWeight] = useState(1500);
-  const [boxLength, setBoxLength] = useState(4.2);
-  const [boxWidth, setBoxWidth] = useState(2.0);
-  const [boxHeight, setBoxHeight] = useState(2.2);
+  const [boxLength, setBoxLength] = useState(420);
+  const [boxWidth, setBoxWidth] = useState(200);
+  const [boxHeight, setBoxHeight] = useState(220);
 
   const openCreateDriverModal = () => {
     setEditingDriver(null);
@@ -85,9 +85,9 @@ export default function DriversPage() {
     setPlateNumber('');
     setVehicleType('TRUCK');
     setMaxWeight(1500);
-    setBoxLength(4.2);
-    setBoxWidth(2.0);
-    setBoxHeight(2.2);
+    setBoxLength(420);
+    setBoxWidth(200);
+    setBoxHeight(220);
     setIsVehicleModalOpen(true);
   };
 
@@ -97,9 +97,9 @@ export default function DriversPage() {
     setPlateNumber(vehicle.plateNumber);
     setVehicleType(vehicle.vehicleType ?? 'TRUCK');
     setMaxWeight(vehicle.maxWeight ?? 1500);
-    setBoxLength(vehicle.boxLength ?? 4.2);
-    setBoxWidth(vehicle.boxWidth ?? 2.0);
-    setBoxHeight(vehicle.boxHeight ?? 2.2);
+    setBoxLength(vehicle.boxLength ?? 420);
+    setBoxWidth(vehicle.boxWidth ?? 200);
+    setBoxHeight(vehicle.boxHeight ?? 220);
     setIsVehicleModalOpen(true);
   };
 
@@ -472,7 +472,7 @@ export default function DriversPage() {
                             <span className="text-slate-400 font-semibold">KÍCH THƯỚC THÙNG:</span>
                             <p className="font-mono font-bold text-slate-700 dark:text-slate-300 mt-1">
                               {selectedVehicle.boxLength != null && selectedVehicle.boxWidth != null && selectedVehicle.boxHeight != null
-                                ? `${selectedVehicle.boxLength}x${selectedVehicle.boxWidth}x${selectedVehicle.boxHeight} m`
+                                ? `${selectedVehicle.boxLength}x${selectedVehicle.boxWidth}x${selectedVehicle.boxHeight} cm`
                                 : '—'}
                             </p>
                           </div>
@@ -710,11 +710,12 @@ export default function DriversPage() {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Dài (m)
+                      Dài (cm)
                     </label>
                     <input
                       type="number"
-                      step="0.1"
+                      step="1"
+                      min={1}
                       required
                       value={boxLength}
                       onChange={(e) => setBoxLength(Number(e.target.value))}
@@ -723,11 +724,12 @@ export default function DriversPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Rộng (m)
+                      Rộng (cm)
                     </label>
                     <input
                       type="number"
-                      step="0.1"
+                      step="1"
+                      min={1}
                       required
                       value={boxWidth}
                       onChange={(e) => setBoxWidth(Number(e.target.value))}
@@ -736,11 +738,12 @@ export default function DriversPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Cao (m)
+                      Cao (cm)
                     </label>
                     <input
                       type="number"
-                      step="0.1"
+                      step="1"
+                      min={1}
                       required
                       value={boxHeight}
                       onChange={(e) => setBoxHeight(Number(e.target.value))}
