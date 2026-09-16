@@ -4,6 +4,7 @@ import type { TokenResponse } from '../types';
 interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
+  refreshTokenExpiresAt: number | null;
   isAuthenticated: boolean;
   isRoleSelected: boolean;
 }
@@ -11,6 +12,7 @@ interface AuthState {
 const initialState: AuthState = {
   accessToken: null,
   refreshToken: null,
+  refreshTokenExpiresAt: null,
   isAuthenticated: false,
   isRoleSelected: false,
 };
@@ -25,6 +27,7 @@ export const authSlice = createSlice({
     ) => {
       state.accessToken = payload.accessToken;
       state.refreshToken = payload.refreshToken;
+      state.refreshTokenExpiresAt = payload.refreshTokenExpiresAt;
       state.isAuthenticated = true;
       state.isRoleSelected = payload.roleSelected;
       // Also save to localStorage
@@ -34,16 +37,21 @@ export const authSlice = createSlice({
         if (payload.refreshToken) {
           localStorage.setItem('refreshToken', payload.refreshToken);
         }
+        if (payload.refreshTokenExpiresAt) {
+          localStorage.setItem('refreshTokenExpiresAt', payload.refreshTokenExpiresAt.toString());
+        }
       }
     },
     logout: (state) => {
       state.accessToken = null;
       state.refreshToken = null;
+      state.refreshTokenExpiresAt = null;
       state.isAuthenticated = false;
       state.isRoleSelected = false;
       if (typeof window !== 'undefined') {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
+        localStorage.removeItem('refreshTokenExpiresAt');
         localStorage.removeItem('isRoleSelected');
       }
     },
@@ -58,11 +66,13 @@ export const authSlice = createSlice({
       if (typeof window !== 'undefined') {
         const token = localStorage.getItem('accessToken');
         const refresh = localStorage.getItem('refreshToken');
+        const refreshTokenExpiresAtStr = localStorage.getItem('refreshTokenExpiresAt');
         const isRoleSelectedStr = localStorage.getItem('isRoleSelected');
-        
+
         if (token) {
           state.accessToken = token;
           state.refreshToken = refresh;
+          state.refreshTokenExpiresAt = refreshTokenExpiresAtStr ? Number(refreshTokenExpiresAtStr) : null;
           state.isAuthenticated = true;
           state.isRoleSelected = isRoleSelectedStr === 'true';
         }

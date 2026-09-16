@@ -8,4 +8,5 @@ export const API_CONFIG = {
   locationSocketPath: '/location/socket.io',
   dispatchSocketPath: '/dispatch/socket.io',
   orderSocketPath: '/ws/orders',
+  notificationSocketPath: '/notification/socket.io',
 } as const;

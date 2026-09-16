@@ -14,8 +14,6 @@ import {
   WarningCircle,
   ArrowDown,
   ArrowUp,
-  Package,
-  QrCode,
   CaretRight,
   Truck,
   Percent,
@@ -28,7 +26,6 @@ import {
   useGetWalletByUserIdQuery,
   useGetAdvanceHistoryByDriverIdQuery,
   useGetTransactionsByUserIdQuery,
-  useGetCodSettlementQrQuery,
   useRequestAdvanceT0Mutation,
 } from '@/store/api/paymentApi';
 import { useGetManifestsQuery } from '@/store/api/dispatchApi';
@@ -54,6 +51,14 @@ function fmtDate(iso: string) {
   });
 }
 
+/**
+ * Đủ toàn bộ TransactionType phía payment-service (xem
+ * fit.iuh.se.paymentservice.entity.TransactionType) — trước đây chỉ có 5/17
+ * loại, các bút toán ký quỹ/waterfall (chiếm phần lớn lịch sử ví tài xế) rơi
+ * về hiển thị tên kỹ thuật thô như "DRIVER_ESCROW_HOLD". `sign` khớp với
+ * CREDIT_TYPES bên payment-service (PaymentTransactionNotifyListener) để
+ * không hiển thị sai chiều tiền.
+ */
 const TX_CONFIG: Record<
   string,
   { label: string; icon: React.ReactNode; color: string; bg: string; sign: '+' | '-' }
@@ -65,25 +70,11 @@ const TX_CONFIG: Record<
     bg: 'bg-emerald-100 dark:bg-emerald-900/30',
     sign: '+',
   },
-  COD_COLLECTED: {
-    label: 'Thu COD',
-    icon: <Package size={14} />,
-    color: 'text-amber-600 dark:text-amber-400',
-    bg: 'bg-amber-100 dark:bg-amber-900/30',
-    sign: '+',
-  },
-  COD_SETTLEMENT: {
-    label: 'Quyết toán COD',
-    icon: <CheckCircle size={14} />,
-    color: 'text-blue-600 dark:text-blue-400',
-    bg: 'bg-blue-100 dark:bg-blue-900/30',
-    sign: '-',
-  },
-  ADVANCE_T0_DISBURSEMENT: {
-    label: 'Ứng tiền cước T+0',
-    icon: <Lightning size={14} />,
-    color: 'text-violet-600 dark:text-violet-400',
-    bg: 'bg-violet-100 dark:bg-violet-900/30',
+  COLLATERAL_DEPOSIT: {
+    label: 'Nạp ký quỹ',
+    icon: <ArrowDown size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
     sign: '+',
   },
   WITHDRAWAL: {
@@ -92,6 +83,97 @@ const TX_CONFIG: Record<
     color: 'text-red-500 dark:text-red-400',
     bg: 'bg-red-100 dark:bg-red-900/30',
     sign: '-',
+  },
+  PAYMENT: {
+    label: 'Giữ tiền phí ship',
+    icon: <ArrowUp size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  REFUND: {
+    label: 'Hoàn tiền phí ship',
+    icon: <ArrowDown size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    sign: '+',
+  },
+  ADVANCE_T0_DISBURSEMENT: {
+    label: 'Ứng tiền cước T+0',
+    icon: <Lightning size={14} />,
+    color: 'text-violet-600 dark:text-violet-400',
+    bg: 'bg-violet-100 dark:bg-violet-900/30',
+    sign: '+',
+  },
+  GROSS_EARNING: {
+    label: 'Cước gộp chuyến',
+    icon: <Truck size={14} />,
+    color: 'text-slate-600 dark:text-slate-300',
+    bg: 'bg-slate-100 dark:bg-slate-800/60',
+    sign: '+',
+  },
+  PLATFORM_FEE_DEDUCTION: {
+    label: 'Phí nền tảng',
+    icon: <Percent size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  MARGIN_LOAN_DISBURSEMENT: {
+    label: 'Giải ngân vay ký quỹ',
+    icon: <ArrowDown size={14} />,
+    color: 'text-violet-600 dark:text-violet-400',
+    bg: 'bg-violet-100 dark:bg-violet-900/30',
+    sign: '+',
+  },
+  MARGIN_LOAN_REPAYMENT: {
+    label: 'Trừ nợ vay ký quỹ',
+    icon: <Percent size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  NET_PAYOUT: {
+    label: 'Thực nhận chuyến',
+    icon: <CheckCircle size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    sign: '+',
+  },
+  DRIVER_ESCROW_HOLD: {
+    label: 'Giữ ký quỹ tiền hàng',
+    icon: <ArrowUp size={14} />,
+    color: 'text-amber-600 dark:text-amber-400',
+    bg: 'bg-amber-100 dark:bg-amber-900/30',
+    sign: '-',
+  },
+  DRIVER_ESCROW_REFUND: {
+    label: 'Hoàn ký quỹ tiền hàng',
+    icon: <ArrowDown size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    sign: '+',
+  },
+  DRIVER_ESCROW_REMITTED: {
+    label: 'Chuyển ký quỹ cho doanh nghiệp (COD)',
+    icon: <ArrowUp size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  COD_REMITTANCE_TO_BUSINESS: {
+    label: 'Chuyển tiền hàng cho doanh nghiệp',
+    icon: <ArrowUp size={14} />,
+    color: 'text-red-500 dark:text-red-400',
+    bg: 'bg-red-100 dark:bg-red-900/30',
+    sign: '-',
+  },
+  SHIPPING_FEE_PAYOUT: {
+    label: 'Nhận phí vận chuyển',
+    icon: <Truck size={14} />,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    sign: '+',
   },
 };
 
@@ -227,7 +309,7 @@ function FinanceContent() {
 
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(initialDriverId);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'transactions' | 'advances' | 'cod'>('transactions');
+  const [activeTab, setActiveTab] = useState<'transactions' | 'advances'>('transactions');
   const [isAdvanceModalOpen, setIsAdvanceModalOpen] = useState(false);
   const [selectedManifestId, setSelectedManifestId] = useState('');
   const [tripEarnings, setTripEarnings] = useState('');
@@ -237,20 +319,18 @@ function FinanceContent() {
   const { data: manifests = [] } = useGetManifestsQuery();
   const [requestAdvance, { isLoading: isAdvancing }] = useRequestAdvanceT0Mutation();
 
-  // The payment-service uses numeric userId; we use parseInt for the queries
-  const numericDriverId = selectedDriverId ? parseInt(selectedDriverId, 10) : null;
+  // payment-service khai báo userId là String để dùng chung cho cả UUID của IAM
+  // lẫn id số của dữ liệu seed, nên dùng thẳng id tài xế, không parse sang number.
+  const walletUserId = selectedDriverId;
 
-  const { data: wallet, isFetching: walletLoading } = useGetWalletByUserIdQuery(numericDriverId!, {
-    skip: !numericDriverId,
+  const { data: wallet, isFetching: walletLoading } = useGetWalletByUserIdQuery(walletUserId!, {
+    skip: !walletUserId,
   });
-  const { data: transactions = [], isFetching: txLoading } = useGetTransactionsByUserIdQuery(numericDriverId!, {
-    skip: !numericDriverId,
+  const { data: transactions = [], isFetching: txLoading } = useGetTransactionsByUserIdQuery(walletUserId!, {
+    skip: !walletUserId,
   });
-  const { data: advances = [], isFetching: advLoading } = useGetAdvanceHistoryByDriverIdQuery(numericDriverId!, {
-    skip: !numericDriverId,
-  });
-  const { data: codQr } = useGetCodSettlementQrQuery(numericDriverId!, {
-    skip: !numericDriverId || activeTab !== 'cod',
+  const { data: advances = [], isFetching: advLoading } = useGetAdvanceHistoryByDriverIdQuery(walletUserId!, {
+    skip: !walletUserId,
   });
 
   // ── Derived ───────────────────────────────────────────────────────────
@@ -283,14 +363,14 @@ function FinanceContent() {
 
   // ── Handlers ──────────────────────────────────────────────────────────
   const handleAdvanceSubmit = async () => {
-    if (!numericDriverId || !selectedManifestId || !tripEarnings) {
+    if (!walletUserId || !selectedManifestId || !tripEarnings) {
       toast.error('Vui lòng điền đầy đủ thông tin ứng tiền.');
       return;
     }
     try {
       const manifest = manifests.find((m) => m.id === selectedManifestId);
       const res = await requestAdvance({
-        driverId: numericDriverId,
+        driverId: walletUserId,
         manifestId: selectedManifestId,
         manifestCode: manifest?.manifestCode,
         tripEarnings: parseFloat(tripEarnings),
@@ -358,7 +438,7 @@ function FinanceContent() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1.5">
+          <div className="flex-1 overflow-y-auto no-scrollbar p-2 space-y-1.5">
             {filteredDrivers.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs">
                 <Truck size={36} className="mx-auto mb-2 opacity-30" />
@@ -426,7 +506,7 @@ function FinanceContent() {
           ) : (
             <>
               {/* Wallet Summary Cards */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 flex-shrink-0">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 flex-shrink-0">
                 <StatCard
                   title="Số Dư Ví"
                   value={walletLoading ? '...' : fmtVnd((wallet?.balance ?? 0) + (wallet?.holdBalance ?? 0))}
@@ -438,13 +518,6 @@ function FinanceContent() {
                   }
                   icon={<CurrencyDollar size={20} weight="duotone" className="text-emerald-600 dark:text-emerald-400" />}
                   accentClass="bg-emerald-500"
-                />
-                <StatCard
-                  title="NỢ COD CẦN THU"
-                  value={walletLoading ? '...' : fmtVnd(wallet?.codHoldingBalance ?? 0)}
-                  sub={wallet?.isCodLocked ? '🔒 Đã khóa COD' : 'Chưa quyết toán'}
-                  icon={<WarningCircle size={20} weight="duotone" className="text-red-600 dark:text-red-400" />}
-                  accentClass="bg-red-500"
                 />
                 <StatCard
                   title="Đã Ứng T+0"
@@ -475,41 +548,6 @@ function FinanceContent() {
                     ID: {selectedDriverId} · GPLX: {selectedDriver?.licenseNumber || '—'} · Trạng thái: {selectedDriver?.status}
                   </p>
                 </div>
-                {wallet?.isCodLocked && (
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 text-[10px] font-bold text-red-600 dark:text-red-400">
-                    <WarningCircle size={12} />
-                    COD Bị Khoá
-                  </div>
-                )}
-                <div className="flex items-center gap-1 text-[10px] text-slate-400 flex-shrink-0">
-                  <span>Hạn mức COD:</span>
-                  <span className="font-bold text-slate-600 dark:text-slate-300">{fmtVnd(wallet?.codLimit ?? 5000000)}</span>
-                </div>
-                {/* COD utilization bar */}
-                <div className="w-24 flex flex-col gap-0.5 flex-shrink-0">
-                  <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-700/80 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        ((wallet?.codHoldingBalance ?? 0) / (wallet?.codLimit ?? 5000000)) * 100 >= 95
-                          ? 'bg-red-500'
-                          : ((wallet?.codHoldingBalance ?? 0) / (wallet?.codLimit ?? 5000000)) * 100 >= 80
-                          ? 'bg-orange-500'
-                          : 'bg-green-500'
-                      }`}
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          (((wallet?.codHoldingBalance ?? 0) / (wallet?.codLimit ?? 5000000)) * 100),
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <p className="text-[9px] text-slate-400 text-right">
-                    {Math.round(
-                      ((wallet?.codHoldingBalance ?? 0) / (wallet?.codLimit ?? 5000000)) * 100,
-                    )}% hạn mức
-                  </p>
-                </div>
               </div>
 
               {/* Tabs + Content */}
@@ -520,7 +558,6 @@ function FinanceContent() {
                     [
                       { key: 'transactions', label: 'Lịch Sử GD', count: transactions.length, icon: Receipt },
                       { key: 'advances', label: 'Ứng Tiền T+0', count: advances.length, icon: Lightning },
-                      { key: 'cod', label: 'QR Quyết Toán COD', count: null, icon: QrCode },
                     ] as const
                   ).map(({ key, label, count, icon: Icon }) => (
                     <button
@@ -556,7 +593,7 @@ function FinanceContent() {
                 </div>
 
                 {/* Tab content */}
-                <div className="flex-1 overflow-y-auto p-3 custom-scrollbar">
+                <div className="flex-1 overflow-y-auto no-scrollbar p-3">
                   <AnimatePresence mode="wait">
 
                     {/* ── Transactions ── */}
@@ -634,78 +671,6 @@ function FinanceContent() {
                               ))}
                             </div>
                           </>
-                        )}
-                      </motion.div>
-                    )}
-
-                    {/* ── COD QR ── */}
-                    {activeTab === 'cod' && (
-                      <motion.div
-                        key="cod"
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                      >
-                        {(wallet?.codHoldingBalance ?? 0) === 0 ? (
-                          <div className="py-14 text-center text-slate-400">
-                            <CheckCircle size={40} className="mx-auto mb-2 opacity-30 text-emerald-400" />
-                            <p className="text-xs font-medium">Tài xế đã quyết toán xong COD.</p>
-                            <p className="text-[11px] mt-1 text-slate-300 dark:text-slate-600">
-                              Không có số dư COD nào cần chuyển về.
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="flex flex-col items-center gap-5 py-4">
-                            <div className="text-center">
-                              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                                Số tiền COD cần nộp về công ty
-                              </p>
-                              <p className="text-3xl font-black text-amber-600 dark:text-amber-400 mt-1">
-                                {fmtVnd(wallet?.codHoldingBalance ?? 0)}
-                              </p>
-                            </div>
-
-                            {codQr ? (
-                              <>
-                                <div className="p-4 bg-white dark:bg-slate-800 rounded-2xl border-2 border-amber-200 dark:border-amber-800/60 shadow-lg">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={codQr.qrImageUrl}
-                                    alt="VietQR COD Settlement"
-                                    className="w-52 h-52 object-contain rounded-xl"
-                                    onError={(e) => {
-                                      (e.target as HTMLImageElement).style.display = 'none';
-                                    }}
-                                  />
-                                </div>
-                                <div className="w-full max-w-sm p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2.5 text-xs">
-                                  {[
-                                    { label: 'Ngân hàng', val: codQr.bankName },
-                                    { label: 'Số tài khoản', val: codQr.accountNumber },
-                                    { label: 'Tên TK', val: codQr.accountHolder },
-                                    { label: 'Nội dung CK', val: codQr.transferContent },
-                                  ].map(({ label, val }) => (
-                                    <div key={label} className="flex justify-between">
-                                      <span className="text-slate-500">{label}</span>
-                                      <strong className="text-slate-700 dark:text-slate-300 font-mono">{val}</strong>
-                                    </div>
-                                  ))}
-                                  <div className="flex justify-between border-t pt-2 border-slate-200 dark:border-slate-700/60">
-                                    <span className="text-slate-500">Số tiền</span>
-                                    <strong className="text-amber-600 dark:text-amber-400 text-sm">
-                                      {fmtVnd(codQr.amountToSettle)}
-                                    </strong>
-                                  </div>
-                                </div>
-                                <p className="text-[10px] text-slate-400 text-center max-w-xs">
-                                  Quét mã QR bằng ứng dụng ngân hàng. Hệ thống tự động đối soát và mở khoá COD qua
-                                  Sepay Webhook.
-                                </p>
-                              </>
-                            ) : (
-                              <div className="py-6 text-center text-slate-400 text-xs">Đang tải mã QR...</div>
-                            )}
-                          </div>
                         )}
                       </motion.div>
                     )}

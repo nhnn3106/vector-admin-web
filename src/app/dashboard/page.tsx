@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ChevronRight, MoreVertical, Truck, Locate, Hand, MapPin } from 'lucide-react';
+import toast from 'react-hot-toast';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
@@ -10,8 +11,18 @@ import MapboxLanguage from '@mapbox/mapbox-gl-language';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { OrderDetailsPanel } from '@/components/ui/OrderDetailsPanel';
 import { OrderTrackingPanel } from '@/components/ui/OrderTrackingPanel';
+import { SavedAddressQuickPick } from '@/components/ui/SavedAddressQuickPick';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
+import {
+  useGetSavedAddressesQuery,
+  useCreateSavedAddressMutation,
+  type SavedAddress,
+} from '@/store/api/savedAddressApi';
+import { useGetWalletByUserIdQuery, useGetDepositQrQuery } from '@/store/api/paymentApi';
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
+import { useFleetLocations } from '@/hooks/useFleetLocations';
+import { authFetch } from '@/lib/authFetch';
+import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus } from '@/lib/order';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -32,6 +43,91 @@ type PricingQuote = {
   totalVolumeCbm: number;
 };
 
+type DriverLocation = {
+  lat: number;
+  lng: number;
+  lastSeenAt?: string;
+  isStale?: boolean;
+};
+
+type DriverLocationEntry = DriverLocation & { driverId: string };
+
+type DriverRouteSnapshot = {
+  contextKey: string;
+  lat: number;
+  lng: number;
+  fetchedAt: number;
+};
+
+const DRIVER_ROUTE_REFRESH_DISTANCE_METERS = 75;
+const DRIVER_ROUTE_REFRESH_INTERVAL_MS = 30_000;
+
+function distanceInMeters(
+  first: { lat: number; lng: number },
+  second: { lat: number; lng: number },
+): number {
+  const earthRadiusMeters = 6_371_000;
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeDelta = toRadians(second.lat - first.lat);
+  const longitudeDelta = toRadians(second.lng - first.lng);
+  const a =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(toRadians(first.lat)) *
+      Math.cos(toRadians(second.lat)) *
+      Math.sin(longitudeDelta / 2) ** 2;
+
+  return 2 * earthRadiusMeters * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const ActiveOrdersStrip = ({
+  orders,
+  selectedOrderId,
+  drivers,
+  onSelectOrder,
+}: {
+  orders: any[];
+  selectedOrderId?: string;
+  drivers: { id: string; name: string }[];
+  onSelectOrder: (order: any) => void;
+}) => (
+  <div className="border-b border-border-strong/50 bg-white px-4 py-3">
+    <div className="mb-2 flex items-center justify-between">
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-muted">Đơn đang theo dõi</p>
+      <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">{orders.length}</span>
+    </div>
+    <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
+      {orders.map((order) => {
+        const driverId = getAssignedDriverId(order);
+        const driver = drivers.find((item) => item.id === driverId);
+        const isSelected = order.id === selectedOrderId;
+
+        return (
+          <button
+            key={order.id}
+            type="button"
+            onClick={() => onSelectOrder(order)}
+            className={`min-w-[168px] rounded-xl border px-3 py-2 text-left transition-all duration-200 active:scale-[0.98] ${
+              isSelected
+                ? 'border-primary-500 bg-primary-50 shadow-sm'
+                : 'border-border-strong/60 bg-slate-50 hover:border-primary-300 hover:bg-white'
+            }`}
+          >
+            <p className="truncate text-sm font-bold text-slate-heading">{order.orderCode}</p>
+            {order.contact?.receiverLabel && (
+              <p className="mt-0.5 truncate text-xs font-semibold text-orange-600">
+                → {order.contact.receiverLabel}
+              </p>
+            )}
+            <p className="mt-1 truncate text-xs text-slate-muted">
+              {driver ? driver.name : driverId ? 'Tài xế đã nhận đơn' : 'Đang tìm tài xế'}
+            </p>
+          </button>
+        );
+      })}
+    </div>
+  </div>
+);
+
 export default function DashboardPage() {
   const [drivers, setDrivers] = useState<{id: string, name: string, status: string, lat: number, lng: number}[]>([]);
 
@@ -40,7 +136,7 @@ export default function DashboardPage() {
   const baseLng = 106.65;
 
   useEffect(() => {
-    fetch('/api/v1/drivers')
+    authFetch('/api/v1/drivers')
       .then(res => res.json())
       .then(data => {
         const driversList = Array.isArray(data) ? data : (data.data && Array.isArray(data.data) ? data.data : null);
@@ -74,7 +170,15 @@ export default function DashboardPage() {
   
   // Location specific details
   const [pickupDetails, setPickupDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
-  const [dropoffDetails, setDropoffDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '', cod: 0 });
+  const [dropoffDetails, setDropoffDetails] = useState({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
+
+  // Tên gợi nhớ điểm lấy/giao do doanh nghiệp tự đặt ("Kho Quận 7", "Bạn hàng
+  // ABC"). Thuần nội bộ doanh nghiệp: gửi kèm đơn để lịch sử đơn đọc lại được,
+  // nhưng cố ý không đi vào luồng điều phối — dispatcher và app tài xế vẫn chỉ
+  // làm việc trên địa chỉ thật.
+  const [pickupLabel, setPickupLabel] = useState('');
+  const [dropoffLabel, setDropoffLabel] = useState('');
+  const [saveDropoffToBook, setSaveDropoffToBook] = useState(false);
 
   const [routeData, setRouteData] = useState<any>(null);
   const [routeProgress, setRouteProgress] = useState<number>(0);
@@ -82,59 +186,200 @@ export default function DashboardPage() {
   const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
   const [isPricingQuoteLoading, setIsPricingQuoteLoading] = useState(false);
   const [pricingQuoteError, setPricingQuoteError] = useState<string | null>(null);
-  
+  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'PREPAID'>('COD');
+
   const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [orderDetails, setOrderDetails] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeOrders, setActiveOrders] = useState<any[]>([]);
   const [activeOrder, setActiveOrder] = useState<any>(null);
-  const [driverLocation, setDriverLocation] = useState<{lat: number, lng: number, lastSeenAt?: string} | null>(null);
+  const [driverLocations, setDriverLocations] = useState<Record<string, DriverLocation>>({});
   const [dispatchAttention, setDispatchAttention] = useState<{reason: string, timestamp?: string} | null>(null);
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const mapRef = useRef<any>(null);
+  const driverRouteSnapshotRef = useRef<DriverRouteSnapshot | null>(null);
+  const driverRouteRequestRef = useRef<{
+    contextKey: string;
+    controller: AbortController;
+  } | null>(null);
+  // Địa chỉ mặc định chỉ điền một lần; người dùng xoá ô để gõ lại thì không
+  // được nhảy về địa chỉ doanh nghiệp giữa chừng.
+  const pickupSeededRef = useRef(false);
 
   // Fetch current user profile to get enterprise address
-  const { data: userProfileData } = useGetMeQuery();
+  const { data: userProfileData, isLoading: isProfileLoading } = useGetMeQuery();
+
+  // Thông tin người gửi lấy từ hồ sơ doanh nghiệp: form không có ô nhập nào cho
+  // bên gửi, mà order-service bắt buộc senderName/senderPhone không rỗng.
+  useEffect(() => {
+    const profile = userProfileData?.data;
+    if (!profile?.enterpriseProfile) return;
+
+    setPickupDetails(prev => ({
+      ...prev,
+      name: prev.name || profile.enterpriseProfile?.companyLegalName || '',
+      phone: prev.phone || profile.phoneNumber || '',
+    }));
+  }, [userProfileData]);
+
+  const { data: savedAddresses, isLoading: isSavedAddressesLoading } = useGetSavedAddressesQuery(undefined, {
+    skip: !userProfileData?.data?.enterpriseProfile,
+  });
+  const [createSavedAddress] = useCreateSavedAddressMutation();
+
+  // Sổ địa chỉ chỉ bắt đầu tải sau khi hồ sơ (có enterpriseProfile) tải xong,
+  // nên luôn có một khoảng savedAddresses = undefined. Nếu seed pickup ngay
+  // lúc đó, defaultEnterprisePickup sẽ rơi về địa chỉ KYC (fallback) thay vì
+  // địa chỉ mặc định thật trong sổ, và ref khoá lại khiến nó không bao giờ
+  // được cập nhật nữa dù sổ địa chỉ tải xong sau đó.
+  const isAddressBookSettled = !isProfileLoading && !isSavedAddressesLoading;
+
+  // Ví doanh nghiệp — chỉ cần khi chọn thanh toán trực tuyến, nhưng cứ giữ nóng
+  // sẵn để không có độ trễ lúc người dùng bấm đổi phương thức thanh toán.
+  const businessUserId = userProfileData?.data?.id;
+  const { data: wallet, refetch: refetchWallet } = useGetWalletByUserIdQuery(businessUserId!, {
+    skip: !businessUserId,
+  });
+  // Điểm giao đã nằm sẵn trong sổ thì không mời lưu lại nữa. So khớp theo toạ
+  // độ với sai số ~1e-4 độ (~11m): cùng một địa điểm chọn lại từ bản đồ hiếm
+  // khi trả về đúng tới từng chữ số lẻ.
+  const isDropoffAlreadySaved = useMemo(() => {
+    if (!dropoff?.center || !savedAddresses) return false;
+    return savedAddresses.some(
+      (item) =>
+        Math.abs(item.latitude - dropoff.center[1]) < 1e-4 &&
+        Math.abs(item.longitude - dropoff.center[0]) < 1e-4,
+    );
+  }, [dropoff, savedAddresses]);
+
+  const walletShortfall = paymentMethod === 'PREPAID' && pricingQuote
+    ? Math.max(0, pricingQuote.shippingFee - (wallet?.balance ?? 0))
+    : 0;
+  const { data: depositQr } = useGetDepositQrQuery(
+    { userId: businessUserId!, amount: walletShortfall },
+    { skip: !businessUserId || walletShortfall <= 0 },
+  );
+
+  // Ví ghi có gần như tức thời qua webhook Sepay; nhưng người dùng đang đứng
+  // nhìn màn hình đợi nạp nên vẫn cần tự làm mới thay vì bắt họ bấm lại từ đầu.
+  useEffect(() => {
+    if (walletShortfall <= 0) return;
+    const timer = window.setInterval(() => void refetchWallet(), 4000);
+    return () => window.clearInterval(timer);
+  }, [walletShortfall, refetchWallet]);
+
+  /**
+   * Điểm lấy hàng mặc định: ưu tiên địa chỉ được đánh dấu "mặc định" trong sổ
+   * địa chỉ (quản lý ở trang Tài khoản); nếu doanh nghiệp chưa thiết lập thì
+   * quay về địa chỉ đăng ký KYC như trước. Tách ra khỏi effect để dùng lại
+   * được lúc dọn form sau khi tạo đơn.
+   */
+  const defaultEnterprisePickup = useMemo(() => {
+    const defaultAddress = savedAddresses?.find((address) => address.isDefault);
+    if (defaultAddress) {
+      return {
+        center: [defaultAddress.longitude, defaultAddress.latitude] as [number, number],
+        place_name: defaultAddress.address,
+        text: defaultAddress.label || 'Địa chỉ mặc định',
+        // Tách khỏi `text` (vốn có sẵn giá trị dự phòng để hiển thị): chỉ tên
+        // doanh nghiệp thực sự đặt mới được coi là alias, tránh điền sẵn một
+        // nhãn máy sinh vào ô mà họ tưởng là mình đã tự đặt.
+        label: defaultAddress.label || '',
+      };
+    }
+
+    const enterprise = userProfileData?.data?.enterpriseProfile;
+    if (!enterprise?.longitude || !enterprise?.latitude || !enterprise?.streetAddress) return null;
+
+    return {
+      center: [enterprise.longitude, enterprise.latitude] as [number, number],
+      place_name: enterprise.streetAddress,
+      text: enterprise.companyLegalName || 'Địa chỉ doanh nghiệp',
+      label: '',
+    };
+  }, [userProfileData, savedAddresses]);
 
   useEffect(() => {
-    if (userProfileData?.data?.enterpriseProfile && !pickup) {
-      const enterprise = userProfileData.data.enterpriseProfile;
-      if (enterprise.longitude && enterprise.latitude && enterprise.streetAddress) {
-        const defaultPickup = {
-          center: [enterprise.longitude, enterprise.latitude],
-          place_name: enterprise.streetAddress,
-          text: enterprise.companyLegalName || 'Địa chỉ doanh nghiệp',
-        };
-        setPickup(defaultPickup);
-        setPickupDetails(prev => ({
-          ...prev,
-          name: enterprise.companyLegalName || '',
-        }));
-        setViewState(prev => ({
-          ...prev,
-          longitude: enterprise.longitude as number,
-          latitude: enterprise.latitude as number,
-          zoom: 14
-        }));
+    if (!isAddressBookSettled || !defaultEnterprisePickup || pickupSeededRef.current) return;
+
+    pickupSeededRef.current = true;
+    setPickup(defaultEnterprisePickup);
+    // LocationInput chỉ tự đồng bộ initialValue lúc query còn rỗng; đến lúc
+    // effect này chạy, initialValue có thể đã bị khoá vào giá trị fallback
+    // (địa chỉ KYC) render trước đó khi savedAddresses chưa tải xong — phải
+    // ép ghi đè qua externalValue để ô input hiển thị đúng địa chỉ mặc định.
+    setForcePickupAddress(defaultEnterprisePickup.place_name);
+    setPickupLabel(defaultEnterprisePickup.label || '');
+    setViewState(prev => ({
+      ...prev,
+      longitude: defaultEnterprisePickup.center[0],
+      latitude: defaultEnterprisePickup.center[1],
+      zoom: 14
+    }));
+  }, [defaultEnterprisePickup, isAddressBookSettled]);
+
+  useEffect(() => {
+    const customerId = userProfileData?.data?.id;
+    if (!customerId) return;
+
+    let isCurrent = true;
+    const refreshActiveOrders = async () => {
+      try {
+        const response = await authFetch(
+          `/api/v1/orders?customerId=${customerId}&size=50&sortBy=createdAt&sortDir=desc`,
+        );
+        if (!response.ok) return;
+
+        const result = await response.json();
+        const summaries = (result.data?.content || []).filter(
+          (order: any) => !isTerminalOrderStatus(order.status),
+        );
+        const ordersWithHistories = await Promise.all(
+          summaries.map(async (order: any) => {
+            const detailResponse = await authFetch(`/api/v1/orders/${order.id}`);
+            if (!detailResponse.ok) return order;
+            const detailResult = await detailResponse.json();
+            return detailResult.data || order;
+          }),
+        );
+
+        if (!isCurrent) return;
+        setActiveOrders(ordersWithHistories);
+        setActiveOrder((current: any) => {
+          if (!current) return current;
+          return ordersWithHistories.find((order: any) => order.id === current.id) || current;
+        });
+      } catch (error) {
+        console.error('Failed to refresh active orders:', error);
       }
-    }
-  }, [userProfileData]);
+    };
+
+    void refreshActiveOrders();
+    const refreshTimer = window.setInterval(() => void refreshActiveOrders(), 10_000);
+    return () => {
+      isCurrent = false;
+      window.clearInterval(refreshTimer);
+    };
+  }, [userProfileData?.data?.id]);
 
   // All real-time WebSocket connections managed by a single hook
   useRealTimeServices({
-    activeOrder,
+    trackedOrders: activeOrders,
     onDriverLocation: (data) => {
       // Update driver list locations
       setDrivers(prev => prev.map(d =>
         d.id === data.driverId ? { ...d, lat: data.latitude, lng: data.longitude } : d
       ));
-      // If this is the active order's assigned driver, update driverLocation state
-      if (activeOrder && activeOrder.histories) {
-        const assignedHistory = activeOrder.histories.find((h: any) => h.status === 'ASSIGNED');
-        if (assignedHistory && assignedHistory.driverId === data.driverId) {
-          setDriverLocation({ lat: data.latitude, lng: data.longitude, lastSeenAt: data.timestamp });
-        }
-      }
+      setDriverLocations(prev => ({
+        ...prev,
+        [data.driverId]: {
+          lat: data.latitude,
+          lng: data.longitude,
+          lastSeenAt: data.timestamp,
+          isStale: false,
+        },
+      }));
     },
     onIncidentAlert: (data) => {
       console.log('Received Incident Alert:', data);
@@ -155,24 +400,151 @@ export default function DashboardPage() {
         });
       }
     },
-    onOrderStatusChanged: (orderId, newStatus) => {
-      // Re-fetch full order to get latest histories
-      fetch(`/api/v1/orders/${orderId}`)
-        .then(res => res.json())
-        .then(d => {
-          if (d?.data) {
-            setActiveOrder(d.data);
-            if (d.data.status !== 'CREATED') setDispatchAttention(null);
+    onOrderStatusChanged: (orderId) => {
+      const refreshOrder = async () => {
+        try {
+          const response = await authFetch(`/api/v1/orders/${orderId}`);
+          const result = await response.json();
+          if (!result?.data) return;
+
+          const refreshedOrder = result.data;
+          setActiveOrders((current) => {
+            if (isTerminalOrderStatus(refreshedOrder.status)) {
+              return current.filter((order) => order.id !== refreshedOrder.id);
+            }
+            const isKnownOrder = current.some((order) => order.id === refreshedOrder.id);
+            return isKnownOrder
+              ? current.map((order) => order.id === refreshedOrder.id ? refreshedOrder : order)
+              : [refreshedOrder, ...current];
+          });
+          // Giao thành công thì rời khỏi panel theo dõi đơn này ngay: còn đơn
+          // khác đang theo dõi (doanh nghiệp giao nhiều đơn cùng lúc) thì
+          // chuyển sang đơn đó luôn, hết đơn mới quay về form tạo đơn — không
+          // để kẹt ở trạng thái "HOÀN THÀNH" chờ bấm back qua từng đơn.
+          const isViewingDeliveredOrder = refreshedOrder.status === 'DELIVERED' && activeOrder?.id === refreshedOrder.id;
+          const nextTrackedOrder = isViewingDeliveredOrder
+            ? activeOrders.find((order) => order.id !== refreshedOrder.id) ?? null
+            : null;
+
+          setActiveOrder((current: any) => {
+            if (current?.id !== refreshedOrder.id) return current;
+            return refreshedOrder.status === 'DELIVERED' ? nextTrackedOrder : refreshedOrder;
+          });
+          if (isViewingDeliveredOrder && !nextTrackedOrder) {
+            setRouteData(null);
+            setRouteInfo(null);
           }
-        })
-        .catch(error => console.error('Error fetching updated order status:', error));
+          if (refreshedOrder.status !== 'CREATED') setDispatchAttention(null);
+        } catch (error) {
+          console.error('Error fetching updated order status:', error);
+        }
+      };
+
+      void refreshOrder();
     },
   });
 
+  // Đơn có thể tách nhiều kiện, mỗi kiện do một tài xế khác nhau đảm nhận
+  // cùng lúc, nên panel/bản đồ cần theo dõi TẤT CẢ tài xế của đơn đang xem,
+  // không chỉ một người.
+  const selectedDriverIds = getAssignedDriverIdsForOrder(activeOrder);
+  const trackedFleetLocations = useFleetLocations(selectedDriverIds);
+
+  // The socket supplies live updates, while the snapshot supplies the last
+  // successful GPS fix after reconnecting or during a temporary driver outage.
+  // Never let an older snapshot overwrite a newer socket update.
+  useEffect(() => {
+    const snapshots = Object.values(trackedFleetLocations);
+    if (!snapshots.length) return;
+
+    setDriverLocations((previous) => {
+      let changed = false;
+      const next = { ...previous };
+
+      for (const snapshot of snapshots) {
+        const incomingTimestamp = snapshot.timestamp ? Date.parse(snapshot.timestamp) : Number.NaN;
+        const currentTimestamp = next[snapshot.driverId]?.lastSeenAt
+          ? Date.parse(next[snapshot.driverId].lastSeenAt!)
+          : Number.NaN;
+        if (
+          Number.isFinite(currentTimestamp) &&
+          (!Number.isFinite(incomingTimestamp) || currentTimestamp > incomingTimestamp)
+        ) {
+          continue;
+        }
+
+        next[snapshot.driverId] = {
+          lat: snapshot.latitude,
+          lng: snapshot.longitude,
+          lastSeenAt: snapshot.timestamp,
+          isStale: snapshot.isStale,
+        };
+        changed = true;
+      }
+
+      return changed ? next : previous;
+    });
+  }, [trackedFleetLocations]);
+  const selectedDriverLocations: DriverLocationEntry[] = useMemo(
+    () =>
+      selectedDriverIds
+        .map((driverId) => {
+          const location = driverLocations[driverId];
+          return location ? { driverId, ...location } : null;
+        })
+        .filter((entry): entry is DriverLocationEntry => entry !== null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedDriverIds.join(','), driverLocations]
+  );
+  // Vẫn cần một vị trí "chính" để dựng lộ trình tài xế -> điểm lấy hàng trên
+  // bản đồ; lấy tài xế đầu tiên có toạ độ, giữ nguyên hành vi cũ khi chỉ có
+  // một tài xế.
+  const primaryDriverLocation = useMemo(
+    () => selectedDriverLocations[0] ?? null,
+    [selectedDriverLocations]
+  );
+  const trackingDestination = useMemo(() => {
+    const contact = activeOrder?.contact;
+    if (!contact) return null;
+
+    // Once pickup is confirmed, the driver app navigates to delivery. Keep
+    // this customer-facing map on the same operational phase instead of
+    // always routing back to the pickup address.
+    const isDeliveryPhase = [
+      'PICKED_UP',
+      'PARTIALLY_PICKED_UP',
+      'IN_TRANSIT',
+      'PARTIALLY_IN_TRANSIT',
+      'PARTIALLY_DELIVERED',
+    ].includes(activeOrder.status);
+    const lng = isDeliveryPhase ? contact.receiverLng : contact.senderLng;
+    const lat = isDeliveryPhase ? contact.receiverLat : contact.senderLat;
+
+    if (!Number.isFinite(Number(lng)) || !Number.isFinite(Number(lat))) {
+      return null;
+    }
+
+    return {
+      lng: Number(lng),
+      lat: Number(lat),
+      phase: isDeliveryPhase ? 'DELIVERY' : 'PICKUP',
+    };
+  }, [
+    activeOrder?.status,
+    activeOrder?.contact?.senderLng,
+    activeOrder?.contact?.senderLat,
+    activeOrder?.contact?.receiverLng,
+    activeOrder?.contact?.receiverLat,
+  ]);
+
   const handlePickupSelect = (feature: any) => {
+    pickupSeededRef.current = true;
     setPickup(feature);
     setOrderFormError(null);
     setForcePickupAddress(undefined); // Reset forced address on manual select
+    // Đổi địa điểm thì tên gợi nhớ cũ không còn đúng nữa. Các handler quick-pick
+    // gọi hàm này trước rồi mới set label nên không bị xoá nhầm.
+    setPickupLabel('');
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
@@ -219,9 +591,28 @@ export default function DashboardPage() {
     setDropoff(feature);
     setOrderFormError(null);
     setForceDropoffAddress(undefined);
+    setDropoffLabel('');
+    setSaveDropoffToBook(false);
     if (feature && feature.center) {
       setViewState((prev) => ({ ...prev, longitude: feature.center[0], latitude: feature.center[1], zoom: 14 }));
     }
+  };
+
+  // Chọn nhanh từ sổ địa chỉ: điểm lấy hàng chỉ cần đổi vị trí (người gửi vẫn
+  // là doanh nghiệp), còn điểm giao hàng thì điền cả vị trí lẫn người nhận.
+  const handlePickupQuickPick = (address: SavedAddress) => {
+    handlePickupSelect({ center: [address.longitude, address.latitude], place_name: address.address });
+    setForcePickupAddress(address.address);
+    setPickupLabel(address.label || '');
+  };
+
+  const handleDropoffQuickPick = (address: SavedAddress) => {
+    handleDropoffSelect({ center: [address.longitude, address.latitude], place_name: address.address });
+    setForceDropoffAddress(address.address);
+    setDropoffLabel(address.label || '');
+    setDropoffDetails((prev) => ({ ...prev, name: address.recipientName, phone: address.recipientPhone }));
+    // Đã có sẵn trong sổ thì không hỏi lưu lại nữa.
+    setSaveDropoffToBook(false);
   };
 
   const handleMapClick = async (evt: any) => {
@@ -245,18 +636,28 @@ export default function DashboardPage() {
     }
   };
 
-  const [driverRouteFetched, setDriverRouteFetched] = useState(false);
+  useEffect(() => {
+    driverRouteRequestRef.current?.controller.abort();
+    driverRouteRequestRef.current = null;
+    driverRouteSnapshotRef.current = null;
+    setRouteData(null);
+    setRouteInfo(null);
+    setRouteProgress(0);
+  }, [activeOrder?.id, activeOrder?.status, primaryDriverLocation?.driverId]);
 
   useEffect(() => {
-    if (pickup?.center && dropoff?.center && MAPBOX_TOKEN) {
+    const controller = new AbortController();
+
+    if (!activeOrder && pickup?.center && dropoff?.center && MAPBOX_TOKEN) {
       const fetchRoute = async () => {
         try {
           // Use driving-traffic profile for shortest travel time considering live traffic
           const res = await fetch(
-            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pickup.center.join(',')};${dropoff.center.join(',')}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
+            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pickup.center.join(',')};${dropoff.center.join(',')}?geometries=geojson&access_token=${MAPBOX_TOKEN}`,
+            { signal: controller.signal },
           );
           const data = await res.json();
-          if (data.routes && data.routes.length > 0) {
+          if (!controller.signal.aborted && data.routes && data.routes.length > 0) {
             setRouteData(data.routes[0].geometry);
             setRouteInfo({
               distance: data.routes[0].distance,
@@ -273,6 +674,7 @@ export default function DashboardPage() {
             }
           }
         } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
           console.error("Error fetching route", error);
         }
       };
@@ -281,47 +683,102 @@ export default function DashboardPage() {
       setRouteData(null);
       setRouteInfo(null);
       setRouteProgress(0);
-      setDriverRouteFetched(false);
     }
+    return () => controller.abort();
   }, [pickup, dropoff, activeOrder]);
 
-  // Fetch route from assigned driver to pickup location
+  // Fetch route from assigned driver to pickup location. Đơn nhiều tài xế thì
+  // chỉ vẽ lộ trình cho tài xế "chính" (người đầu tiên có toạ độ) — vẽ lộ
+  // trình riêng cho từng tài xế là việc của bản đồ điều phối, không phải panel
+  // theo dõi đơn này.
   useEffect(() => {
-    if (activeOrder && activeOrder.contact && driverLocation && MAPBOX_TOKEN && !driverRouteFetched) {
-      const fetchDriverRoute = async () => {
-        try {
-          const pickupLng = activeOrder.contact.senderLng;
-          const pickupLat = activeOrder.contact.senderLat;
-          
-          const res = await fetch(
-            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${driverLocation.lng},${driverLocation.lat};${pickupLng},${pickupLat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`
-          );
-          const data = await res.json();
-          if (data.routes && data.routes.length > 0) {
-            setRouteData(data.routes[0].geometry);
-            setRouteInfo({
-              distance: data.routes[0].distance,
-              duration: data.routes[0].duration
-            });
-            
-            // Fit bounds
-            if (mapRef.current) {
-              const bounds = [
-                [Math.min(driverLocation.lng, pickupLng), Math.min(driverLocation.lat, pickupLat)],
-                [Math.max(driverLocation.lng, pickupLng), Math.max(driverLocation.lat, pickupLat)]
-              ] as [[number, number], [number, number]];
-              mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
-            }
+    if (!activeOrder || !primaryDriverLocation || !trackingDestination || !MAPBOX_TOKEN) return;
+
+    const contextKey = [
+      activeOrder.id,
+      primaryDriverLocation.driverId,
+      trackingDestination.phase,
+      trackingDestination.lng,
+      trackingDestination.lat,
+    ].join(':');
+    const previousSnapshot = driverRouteSnapshotRef.current;
+    const elapsedSinceLastRoute = previousSnapshot
+      ? Date.now() - previousSnapshot.fetchedAt
+      : Number.POSITIVE_INFINITY;
+    const driverMovedMeters =
+      previousSnapshot?.contextKey === contextKey
+        ? distanceInMeters(primaryDriverLocation, previousSnapshot)
+        : Number.POSITIVE_INFINITY;
+    const shouldRefreshRoute =
+      previousSnapshot?.contextKey !== contextKey ||
+      driverMovedMeters >= DRIVER_ROUTE_REFRESH_DISTANCE_METERS ||
+      elapsedSinceLastRoute >= DRIVER_ROUTE_REFRESH_INTERVAL_MS;
+
+    if (!shouldRefreshRoute || driverRouteRequestRef.current?.contextKey === contextKey) return;
+
+    // A route for another order, driver, or destination must not overwrite this map.
+    driverRouteRequestRef.current?.controller.abort();
+    const controller = new AbortController();
+    driverRouteRequestRef.current = { contextKey, controller };
+
+    const fetchDriverRoute = async () => {
+      try {
+        const res = await fetch(
+          `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${primaryDriverLocation.lng},${primaryDriverLocation.lat};${trackingDestination.lng},${trackingDestination.lat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`,
+          { signal: controller.signal },
+        );
+        const data = await res.json();
+        const isCurrentRequest = driverRouteRequestRef.current?.controller === controller;
+        if (!controller.signal.aborted && isCurrentRequest && data.routes && data.routes.length > 0) {
+          driverRouteSnapshotRef.current = {
+            contextKey,
+            lat: primaryDriverLocation.lat,
+            lng: primaryDriverLocation.lng,
+            fetchedAt: Date.now(),
+          };
+          setRouteData(data.routes[0].geometry);
+          setRouteInfo({
+            distance: data.routes[0].distance,
+            duration: data.routes[0].duration,
+          });
+
+          // Do not reframe on every GPS packet; only the first route for a
+          // newly selected order/driver/destination should move the camera.
+          if (mapRef.current && previousSnapshot?.contextKey !== contextKey) {
+            const bounds = [
+              [Math.min(primaryDriverLocation.lng, trackingDestination.lng), Math.min(primaryDriverLocation.lat, trackingDestination.lat)],
+              [Math.max(primaryDriverLocation.lng, trackingDestination.lng), Math.max(primaryDriverLocation.lat, trackingDestination.lat)],
+            ] as [[number, number], [number, number]];
+            mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
           }
-        } catch (error) {
-          console.error("Error fetching driver route", error);
-        } finally {
-          setDriverRouteFetched(true);
         }
-      };
-      fetchDriverRoute();
-    }
-  }, [activeOrder, driverLocation, driverRouteFetched]);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        console.error('Error fetching driver route', error);
+      } finally {
+        if (driverRouteRequestRef.current?.controller === controller) {
+          driverRouteRequestRef.current = null;
+        }
+      }
+    };
+
+    void fetchDriverRoute();
+  }, [
+    activeOrder?.id,
+    primaryDriverLocation?.driverId,
+    primaryDriverLocation?.lat,
+    primaryDriverLocation?.lng,
+    trackingDestination?.lng,
+    trackingDestination?.lat,
+    trackingDestination?.phase,
+  ]);
+
+  useEffect(
+    () => () => {
+      driverRouteRequestRef.current?.controller.abort();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!pickup?.center || !dropoff?.center || !Array.isArray(orderDetails?.items) || orderDetails.items.length === 0) {
@@ -339,7 +796,7 @@ export default function DashboardPage() {
       setPricingQuoteError(null);
 
       try {
-        const response = await fetch('/api/v1/orders/quote', {
+        const response = await authFetch('/api/v1/orders/quote', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
@@ -419,6 +876,12 @@ export default function DashboardPage() {
       return 'Vui lòng chọn địa điểm giao hàng hợp lệ.';
     }
 
+    // Bên gửi lấy từ hồ sơ doanh nghiệp. Thiếu thì báo thẳng thay vì gửi số
+    // điện thoại giả — tài xế sẽ gọi vào số đó khi cần liên hệ lấy hàng.
+    if (!pickupDetails.name.trim() || !pickupDetails.phone.trim()) {
+      return 'Hồ sơ doanh nghiệp chưa có tên hoặc số điện thoại liên hệ. Vui lòng cập nhật hồ sơ trước khi tạo đơn.';
+    }
+
     if (!dropoffDetails.name.trim()) {
       return 'Vui lòng nhập tên người nhận.';
     }
@@ -426,10 +889,6 @@ export default function DashboardPage() {
     const receiverPhoneDigits = dropoffDetails.phone.replace(/\D/g, '');
     if (receiverPhoneDigits.length < 9 || receiverPhoneDigits.length > 11) {
       return 'Số điện thoại người nhận không hợp lệ.';
-    }
-
-    if (!Number.isFinite(Number(dropoffDetails.cod)) || Number(dropoffDetails.cod) < 0) {
-      return 'Tiền COD phải là một số không âm.';
     }
 
     if (!orderDetails || !Array.isArray(orderDetails.items) || orderDetails.items.length === 0) {
@@ -468,8 +927,7 @@ export default function DashboardPage() {
         const payload = {
         customerId: userProfileData?.data?.id,
         enterpriseId: userProfileData?.data?.enterpriseProfile?.id,
-        paymentMethod: 'COD',
-        codAmount: dropoffDetails.cod,
+        paymentMethod,
         serviceType: orderDetails.serviceType,
         priorityType: 'NORMAL',
         notes: dropoffDetails.notes,
@@ -484,11 +942,13 @@ export default function DashboardPage() {
           declaredValue: i.declaredValue
         })),
         contact: {
-          senderName: pickupDetails.name || 'Người gửi mặc định',
-          senderPhone: pickupDetails.phone || '0901234567',
+          senderLabel: pickupLabel.trim() || undefined,
+          senderName: pickupDetails.name,
+          senderPhone: pickupDetails.phone,
           senderAddress: pickup.place_name,
           senderLat: pickup.center[1],
           senderLng: pickup.center[0],
+          receiverLabel: dropoffLabel.trim() || undefined,
           receiverName: dropoffDetails.name,
           receiverPhone: dropoffDetails.phone,
           receiverAddress: dropoff.place_name,
@@ -497,7 +957,7 @@ export default function DashboardPage() {
         }
       };
 
-      const response = await fetch('/api/v1/orders', {
+      const response = await authFetch('/api/v1/orders', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -515,16 +975,41 @@ export default function DashboardPage() {
 
       const createdOrder = data.data;
 
+      // Điểm giao vừa nhập tay: lưu vào sổ để lần sau chọn nhanh bằng tên thay
+      // vì gõ lại địa chỉ. Cố ý không await — sổ địa chỉ lỗi thì đơn vẫn đã tạo
+      // thành công, không được để nó làm hỏng luồng tạo đơn.
+      const bookLabel = dropoffLabel.trim();
+      if (saveDropoffToBook && bookLabel) {
+        createSavedAddress({
+          label: bookLabel,
+          recipientName: dropoffDetails.name.trim(),
+          recipientPhone: dropoffDetails.phone.trim(),
+          address: dropoff.place_name,
+          latitude: dropoff.center[1],
+          longitude: dropoff.center[0],
+        })
+          .unwrap()
+          .then(() => toast.success(`Đã lưu "${bookLabel}" vào sổ địa chỉ`))
+          .catch(() => toast.error('Đơn đã tạo, nhưng chưa lưu được địa chỉ vào sổ.'));
+      }
+
       // Set active tracking order
       setDispatchAttention(null);
-      setDriverLocation(null);
+      setActiveOrders((current) => [createdOrder, ...current.filter((order) => order.id !== createdOrder.id)]);
       setActiveOrder(createdOrder);
 
-      // Reset form
-      setPickup(null);
+      // Reset form. Điểm lấy hàng quay về địa chỉ doanh nghiệp thay vì để
+      // trống: LocationInput được dựng lại vẫn hiển thị địa chỉ đó, nếu state
+      // rỗng thì form nhìn như đã điền mà nút tạo đơn lại bị khoá.
+      setPickup(defaultEnterprisePickup);
+      setForcePickupAddress(defaultEnterprisePickup?.place_name);
       setDropoff(null);
+      setForceDropoffAddress(undefined);
       setOrderDetails(null);
-      setDropoffDetails({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '', cod: 0 });
+      setDropoffDetails({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
+      setPickupLabel(defaultEnterprisePickup?.label || '');
+      setDropoffLabel('');
+      setSaveDropoffToBook(false);
 
     } catch (error) {
       console.error(error);
@@ -540,25 +1025,49 @@ export default function DashboardPage() {
         coordinates: routeData.coordinates.slice(0, Math.max(2, Math.floor(routeProgress)))
       }
     : null;
+  // Đơn nhiều tài xế: mỗi đơn có thể đóng góp nhiều driverId khác nhau, không
+  // chỉ một — getAssignedDriverIds đã gộp qua shipmentUnits của từng đơn.
+  const trackedDriverIds = getAssignedDriverIds(activeOrders);
+  const handleSelectTrackedOrder = (order: any) => {
+    if (order.id === activeOrder?.id) return;
+
+    // Đổi đơn phải gỡ toàn bộ dữ liệu phụ thuộc đơn cũ ngay trong cùng render.
+    // Các effect fetch tuyến sẽ nạp lại bằng tài xế và điểm lấy của đơn mới.
+    setRouteData(null);
+    setRouteInfo(null);
+    setRouteProgress(0);
+    driverRouteRequestRef.current?.controller.abort();
+    driverRouteRequestRef.current = null;
+    driverRouteSnapshotRef.current = null;
+    setDispatchAttention(null);
+    setActiveOrder(order);
+  };
 
   return (
     <div className="flex-1 min-w-0 flex h-full bg-surface-paper overflow-hidden">
       {/* Left panel - Booking Form or Tracking Panel */}
       <div className="w-[400px] flex-shrink-0 flex flex-col h-full bg-surface-paper z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
-        {activeOrder ? (
-          <OrderTrackingPanel 
-            order={activeOrder} 
-            driverLocation={driverLocation}
-            dispatchAttention={dispatchAttention}
-            onBack={() => {
-              setActiveOrder(null);
-              setDispatchAttention(null);
-              setDriverLocation(null);
-              setRouteData(null);
-              setRouteInfo(null);
-            }} 
+        {activeOrders.length > 0 && (
+          <ActiveOrdersStrip
+            orders={activeOrders}
+            selectedOrderId={activeOrder?.id}
+            drivers={drivers}
+            onSelectOrder={handleSelectTrackedOrder}
           />
-        ) : (
+        )}
+        <div className="flex min-h-0 flex-1 flex-col">
+          {activeOrder ? (
+            <OrderTrackingPanel
+              order={activeOrder}
+              dispatchAttention={dispatchAttention}
+              onBack={() => {
+                setActiveOrder(null);
+                setDispatchAttention(null);
+                setRouteData(null);
+                setRouteInfo(null);
+              }}
+            />
+          ) : (
           <>
             {/* Header */}
             <div className="bg-[#00264d] text-white p-6 rounded-br-3xl">
@@ -566,7 +1075,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Form Content */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-4 mt-2">
+            <div className="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col gap-4 mt-2">
               
               {/* Route Section */}
               <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
@@ -586,8 +1095,9 @@ export default function DashboardPage() {
                       onFocus={() => setActiveLocationInput('pickup')}
                       rightIcon={
                         <div className="flex items-center gap-1">
-                          <button 
-                            type="button" 
+                          <SavedAddressQuickPick onSelect={handlePickupQuickPick} title="Chọn điểm lấy hàng từ sổ địa chỉ" />
+                          <button
+                            type="button"
                             disabled={isLocating}
                             onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
                             className={`p-1 transition-colors rounded ${isLocating ? 'text-blue-400 bg-blue-50 cursor-not-allowed' : 'hover:text-blue-600 hover:bg-blue-100 bg-blue-50 text-blue-500'}`}
@@ -600,8 +1110,16 @@ export default function DashboardPage() {
                       }
                       onSelectLocation={handlePickupSelect}
                       proximity={dropoff?.center || [viewState.longitude, viewState.latitude]}
-                      initialValue={userProfileData?.data?.enterpriseProfile?.streetAddress || ''}
+                      initialValue={defaultEnterprisePickup?.place_name || ''}
                       externalValue={forcePickupAddress}
+                    />
+                    <input
+                      type="text"
+                      maxLength={100}
+                      placeholder="Tên gợi nhớ điểm lấy (VD: Kho Quận 7)"
+                      value={pickupLabel}
+                      onChange={(e) => setPickupLabel(e.target.value)}
+                      className="ml-8 rounded-lg border border-dashed border-gray-300 bg-slate-50/60 p-2 text-xs text-slate-heading outline-none placeholder:text-slate-400 focus:border-primary-blue focus:bg-white focus:ring-1 focus:ring-primary-blue"
                     />
                   </div>
 
@@ -614,10 +1132,23 @@ export default function DashboardPage() {
                       placeholder="Bạn muốn giao hàng đến đâu?"
                       onFocus={() => setActiveLocationInput('dropoff')}
                       showBorder={false}
-                      rightIcon={<MoreVertical size={16} />}
+                      rightIcon={
+                        <div className="flex items-center gap-1">
+                          <SavedAddressQuickPick onSelect={handleDropoffQuickPick} title="Chọn điểm giao hàng từ sổ địa chỉ" />
+                          <MoreVertical size={16} />
+                        </div>
+                      }
                       onSelectLocation={handleDropoffSelect}
                       proximity={pickup?.center || [viewState.longitude, viewState.latitude]}
                       externalValue={forceDropoffAddress}
+                    />
+                    <input
+                      type="text"
+                      maxLength={100}
+                      placeholder="Tên gợi nhớ điểm giao (VD: Bạn hàng ABC)"
+                      value={dropoffLabel}
+                      onChange={(e) => setDropoffLabel(e.target.value)}
+                      className="ml-8 rounded-lg border border-dashed border-gray-300 bg-slate-50/60 p-2 text-xs text-slate-heading outline-none placeholder:text-slate-400 focus:border-primary-blue focus:bg-white focus:ring-1 focus:ring-primary-blue"
                     />
                   </div>
                 </div>
@@ -633,9 +1164,96 @@ export default function DashboardPage() {
                        <input type="tel" required inputMode="tel" minLength={9} maxLength={20} placeholder="Số điện thoại *" value={dropoffDetails.phone} onChange={e => { setDropoffDetails(p => ({...p, phone: e.target.value})); setOrderFormError(null); }} className="min-w-0 flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
                     </div>
                     <input type="text" placeholder="Ghi chú địa chỉ (VD: Mặt tiền, Hẻm...)" value={dropoffDetails.notes} onChange={e => setDropoffDetails(p => ({...p, notes: e.target.value}))} className="w-full text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
-                    <div className="flex items-center gap-3 bg-orange-50/50 p-2.5 rounded-lg border border-orange-100">
-                      <span className="text-sm font-medium text-slate-heading whitespace-nowrap">Thu hộ COD (VNĐ)</span>
-                      <input type="number" placeholder="0" value={dropoffDetails.cod || ''} onChange={e => setDropoffDetails(p => ({...p, cod: Number(e.target.value)}))} className="min-w-0 flex-1 text-sm text-right font-bold text-orange-600 border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+
+                    {/* Chỉ mời lưu khi doanh nghiệp đã đặt tên và địa chỉ chưa
+                        có trong sổ — lưu một mục không tên thì lần sau vẫn phải
+                        đọc lại địa chỉ thô, đúng thứ tính năng này muốn tránh. */}
+                    {dropoffLabel.trim() && !isDropoffAlreadySaved && (
+                      <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-slate-50 p-2.5">
+                        <input
+                          type="checkbox"
+                          checked={saveDropoffToBook}
+                          onChange={(e) => setSaveDropoffToBook(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 flex-shrink-0 accent-blue-600"
+                        />
+                        <span className="text-xs text-slate-body">
+                          Lưu <span className="font-semibold text-slate-heading">{dropoffLabel.trim()}</span> vào sổ địa chỉ
+                          để lần sau chọn nhanh
+                        </span>
+                      </label>
+                    )}
+
+                    <div>
+                      <span className="text-sm font-medium text-slate-heading">Thanh toán phí ship</span>
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod('COD')}
+                          className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                            paymentMethod === 'COD'
+                              ? 'border-primary-blue bg-blue-50 text-primary-blue'
+                              : 'border-gray-200 text-slate-muted hover:border-blue-300'
+                          }`}
+                        >
+                          Người nhận trả (COD)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod('PREPAID')}
+                          className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                            paymentMethod === 'PREPAID'
+                              ? 'border-primary-blue bg-blue-50 text-primary-blue'
+                              : 'border-gray-200 text-slate-muted hover:border-blue-300'
+                          }`}
+                        >
+                          Thanh toán qua ví
+                        </button>
+                      </div>
+
+                      {paymentMethod === 'COD' && (
+                        <p className="mt-3 text-xs text-slate-muted">
+                          Người nhận sẽ trả tổng giá trị khai báo của các kiện hàng (nhập ở bước khai báo kiện bên dưới) cộng với phí ship.
+                        </p>
+                      )}
+
+                      {paymentMethod === 'PREPAID' && pricingQuote && (
+                        walletShortfall > 0 ? (
+                          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                            <p className="text-xs font-semibold text-amber-800">
+                              Ví không đủ tiền — thiếu {VND_FORMATTER.format(walletShortfall)}đ. Nạp đúng nội dung bên dưới
+                              để hệ thống ghi có tự động rồi đặt đơn lại.
+                            </p>
+                            {depositQr && (
+                              <div className="mt-3 flex items-center gap-3">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={depositQr.qrImageUrl}
+                                  alt={`Mã VietQR nạp ${VND_FORMATTER.format(walletShortfall)}đ`}
+                                  className="h-24 w-24 flex-shrink-0 rounded-md bg-white object-contain"
+                                />
+                                <dl className="min-w-0 flex-1 space-y-1 text-[11px]">
+                                  <div className="flex justify-between gap-2">
+                                    <dt className="text-amber-700">Ngân hàng</dt>
+                                    <dd className="font-semibold text-amber-900">{depositQr.bankName}</dd>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <dt className="text-amber-700">Số tài khoản</dt>
+                                    <dd className="font-semibold text-amber-900">{depositQr.accountNumber}</dd>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <dt className="text-amber-700">Nội dung</dt>
+                                    <dd className="break-all font-mono font-semibold text-amber-900">{depositQr.transferContent}</dd>
+                                  </div>
+                                </dl>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-[11px] text-emerald-600">
+                            Ví đủ tiền, số dư sẽ bị giữ đúng phí ship khi đặt đơn.
+                          </p>
+                        )
+                      )}
                     </div>
                   </div>
                 </div>
@@ -646,11 +1264,11 @@ export default function DashboardPage() {
                 <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 flex justify-between items-center animate-in fade-in slide-in-from-bottom-2 duration-500">
                    <div>
                       <p className="text-xs text-blue-600 font-medium uppercase tracking-wider mb-1">Đường đi nhanh nhất</p>
-                      <p className="text-xl font-bold text-slate-heading">{Math.round((pricingQuote?.durationMinutes ?? routeInfo.duration / 60))} phút</p>
+                      <p className="text-xl font-bold text-slate-heading">{Math.round(activeOrder ? routeInfo.duration / 60 : (pricingQuote?.durationMinutes ?? routeInfo.duration / 60))} phút</p>
                    </div>
                    <div className="text-right">
                       <p className="text-xs text-slate-muted mb-1">Khoảng cách</p>
-                      <p className="font-semibold text-slate-heading">{(pricingQuote?.distanceKm ?? routeInfo.distance / 1000).toFixed(1)} km</p>
+                      <p className="font-semibold text-slate-heading">{(activeOrder ? routeInfo.distance / 1000 : (pricingQuote?.distanceKm ?? routeInfo.distance / 1000)).toFixed(1)} km</p>
                    </div>
 
                    <div className="sr-only" aria-live="polite">
@@ -711,12 +1329,12 @@ export default function DashboardPage() {
                       {pricingQuote ? `${VND_FORMATTER.format(pricingQuote.shippingFee)}đ` : '0đ'}
                     </span>
                  </div>
-                 <button 
+                 <button
                    onClick={handleCreateOrder}
-                   disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote}
+                   disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote || walletShortfall > 0}
                    className={`w-full py-3.5 rounded-xl font-bold text-white transition-colors shadow-lg flex items-center justify-center gap-2 ${
-                   pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading
-                    ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30' 
+                   pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading && walletShortfall <= 0
+                    ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30'
                     : 'bg-gray-300 cursor-not-allowed shadow-none'
                  }`}>
                     {isSubmitting ? (
@@ -731,7 +1349,8 @@ export default function DashboardPage() {
               </div>
             </div>
           </>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Right panel - Map Area */}
@@ -756,8 +1375,8 @@ export default function DashboardPage() {
               ref={mapRef}
               {...viewState}
               onMove={(evt: any) => setViewState(evt.viewState)}
-              onClick={handleMapClick}
-              cursor="crosshair"
+              onClick={activeOrder ? undefined : handleMapClick}
+              cursor={activeOrder ? 'grab' : 'crosshair'}
               mapStyle="mapbox://styles/mapbox/streets-v12"
             mapboxAccessToken={MAPBOX_TOKEN}
             style={{ width: '100%', height: '100%' }}
@@ -765,10 +1384,10 @@ export default function DashboardPage() {
               evt.target.addControl(new MapboxLanguage({ defaultLanguage: 'vi' }));
             }}
           >
-            {pickup?.center && (
+            {!activeOrder && pickup?.center && (
               <Marker longitude={pickup.center[0]} latitude={pickup.center[1]} color="#2563eb" />
             )}
-            {dropoff?.center && (
+            {!activeOrder && dropoff?.center && (
               <Marker longitude={dropoff.center[0]} latitude={dropoff.center[1]} color="#f97316" />
             )}
             
@@ -780,18 +1399,26 @@ export default function DashboardPage() {
               </>
             )}
             
-            {/* Real-time Driver Marker */}
-            {driverLocation && (
-              <Marker longitude={driverLocation.lng} latitude={driverLocation.lat} anchor="bottom">
-                <div className="p-2 rounded-full shadow-lg bg-blue-500 text-white relative group cursor-pointer transition-all duration-300 hover:scale-110 border-2 border-white">
-                  <Truck size={16} strokeWidth={2.5} />
-                  <div className="absolute inset-0 rounded-full border-2 border-blue-500 animate-ping opacity-75"></div>
-                </div>
-              </Marker>
-            )}
+            {/* Khi theo dõi một đơn, chỉ hiển thị tài xế của chính đơn đó. */}
+            {selectedDriverLocations.map((location) => {
+              const isStale = Boolean(location.isStale);
+              return (
+                <Marker key={location.driverId} longitude={location.lng} latitude={location.lat} anchor="bottom">
+                  <div
+                    title={isStale ? 'Vị trí gần nhất — đang chờ tài xế có mạng trở lại' : 'Vị trí tài xế theo thời gian thực'}
+                    className={`relative cursor-pointer rounded-full border-2 border-white p-2 text-white shadow-lg transition-all duration-300 hover:scale-110 ${
+                      isStale ? 'bg-slate-500' : 'bg-blue-500'
+                    }`}
+                  >
+                    <Truck size={16} strokeWidth={2.5} />
+                    {!isStale && <div className="absolute inset-0 animate-ping rounded-full border-2 border-blue-500 opacity-75"></div>}
+                  </div>
+                </Marker>
+              );
+            })}
 
             {/* Drivers Markers */}
-            {drivers.filter(d => d.lat !== null && d.lng !== null).map(driver => (
+            {!activeOrder && drivers.filter(d => d.lat !== null && d.lng !== null && !trackedDriverIds.includes(d.id)).map(driver => (
               <Marker key={driver.id} longitude={driver.lng} latitude={driver.lat} anchor="bottom">
                 <div className={`p-2 rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.2)] ${
                   driver.status === 'active'

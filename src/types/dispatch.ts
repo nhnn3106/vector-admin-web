@@ -1,18 +1,45 @@
-export type ManifestStopType = 'PICKUP' | 'DELIVERY';
-export type ManifestStopStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED';
-export type ManifestStatus = 'DRAFT' | 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELED';
+// RETURN xuất hiện khi đơn bị huỷ giữa chừng và hàng phải quay về điểm lấy.
+export type ManifestStopType = 'PICKUP' | 'DELIVERY' | 'RETURN';
+// Khớp `manifest-stop.entity.ts`: PENDING -> IN_PROGRESS -> ARRIVED -> SUCCESS là
+// vòng đời vận hành; COMPLETED còn đọc được cho bản ghi từ client mobile cũ.
+export type ManifestStopStatus =
+  | 'PENDING'
+  | 'IN_PROGRESS'
+  | 'ARRIVED'
+  | 'SUCCESS'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'CANCELED';
+// Khớp `manifest.entity.ts`: OFFERED là giữ chỗ độc quyền chờ tài xế nhận.
+export type ManifestStatus =
+  | 'OFFERED'
+  | 'ASSIGNED'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'CANCELED';
 
 export interface ManifestStop {
   id: string;
   manifestId: string;
   orderId: string;
+  /** Id các kiện (shipment unit) xử lý tại điểm dừng này; null = stop cấp đơn kiểu cũ. */
+  shipmentUnitIds: string[] | null;
   orderCode: string | null;
   sequenceOrder: number;
   stopType: ManifestStopType;
   address: string | null;
   lat: number | null;
   lng: number | null;
+  weightKg: number;
+  volumeCbm: number;
+  shippingFee: number | null;
+  paymentMethod: string | null;
+  declaredValue: number | null;
+  businessUserId: string | null;
   status: ManifestStopStatus;
+  evidenceImageUrl: string | null;
+  completionNotes: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -34,6 +61,45 @@ export interface Manifest {
   stops: ManifestStop[];
   createdAt: string;
   updatedAt: string;
+  version: number;
+}
+
+export type EtaSource =
+  | 'CURRENT_GPS'
+  | 'ROUTE_PLAN'
+  | 'FALLBACK'
+  | 'UNAVAILABLE';
+
+export type EtaRoutingProvider = 'OSRM' | 'HAVERSINE' | 'NONE';
+
+export interface ManifestStopEta {
+  stopId: string;
+  sequence: number;
+  type: ManifestStopType;
+  status: ManifestStopStatus;
+  estimatedArrivalAt: string | null;
+  estimatedDurationRemainingSeconds: number | null;
+  actualArrivalAt: string | null;
+}
+
+export interface ManifestEta {
+  manifestId: string;
+  routeVersion: number;
+  etaCalculatedAt: string;
+  etaSource: EtaSource;
+  etaStale: boolean;
+  routingProvider: EtaRoutingProvider;
+  gpsLastSeenAt: string | null;
+  stops: ManifestStopEta[];
+}
+
+/** Compact manifest identity used by order tracking. */
+export interface ManifestSummary {
+  id: string;
+  manifestCode: string;
+  status: string;
+  totalOrders: number;
+  createdAt: string;
 }
 
 export interface LocationDto {
@@ -74,4 +140,48 @@ export interface AutoDispatchPlanResponse {
   totalOrdersDispatched: number;
   unassignedOrderIds: string[];
   manifests: Manifest[];
+}
+
+/**
+ * Dispatch Board kéo-thả gán thủ công. Đúng MỘT trong hai đích:
+ * - `vehicleId`: thả (đơn hoặc kiện) lên một xe → tạo chuyến mới (OFFERED).
+ * - `targetManifestId`: thả vào một chuyến đang chạy → tạo add-on offer thủ công.
+ */
+export interface ManualAssignRequest {
+  orderId: string;
+  vehicleId?: string;
+  targetManifestId?: string;
+  /** Override tài xế của xe (chỉ khi thả lên xe). */
+  driverId?: string;
+  /** Tập kiện được chọn; bỏ trống = cả đơn (tương thích ngược). */
+  shipmentUnitIds?: string[];
+}
+
+/** An item that can be dragged from the dispatch queues. */
+export interface DispatchDragItem {
+  kind: 'order' | 'unit';
+  orderId: string;
+  unitId?: string;
+}
+
+/** A normalized result used to explain why a vehicle cannot accept an order. */
+export type VehicleFitReason = 'inactive_vehicle' | 'missing_driver' | 'weight' | 'volume' | 'dimensions';
+
+export interface VehicleFitResult {
+  fits: boolean;
+  reasons: VehicleFitReason[];
+  isActive: boolean;
+  hasDriver: boolean;
+  maxWeightKg: number;
+  maxVolumeCbm: number;
+  demand: {
+    weightKg: number;
+    volumeCbm: number;
+    maxDimensions: { length: number; width: number; height: number };
+    maxDims: { length: number; width: number; height: number };
+  };
+  remaining: {
+    weightKg: number | null;
+    volumeCbm: number | null;
+  };
 }

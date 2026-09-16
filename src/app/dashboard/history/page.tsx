@@ -2,21 +2,44 @@
 
 import React, { useEffect, useState } from 'react';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
-import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X } from 'lucide-react';
+import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X, Ban } from 'lucide-react';
 import Link from 'next/link';
+import toast from 'react-hot-toast';
 import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
+import { authFetch } from '@/lib/authFetch';
+
+// Đơn ở các trạng thái này chưa giao xong nên vẫn huỷ được — khớp đúng logic
+// phía OrderServiceImpl.cancelOrder (chặn DELIVERED/CANCELED, còn RETURNING/
+// RETURNED tuy kỹ thuật gọi được nhưng không còn ý nghĩa nên cũng ẩn nút).
+// DELAYED (đơn có sự cố nhẹ giữa đường — kẹt xe, hỏng xe...) cũng huỷ được
+// bình thường, backend không chặn (chỉ chặn khi chính shipment unit bị đánh
+// dấu DELAYED do 1 stop FAILED, không phải khi order.status = DELAYED do báo
+// sự cố qua /api/v1/incidents) — thiếu DELAYED ở đây là sót, không phải chủ ý.
+const CANCELLABLE_STATUSES = new Set([
+  'CREATED', 'PARTIALLY_ASSIGNED', 'ASSIGNED', 'PICKING_UP',
+  'PARTIALLY_PICKED_UP', 'PICKED_UP', 'PARTIALLY_IN_TRANSIT', 'IN_TRANSIT',
+  'DELAYED',
+]);
 
 // Map order statuses to display formatting
+// Khoá phải khớp enum OrderStatus của order-service: CANCELED một chữ L, và
+// không có PENDING/ACCEPTED/COMPLETED — các khoá đó không bao giờ khớp nên đơn
+// rơi về nhãn xám mặc định hiển thị nguyên trạng thái tiếng Anh.
 const STATUS_CONFIG: Record<string, { bg: string, text: string, icon: any, label: string }> = {
   'CREATED': { bg: 'bg-blue-100', text: 'text-blue-700', icon: Clock, label: 'Mới tạo' },
-  'PENDING': { bg: 'bg-yellow-100', text: 'text-yellow-700', icon: Clock, label: 'Chờ xử lý' },
-  'ACCEPTED': { bg: 'bg-indigo-100', text: 'text-indigo-700', icon: CheckCircle, label: 'Đã tiếp nhận' },
+  'PARTIALLY_ASSIGNED': { bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Truck, label: 'Phân tài xế một phần' },
   'ASSIGNED': { bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Truck, label: 'Đã phân tài xế' },
   'PICKING_UP': { bg: 'bg-orange-100', text: 'text-orange-700', icon: Truck, label: 'Đang lấy hàng' },
+  'PARTIALLY_PICKED_UP': { bg: 'bg-orange-100', text: 'text-orange-700', icon: Truck, label: 'Đã lấy một phần' },
+  'PICKED_UP': { bg: 'bg-orange-100', text: 'text-orange-700', icon: Truck, label: 'Đã lấy hàng' },
+  'PARTIALLY_IN_TRANSIT': { bg: 'bg-purple-100', text: 'text-purple-700', icon: Truck, label: 'Một phần đang giao' },
   'IN_TRANSIT': { bg: 'bg-purple-100', text: 'text-purple-700', icon: Truck, label: 'Đang giao' },
+  'PARTIALLY_DELIVERED': { bg: 'bg-green-100', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao một phần' },
   'DELIVERED': { bg: 'bg-green-100', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao' },
-  'COMPLETED': { bg: 'bg-green-100', text: 'text-green-700', icon: CheckCircle, label: 'Hoàn thành' },
-  'CANCELLED': { bg: 'bg-red-100', text: 'text-red-700', icon: XCircle, label: 'Đã hủy' },
+  'DELAYED': { bg: 'bg-yellow-100', text: 'text-yellow-700', icon: Clock, label: 'Chậm trễ' },
+  'RETURNING': { bg: 'bg-amber-100', text: 'text-amber-700', icon: Truck, label: 'Đang hoàn hàng' },
+  'RETURNED': { bg: 'bg-amber-100', text: 'text-amber-700', icon: XCircle, label: 'Đã hoàn hàng' },
+  'CANCELED': { bg: 'bg-red-100', text: 'text-red-700', icon: XCircle, label: 'Đã hủy' },
 };
 
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
@@ -39,19 +62,49 @@ const formatDate = (dateString: string) => {
 export default function OrderHistoryPage() {
   const { data: userProfileData } = useGetMeQuery();
   const [orders, setOrders] = useState<any[]>([]);
+  const [driverNamesById, setDriverNamesById] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
-  const [driverLocation, setDriverLocation] = useState<{ lat: number; lng: number; lastSeenAt?: string } | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<any>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     if (userProfileData?.data?.id) {
       const fetchOrders = async () => {
         try {
-          const res = await fetch(`/api/v1/orders?customerId=${userProfileData.data.id}&size=50&sortBy=createdAt&sortDir=desc`);
+          const res = await authFetch(`/api/v1/orders?customerId=${userProfileData.data.id}&size=50&sortBy=createdAt&sortDir=desc`);
           if (res.ok) {
             const result = await res.json();
-            setOrders(result.data?.content || []);
+            const orderSummaries = result.data?.content || [];
+            const [ordersWithHistories, driversResponse] = await Promise.all([
+              Promise.all(orderSummaries.map(async (order: any) => {
+                try {
+                  const detailResponse = await authFetch(`/api/v1/orders/${order.id}`);
+                  if (!detailResponse.ok) return order;
+                  const detailResult = await detailResponse.json();
+                  return detailResult.data || order;
+                } catch {
+                  return order;
+                }
+              })),
+              authFetch('/api/v1/drivers'),
+            ]);
+
+            if (driversResponse.ok) {
+              const driversResult = await driversResponse.json();
+              const drivers = Array.isArray(driversResult)
+                ? driversResult
+                : Array.isArray(driversResult.data)
+                  ? driversResult.data
+                  : Array.isArray(driversResult.data?.content)
+                    ? driversResult.data.content
+                    : [];
+              setDriverNamesById(Object.fromEntries(
+                drivers.map((driver: any) => [driver.id, driver.fullName || `Tài xế ${driver.id.slice(0, 8)}`]),
+              ));
+            }
+            setOrders(ordersWithHistories);
           }
         } catch (error) {
           console.error("Failed to fetch orders:", error);
@@ -76,7 +129,7 @@ export default function OrderHistoryPage() {
     setIsDetailLoading(true);
     const refreshOrder = async () => {
       try {
-        const response = await fetch(`/api/v1/orders/${orderId}`);
+        const response = await authFetch(`/api/v1/orders/${orderId}`);
         const result = await response.json();
         if (isCurrent && result?.data) {
           setSelectedOrder((current: any) => current?.id === orderId ? result.data : current);
@@ -97,50 +150,35 @@ export default function OrderHistoryPage() {
     };
   }, [selectedOrder?.id]);
 
-  const assignedDriverId = Array.isArray(selectedOrder?.histories)
-    ? [...selectedOrder.histories].reverse().find((history: any) => history.driverId)?.driverId
-    : undefined;
-
-  useEffect(() => {
-    if (!assignedDriverId) {
-      setDriverLocation(null);
-      return;
-    }
-
-    let isCurrent = true;
-    const refreshLocation = async () => {
-      try {
-        const response = await fetch(`/api/v1/locations/drivers/${assignedDriverId}`);
-        const result = await response.json();
-        const location = result?.data;
-        if (isCurrent) {
-          setDriverLocation(location ? {
-            lat: Number(location.latitude),
-            lng: Number(location.longitude),
-            lastSeenAt: location.lastSeenAt,
-          } : null);
-        }
-      } catch (error) {
-        console.error('Failed to load driver location:', error);
-        if (isCurrent) setDriverLocation(null);
-      }
-    };
-
-    void refreshLocation();
-    const timer = window.setInterval(() => void refreshLocation(), 10_000);
-    return () => {
-      isCurrent = false;
-      window.clearInterval(timer);
-    };
-  }, [assignedDriverId]);
-
   const openOrderDetails = (order: any) => {
-    setDriverLocation(null);
     setSelectedOrder(order);
   };
 
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget) return;
+    setIsCancelling(true);
+    try {
+      const params = new URLSearchParams({ reason: 'Huỷ bởi doanh nghiệp từ trang lịch sử đơn hàng' });
+      if (userProfileData?.data?.id) params.set('cancelledByUserId', userProfileData.data.id);
+      const res = await authFetch(`/api/v1/orders/${cancelTarget.id}/cancel?${params.toString()}`, { method: 'POST' });
+      const result = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(result?.message || 'Không thể huỷ đơn hàng.');
+      }
+      const updated = result?.data;
+      setOrders((prev) => prev.map((o) => (o.id === cancelTarget.id ? { ...o, ...updated } : o)));
+      setSelectedOrder((prev: any) => (prev?.id === cancelTarget.id ? { ...prev, ...updated } : prev));
+      toast.success(`Đã huỷ đơn ${cancelTarget.orderCode}.`);
+      setCancelTarget(null);
+    } catch (error: any) {
+      toast.error(error.message || 'Không thể huỷ đơn hàng.');
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   return (
-    <div className="h-full bg-surface-background p-6 overflow-y-auto w-full">
+    <div className="h-full bg-surface-background p-6 overflow-y-auto no-scrollbar w-full">
       <div className="max-w-6xl mx-auto space-y-6">
         
         {/* Header Section */}
@@ -169,7 +207,7 @@ export default function OrderHistoryPage() {
         {/* Table Section */}
         <div className="bg-surface-main rounded-2xl border border-border-strong/50 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[800px]">
+            <table className="w-full text-left border-collapse min-w-[950px]">
               <thead>
                 <tr className="border-b border-border-strong/50 bg-slate-50/50">
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Mã Đơn</th>
@@ -177,6 +215,7 @@ export default function OrderHistoryPage() {
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Tuyến Đường</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Cước Phí</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Trạng Thái</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Tài xế nhận đơn</th>
                   <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider text-right">Thao Tác</th>
                 </tr>
               </thead>
@@ -193,12 +232,13 @@ export default function OrderHistoryPage() {
                       </td>
                       <td className="px-6 py-5"><div className="h-4 bg-slate-200 rounded w-20"></div></td>
                       <td className="px-6 py-5"><div className="h-6 bg-slate-200 rounded-full w-28"></div></td>
+                      <td className="px-6 py-5"><div className="h-6 bg-slate-200 rounded-full w-32"></div></td>
                       <td className="px-6 py-5 text-right"><div className="h-8 bg-slate-200 rounded-lg w-24 inline-block"></div></td>
                     </tr>
                   ))
                 ) : orders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-16 text-center text-slate-muted">
+                    <td colSpan={7} className="px-6 py-16 text-center text-slate-muted">
                       <div className="flex flex-col items-center justify-center">
                         <FileText className="w-12 h-12 text-slate-300 mb-4" />
                         <p className="text-lg font-medium text-slate-heading">Chưa có đơn hàng nào</p>
@@ -210,6 +250,18 @@ export default function OrderHistoryPage() {
                   orders.map((order) => {
                     const statusConfig = STATUS_CONFIG[order.status] || { bg: 'bg-gray-100', text: 'text-gray-700', icon: Clock, label: order.status };
                     const StatusIcon = statusConfig.icon;
+                    // order.driverId là tài xế ĐANG giữ đơn hiện tại; các id khác trong
+                    // histories là tài xế trước đó đã bàn giao (thường do tai nạn — xem
+                    // FleetEventListener#handleAccidentConfirmed) — phải tách hai nhóm
+                    // này ra, nếu không doanh nghiệp thấy nhiều tên tài xế lẫn lộn không
+                    // rõ ai đang phụ trách đơn.
+                    const historyDriverIds = [...new Set(
+                      (order.histories || []).map((history: any) => history.driverId).filter(Boolean),
+                    )] as string[];
+                    const previousDriverIds = historyDriverIds.filter((id) => id !== order.driverId);
+                    const assignedDriverIds = order.driverId
+                      ? [order.driverId, ...previousDriverIds]
+                      : previousDriverIds;
                     
                     return (
                       <tr key={order.id} className="hover:bg-slate-50/50 transition-colors group">
@@ -223,11 +275,21 @@ export default function OrderHistoryPage() {
                           <div className="flex flex-col gap-1.5 text-sm">
                             <div className="flex items-center gap-2 truncate">
                               <div className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-                              <span className="truncate text-slate-body" title={order.contact?.senderAddress}>{order.contact?.senderAddress || 'N/A'}</span>
+                              <span
+                                className={`truncate ${order.contact?.senderLabel ? 'font-semibold text-slate-heading' : 'text-slate-body'}`}
+                                title={order.contact?.senderAddress}
+                              >
+                                {order.contact?.senderLabel || order.contact?.senderAddress || 'N/A'}
+                              </span>
                             </div>
                             <div className="flex items-center gap-2 truncate">
                               <div className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
-                              <span className="truncate text-slate-body" title={order.contact?.receiverAddress}>{order.contact?.receiverAddress || 'N/A'}</span>
+                              <span
+                                className={`truncate ${order.contact?.receiverLabel ? 'font-semibold text-slate-heading' : 'text-slate-body'}`}
+                                title={order.contact?.receiverAddress}
+                              >
+                                {order.contact?.receiverLabel || order.contact?.receiverAddress || 'N/A'}
+                              </span>
                             </div>
                           </div>
                         </td>
@@ -242,14 +304,49 @@ export default function OrderHistoryPage() {
                             {statusConfig.label}
                           </div>
                         </td>
+                        <td className="px-6 py-4">
+                          {assignedDriverIds.length ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {assignedDriverIds.map((driverId) => {
+                                const isPrevious = driverId !== order.driverId;
+                                return (
+                                  <span
+                                    key={driverId}
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                      isPrevious ? 'bg-slate-100 text-slate-500' : 'bg-cyan-50 text-cyan-700'
+                                    }`}
+                                    title={isPrevious ? `${driverId} — đã bàn giao đơn, không còn phụ trách` : driverId}
+                                  >
+                                    <Truck className="h-3.5 w-3.5" />
+                                    {driverNamesById[driverId] || `Tài xế ${driverId.slice(0, 8)}`}
+                                    {isPrevious ? ' (đã bàn giao)' : ''}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <span className="text-sm text-slate-muted">Chưa phân tài xế</span>
+                          )}
+                        </td>
                         <td className="px-6 py-4 text-right">
-                          <button 
-                            onClick={() => openOrderDetails(order)}
-                            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary-600 bg-primary-50 rounded-xl hover:bg-primary-100 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
-                          >
-                            <Eye className="w-4 h-4" />
-                            Chi tiết
-                          </button>
+                          <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+                            <button
+                              onClick={() => openOrderDetails(order)}
+                              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary-600 bg-primary-50 rounded-xl hover:bg-primary-100 transition-colors"
+                            >
+                              <Eye className="w-4 h-4" />
+                              Chi tiết
+                            </button>
+                            {CANCELLABLE_STATUSES.has(order.status) && (
+                              <button
+                                onClick={() => setCancelTarget(order)}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
+                              >
+                                <Ban className="w-4 h-4" />
+                                Huỷ đơn
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -286,11 +383,8 @@ export default function OrderHistoryPage() {
                   {selectedOrder.orderCode}
                 </span>
               </div>
-              <button 
-                onClick={() => {
-                  setSelectedOrder(null);
-                  setDriverLocation(null);
-                }}
+              <button
+                onClick={() => setSelectedOrder(null)}
                 className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -298,9 +392,9 @@ export default function OrderHistoryPage() {
             </div>
 
             {/* Modal Content */}
-            <div className="p-6 overflow-y-auto custom-scrollbar flex flex-col gap-6">
+            <div className="p-6 overflow-y-auto no-scrollbar flex flex-col gap-6">
               {isDetailLoading && (
-                <p className="text-sm text-slate-muted">Đang tải tiến trình và vị trí tài xế...</p>
+                <p className="text-sm text-slate-muted">Đang tải tiến trình đơn hàng...</p>
               )}
               
               {/* Route Info */}
@@ -316,6 +410,9 @@ export default function OrderHistoryPage() {
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-blue-500 shadow-sm" />
                     <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Điểm lấy hàng</p>
+                    {selectedOrder.contact?.senderLabel && (
+                      <p className="font-bold text-slate-heading">{selectedOrder.contact.senderLabel}</p>
+                    )}
                     <p className="font-medium text-slate-heading">{selectedOrder.contact?.senderName} <span className="text-slate-muted font-normal">• {selectedOrder.contact?.senderPhone}</span></p>
                     <p className="text-sm text-slate-body mt-1">{selectedOrder.contact?.senderAddress}</p>
                   </div>
@@ -324,6 +421,9 @@ export default function OrderHistoryPage() {
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-orange-500 shadow-sm" />
                     <p className="text-xs font-semibold text-orange-600 uppercase tracking-wider mb-1">Điểm giao hàng</p>
+                    {selectedOrder.contact?.receiverLabel && (
+                      <p className="font-bold text-slate-heading">{selectedOrder.contact.receiverLabel}</p>
+                    )}
                     <p className="font-medium text-slate-heading">{selectedOrder.contact?.receiverName} <span className="text-slate-muted font-normal">• {selectedOrder.contact?.receiverPhone}</span></p>
                     <p className="text-sm text-slate-body mt-1">{selectedOrder.contact?.receiverAddress}</p>
                   </div>
@@ -332,7 +432,6 @@ export default function OrderHistoryPage() {
 
               <OrderProgressDetails
                 order={selectedOrder}
-                driverLocation={driverLocation}
               />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -366,10 +465,16 @@ export default function OrderHistoryPage() {
                       <span className="text-slate-muted">Phương thức</span>
                       <span className="font-medium text-slate-heading">{selectedOrder.paymentMethod}</span>
                     </div>
-                    <div className="flex justify-between items-center pb-3 border-b border-slate-200">
-                      <span className="text-slate-muted">Thu hộ (COD)</span>
-                      <span className="font-medium text-slate-heading">{selectedOrder.codAmount ? VND_FORMATTER.format(selectedOrder.codAmount) : '0 ₫'}</span>
-                    </div>
+                    {selectedOrder.paymentMethod === 'COD' && (
+                      <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+                        <span className="text-slate-muted">Thu hộ (COD)</span>
+                        <span className="font-medium text-slate-heading">
+                          {VND_FORMATTER.format((selectedOrder.items || []).reduce(
+                            (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,
+                          ))}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex justify-between items-center pt-1">
                       <span className="font-medium text-slate-heading">Cước vận chuyển</span>
                       <span className="text-lg font-bold text-primary-600">{selectedOrder.shippingFee ? VND_FORMATTER.format(selectedOrder.shippingFee) : '---'}</span>
@@ -379,7 +484,63 @@ export default function OrderHistoryPage() {
               </div>
 
             </div>
+
+            {CANCELLABLE_STATUSES.has(selectedOrder.status) && (
+              <div className="px-6 py-4 border-t border-border-strong bg-slate-50/50 flex justify-end">
+                <button
+                  onClick={() => setCancelTarget(selectedOrder)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
+                >
+                  <Ban className="w-4 h-4" />
+                  Huỷ đơn hàng này
+                </button>
+              </div>
+            )}
           </div>
+        </div>
+      )}
+
+      {/* Cancel Confirmation Modal */}
+      {cancelTarget && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={() => {
+            if (!isCancelling) setCancelTarget(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-2xl border border-white/70 bg-white p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)]"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-600">Huỷ đơn hàng</p>
+            <h2 className="mt-2 text-lg font-bold tracking-tight text-slate-900">
+              Huỷ đơn {cancelTarget.orderCode}?
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Đơn sẽ chuyển sang trạng thái Đã huỷ. Nếu đã đặt trước (PREPAID), phí ship đang giữ sẽ được hoàn lại vào ví ngay. Hành động này không thể hoàn tác.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                disabled={isCancelling}
+                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCancel}
+                disabled={isCancelling}
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isCancelling ? 'Đang huỷ...' : 'Xác nhận huỷ đơn'}
+              </button>
+            </div>
+          </section>
         </div>
       )}
     </div>

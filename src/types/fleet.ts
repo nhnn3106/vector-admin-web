@@ -1,14 +1,16 @@
 // Fleet Management Types
 
 export type VehicleType = 'TRUCK' | 'VAN' | 'MOTORBIKE';
-export type DriverStatus = 'AVAILABLE' | 'BUSY' | 'OFFLINE';
+export type DriverStatus = 'AVAILABLE' | 'BUSY' | 'OFFLINE' | 'INCIDENT';
 export type VehicleStatus = 'ACTIVE' | 'MAINTENANCE' | 'BROKEN';
 export type TaskType = 'PICKUP' | 'DELIVERY';
 export type TaskStatus = 'ASSIGNED' | 'EN_ROUTE' | 'ARRIVED' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
 export type VehicleBookingStatus = 'BOOKED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
-export type IncidentType = 'BREAKDOWN' | 'ACCIDENT' | 'WEATHER' | 'TRAFFIC_JAM';
+export type IncidentType = 'BREAKDOWN' | 'ACCIDENT' | 'WEATHER' | 'TRAFFIC_JAM' | 'NETWORK_ISSUE';
 export type IncidentSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type IncidentStatus = 'REPORTED' | 'PROCESSING' | 'RESOLVED';
+/** Null on the row = reported directly by the driver, no confirmation window applied. */
+export type DriverConfirmationStatus = 'PENDING' | 'CONFIRMED_OK' | 'CONFIRMED_ACCIDENT';
 
 // -------------------------------------------------------------
 // Vehicle Category
@@ -47,7 +49,16 @@ export interface VehicleCategoryUpdateRequest {
 export interface Driver {
   id: string;
   userId: string;
+  /** Fleet DriverResponse có trả về, nhưng có thể rỗng khi hồ sơ chưa được đồng bộ từ IAM. */
+  fullName?: string | null;
+  phoneNumber?: string | null;
   licenseNumber: string;
+  /** Alias mirrored from iam-service (driver.document_submitted); có thể rỗng khi tài xế chưa nộp giấy tờ. */
+  licenseClass?: string | null;
+  licenseIssueDate?: string | null;
+  licenseExpiryDate?: string | null;
+  licenseFrontImageUrl?: string | null;
+  licenseBackImageUrl?: string | null;
   currentVehicleId: string | null;
   status: DriverStatus;
 }
@@ -71,11 +82,18 @@ export interface DriverStatusUpdateRequest {
 export interface Vehicle {
   id: string;
   plateNumber: string;
-  vehicleType: VehicleType;
-  maxWeight: number;
-  boxLength: number;
-  boxWidth: number;
-  boxHeight: number;
+  vehicleType: VehicleType | null;
+  maxWeight: number | null;
+  boxLength: number | null;
+  boxWidth: number | null;
+  boxHeight: number | null;
+  /** Alias mirrored from iam-service (driver.document_submitted); rỗng cho tới khi có tài xế khai báo hoặc admin nhập tay. */
+  brand?: string | null;
+  color?: string | null;
+  registrationCertificateFrontImageUrl?: string | null;
+  registrationCertificateBackImageUrl?: string | null;
+  inspectionExpiryDate?: string | null;
+  inspectionCertificateImageUrl?: string | null;
   currentDriverId: string | null;
   status: VehicleStatus;
 }
@@ -202,6 +220,8 @@ export interface Incident {
   status: IncidentStatus;
   createdAt: string;
   resolvedAt: string | null;
+  driverConfirmationStatus: DriverConfirmationStatus | null;
+  driverConfirmationDeadline: string | null;
 }
 
 export interface IncidentCreateRequest {

@@ -1,8 +1,11 @@
 import { baseApi } from './baseApi';
 import {
   Manifest,
+  ManifestEta,
+  ManifestSummary,
   AutoDispatchPlanRequest,
   AutoDispatchPlanResponse,
+  ManualAssignRequest,
 } from '@/types/dispatch';
 
 export const dispatchApi = baseApi.injectEndpoints({
@@ -31,9 +34,55 @@ export const dispatchApi = baseApi.injectEndpoints({
       providesTags: (result, error, id) => [{ type: 'Manifest', id }],
     }),
 
+    getManifestEtas: builder.query<ManifestEta, string>({
+      query: (id) => `/v1/manifests/${encodeURIComponent(id)}/etas`,
+      transformResponse: (response: { success?: boolean; data?: ManifestEta } | ManifestEta) => {
+        if ('data' in response && response.data) return response.data;
+        return response as ManifestEta;
+      },
+      providesTags: (result, error, id) => [{ type: 'Manifest', id }],
+    }),
+
+    getManifestSummariesByOrder: builder.query<
+      ManifestSummary[],
+      { orderId: string; shipmentUnitIds?: string[] }
+    >({
+      query: ({ orderId, shipmentUnitIds = [] }) => {
+        const query = new URLSearchParams();
+        if (shipmentUnitIds.length > 0) {
+          query.set('shipmentUnitIds', shipmentUnitIds.join(','));
+        }
+        const suffix = query.size > 0 ? `?${query.toString()}` : '';
+        return `/v1/manifests/by-order/${encodeURIComponent(orderId)}${suffix}`;
+      },
+      transformResponse: (response: { success?: boolean; data?: ManifestSummary[] } | ManifestSummary[]) => {
+        if (Array.isArray(response)) return response;
+        return response.data || [];
+      },
+      providesTags: (result) =>
+        result
+          ? result.map(({ id }) => ({ type: 'Manifest' as const, id }))
+          : [],
+    }),
+
     triggerAutoDispatch: builder.mutation<AutoDispatchPlanResponse, AutoDispatchPlanRequest>({
       query: (body) => ({
         url: '/v1/dispatch/auto-plan',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [
+        { type: 'Manifest', id: 'LIST' },
+        { type: 'Order', id: 'LIST' },
+        { type: 'Vehicle', id: 'LIST' },
+        { type: 'Driver', id: 'LIST' },
+        { type: 'Task', id: 'LIST' },
+      ],
+    }),
+
+    manualAssignOrder: builder.mutation<{ success: boolean; data: Manifest }, ManualAssignRequest>({
+      query: (body) => ({
+        url: '/v1/dispatch/manual-assign',
         method: 'POST',
         body,
       }),
@@ -51,5 +100,8 @@ export const dispatchApi = baseApi.injectEndpoints({
 export const {
   useGetManifestsQuery,
   useGetManifestByIdQuery,
+  useGetManifestEtasQuery,
+  useGetManifestSummariesByOrderQuery,
   useTriggerAutoDispatchMutation,
+  useManualAssignOrderMutation,
 } = dispatchApi;

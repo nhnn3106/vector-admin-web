@@ -1,9 +1,14 @@
+/** Khớp enum `OrderStatus` của order-service. */
 export type OrderStatus =
   | 'CREATED'
+  | 'PARTIALLY_ASSIGNED'
   | 'ASSIGNED'
   | 'PICKING_UP'
+  | 'PARTIALLY_PICKED_UP'
   | 'PICKED_UP'
+  | 'PARTIALLY_IN_TRANSIT'
   | 'IN_TRANSIT'
+  | 'PARTIALLY_DELIVERED'
   | 'DELIVERED'
   | 'DELAYED'
   | 'RETURNING'
@@ -43,13 +48,52 @@ export interface OrderItem {
   widthCm?: number;
   heightCm?: number;
   price?: number;
+  /** Giá trị khai báo của kiện — cơ sở ký quỹ tài xế, và với đơn COD cũng là tiền thu hộ. */
+  declaredValue?: number;
 }
 
 export interface OrderHistory {
   id?: string;
   status: OrderStatus;
+  locationHubId?: number | null;
+  driverId?: string | null;
+  shipmentUnitId?: string | null;
+  description?: string | null;
+  updatedByUserId?: string | null;
+  /** One image URL from OrderHistoryResponse; POD notes are in description. */
+  evidenceImageUrl?: string | null;
+  /** Legacy cached payloads only; the current API uses description. */
   notes?: string;
   createdAt: string;
+}
+
+/** Khớp enum `ShipmentUnitStatus` của order-service. */
+export type ShipmentUnitStatus =
+  | 'CREATED'
+  | 'ASSIGNED'
+  | 'PICKING_UP'
+  | 'PICKED_UP'
+  | 'IN_TRANSIT'
+  | 'DELIVERED'
+  | 'DELAYED'
+  | 'RETURNING'
+  | 'RETURNED'
+  | 'CANCELED';
+
+/**
+ * Một kiện hàng (parcel) trong đơn. Một đơn có thể tách thành nhiều
+ * shipmentUnits, mỗi kiện có thể do một tài xế khác nhau đảm nhận cùng lúc —
+ * đó là lý do order-level status có các mốc PARTIALLY_*.
+ */
+export interface ShipmentUnit {
+  id: string;
+  orderItemId: string;
+  unitCode: string;
+  unitNumber: number;
+  status: ShipmentUnitStatus;
+  driverId: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Order {
@@ -61,7 +105,6 @@ export interface Order {
   finalAmount?: number;
   paymentMethod?: string;
   paymentStatus?: string;
-  codAmount?: number;
   status: OrderStatus;
   serviceType: ServiceType;
   priorityType: PriorityType;
@@ -71,4 +114,5 @@ export interface Order {
   contact?: OrderContact;
   items?: OrderItem[];
   histories?: OrderHistory[];
+  shipmentUnits?: ShipmentUnit[];
 }

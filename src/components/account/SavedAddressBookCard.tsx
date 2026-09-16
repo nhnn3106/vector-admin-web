@@ -1,0 +1,344 @@
+'use client';
+
+import React, { useState } from 'react';
+import toast from 'react-hot-toast';
+import { MapPinned, Plus, Pencil, Trash2, User, Phone, X, Check, Star, Locate } from 'lucide-react';
+import { LocationInput } from '@/components/ui/LocationInput';
+import { MapAddressPicker } from '@/components/ui/MapAddressPicker';
+import { Input } from '@/components/ui/Input/Input';
+import { Button } from '@/components/ui/Button/Button';
+import {
+  useGetSavedAddressesQuery,
+  useCreateSavedAddressMutation,
+  useUpdateSavedAddressMutation,
+  useDeleteSavedAddressMutation,
+  useSetDefaultSavedAddressMutation,
+  type SavedAddress,
+  type SavedAddressRequest,
+} from '@/store/api/savedAddressApi';
+
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
+
+const emptyDraft = (): SavedAddressRequest & { center: [number, number] | null } => ({
+  label: '',
+  recipientName: '',
+  recipientPhone: '',
+  address: '',
+  latitude: 0,
+  longitude: 0,
+  center: null,
+});
+
+interface AddressFormProps {
+  initial?: SavedAddress;
+  onCancel: () => void;
+  onSubmit: (data: SavedAddressRequest) => Promise<void>;
+  isSubmitting: boolean;
+}
+
+function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormProps) {
+  const [draft, setDraft] = useState(() => {
+    const base = emptyDraft();
+    if (!initial) return base;
+    return {
+      ...base,
+      label: initial.label || '',
+      recipientName: initial.recipientName,
+      recipientPhone: initial.recipientPhone,
+      address: initial.address,
+      latitude: initial.latitude,
+      longitude: initial.longitude,
+      center: [initial.longitude, initial.latitude] as [number, number],
+    };
+  });
+  const [isLocating, setIsLocating] = useState(false);
+  const [forceAddress, setForceAddress] = useState<string | undefined>(undefined);
+
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error('Trình duyệt không hỗ trợ Geolocation');
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      const { latitude: lat, longitude: lng } = position.coords;
+      try {
+        const res = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${MAPBOX_TOKEN}&language=vi`);
+        const data = await res.json();
+        if (data.features && data.features.length > 0) {
+          const feature = data.features[0];
+          setDraft((p) => ({ ...p, address: feature.place_name, center: [lng, lat] }));
+          setForceAddress(feature.place_name);
+        } else {
+          toast.error('Không thể xác định địa chỉ từ toạ độ hiện tại.');
+        }
+      } catch (error) {
+        console.error('Error reverse geocoding:', error);
+        toast.error('Có lỗi xảy ra khi lấy địa chỉ.');
+      } finally {
+        setIsLocating(false);
+      }
+    }, (error) => {
+      setIsLocating(false);
+      toast.error('Không thể lấy vị trí hiện tại: ' + error.message);
+    }, {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 60000,
+    });
+  };
+
+  const handleSave = async () => {
+    if (!draft.center) {
+      toast.error('Vui lòng chọn địa chỉ từ gợi ý trên bản đồ');
+      return;
+    }
+    if (!draft.recipientName.trim() || !draft.recipientPhone.trim()) {
+      toast.error('Vui lòng nhập tên và số điện thoại người liên hệ');
+      return;
+    }
+    await onSubmit({
+      label: draft.label?.trim() || undefined,
+      recipientName: draft.recipientName.trim(),
+      recipientPhone: draft.recipientPhone.trim(),
+      address: draft.address.trim(),
+      latitude: draft.center[1],
+      longitude: draft.center[0],
+    });
+  };
+
+  return (
+    <div className="rounded-xl border border-primary-blue/30 bg-blue-50/40 p-4 flex flex-col gap-3 animate-in fade-in slide-in-from-top-1 duration-200">
+      <Input
+        placeholder="Đặt tên gợi nhớ (VD: Kho Quận 7, Khách hàng ABC...)"
+        value={draft.label}
+        onChange={(e) => setDraft((p) => ({ ...p, label: e.target.value }))}
+      />
+      <div className="rounded-lg border border-border-strong/50 bg-surface-main px-4 py-3">
+        <LocationInput
+          id="saved-address-input"
+          dotBgClass="bg-blue-100"
+          dotColorClass="bg-blue-600"
+          hoverTextClass="group-hover:text-primary-blue"
+          placeholder="Tìm và chọn địa chỉ"
+          initialValue={initial?.address}
+          externalValue={forceAddress}
+          rightIcon={
+            <button
+              type="button"
+              disabled={isLocating}
+              onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
+              className={`p-1 transition-colors rounded ${isLocating ? 'text-blue-400 bg-blue-50 cursor-not-allowed' : 'hover:text-primary-blue hover:bg-blue-100 bg-blue-50 text-blue-500'}`}
+              title="Lấy vị trí hiện tại của thiết bị"
+            >
+              {isLocating ? <div className="w-4 h-4 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div> : <Locate size={16} />}
+            </button>
+          }
+          onSelectLocation={(location) => {
+            if (location?.center) {
+              setDraft((p) => ({ ...p, address: location.place_name, center: location.center }));
+            } else {
+              setDraft((p) => ({ ...p, center: null }));
+            }
+          }}
+        />
+      </div>
+      <MapAddressPicker
+        center={draft.center}
+        onPick={(result) => setDraft((p) => ({ ...p, address: result.place_name, center: result.center }))}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <Input
+          leftAddon={<User size={16} />}
+          placeholder="Tên người liên hệ"
+          value={draft.recipientName}
+          onChange={(e) => setDraft((p) => ({ ...p, recipientName: e.target.value }))}
+        />
+        <Input
+          leftAddon={<Phone size={16} />}
+          placeholder="Số điện thoại"
+          value={draft.recipientPhone}
+          onChange={(e) => setDraft((p) => ({ ...p, recipientPhone: e.target.value }))}
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <Button type="button" onClick={handleSave} disabled={isSubmitting}>
+          {isSubmitting ? 'Đang lưu...' : 'Lưu địa chỉ'}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
+          Huỷ
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function SavedAddressBookCard() {
+  const { data: addresses = [], isLoading } = useGetSavedAddressesQuery();
+  const [createSavedAddress, { isLoading: isCreating }] = useCreateSavedAddressMutation();
+  const [updateSavedAddress, { isLoading: isUpdating }] = useUpdateSavedAddressMutation();
+  const [deleteSavedAddress] = useDeleteSavedAddressMutation();
+  const [setDefaultSavedAddress] = useSetDefaultSavedAddressMutation();
+
+  const [isAdding, setIsAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [settingDefaultId, setSettingDefaultId] = useState<string | null>(null);
+
+  const handleCreate = async (data: SavedAddressRequest) => {
+    try {
+      await createSavedAddress(data).unwrap();
+      toast.success('Đã lưu địa chỉ');
+      setIsAdding(false);
+    } catch (error: any) {
+      toast.error(error?.data?.message || 'Không thể lưu địa chỉ');
+    }
+  };
+
+  const handleUpdate = async (id: string, data: SavedAddressRequest) => {
+    try {
+      await updateSavedAddress({ id, ...data }).unwrap();
+      toast.success('Đã cập nhật địa chỉ');
+      setEditingId(null);
+    } catch (error: any) {
+      toast.error(error?.data?.message || 'Không thể cập nhật địa chỉ');
+    }
+  };
+
+  const handleSetDefault = async (id: string) => {
+    setSettingDefaultId(id);
+    try {
+      await setDefaultSavedAddress(id).unwrap();
+      toast.success('Đã đặt làm địa chỉ mặc định');
+    } catch (error: any) {
+      toast.error(error?.data?.message || 'Không thể đặt làm địa chỉ mặc định');
+    } finally {
+      setSettingDefaultId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setDeletingId(id);
+    try {
+      await deleteSavedAddress(id).unwrap();
+      toast.success('Đã xoá địa chỉ');
+    } catch (error: any) {
+      toast.error(error?.data?.message || 'Không thể xoá địa chỉ');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return (
+    <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center flex-shrink-0">
+            <MapPinned size={18} className="text-slate-body" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">Sổ địa chỉ</p>
+            <p className="text-sm text-slate-heading mt-0.5">Lưu địa chỉ hay dùng để chọn nhanh khi tạo đơn</p>
+            <p className="text-xs text-slate-muted mt-0.5">
+              Địa chỉ được đánh dấu <span className="font-semibold text-amber-600">Mặc định</span> sẽ tự điền vào điểm lấy hàng khi tạo đơn.
+            </p>
+          </div>
+        </div>
+        {!isAdding && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingId(null);
+              setIsAdding(true);
+            }}
+            className="flex-shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-primary-blue hover:bg-blue-50 px-3 py-2 rounded-lg transition-colors"
+          >
+            <Plus size={14} /> Thêm địa chỉ
+          </button>
+        )}
+      </div>
+
+      {isAdding && (
+        <div className="mt-4">
+          <AddressForm onCancel={() => setIsAdding(false)} onSubmit={handleCreate} isSubmitting={isCreating} />
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-col gap-2">
+        {isLoading ? (
+          <p className="text-sm text-slate-muted py-4 text-center">Đang tải...</p>
+        ) : addresses.length === 0 && !isAdding ? (
+          <p className="text-sm text-slate-muted py-4 text-center">Chưa có địa chỉ nào được lưu.</p>
+        ) : (
+          addresses.map((addr) =>
+            editingId === addr.id ? (
+              <AddressForm
+                key={addr.id}
+                initial={addr}
+                onCancel={() => setEditingId(null)}
+                onSubmit={(data) => handleUpdate(addr.id, data)}
+                isSubmitting={isUpdating}
+              />
+            ) : (
+              <div
+                key={addr.id}
+                className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 transition-colors ${
+                  addr.isDefault ? 'border-amber-300 bg-amber-50/40' : 'border-border-strong/50 hover:border-primary-blue/40'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {addr.label && <p className="text-sm font-bold text-slate-heading">{addr.label}</p>}
+                    {addr.isDefault && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                        <Star size={11} className="fill-amber-500 text-amber-500" /> Mặc định
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-slate-body truncate">{addr.address}</p>
+                  <p className="text-xs text-slate-muted mt-1">
+                    {addr.recipientName} · {addr.recipientPhone}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  {!addr.isDefault && (
+                    <button
+                      type="button"
+                      onClick={() => handleSetDefault(addr.id)}
+                      disabled={settingDefaultId === addr.id}
+                      className="p-2 rounded-lg text-slate-muted hover:text-amber-500 hover:bg-amber-50 transition-colors"
+                      title="Đặt làm mặc định"
+                    >
+                      <Star size={15} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAdding(false);
+                      setEditingId(addr.id);
+                    }}
+                    className="p-2 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-blue-50 transition-colors"
+                    title="Sửa"
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(addr.id)}
+                    disabled={deletingId === addr.id}
+                    className="p-2 rounded-lg text-slate-muted hover:text-red-500 hover:bg-red-50 transition-colors"
+                    title="Xoá"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ),
+          )
+        )}
+      </div>
+    </div>
+  );
+}

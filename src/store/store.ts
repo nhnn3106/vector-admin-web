@@ -1,10 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { setupListeners } from '@reduxjs/toolkit/query';
 import appReducer from './slices/appSlice';
 import authReducer from '@/features/auth/store/authSlice';
 import { baseApi } from './api/baseApi';
 
 export const makeStore = () => {
-  return configureStore({
+  const store = configureStore({
     reducer: {
       app: appReducer,
       auth: authReducer,
@@ -17,6 +18,8 @@ export const makeStore = () => {
         serializableCheck: false,
       }).concat(baseApi.middleware),
   });
+  setupListeners(store.dispatch);
+  return store;
 };
 
 // Infer the type of makeStore

@@ -3,43 +3,30 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  useGetVehiclesQuery,
-  useUpdateVehicleMutation,
-  useLazyGetVehicleByIdQuery,
-} from '@/store/api/fleetApi';
-import {
   useGetKycDriversQuery,
   useGetKycEnterprisesQuery,
   useVerifyKycDriverMutation,
   useVerifyKycEnterpriseMutation,
 } from '@/store/api/iamApi';
-import { ShieldCheck, Check, X, Eye, User, Car, Buildings, CircleNotch, IdentificationCard } from '@phosphor-icons/react';
+import { ShieldCheck, Check, X, Eye, User, Buildings, IdentificationCard, Truck, ArrowSquareOut } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 
 export default function KycApprovalsPage() {
-  const [activeTab, setActiveTab] = useState<'DRIVERS' | 'ENTERPRISES' | 'VEHICLES'>('DRIVERS');
+  const [activeTab, setActiveTab] = useState<'DRIVERS' | 'ENTERPRISES'>('DRIVERS');
 
   // IAM Queries for Drivers and Enterprises
   const { data: driversData, isLoading: isLoadingDrivers } = useGetKycDriversQuery({ status: 'PENDING', size: 100 });
   const { data: enterprisesData, isLoading: isLoadingEnterprises } = useGetKycEnterprisesQuery({ status: 'PENDING', size: 100 });
-  
-  // Fleet Query for Vehicles
-  const { data: vehicles = [], isLoading: isLoadingVehicles } = useGetVehiclesQuery();
 
   // Mutations
   const [verifyDriver, { isLoading: isVerifyingDriver }] = useVerifyKycDriverMutation();
   const [verifyEnterprise, { isLoading: isVerifyingEnterprise }] = useVerifyKycEnterpriseMutation();
-  const [updateVehicleStatus, { isLoading: isUpdatingVehicle }] = useUpdateVehicleMutation();
 
-  const isSaving = isVerifyingDriver || isVerifyingEnterprise || isUpdatingVehicle;
-
-  // Lazy query for Vehicle
-  const [fetchVehicleDetail, { data: selectedVehicleDetail, isFetching: isFetchingVehicle }] =
-    useLazyGetVehicleByIdQuery();
+  const isSaving = isVerifyingDriver || isVerifyingEnterprise;
 
   // Modal State
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [inspectType, setInspectType] = useState<'DRIVER' | 'ENTERPRISE' | 'VEHICLE' | null>(null);
+  const [inspectType, setInspectType] = useState<'DRIVER' | 'ENTERPRISE' | null>(null);
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [selectedEnterpriseId, setSelectedEnterpriseId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<string>('');
@@ -47,9 +34,6 @@ export default function KycApprovalsPage() {
 
   const pendingDrivers = driversData?.content || [];
   const pendingEnterprises = enterprisesData?.content || [];
-  const pendingVehicles = vehicles.filter(
-    (v) => v.status === 'BROKEN' || (v as any).status === 'PENDING'
-  );
 
   const selectedDriver = pendingDrivers.find((d) => d.id === selectedDriverId);
   const selectedEnterprise = pendingEnterprises.find((e) => e.id === selectedEnterpriseId);
@@ -112,27 +96,6 @@ export default function KycApprovalsPage() {
     }
   };
 
-  // VEHICLE ACTIONS
-  const handleApproveVehicle = async (vehicleId: string) => {
-    try {
-      await updateVehicleStatus({ id: vehicleId, body: { status: 'ACTIVE' } as any }).unwrap();
-      toast.success('Đã duyệt phương tiện thành công!');
-      setIsDetailOpen(false);
-    } catch (err: any) {
-      toast.error(err?.data?.message || 'Không thể phê duyệt phương tiện.');
-    }
-  };
-  
-  const handleRejectVehicle = async (vehicleId: string) => {
-    try {
-      await updateVehicleStatus({ id: vehicleId, body: { status: 'MAINTENANCE' } as any }).unwrap();
-      toast.success('Đã từ chối phương tiện.');
-      setIsDetailOpen(false);
-    } catch (err: any) {
-      toast.error(err?.data?.message || 'Không thể từ chối phương tiện.');
-    }
-  };
-
   const handleInspectDriver = (driverId: string) => {
     setSelectedDriverId(driverId);
     setInspectType('DRIVER');
@@ -149,12 +112,6 @@ export default function KycApprovalsPage() {
     setRejectReason('');
   };
 
-  const handleInspectVehicle = (vehicleId: string) => {
-    setInspectType('VEHICLE');
-    setIsDetailOpen(true);
-    fetchVehicleDetail(vehicleId);
-  };
-
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -165,7 +122,7 @@ export default function KycApprovalsPage() {
             Kiểm Duyệt KYC (Onboarding & Approvals)
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Xác minh hồ sơ pháp lý doanh nghiệp, bằng lái tài xế và kiểm định xe tải.
+            Xác minh hồ sơ pháp lý doanh nghiệp và hồ sơ tài xế (danh tính + xe tự khai) trong một lượt duyệt.
           </p>
         </div>
       </div>
@@ -193,19 +150,7 @@ export default function KycApprovalsPage() {
           }`}
         >
           <User size={16} />
-          Hồ Sơ Tài Xế ({pendingDrivers.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('VEHICLES')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all select-none whitespace-nowrap ${
-            activeTab === 'VEHICLES'
-              ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <Car size={16} />
-          Phương Tiện Mới ({pendingVehicles.length})
+          Hồ Sơ Tài Xế & Xe ({pendingDrivers.length})
         </button>
       </div>
 
@@ -296,6 +241,7 @@ export default function KycApprovalsPage() {
                   <th className="px-6 py-4">Tài Xế</th>
                   <th className="px-6 py-4">Số CMND/CCCD</th>
                   <th className="px-6 py-4">Số Bằng Lái</th>
+                  <th className="px-6 py-4">Biển Số Xe Tự Khai</th>
                   <th className="px-6 py-4">Trạng Thái</th>
                   <th className="px-6 py-4 text-center">Hành Động</th>
                 </tr>
@@ -303,13 +249,13 @@ export default function KycApprovalsPage() {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                 {isLoadingDrivers ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-slate-400 animate-pulse">
+                    <td colSpan={6} className="px-6 py-8 text-center text-slate-400 animate-pulse">
                       Đang tải danh sách kiểm duyệt tài xế...
                     </td>
                   </tr>
                 ) : pendingDrivers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
+                    <td colSpan={6} className="px-6 py-12 text-center text-slate-400">
                       Không có hồ sơ tài xế nào đang chờ phê duyệt.
                     </td>
                   </tr>
@@ -338,6 +284,15 @@ export default function KycApprovalsPage() {
                       <td className="px-6 py-4 font-mono text-slate-500">
                         {driver.licenseNumber} (Hạng {driver.licenseClass})
                       </td>
+                      <td className="px-6 py-4 font-mono text-slate-500">
+                        {driver.vehiclePlateNumber ? (
+                          <span className="px-2 py-1 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold">
+                            {driver.vehiclePlateNumber}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 italic font-sans">Chưa khai báo xe</span>
+                        )}
+                      </td>
                       <td className="px-6 py-4">
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 border border-amber-500/20 text-amber-500 uppercase">
                           ● PENDING
@@ -347,69 +302,6 @@ export default function KycApprovalsPage() {
                         <div className="flex items-center justify-center gap-2">
                           <button
                             onClick={() => handleInspectDriver(driver.id)}
-                            className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition-colors"
-                          >
-                            <Eye size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* VEHICLES TABLE */}
-      {activeTab === 'VEHICLES' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
-                  <th className="px-6 py-4">Biển Số Xe</th>
-                  <th className="px-6 py-4">Loại Phương Tiện</th>
-                  <th className="px-6 py-4">Tải Trọng Tối Đa</th>
-                  <th className="px-6 py-4">Kích Thước Thùng (m)</th>
-                  <th className="px-6 py-4 text-center">Hành Động</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                {isLoadingVehicles ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-slate-400 animate-pulse">
-                      Đang tải danh sách phương tiện...
-                    </td>
-                  </tr>
-                ) : pendingVehicles.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
-                      Không có phương tiện nào chờ thẩm định.
-                    </td>
-                  </tr>
-                ) : (
-                  pendingVehicles.map((v) => (
-                    <tr key={v.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-950/40 transition-colors">
-                      <td className="px-6 py-4 font-mono font-bold text-slate-800 dark:text-slate-100">
-                        <span className="bg-amber-300 text-slate-900 px-3 py-1 rounded font-bold">
-                          {v.plateNumber}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 font-semibold text-blue-500 uppercase">
-                        {v.vehicleType}
-                      </td>
-                      <td className="px-6 py-4 font-mono">
-                        {(v.maxWeight / 1000).toFixed(1)} Tấn ({v.maxWeight} kg)
-                      </td>
-                      <td className="px-6 py-4 font-mono text-slate-500">
-                        {v.boxLength} x {v.boxWidth} x {v.boxHeight} m
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => handleInspectVehicle(v.id)}
                             className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition-colors"
                           >
                             <Eye size={16} />
@@ -441,7 +333,7 @@ export default function KycApprovalsPage() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10 space-y-6 max-h-[90vh] overflow-y-auto"
+              className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10 space-y-6 max-h-[90vh] overflow-y-auto no-scrollbar"
             >
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
@@ -482,11 +374,30 @@ export default function KycApprovalsPage() {
                   </div>
                   <div className="grid grid-cols-1 gap-4 mt-4">
                     <div>
-                      <p className="text-slate-500 text-xs font-semibold mb-2">GIẤY PHÉP KINH DOANH (GPKD)</p>
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-slate-500 text-xs font-semibold">GIẤY PHÉP KINH DOANH (PDF)</p>
+                        {selectedEnterprise.businessLicenseUrl && (
+                          <a
+                            href={selectedEnterprise.businessLicenseUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-blue-500 hover:text-blue-600 text-[10px] font-semibold"
+                          >
+                            <ArrowSquareOut size={14} />
+                            Mở trong tab mới
+                          </a>
+                        )}
+                      </div>
                       {selectedEnterprise.businessLicenseUrl ? (
-                        <img src={selectedEnterprise.businessLicenseUrl} alt="GPKD" className="w-full h-auto rounded-lg border border-slate-200 dark:border-slate-800" />
+                        <iframe
+                          src={selectedEnterprise.businessLicenseUrl}
+                          title="Giấy phép kinh doanh"
+                          className="w-full h-[500px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white"
+                        />
                       ) : (
-                        <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">Chưa có ảnh GPKD</div>
+                        <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">
+                          Doanh nghiệp chưa nộp giấy phép kinh doanh
+                        </div>
                       )}
                     </div>
                   </div>
@@ -570,6 +481,63 @@ export default function KycApprovalsPage() {
                     </div>
                   </div>
 
+                  {/* SELF-DECLARED VEHICLE */}
+                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4">
+                    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2 mb-3">
+                      <Truck size={16} className="text-blue-500" />
+                      Thông Tin Xe Tự Khai
+                    </p>
+
+                    {selectedDriver.vehiclePlateNumber ? (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-slate-500 text-xs font-semibold">BIỂN SỐ XE</p>
+                            <p className="font-mono font-bold text-slate-800 dark:text-slate-200">{selectedDriver.vehiclePlateNumber}</p>
+                          </div>
+                          <div>
+                            <p className="text-slate-500 text-xs font-semibold">LOẠI XE / HÃNG</p>
+                            <p className="text-slate-800 dark:text-slate-200">
+                              {selectedDriver.vehicleType || '—'}{selectedDriver.vehicleBrand ? ` · ${selectedDriver.vehicleBrand}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-slate-500 text-xs font-semibold">TẢI TRỌNG</p>
+                            <p className="font-mono text-slate-800 dark:text-slate-200">
+                              {selectedDriver.vehicleMaxWeightKg != null ? `${selectedDriver.vehicleMaxWeightKg} kg` : '—'}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-slate-500 text-xs font-semibold">KÍCH THƯỚC THÙNG (cm)</p>
+                            <p className="font-mono text-slate-800 dark:text-slate-200">
+                              {selectedDriver.vehicleBoxLengthCm != null && selectedDriver.vehicleBoxWidthCm != null && selectedDriver.vehicleBoxHeightCm != null
+                                ? `${selectedDriver.vehicleBoxLengthCm} x ${selectedDriver.vehicleBoxWidthCm} x ${selectedDriver.vehicleBoxHeightCm}`
+                                : '—'}
+                            </p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-slate-500 text-xs font-semibold">HẠN ĐĂNG KIỂM</p>
+                          <p className="font-mono text-slate-800 dark:text-slate-200">{selectedDriver.vehicleInspectionExpiryDate || '—'}</p>
+                        </div>
+                        <div>
+                          <p className="text-slate-500 text-xs font-semibold mb-2">ẢNH GIẤY ĐĂNG KIỂM</p>
+                          {selectedDriver.vehicleImageUrl ? (
+                            <img src={selectedDriver.vehicleImageUrl} alt="Giấy đăng kiểm" className="rounded-lg border border-slate-200 dark:border-slate-800 w-full" />
+                          ) : (
+                            <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">Trống</div>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">
+                        Tài xế chưa khai báo xe.
+                      </div>
+                    )}
+                  </div>
+
                   {isRejecting ? (
                     <div className="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800 mt-4">
                       <label className="text-xs font-bold text-slate-600 dark:text-slate-400">Lý do từ chối:</label>
@@ -605,58 +573,6 @@ export default function KycApprovalsPage() {
                 </div>
               )}
 
-              {/* VEHICLE DETAILS */}
-              {inspectType === 'VEHICLE' && (
-                isFetchingVehicle ? (
-                  <div className="py-12 text-center text-slate-400 animate-pulse">
-                    Đang tải thông tin phương tiện...
-                  </div>
-                ) : selectedVehicleDetail ? (
-                  <div className="space-y-4 text-xs">
-                    <div className="bg-amber-100 dark:bg-amber-950/40 p-4 rounded-xl border border-amber-300">
-                      <p className="text-slate-500">BIỂN SỐ ĐĂNG KÝ:</p>
-                      <p className="font-mono text-xl font-extrabold text-slate-900 dark:text-amber-300">
-                        {selectedVehicleDetail.plateNumber}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                        <p className="font-semibold text-slate-400">TẢI TRỌNG (KG):</p>
-                        <p className="font-mono font-bold text-slate-800 dark:text-slate-200 mt-1">
-                          {selectedVehicleDetail.maxWeight} kg
-                        </p>
-                      </div>
-                      <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                        <p className="font-semibold text-slate-400">CBM THÙNG:</p>
-                        <p className="font-mono font-bold text-blue-500 mt-1">
-                          {(
-                            selectedVehicleDetail.boxLength *
-                            selectedVehicleDetail.boxWidth *
-                            selectedVehicleDetail.boxHeight
-                          ).toFixed(2)}{' '}
-                          m³
-                        </p>
-                      </div>
-                    </div>
-                    <div className="pt-4 flex justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
-                      <button
-                        onClick={() => handleRejectVehicle(selectedVehicleDetail.id)}
-                        disabled={isSaving}
-                        className="px-5 py-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold"
-                      >
-                        Từ chối
-                      </button>
-                      <button
-                        onClick={() => handleApproveVehicle(selectedVehicleDetail.id)}
-                        disabled={isSaving}
-                        className="px-5 py-2.5 rounded-xl bg-emerald-500 text-white font-semibold"
-                      >
-                        Xác Nhận Đạt Kiểm Định
-                      </button>
-                    </div>
-                  </div>
-                ) : null
-              )}
             </motion.div>
           </div>
         )}

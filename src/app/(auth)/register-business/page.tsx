@@ -11,6 +11,9 @@ import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/fea
 import { LocationInput } from '@/components/ui/LocationInput';
 import { API_CONFIG } from '@/config/api';
 
+/** Khớp với ALLOWED_REGISTRATION_CONTENT_TYPES của storage-service — chỉ PDF để admin duyệt được. */
+const ALLOWED_LICENSE_TYPES = ['application/pdf'];
+
 export default function RegisterBusinessPage() {
   const router = useRouter();
   const [registerEnterprise] = useRegisterEnterpriseMutation();
@@ -60,6 +63,9 @@ export default function RegisterBusinessPage() {
     
     if (!streetAddress || longitude === null || latitude === null) newErrors.streetAddress = 'Vui lòng chọn Địa chỉ từ gợi ý';
 
+    if (!businessLicenseFile) newErrors.businessLicenseFile = 'Vui lòng nộp giấy phép kinh doanh (PDF)';
+    else if (!ALLOWED_LICENSE_TYPES.includes(businessLicenseFile.type)) newErrors.businessLicenseFile = 'Giấy phép kinh doanh phải là file PDF';
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -97,6 +103,12 @@ export default function RegisterBusinessPage() {
     try {
       let businessLicenseUrl = "";
       if (businessLicenseFile) {
+        // Storage chỉ ký URL cho PDF. Chặn ngay ở đây để người dùng thấy lý do,
+        // thay vì nhận 400 trống không từ backend.
+        if (!ALLOWED_LICENSE_TYPES.includes(businessLicenseFile.type)) {
+          throw new Error('Giấy phép kinh doanh phải là file PDF.');
+        }
+
         // 1. Xin Presigned URL từ Backend
         const ext = businessLicenseFile.name.split('.').pop();
         const apiBaseUrl = API_CONFIG.apiBaseUrl;
@@ -104,7 +116,12 @@ export default function RegisterBusinessPage() {
           fileName: `license.${ext}`,
           contentType: businessLicenseFile.type,
         });
-        const res = await fetch(`${apiBaseUrl}/v1/upload/presigned-url?${query.toString()}`);
+        // Nhánh `registration` là đường public duy nhất của storage-service —
+        // người đăng ký chưa có tài khoản nên chưa thể có token. Đường cũ
+        // `/v1/upload/presigned-url` không tồn tại ở storage-service.
+        const res = await fetch(
+          `${apiBaseUrl}/v1/upload/registration/business-license/presigned-url?${query.toString()}`,
+        );
         if (!res.ok) throw new Error("Could not get presigned URL");
         const { uploadUrl, fileUrl } = await res.json();
 
@@ -149,7 +166,7 @@ export default function RegisterBusinessPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-surface-paper">
+    <div className="fixed inset-0 flex overflow-hidden bg-surface-paper">
       {/* Left Banner */}
       <div className="hidden md:block flex-1 relative bg-gray-50">
         <Image
@@ -210,7 +227,7 @@ export default function RegisterBusinessPage() {
             )}
           </div>
 
-          <div className="overflow-y-auto flex-1 custom-scrollbar">
+          <div className="overflow-y-auto flex-1 no-scrollbar">
             {step === 1 && (
               <form onSubmit={handleNextStep} className="flex flex-col gap-4 animate-[fadeIn_0.3s_ease-out] px-1 pb-1">
                 <div className="flex flex-col gap-1">
@@ -353,11 +370,11 @@ export default function RegisterBusinessPage() {
                       {businessLicenseFile ? (
                         <span className="text-primary-blue font-medium truncate max-w-[200px]">{businessLicenseFile.name}</span>
                       ) : (
-                        <span className="text-slate-muted">Tải lên Giấy phép kinh doanh *</span>
+                        <span className="text-slate-muted">Tải lên Giấy phép kinh doanh (PDF) *</span>
                       )}
-                      <input 
-                        type="file" 
-                        accept=".pdf,.jpg,.jpeg,.png"
+                      <input
+                        type="file"
+                        accept=".pdf,application/pdf"
                         className="hidden"
                         onChange={(e) => {
                           if (e.target.files && e.target.files[0]) {

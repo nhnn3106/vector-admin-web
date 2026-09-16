@@ -1,8 +1,8 @@
 import { baseApi } from '@/store/api/baseApi';
 import { setCredentials, logout } from '../store/authSlice';
-import type { 
-  AuthResponse, 
-  LoginRequest, 
+import type {
+  AuthResponse,
+  LoginRequest,
   ForgotPasswordRequest,
   ResetPasswordRequest,
   TokenResponse,
@@ -11,7 +11,14 @@ import type {
   SocialLoginRequest,
   RoleSelectionRequest,
   CheckExistsRequest,
-  CurrentUser
+  CurrentUser,
+  UpdateProfileRequest,
+  ChangePasswordRequest,
+  RequestEmailChangeRequest,
+  ConfirmEmailChangeRequest,
+  RequestPhoneChangeRequest,
+  ConfirmPhoneChangeRequest,
+  UpdateEnterpriseAddressRequest,
 } from '../types';
 
 export const authApi = baseApi.injectEndpoints({
@@ -21,6 +28,21 @@ export const authApi = baseApi.injectEndpoints({
         url: '/v1/auth/login',
         method: 'POST',
         body: credentials,
+      }),
+      async onQueryStarted(args, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.data) {
+            dispatch(setCredentials(data.data));
+          }
+        } catch (error) {}
+      }
+    }),
+    refresh: builder.mutation<AuthResponse<TokenResponse>, { refreshToken: string }>({
+      query: (data) => ({
+        url: '/v1/auth/refresh',
+        method: 'POST',
+        body: data,
       }),
       async onQueryStarted(args, { dispatch, queryFulfilled }) {
         try {
@@ -134,12 +156,67 @@ export const authApi = baseApi.injectEndpoints({
         url: '/v1/auth/me',
         method: 'GET',
       }),
+      providesTags: ['User'],
+    }),
+    updateProfile: builder.mutation<AuthResponse<CurrentUser>, UpdateProfileRequest>({
+      query: (data) => ({
+        url: '/v1/auth/profile',
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['User'],
+    }),
+    changePassword: builder.mutation<AuthResponse<null>, ChangePasswordRequest>({
+      query: (data) => ({
+        url: '/v1/auth/change-password',
+        method: 'POST',
+        body: data,
+      }),
+    }),
+    requestEmailChange: builder.mutation<AuthResponse<null>, RequestEmailChangeRequest>({
+      query: (data) => ({
+        url: '/v1/auth/email/request-change',
+        method: 'POST',
+        body: data,
+      }),
+    }),
+    confirmEmailChange: builder.mutation<AuthResponse<CurrentUser>, ConfirmEmailChangeRequest>({
+      query: (data) => ({
+        url: '/v1/auth/email/confirm-change',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['User'],
+    }),
+    requestPhoneChange: builder.mutation<AuthResponse<null>, RequestPhoneChangeRequest>({
+      query: (data) => ({
+        url: '/v1/auth/phone/request-change',
+        method: 'POST',
+        body: data,
+      }),
+    }),
+    confirmPhoneChange: builder.mutation<AuthResponse<CurrentUser>, ConfirmPhoneChangeRequest>({
+      query: (data) => ({
+        url: '/v1/auth/phone/confirm-change',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['User'],
+    }),
+    updateEnterpriseAddress: builder.mutation<AuthResponse<CurrentUser>, UpdateEnterpriseAddressRequest>({
+      query: (data) => ({
+        url: '/v1/auth/enterprise/address',
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['User'],
     }),
   }),
 });
 
-export const { 
+export const {
   useLoginMutation,
+  useRefreshMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
   useSocialLoginMutation,
@@ -147,5 +224,12 @@ export const {
   useRegisterEnterpriseMutation,
   useLogoutApiMutation,
   useGetMeQuery,
-  useCheckUserExistsMutation
+  useCheckUserExistsMutation,
+  useUpdateProfileMutation,
+  useChangePasswordMutation,
+  useRequestEmailChangeMutation,
+  useConfirmEmailChangeMutation,
+  useRequestPhoneChangeMutation,
+  useConfirmPhoneChangeMutation,
+  useUpdateEnterpriseAddressMutation,
 } = authApi;

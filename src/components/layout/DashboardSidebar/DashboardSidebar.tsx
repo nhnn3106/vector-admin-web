@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Truck, FileText, User, BarChart2, Menu, LogOut } from 'lucide-react';
+import { Truck, FileText, User, BarChart2, Menu, LogOut, Wallet } from 'lucide-react';
 import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
 import { useLogoutApiMutation } from '@/features/auth/api/authApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -24,6 +24,13 @@ const MENU_ITEMS = [
     path: '/dashboard/history',
     color: 'text-blue-500',
     bgColor: 'bg-blue-50'
+  },
+  {
+    name: 'Ví doanh nghiệp',
+    icon: Wallet,
+    path: '/dashboard/wallet',
+    color: 'text-amber-500',
+    bgColor: 'bg-amber-50'
   },
   {
     name: 'Tài khoản của tôi',
@@ -64,7 +71,7 @@ export function DashboardSidebar() {
   };
 
   return (
-    <aside className={`flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-50 h-screen overflow-y-auto custom-scrollbar transition-all duration-300 shadow-sm ${isExpanded ? 'w-[240px]' : 'w-[70px] md:w-[80px]'}`}>
+    <aside className={`flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-50 h-screen overflow-y-auto no-scrollbar transition-all duration-300 shadow-sm ${isExpanded ? 'w-[240px]' : 'w-[70px] md:w-[80px]'}`}>
       {/* Top Header / Hamburger */}
       <div
         className={`h-16 w-full flex items-center ${isExpanded ? 'justify-between px-6' : 'justify-center'} border-b border-border-strong/30 cursor-pointer hover:bg-gray-50 transition-colors`}

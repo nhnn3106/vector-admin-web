@@ -1,54 +1,99 @@
 import React from 'react';
 import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
+import { authFetch } from '@/lib/authFetch';
+import { getAssignedDriverIdsForOrder } from '@/lib/order';
+import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
+import { ManifestEtaTimeline } from './ManifestEtaTimeline';
+
+interface DriverCardInfo {
+  name: string;
+  plate: string;
+}
 
 interface OrderTrackingPanelProps {
   order: any;
   onBack: () => void;
-  driverLocation?: { lat: number; lng: number; lastSeenAt?: string } | null;
   dispatchAttention?: { reason: string; timestamp?: string } | null;
 }
 
-export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAttention }: OrderTrackingPanelProps) {
+export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTrackingPanelProps) {
+  // Một đơn có thể tách nhiều kiện, mỗi kiện do một tài xế khác nhau đảm nhận
+  // cùng lúc — nên đây là danh sách, không còn một driverId duy nhất.
+  const assignedDriverIds = getAssignedDriverIdsForOrder(order);
+  const hasAssignedDriver = assignedDriverIds.length > 0;
+  const assignedDriverIdsKey = assignedDriverIds.join('|');
+  const shipmentUnitIds = Array.isArray(order.shipmentUnits)
+    ? order.shipmentUnits.map((unit: { id?: string }) => unit.id).filter(Boolean) as string[]
+    : [];
+  const { data: manifestSummaries = [] } = useGetManifestSummariesByOrderQuery(
+    { orderId: order.id, shipmentUnitIds },
+    { skip: !order?.id },
+  );
+  const manifestCodes = manifestSummaries.map((manifest) => manifest.manifestCode);
+  const activeManifestSummaries = manifestSummaries.filter((manifest) =>
+    ['ASSIGNED', 'IN_PROGRESS'].includes(manifest.status),
+  );
+
   // Format currency
   const formatMoney = (amount: number) => {
     if (!amount) return '0đ';
     return amount.toLocaleString('vi-VN') + 'đ';
   };
 
-  const [driverInfo, setDriverInfo] = React.useState({ name: 'Đang tải...', plate: 'Đang tải...' });
+  const [driverInfoById, setDriverInfoById] = React.useState<Record<string, DriverCardInfo>>({});
 
   React.useEffect(() => {
-    if (order.status !== 'CREATED' && order.histories) {
-      const assignedHistory = order.histories.find((h: any) => h.status === 'ASSIGNED');
-      if (assignedHistory && assignedHistory.driverId) {
-        const fetchDriverAndVehicle = async () => {
-          try {
-            // Fetch driver to get vehicleId
-            const driverRes = await fetch(`/api/v1/drivers/${assignedHistory.driverId}`);
-            if (driverRes.ok) {
-              const driverData = await driverRes.json();
-              
-              if (driverData.currentVehicleId) {
-                // Fetch vehicle to get plateNumber
-                const vehicleRes = await fetch(`/api/v1/vehicles/${driverData.currentVehicleId}`);
-                if (vehicleRes.ok) {
-                  const vehicleData = await vehicleRes.json();
-                  setDriverInfo({
-                    name: driverData.fullName || 'Tài xế Vector',
-                    plate: vehicleData.plateNumber || driverData.licenseNumber || 'N/A'
-                  });
-                }
-              }
-            }
-          } catch (e) {
-            console.error('Failed to fetch driver/vehicle info', e);
-          }
-        };
-        fetchDriverAndVehicle();
-      }
+    // Chuyển sang đơn khác (hoặc đổi tập tài xế) thì phải xoá thông tin tài xế
+    // cũ, nếu không panel hiển thị tài xế của đơn/kiện trước đó.
+    if (!assignedDriverIds.length) {
+      setDriverInfoById({});
+      return;
     }
-  }, [order]);
+
+    let isCurrent = true;
+    const fetchDriverAndVehicle = async (driverId: string): Promise<[string, DriverCardInfo] | null> => {
+      try {
+        // Fetch driver to get vehicleId
+        const driverRes = await authFetch(`/api/v1/drivers/${driverId}`);
+        if (!driverRes.ok) return null;
+
+        const driverData = await driverRes.json();
+        const name = driverData.fullName || 'Tài xế Vector';
+        let plate = driverData.licenseNumber || 'N/A';
+
+        if (driverData.currentVehicleId) {
+          // Fetch vehicle to get plateNumber
+          const vehicleRes = await authFetch(`/api/v1/vehicles/${driverData.currentVehicleId}`);
+          if (vehicleRes.ok) {
+            const vehicleData = await vehicleRes.json();
+            plate = vehicleData.plateNumber || plate;
+          }
+        }
+
+        return [driverId, { name, plate }];
+      } catch (e) {
+        console.error('Failed to fetch driver/vehicle info', e);
+        return null;
+      }
+    };
+
+    // Mỗi tài xế được gán được fetch song song, thay vì tuần tự từng người.
+    Promise.all(assignedDriverIds.map(fetchDriverAndVehicle)).then((results) => {
+      if (!isCurrent) return;
+      const next: Record<string, DriverCardInfo> = {};
+      for (const result of results) {
+        if (result) next[result[0]] = result[1];
+      }
+      // Tài xế chưa gắn xe thì vẫn phải hiện tên, không để kẹt "Đang tải...".
+      setDriverInfoById(next);
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignedDriverIdsKey]);
 
   // Helper to get status color and icon
   const getStatusDisplay = (status: string) => {
@@ -99,11 +144,17 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
               <Copy size={16} className="opacity-70 group-hover:opacity-100" />
             </button>
           </div>
+          {manifestCodes.length > 0 && (
+            <p className="mt-2 text-xs font-medium text-white/80">
+              Chuyến: <span className="font-mono font-semibold text-white">{manifestCodes[0]}</span>
+              {manifestCodes.length > 1 && <span> · +{manifestCodes.length - 1}</span>}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-4 -mt-4 z-10">
+      <div className="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col gap-4 -mt-4 z-10">
         
         {/* Status Card with Radar Animation if CREATED */}
         <div className="bg-white rounded-xl p-5 shadow-sm border border-border-strong/40 flex flex-col items-center justify-center text-center">
@@ -130,9 +181,16 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
 
         <OrderProgressDetails
           order={order}
-          driverLocation={driverLocation}
           dispatchAttention={dispatchAttention}
         />
+
+        {activeManifestSummaries.map((manifest) => (
+          <ManifestEtaTimeline
+            key={manifest.id}
+            manifestId={manifest.id}
+            title={`ETA chuyến ${manifest.manifestCode}`}
+          />
+        ))}
 
         {Array.isArray(order.shipmentUnits) && order.shipmentUnits.length > 0 && (
           <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
@@ -141,20 +199,30 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
               <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">{order.shipmentUnits.length} kiện</span>
             </div>
             <div className="space-y-2">
-              {order.shipmentUnits.map((unit: any) => (
-                <div key={unit.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
-                  <span className="font-mono text-xs font-semibold text-slate-heading">{unit.unitCode}</span>
-                  <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
-                </div>
-              ))}
+              {order.shipmentUnits.map((unit: any) => {
+                const unitDriverName = unit.driverId ? driverInfoById[unit.driverId]?.name : null;
+                const unitDriverLabel = !unit.driverId
+                  ? 'Chưa gán'
+                  : unitDriverName || `Tài xế #${String(unit.driverId).slice(0, 8)}`;
+
+                return (
+                  <div key={unit.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-mono text-xs font-semibold text-slate-heading">{unit.unitCode}</span>
+                      <span className="text-[11px] text-slate-muted">{unitDriverLabel}</span>
+                    </div>
+                    <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* Driver Info (Placeholder if not assigned) */}
+        {/* Driver Info (một thẻ cho mỗi tài xế đang được gán; placeholder nếu chưa có) */}
         <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
           <h3 className="font-bold text-slate-heading mb-3 flex items-center gap-2">
-            <User size={18} className="text-blue-600" /> Thông tin tài xế
+            <User size={18} className="text-blue-600" /> {assignedDriverIds.length > 1 ? 'Thông tin các tài xế' : 'Thông tin tài xế'}
           </h3>
           {order.status === 'CREATED' ? (
              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100 border-dashed">
@@ -164,20 +232,34 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
                   <div className="h-2 bg-gray-200 rounded w-1/3 animate-pulse"></div>
                 </div>
              </div>
+          ) : hasAssignedDriver ? (
+             <div className="space-y-2">
+               {assignedDriverIds.map((driverId) => {
+                 const info = driverInfoById[driverId];
+                 return (
+                   <div key={driverId} className="flex items-center justify-between p-3 bg-blue-50/50 rounded-lg border border-blue-100">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                          TX
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-heading">{info?.name || 'Đang tải...'}</p>
+                          <p className="text-xs text-slate-muted">{info?.plate || 'Đang tải...'}</p>
+                        </div>
+                      </div>
+                      <button className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center hover:bg-green-200 transition-colors">
+                        <Phone size={18} />
+                      </button>
+                   </div>
+                 );
+               })}
+             </div>
           ) : (
-             <div className="flex items-center justify-between p-3 bg-blue-50/50 rounded-lg border border-blue-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
-                    TX
-                  </div>
-                  <div>
-                    <p className="font-bold text-slate-heading">{driverInfo.name}</p>
-                    <p className="text-xs text-slate-muted">{driverInfo.plate}</p>
-                  </div>
+             <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                <div className="w-10 h-10 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center">
+                  <User size={18} />
                 </div>
-                <button className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center hover:bg-green-200 transition-colors">
-                  <Phone size={18} />
-                </button>
+                <p className="text-sm text-slate-muted">Chưa có tài xế</p>
              </div>
           )}
         </div>
@@ -196,6 +278,9 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
                  </div>
                  <div className="flex-1">
                    <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Điểm lấy hàng</p>
+                   {contact.senderLabel && (
+                     <p className="text-sm font-bold text-slate-heading">{contact.senderLabel}</p>
+                   )}
                    <p className="text-sm font-bold text-slate-heading mb-1">{contact.senderName} <span className="text-slate-400 font-normal">({contact.senderPhone})</span></p>
                    <p className="text-sm text-slate-muted line-clamp-2">{contact.senderAddress}</p>
                  </div>
@@ -207,6 +292,9 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
                  </div>
                  <div className="flex-1">
                    <p className="text-xs font-semibold text-orange-500 uppercase tracking-wider mb-1">Điểm giao hàng</p>
+                   {contact.receiverLabel && (
+                     <p className="text-sm font-bold text-slate-heading">{contact.receiverLabel}</p>
+                   )}
                    <p className="text-sm font-bold text-slate-heading mb-1">{contact.receiverName} <span className="text-slate-400 font-normal">({contact.receiverPhone})</span></p>
                    <p className="text-sm text-slate-muted line-clamp-2">{contact.receiverAddress}</p>
                  </div>
@@ -229,12 +317,18 @@ export function OrderTrackingPanel({ order, onBack, driverLocation, dispatchAtte
                  <span className="font-semibold text-slate-heading">{order.paymentMethod === 'COD' ? 'Tiền mặt' : order.paymentMethod}</span>
               </div>
               
-              <div className="pt-3 border-t border-dashed border-gray-200">
-                <div className="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-100">
-                   <span className="text-sm font-bold text-orange-800">Tiền cần thu hộ (COD)</span>
-                   <span className="text-lg font-bold text-orange-600">{formatMoney(order.codAmount)}</span>
+              {order.paymentMethod === 'COD' && (
+                <div className="pt-3 border-t border-dashed border-gray-200">
+                  <div className="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-100">
+                     <span className="text-sm font-bold text-orange-800">Tiền cần thu hộ (COD)</span>
+                     <span className="text-lg font-bold text-orange-600">
+                       {formatMoney((order.items || []).reduce(
+                         (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,
+                       ))}
+                     </span>
+                  </div>
                 </div>
-              </div>
+              )}
            </div>
         </div>
 
