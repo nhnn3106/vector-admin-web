@@ -11,9 +11,14 @@ import { authFetch } from '@/lib/authFetch';
 // Đơn ở các trạng thái này chưa giao xong nên vẫn huỷ được — khớp đúng logic
 // phía OrderServiceImpl.cancelOrder (chặn DELIVERED/CANCELED, còn RETURNING/
 // RETURNED tuy kỹ thuật gọi được nhưng không còn ý nghĩa nên cũng ẩn nút).
+// DELAYED (đơn có sự cố nhẹ giữa đường — kẹt xe, hỏng xe...) cũng huỷ được
+// bình thường, backend không chặn (chỉ chặn khi chính shipment unit bị đánh
+// dấu DELAYED do 1 stop FAILED, không phải khi order.status = DELAYED do báo
+// sự cố qua /api/v1/incidents) — thiếu DELAYED ở đây là sót, không phải chủ ý.
 const CANCELLABLE_STATUSES = new Set([
   'CREATED', 'PARTIALLY_ASSIGNED', 'ASSIGNED', 'PICKING_UP',
   'PARTIALLY_PICKED_UP', 'PICKED_UP', 'PARTIALLY_IN_TRANSIT', 'IN_TRANSIT',
+  'DELAYED',
 ]);
 
 // Map order statuses to display formatting
@@ -245,9 +250,18 @@ export default function OrderHistoryPage() {
                   orders.map((order) => {
                     const statusConfig = STATUS_CONFIG[order.status] || { bg: 'bg-gray-100', text: 'text-gray-700', icon: Clock, label: order.status };
                     const StatusIcon = statusConfig.icon;
-                    const assignedDriverIds = [...new Set(
+                    // order.driverId là tài xế ĐANG giữ đơn hiện tại; các id khác trong
+                    // histories là tài xế trước đó đã bàn giao (thường do tai nạn — xem
+                    // FleetEventListener#handleAccidentConfirmed) — phải tách hai nhóm
+                    // này ra, nếu không doanh nghiệp thấy nhiều tên tài xế lẫn lộn không
+                    // rõ ai đang phụ trách đơn.
+                    const historyDriverIds = [...new Set(
                       (order.histories || []).map((history: any) => history.driverId).filter(Boolean),
                     )] as string[];
+                    const previousDriverIds = historyDriverIds.filter((id) => id !== order.driverId);
+                    const assignedDriverIds = order.driverId
+                      ? [order.driverId, ...previousDriverIds]
+                      : previousDriverIds;
                     
                     return (
                       <tr key={order.id} className="hover:bg-slate-50/50 transition-colors group">
@@ -293,16 +307,22 @@ export default function OrderHistoryPage() {
                         <td className="px-6 py-4">
                           {assignedDriverIds.length ? (
                             <div className="flex flex-wrap gap-1.5">
-                              {assignedDriverIds.map((driverId) => (
-                                <span
-                                  key={driverId}
-                                  className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700"
-                                  title={driverId}
-                                >
-                                  <Truck className="h-3.5 w-3.5" />
-                                  {driverNamesById[driverId] || `Tài xế ${driverId.slice(0, 8)}`}
-                                </span>
-                              ))}
+                              {assignedDriverIds.map((driverId) => {
+                                const isPrevious = driverId !== order.driverId;
+                                return (
+                                  <span
+                                    key={driverId}
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                      isPrevious ? 'bg-slate-100 text-slate-500' : 'bg-cyan-50 text-cyan-700'
+                                    }`}
+                                    title={isPrevious ? `${driverId} — đã bàn giao đơn, không còn phụ trách` : driverId}
+                                  >
+                                    <Truck className="h-3.5 w-3.5" />
+                                    {driverNamesById[driverId] || `Tài xế ${driverId.slice(0, 8)}`}
+                                    {isPrevious ? ' (đã bàn giao)' : ''}
+                                  </span>
+                                );
+                              })}
                             </div>
                           ) : (
                             <span className="text-sm text-slate-muted">Chưa phân tài xế</span>
