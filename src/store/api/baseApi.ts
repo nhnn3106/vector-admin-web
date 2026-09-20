@@ -90,6 +90,14 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
+  // Dữ liệu chỉ bị làm mới khi một mutation trong CÙNG trình duyệt invalidate tag.
+  // Thay đổi do người/dịch vụ khác gây ra (admin duyệt KYC, dispatcher gán đơn,
+  // backend tự đổi trạng thái...) không bao giờ tới được cache này, nên trước đây
+  // trang giữ dữ liệu cũ cho tới khi F5. Refetch khi quay lại tab / có mạng lại,
+  // và khi mount lại một query đã quá 30s tuổi.
+  refetchOnFocus: true,
+  refetchOnReconnect: true,
+  refetchOnMountOrArgChange: 30,
   // Tags for caching/invalidation
   tagTypes: ['User', 'Dashboard', 'Driver', 'Vehicle', 'VehicleCategory', 'Task', 'VehicleBooking', 'Incident', 'Manifest', 'Order', 'Dispatch', 'Wallet', 'WalletTransaction', 'DriverAdvance', 'Withdrawal', 'BankAccount', 'Notification', 'SavedAddress'],
   endpoints: () => ({}),
