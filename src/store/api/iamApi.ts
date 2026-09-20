@@ -38,6 +38,20 @@ export const iamApi = baseApi.injectEndpoints({
         body,
       }),
       invalidatesTags: ['Driver'],
+      // iam-service chỉ trả về sau khi lưu kết quả duyệt; verifyStatus bên
+      // fleet-service được cập nhật bất đồng bộ qua queue user.driver.verified.
+      // Lần refetch ngay sau invalidate có thể chạy trước khi fleet kịp nhận, nên
+      // invalidate thêm vài lần để danh sách tài xế của fleet bắt kịp.
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } catch {
+          return;
+        }
+        for (const delayMs of [2_000, 6_000]) {
+          setTimeout(() => dispatch(baseApi.util.invalidateTags(['Driver'])), delayMs);
+        }
+      },
     }),
 
     verifyKycEnterprise: builder.mutation<EnterpriseKycResponse, { id: string; body: VerifyRequest }>({

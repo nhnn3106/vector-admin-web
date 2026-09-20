@@ -411,9 +411,16 @@ export const fleetApi = baseApi.injectEndpoints({
         method: 'PATCH',
         body: { incidentStatus },
       }),
+      // Khi RESOLVED, fleet-service đồng bộ trả tài xế INCIDENT -> OFFLINE và xe
+      // BROKEN -> ACTIVE (IncidentsServiceImpl.releaseDriverAndVehicleAfterAccident),
+      // nên các trang đọc tài xế/xe cũng phải tải lại.
       invalidatesTags: (result, error, { id }) => [
         { type: 'Incident', id },
         { type: 'Incident', id: 'LIST' },
+        { type: 'Driver', id: 'LIST' },
+        { type: 'Vehicle', id: 'LIST' },
+        ...(result?.driverId ? [{ type: 'Driver' as const, id: result.driverId }] : []),
+        ...(result?.vehicleId ? [{ type: 'Vehicle' as const, id: result.vehicleId }] : []),
       ],
     }),
   }),
