@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { ChevronRight, MoreVertical, Truck, Locate, Hand, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
@@ -57,6 +57,11 @@ type DriverRouteSnapshot = {
   lat: number;
   lng: number;
   fetchedAt: number;
+};
+
+type DriverRouteInfo = {
+  routeData: any;
+  routeInfo: { distance: number; duration: number } | null;
 };
 
 const DRIVER_ROUTE_REFRESH_DISTANCE_METERS = 75;
@@ -203,6 +208,14 @@ export default function DashboardPage() {
     contextKey: string;
     controller: AbortController;
   } | null>(null);
+  // Đơn nhiều kiện có thể đang được nhiều tài xế khác nhau cầm cùng lúc — mỗi
+  // tài xế cần lộ trình RIÊNG (không phải chỉ tài xế "chính"/đầu tiên), nên
+  // theo dõi snapshot/request theo từng driverId thay vì một giá trị chung.
+  const [driverRoutes, setDriverRoutes] = useState<Record<string, DriverRouteInfo>>({});
+  const driverRouteSnapshotsRef = useRef<Record<string, DriverRouteSnapshot>>({});
+  const driverRouteRequestsRef = useRef<
+    Record<string, { contextKey: string; controller: AbortController }>
+  >({});
   // Địa chỉ mặc định chỉ điền một lần; người dùng xoá ô để gõ lại thì không
   // được nhảy về địa chỉ doanh nghiệp giữa chừng.
   const pickupSeededRef = useRef(false);
@@ -496,46 +509,58 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [selectedDriverIds.join(','), driverLocations]
   );
-  // Vẫn cần một vị trí "chính" để dựng lộ trình tài xế -> điểm lấy hàng trên
-  // bản đồ; lấy tài xế đầu tiên có toạ độ, giữ nguyên hành vi cũ khi chỉ có
-  // một tài xế.
+  // Vẫn giữ "tài xế chính" (đầu tiên có toạ độ) cho khối tóm tắt ETA/km dưới
+  // bản đồ (chỉ có chỗ cho một số liệu) — lộ trình vẽ trên bản đồ thì tách
+  // riêng theo từng tài xế ở dưới, không dùng biến này nữa.
   const primaryDriverLocation = useMemo(
     () => selectedDriverLocations[0] ?? null,
     [selectedDriverLocations]
   );
-  const trackingDestination = useMemo(() => {
-    const contact = activeOrder?.contact;
-    if (!contact) return null;
+  // Đơn nhiều kiện có thể đang được nhiều tài xế cầm cùng lúc, mỗi người có
+  // thể ở một giai đoạn khác nhau (người đã lấy hàng xong đang giao, người
+  // khác vẫn trên đường tới lấy) — nên đích đến phải tính RIÊNG cho từng tài
+  // xế theo trạng thái của chính (các) kiện họ đang cầm, không dùng chung
+  // trạng thái tổng hợp của cả đơn (trạng thái tổng hợp chỉ đúng khi cả đơn
+  // có 1 tài xế duy nhất).
+  const getDriverDestination = useCallback(
+    (driverId: string) => {
+      const contact = activeOrder?.contact;
+      if (!contact) return null;
 
-    // Once pickup is confirmed, the driver app navigates to delivery. Keep
-    // this customer-facing map on the same operational phase instead of
-    // always routing back to the pickup address.
-    const isDeliveryPhase = [
-      'PICKED_UP',
-      'PARTIALLY_PICKED_UP',
-      'IN_TRANSIT',
-      'PARTIALLY_IN_TRANSIT',
-      'PARTIALLY_DELIVERED',
-    ].includes(activeOrder.status);
-    const lng = isDeliveryPhase ? contact.receiverLng : contact.senderLng;
-    const lat = isDeliveryPhase ? contact.receiverLat : contact.senderLat;
+      const unitsForDriver = Array.isArray(activeOrder?.shipmentUnits)
+        ? activeOrder.shipmentUnits.filter((unit: any) => unit?.driverId === driverId)
+        : [];
+      // Có driverId theo từng kiện (sau fix ShipmentUnitResponse) thì dùng
+      // đúng trạng thái của các kiện tài xế NÀY đang cầm; lùi về trạng thái
+      // tổng hợp của đơn cho các đơn cũ/chưa có dữ liệu theo kiện.
+      const isDeliveryPhase = unitsForDriver.length > 0
+        ? unitsForDriver.some((unit: any) => ['PICKED_UP', 'IN_TRANSIT'].includes(unit.status))
+        : [
+            'PICKED_UP',
+            'PARTIALLY_PICKED_UP',
+            'IN_TRANSIT',
+            'PARTIALLY_IN_TRANSIT',
+            'PARTIALLY_DELIVERED',
+          ].includes(activeOrder.status);
+      const lng = isDeliveryPhase ? contact.receiverLng : contact.senderLng;
+      const lat = isDeliveryPhase ? contact.receiverLat : contact.senderLat;
 
-    if (!Number.isFinite(Number(lng)) || !Number.isFinite(Number(lat))) {
-      return null;
-    }
+      if (!Number.isFinite(Number(lng)) || !Number.isFinite(Number(lat))) {
+        return null;
+      }
 
-    return {
-      lng: Number(lng),
-      lat: Number(lat),
-      phase: isDeliveryPhase ? 'DELIVERY' : 'PICKUP',
-    };
-  }, [
-    activeOrder?.status,
-    activeOrder?.contact?.senderLng,
-    activeOrder?.contact?.senderLat,
-    activeOrder?.contact?.receiverLng,
-    activeOrder?.contact?.receiverLat,
-  ]);
+      return {
+        lng: Number(lng),
+        lat: Number(lat),
+        phase: isDeliveryPhase ? 'DELIVERY' : 'PICKUP',
+      };
+    },
+    [
+      activeOrder?.status,
+      activeOrder?.contact,
+      activeOrder?.shipmentUnits,
+    ],
+  );
 
   const handlePickupSelect = (feature: any) => {
     pickupSeededRef.current = true;
@@ -645,6 +670,19 @@ export default function DashboardPage() {
     setRouteProgress(0);
   }, [activeOrder?.id, activeOrder?.status, primaryDriverLocation?.driverId]);
 
+  // Đổi đơn đang xem, hoặc đổi hẳn tập tài xế của đơn đó (vd redispatch), thì
+  // lộ trình cũ của TỪNG tài xế không còn dùng được nữa — huỷ mọi request
+  // đang bay và xoá sạch để không hiện nhầm route của tài xế/đơn trước.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    for (const pending of Object.values(driverRouteRequestsRef.current)) {
+      pending.controller.abort();
+    }
+    driverRouteRequestsRef.current = {};
+    driverRouteSnapshotsRef.current = {};
+    setDriverRoutes({});
+  }, [activeOrder?.id, selectedDriverIds.join(',')]);
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -687,95 +725,112 @@ export default function DashboardPage() {
     return () => controller.abort();
   }, [pickup, dropoff, activeOrder]);
 
-  // Fetch route from assigned driver to pickup location. Đơn nhiều tài xế thì
-  // chỉ vẽ lộ trình cho tài xế "chính" (người đầu tiên có toạ độ) — vẽ lộ
-  // trình riêng cho từng tài xế là việc của bản đồ điều phối, không phải panel
-  // theo dõi đơn này.
+  // Fetch route riêng cho TỪNG tài xế đang được gán cho đơn — trước đây chỉ
+  // vẽ lộ trình cho "tài xế chính" (người đầu tiên có toạ độ), nên khi đơn bị
+  // chia cho nhiều xe thì các xe còn lại không có route nào cả (đường vẽ ra
+  // vô tình trông như nối giữa 2 xe, dù thực ra chỉ là lộ trình của MỘT xe
+  // tới đích, và xe kia tình cờ đứng gần đích đó).
   useEffect(() => {
-    if (!activeOrder || !primaryDriverLocation || !trackingDestination || !MAPBOX_TOKEN) return;
+    if (!activeOrder || !MAPBOX_TOKEN || selectedDriverLocations.length === 0) return;
 
-    const contextKey = [
-      activeOrder.id,
-      primaryDriverLocation.driverId,
-      trackingDestination.phase,
-      trackingDestination.lng,
-      trackingDestination.lat,
-    ].join(':');
-    const previousSnapshot = driverRouteSnapshotRef.current;
-    const elapsedSinceLastRoute = previousSnapshot
-      ? Date.now() - previousSnapshot.fetchedAt
-      : Number.POSITIVE_INFINITY;
-    const driverMovedMeters =
-      previousSnapshot?.contextKey === contextKey
-        ? distanceInMeters(primaryDriverLocation, previousSnapshot)
+    for (const driverLocation of selectedDriverLocations) {
+      const destination = getDriverDestination(driverLocation.driverId);
+      if (!destination) continue;
+
+      const contextKey = [
+        activeOrder.id,
+        driverLocation.driverId,
+        destination.phase,
+        destination.lng,
+        destination.lat,
+      ].join(':');
+      const previousSnapshot = driverRouteSnapshotsRef.current[driverLocation.driverId];
+      const elapsedSinceLastRoute = previousSnapshot
+        ? Date.now() - previousSnapshot.fetchedAt
         : Number.POSITIVE_INFINITY;
-    const shouldRefreshRoute =
-      previousSnapshot?.contextKey !== contextKey ||
-      driverMovedMeters >= DRIVER_ROUTE_REFRESH_DISTANCE_METERS ||
-      elapsedSinceLastRoute >= DRIVER_ROUTE_REFRESH_INTERVAL_MS;
+      const driverMovedMeters =
+        previousSnapshot?.contextKey === contextKey
+          ? distanceInMeters(driverLocation, previousSnapshot)
+          : Number.POSITIVE_INFINITY;
+      const shouldRefreshRoute =
+        previousSnapshot?.contextKey !== contextKey ||
+        driverMovedMeters >= DRIVER_ROUTE_REFRESH_DISTANCE_METERS ||
+        elapsedSinceLastRoute >= DRIVER_ROUTE_REFRESH_INTERVAL_MS;
 
-    if (!shouldRefreshRoute || driverRouteRequestRef.current?.contextKey === contextKey) return;
+      const pendingRequest = driverRouteRequestsRef.current[driverLocation.driverId];
+      if (!shouldRefreshRoute || pendingRequest?.contextKey === contextKey) continue;
 
-    // A route for another order, driver, or destination must not overwrite this map.
-    driverRouteRequestRef.current?.controller.abort();
-    const controller = new AbortController();
-    driverRouteRequestRef.current = { contextKey, controller };
+      // Route khác (đích/xe/đơn khác) cho CÙNG tài xế này không được ghi đè.
+      pendingRequest?.controller.abort();
+      const controller = new AbortController();
+      driverRouteRequestsRef.current[driverLocation.driverId] = { contextKey, controller };
 
-    const fetchDriverRoute = async () => {
-      try {
-        const res = await fetch(
-          `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${primaryDriverLocation.lng},${primaryDriverLocation.lat};${trackingDestination.lng},${trackingDestination.lat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`,
-          { signal: controller.signal },
-        );
-        const data = await res.json();
-        const isCurrentRequest = driverRouteRequestRef.current?.controller === controller;
-        if (!controller.signal.aborted && isCurrentRequest && data.routes && data.routes.length > 0) {
-          driverRouteSnapshotRef.current = {
-            contextKey,
-            lat: primaryDriverLocation.lat,
-            lng: primaryDriverLocation.lng,
-            fetchedAt: Date.now(),
-          };
-          setRouteData(data.routes[0].geometry);
-          setRouteInfo({
-            distance: data.routes[0].distance,
-            duration: data.routes[0].duration,
-          });
+      const isFirstRouteForContext = previousSnapshot?.contextKey !== contextKey;
 
-          // Do not reframe on every GPS packet; only the first route for a
-          // newly selected order/driver/destination should move the camera.
-          if (mapRef.current && previousSnapshot?.contextKey !== contextKey) {
-            const bounds = [
-              [Math.min(primaryDriverLocation.lng, trackingDestination.lng), Math.min(primaryDriverLocation.lat, trackingDestination.lat)],
-              [Math.max(primaryDriverLocation.lng, trackingDestination.lng), Math.max(primaryDriverLocation.lat, trackingDestination.lat)],
-            ] as [[number, number], [number, number]];
-            mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
+      const fetchDriverRoute = async () => {
+        try {
+          const res = await fetch(
+            `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${driverLocation.lng},${driverLocation.lat};${destination.lng},${destination.lat}?geometries=geojson&access_token=${MAPBOX_TOKEN}`,
+            { signal: controller.signal },
+          );
+          const data = await res.json();
+          const isCurrentRequest =
+            driverRouteRequestsRef.current[driverLocation.driverId]?.controller === controller;
+          if (!controller.signal.aborted && isCurrentRequest && data.routes && data.routes.length > 0) {
+            driverRouteSnapshotsRef.current[driverLocation.driverId] = {
+              contextKey,
+              lat: driverLocation.lat,
+              lng: driverLocation.lng,
+              fetchedAt: Date.now(),
+            };
+            setDriverRoutes((prev) => ({
+              ...prev,
+              [driverLocation.driverId]: {
+                routeData: data.routes[0].geometry,
+                routeInfo: {
+                  distance: data.routes[0].distance,
+                  duration: data.routes[0].duration,
+                },
+              },
+            }));
+
+            // Chỉ tự fitBounds lần đầu có route cho tài xế/đích này — các lần
+            // cập nhật GPS sau đó không được giật camera. Với nhiều xe, khung
+            // hình gộp cả tài xế lẫn đích của MỌI xe đang có route, để không
+            // xe nào bị đẩy ra ngoài khung nhìn ban đầu.
+            if (mapRef.current && isFirstRouteForContext) {
+              const points: [number, number][] = [[destination.lng, destination.lat]];
+              for (const loc of selectedDriverLocations) points.push([loc.lng, loc.lat]);
+              const lngs = points.map((p) => p[0]);
+              const lats = points.map((p) => p[1]);
+              const bounds = [
+                [Math.min(...lngs), Math.min(...lats)],
+                [Math.max(...lngs), Math.max(...lats)],
+              ] as [[number, number], [number, number]];
+              mapRef.current.fitBounds(bounds, { padding: 60, duration: 1000 });
+            }
+          }
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+          console.error(`Error fetching route for driver ${driverLocation.driverId}`, error);
+        } finally {
+          if (driverRouteRequestsRef.current[driverLocation.driverId]?.controller === controller) {
+            delete driverRouteRequestsRef.current[driverLocation.driverId];
           }
         }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-        console.error('Error fetching driver route', error);
-      } finally {
-        if (driverRouteRequestRef.current?.controller === controller) {
-          driverRouteRequestRef.current = null;
-        }
-      }
-    };
+      };
 
-    void fetchDriverRoute();
-  }, [
-    activeOrder?.id,
-    primaryDriverLocation?.driverId,
-    primaryDriverLocation?.lat,
-    primaryDriverLocation?.lng,
-    trackingDestination?.lng,
-    trackingDestination?.lat,
-    trackingDestination?.phase,
-  ]);
+      void fetchDriverRoute();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeOrder?.id, selectedDriverLocations, getDriverDestination]);
 
   useEffect(
     () => () => {
       driverRouteRequestRef.current?.controller.abort();
+      for (const pending of Object.values(driverRouteRequestsRef.current)) {
+        pending.controller.abort();
+      }
     },
     [],
   );
@@ -1492,6 +1547,36 @@ export default function DashboardPage() {
                 />
               </Source>
             )}
+
+            {/* Lộ trình RIÊNG cho từng tài xế đang theo dõi (đơn nhiều kiện có
+                thể đang được nhiều tài xế cầm cùng lúc) — mỗi tài xế 1 cặp
+                Source/Layer id riêng, không dùng chung route-base/route-animated
+                ở trên (chỗ đó chỉ phục vụ bản xem trước lúc tạo đơn). */}
+            {activeOrder && Object.entries(driverRoutes).map(([driverId, { routeData: driverRouteData }]) => (
+              driverRouteData && (
+                <Source
+                  key={driverId}
+                  id={`route-driver-${driverId}`}
+                  type="geojson"
+                  data={{ type: 'Feature', properties: {}, geometry: driverRouteData }}
+                >
+                  <Layer
+                    id={`route-driver-${driverId}-base`}
+                    type="line"
+                    source={`route-driver-${driverId}`}
+                    layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+                    paint={{ 'line-color': '#1e3a8a', 'line-width': 5, 'line-opacity': 0.3 }}
+                  />
+                  <Layer
+                    id={`route-driver-${driverId}-overlay`}
+                    type="line"
+                    source={`route-driver-${driverId}`}
+                    layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+                    paint={{ 'line-color': '#2563eb', 'line-width': 4, 'line-opacity': 0.9 }}
+                  />
+                </Source>
+              )
+            ))}
           </Map>
           </>
         ) : (

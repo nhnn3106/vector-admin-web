@@ -198,23 +198,18 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
               <h3 className="font-bold text-slate-heading flex items-center gap-2"><Package size={18} className="text-primary-blue" /> Kiện hàng</h3>
               <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">{order.shipmentUnits.length} kiện</span>
             </div>
+            {/* Chỉ hiện mã kiện + trạng thái — tài xế được gộp và hiện chung
+                một chỗ ở khối "Thông tin tài xế" bên dưới (theo TOÀN BỘ đơn,
+                không tách theo từng kiện), vì phần lớn thời gian các kiện
+                cùng đơn đi chung 1-2 tài xế và lặp lại tên tài xế ở đây chỉ
+                gây rối mắt không thêm thông tin gì mới. */}
             <div className="space-y-2">
-              {order.shipmentUnits.map((unit: any) => {
-                const unitDriverName = unit.driverId ? driverInfoById[unit.driverId]?.name : null;
-                const unitDriverLabel = !unit.driverId
-                  ? 'Chưa gán'
-                  : unitDriverName || `Tài xế #${String(unit.driverId).slice(0, 8)}`;
-
-                return (
-                  <div key={unit.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-mono text-xs font-semibold text-slate-heading">{unit.unitCode}</span>
-                      <span className="text-[11px] text-slate-muted">{unitDriverLabel}</span>
-                    </div>
-                    <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
-                  </div>
-                );
-              })}
+              {order.shipmentUnits.map((unit: any) => (
+                <div key={unit.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                  <span className="font-mono text-xs font-semibold text-slate-heading">{unit.unitCode}</span>
+                  <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}
