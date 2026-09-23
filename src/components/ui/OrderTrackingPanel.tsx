@@ -1,10 +1,19 @@
 import React from 'react';
-import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft } from 'lucide-react';
+import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft, Star } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverIdsForOrder } from '@/lib/order';
 import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
 import { ManifestEtaTimeline } from './ManifestEtaTimeline';
+import { DriverRatingPanel } from '../rating/DriverRatingPanel';
+import {
+  DriverRating,
+  fetchRatingsForOrders,
+  getRatableDriverIds,
+  indexRatings,
+  isRatableOrder,
+  ratingKey,
+} from '../../lib/membership';
 
 interface DriverCardInfo {
   name: string;
@@ -42,6 +51,24 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
   };
 
   const [driverInfoById, setDriverInfoById] = React.useState<Record<string, DriverCardInfo>>({});
+  const [ratings, setRatings] = React.useState<Record<string, DriverRating>>({});
+  const canRate = isRatableOrder(order) && getRatableDriverIds(order).length > 0;
+
+  React.useEffect(() => {
+    if (!canRate) {
+      setRatings({});
+      return;
+    }
+    let isCurrent = true;
+    fetchRatingsForOrders([order.id])
+      .then((list) => {
+        if (isCurrent) setRatings(indexRatings(list));
+      })
+      .catch((error) => console.error('Failed to fetch ratings:', error));
+    return () => {
+      isCurrent = false;
+    };
+  }, [order.id, canRate]);
 
   React.useEffect(() => {
     // Chuyển sang đơn khác (hoặc đổi tập tài xế) thì phải xoá thông tin tài xế
@@ -179,6 +206,30 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
           )}
         </div>
 
+        {canRate && (
+          <div className="bg-white rounded-xl p-4 shadow-sm border border-amber-200/70">
+            <h3 className="font-bold text-slate-heading mb-1 flex items-center gap-2">
+              <Star size={18} className="fill-amber-400 text-amber-400" /> Đánh giá tài xế
+            </h3>
+            <p className="text-xs text-slate-muted mb-3">
+              {order.status === 'DELIVERED'
+                ? 'Đơn đã giao xong. Đánh giá của bạn giúp xếp hạng tài xế.'
+                : 'Đơn đã giao một phần, phần còn lại đã huỷ/hoàn. Bạn đánh giá được các tài xế đã giao thành công.'}
+            </p>
+            <DriverRatingPanel
+              order={order}
+              ratings={ratings}
+              driverNames={Object.fromEntries(
+                Object.entries(driverInfoById).map(([id, info]) => [id, info.name]),
+              )}
+              onSaved={(rating) =>
+                setRatings((prev) => ({ ...prev, [ratingKey(rating.orderId, rating.driverId)]: rating }))
+              }
+              compact
+            />
+          </div>
+        )}
+
         <OrderProgressDetails
           order={order}
           dispatchAttention={dispatchAttention}
@@ -198,23 +249,18 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
               <h3 className="font-bold text-slate-heading flex items-center gap-2"><Package size={18} className="text-primary-blue" /> Kiện hàng</h3>
               <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">{order.shipmentUnits.length} kiện</span>
             </div>
+            {/* Chỉ hiện mã kiện + trạng thái — tài xế được gộp và hiện chung
+                một chỗ ở khối "Thông tin tài xế" bên dưới (theo TOÀN BỘ đơn,
+                không tách theo từng kiện), vì phần lớn thời gian các kiện
+                cùng đơn đi chung 1-2 tài xế và lặp lại tên tài xế ở đây chỉ
+                gây rối mắt không thêm thông tin gì mới. */}
             <div className="space-y-2">
-              {order.shipmentUnits.map((unit: any) => {
-                const unitDriverName = unit.driverId ? driverInfoById[unit.driverId]?.name : null;
-                const unitDriverLabel = !unit.driverId
-                  ? 'Chưa gán'
-                  : unitDriverName || `Tài xế #${String(unit.driverId).slice(0, 8)}`;
-
-                return (
-                  <div key={unit.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-mono text-xs font-semibold text-slate-heading">{unit.unitCode}</span>
-                      <span className="text-[11px] text-slate-muted">{unitDriverLabel}</span>
-                    </div>
-                    <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
-                  </div>
-                );
-              })}
+              {order.shipmentUnits.map((unit: any) => (
+                <div key={unit.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                  <span className="font-mono text-xs font-semibold text-slate-heading">{unit.unitCode}</span>
+                  <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -308,6 +354,18 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
              <Package size={18} className="text-slate-500" /> Tóm tắt chi phí
            </h3>
            <div className="space-y-3">
+              {Number(order.tierDiscountAmount) > 0 && (
+                <>
+                  <div className="flex justify-between text-sm">
+                     <span className="text-slate-muted">Cước gốc</span>
+                     <span className="text-slate-muted line-through">{formatMoney(order.baseShippingFee)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                     <span className="text-emerald-700">Ưu đãi hạng thành viên</span>
+                     <span className="font-semibold text-emerald-700">−{formatMoney(order.tierDiscountAmount)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between text-sm">
                  <span className="text-slate-muted">Cước phí giao hàng</span>
                  <span className="font-semibold text-slate-heading">{formatMoney(order.shippingFee)}</span>

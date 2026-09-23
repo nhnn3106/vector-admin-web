@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowsOut, ImageBroken, X } from '@phosphor-icons/react';
+import { getEvidenceViewUrl } from '../../lib/evidenceViewUrl';
 
 interface EvidenceImageProps {
   src: string;
@@ -153,23 +154,49 @@ const EvidenceImageContent = ({ src, alt }: EvidenceImageProps) => {
   );
 };
 
+const isValidHttpUrl = (value: string) => {
+  try {
+    return /^https?:\/\//i.test(value) && ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+};
+
+const InvalidEvidence = ({ message }: { message: string }) => (
+  <div className="mt-3 aspect-[4/3] w-48 max-w-full rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
+    <ImageFailure message={message} />
+  </div>
+);
+
 export const EvidenceImage = ({ src, alt }: EvidenceImageProps) => {
   const imageUrl = src.trim();
-  if (!imageUrl) return null;
+  const isValid = imageUrl !== '' && isValidHttpUrl(imageUrl);
+  const [signed, setSigned] = useState<{ source: string; url: string | null } | null>(null);
 
-  try {
-    const parsedUrl = new URL(imageUrl);
-    if (!/^https?:\/\//i.test(imageUrl) || !['http:', 'https:'].includes(parsedUrl.protocol)) {
-      throw new Error('Unsupported evidence image URL');
-    }
-  } catch {
+  useEffect(() => {
+    if (!isValid) return;
+    let cancelled = false;
+    getEvidenceViewUrl(imageUrl)
+      .then((url) => !cancelled && setSigned({ source: imageUrl, url }))
+      .catch(() => !cancelled && setSigned({ source: imageUrl, url: null }));
+    return () => {
+      cancelled = true;
+    };
+  }, [imageUrl, isValid]);
+
+  if (!imageUrl) return null;
+  if (!isValid) return <InvalidEvidence message="Đường dẫn ảnh bằng chứng không hợp lệ." />;
+
+  // Chưa ký xong (hoặc đang ký lại cho nguồn mới): hiện khung chờ.
+  if (!signed || signed.source !== imageUrl) {
     return (
-      <div className="mt-3 aspect-[4/3] w-48 max-w-full rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
-        <ImageFailure message="Đường dẫn ảnh bằng chứng không hợp lệ." />
+      <div className="mt-3 aspect-[4/3] w-48 max-w-full animate-pulse rounded-xl bg-slate-200 motion-reduce:animate-none dark:bg-slate-700" role="status">
+        <span className="sr-only">Đang tải ảnh bằng chứng…</span>
       </div>
     );
   }
+  if (!signed.url) return <InvalidEvidence message="Không thể tải ảnh bằng chứng." />;
 
   // A new row/source starts with its own loading state and cannot retain an old dialog.
-  return <EvidenceImageContent key={JSON.stringify([imageUrl, alt])} src={imageUrl} alt={alt} />;
+  return <EvidenceImageContent key={JSON.stringify([imageUrl, alt])} src={signed.url} alt={alt} />;
 };
