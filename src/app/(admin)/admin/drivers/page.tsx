@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -23,8 +23,10 @@ import {
   Car,
   CircleNotch,
   Wallet,
+  Star,
 } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
+import { DriverTier, fetchDriverTiers, formatPercent, TIER_STYLE } from '../../../../lib/membership';
 
 export default function DriversPage() {
   const router = useRouter();
@@ -35,6 +37,22 @@ export default function DriversPage() {
   const [updateDriverStatus] = useUpdateDriverStatusMutation();
   const [createVehicle, { isLoading: isCreatingVehicle }] = useCreateVehicleMutation();
   const [updateVehicle, { isLoading: isUpdatingVehicle }] = useUpdateVehicleMutation();
+
+  // Hạng tài xế (xét mỗi tuần bên order-service) — tải theo lô cho cả bảng.
+  const [tiersByDriverId, setTiersByDriverId] = useState<Record<string, DriverTier>>({});
+  const driverIdsKey = drivers.map((driver) => driver.id).join('|');
+  useEffect(() => {
+    if (!driverIdsKey) return;
+    let isCurrent = true;
+    fetchDriverTiers(driverIdsKey.split('|'))
+      .then((tiers) => {
+        if (isCurrent) setTiersByDriverId(Object.fromEntries(tiers.map((tier) => [tier.driverId, tier])));
+      })
+      .catch((error) => console.error('Failed to fetch driver tiers:', error));
+    return () => {
+      isCurrent = false;
+    };
+  }, [driverIdsKey]);
 
   const isSavingDriver = isCreatingDriver || isUpdatingDriver;
   const isSavingVehicle = isCreatingVehicle || isUpdatingVehicle;
@@ -202,6 +220,7 @@ export default function DriversPage() {
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
                   <th className="px-6 py-4">Tài Xế</th>
+                  <th className="px-6 py-4">Hạng · Đánh Giá</th>
                   <th className="px-6 py-4">Số Bằng Lái</th>
                   <th className="px-6 py-4">Xe Phụ Trách</th>
                   <th className="px-6 py-4">Trạng Thái Tài Xế</th>
@@ -233,6 +252,27 @@ export default function DriversPage() {
                             </p>
                           </div>
                         </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        {(() => {
+                          const tier = tiersByDriverId[driver.id];
+                          if (!tier) return <span className="text-slate-400">—</span>;
+                          return (
+                            <div>
+                              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${TIER_STYLE[tier.tier].badge}`}>
+                                {tier.tierLabel}
+                              </span>
+                              <p className="mt-1 flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                                <Star size={12} weight="fill" className="text-amber-400" />
+                                <span className="font-semibold">{Number(tier.avgRating).toFixed(2).replace('.', ',')}</span>
+                                <span className="text-[10px] text-slate-400">({tier.ratingCount})</span>
+                              </p>
+                              <p className="text-[10px] text-slate-400">
+                                Phí {formatPercent(tier.platformFeeRate)} · giao OK {formatPercent(tier.successRate)}
+                              </p>
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="px-6 py-4">
                         <p className="font-mono font-semibold text-slate-700 dark:text-slate-300">

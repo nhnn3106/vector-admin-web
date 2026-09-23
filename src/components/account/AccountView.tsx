@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/Button/Button';
 import { ContactChangeCard } from './ContactChangeCard';
 import { EnterpriseAddressCard } from './EnterpriseAddressCard';
 import { SavedAddressBookCard } from './SavedAddressBookCard';
+import { MembershipTierCard } from './MembershipTierCard';
 
 const STATUS_META: Record<string, { label: string; className: string }> = {
   ACTIVE: { label: 'Hoạt động', className: 'bg-emerald-50 text-emerald-700' },
@@ -278,6 +279,9 @@ export function AccountView() {
           onRequestChange={(newPhoneNumber) => requestPhoneChange({ newPhoneNumber }).unwrap()}
           onConfirmChange={(newPhoneNumber, otp) => confirmPhoneChange({ newPhoneNumber, otp }).unwrap()}
         />
+
+        {/* Membership tier (business only) */}
+        {profile.enterpriseProfile && <MembershipTierCard />}
 
         {/* Enterprise profile (business only) */}
         {profile.enterpriseProfile && <EnterpriseAddressCard enterprise={profile.enterpriseProfile} />}

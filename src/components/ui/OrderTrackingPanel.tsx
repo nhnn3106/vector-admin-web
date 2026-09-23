@@ -1,10 +1,19 @@
 import React from 'react';
-import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft } from 'lucide-react';
+import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft, Star } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverIdsForOrder } from '@/lib/order';
 import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
 import { ManifestEtaTimeline } from './ManifestEtaTimeline';
+import { DriverRatingPanel } from '../rating/DriverRatingPanel';
+import {
+  DriverRating,
+  fetchRatingsForOrders,
+  getRatableDriverIds,
+  indexRatings,
+  isRatableOrder,
+  ratingKey,
+} from '../../lib/membership';
 
 interface DriverCardInfo {
   name: string;
@@ -42,6 +51,24 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
   };
 
   const [driverInfoById, setDriverInfoById] = React.useState<Record<string, DriverCardInfo>>({});
+  const [ratings, setRatings] = React.useState<Record<string, DriverRating>>({});
+  const canRate = isRatableOrder(order) && getRatableDriverIds(order).length > 0;
+
+  React.useEffect(() => {
+    if (!canRate) {
+      setRatings({});
+      return;
+    }
+    let isCurrent = true;
+    fetchRatingsForOrders([order.id])
+      .then((list) => {
+        if (isCurrent) setRatings(indexRatings(list));
+      })
+      .catch((error) => console.error('Failed to fetch ratings:', error));
+    return () => {
+      isCurrent = false;
+    };
+  }, [order.id, canRate]);
 
   React.useEffect(() => {
     // Chuyển sang đơn khác (hoặc đổi tập tài xế) thì phải xoá thông tin tài xế
@@ -179,6 +206,30 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
           )}
         </div>
 
+        {canRate && (
+          <div className="bg-white rounded-xl p-4 shadow-sm border border-amber-200/70">
+            <h3 className="font-bold text-slate-heading mb-1 flex items-center gap-2">
+              <Star size={18} className="fill-amber-400 text-amber-400" /> Đánh giá tài xế
+            </h3>
+            <p className="text-xs text-slate-muted mb-3">
+              {order.status === 'DELIVERED'
+                ? 'Đơn đã giao xong. Đánh giá của bạn giúp xếp hạng tài xế.'
+                : 'Đơn đã giao một phần, phần còn lại đã huỷ/hoàn. Bạn đánh giá được các tài xế đã giao thành công.'}
+            </p>
+            <DriverRatingPanel
+              order={order}
+              ratings={ratings}
+              driverNames={Object.fromEntries(
+                Object.entries(driverInfoById).map(([id, info]) => [id, info.name]),
+              )}
+              onSaved={(rating) =>
+                setRatings((prev) => ({ ...prev, [ratingKey(rating.orderId, rating.driverId)]: rating }))
+              }
+              compact
+            />
+          </div>
+        )}
+
         <OrderProgressDetails
           order={order}
           dispatchAttention={dispatchAttention}
@@ -303,6 +354,18 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
              <Package size={18} className="text-slate-500" /> Tóm tắt chi phí
            </h3>
            <div className="space-y-3">
+              {Number(order.tierDiscountAmount) > 0 && (
+                <>
+                  <div className="flex justify-between text-sm">
+                     <span className="text-slate-muted">Cước gốc</span>
+                     <span className="text-slate-muted line-through">{formatMoney(order.baseShippingFee)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                     <span className="text-emerald-700">Ưu đãi hạng thành viên</span>
+                     <span className="font-semibold text-emerald-700">−{formatMoney(order.tierDiscountAmount)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between text-sm">
                  <span className="text-slate-muted">Cước phí giao hàng</span>
                  <span className="font-semibold text-slate-heading">{formatMoney(order.shippingFee)}</span>

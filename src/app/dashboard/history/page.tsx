@@ -2,11 +2,21 @@
 
 import React, { useEffect, useState } from 'react';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
-import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X, Ban } from 'lucide-react';
+import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X, Ban, Star } from 'lucide-react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
+import { DriverRatingPanel } from '../../../components/rating/DriverRatingPanel';
+import { StarRating } from '../../../components/rating/StarRating';
+import {
+  DriverRating,
+  fetchRatingsForOrders,
+  getRatableDriverIds,
+  indexRatings,
+  isRatableOrder,
+  ratingKey,
+} from '../../../lib/membership';
 
 // Đơn ở các trạng thái này chưa giao xong nên vẫn huỷ được — khớp đúng logic
 // phía OrderServiceImpl.cancelOrder (chặn DELIVERED/CANCELED, còn RETURNING/
@@ -68,6 +78,8 @@ export default function OrderHistoryPage() {
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<any>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [ratings, setRatings] = useState<Record<string, DriverRating>>({});
+  const [ratingTarget, setRatingTarget] = useState<any>(null);
 
   useEffect(() => {
     if (userProfileData?.data?.id) {
@@ -105,6 +117,12 @@ export default function OrderHistoryPage() {
               ));
             }
             setOrders(ordersWithHistories);
+            const deliveredIds = ordersWithHistories
+              .filter((order: any) => isRatableOrder(order))
+              .map((order: any) => order.id);
+            fetchRatingsForOrders(deliveredIds)
+              .then((list) => setRatings(indexRatings(list)))
+              .catch((error) => console.error('Failed to fetch ratings:', error));
           }
         } catch (error) {
           console.error("Failed to fetch orders:", error);
@@ -152,6 +170,23 @@ export default function OrderHistoryPage() {
 
   const openOrderDetails = (order: any) => {
     setSelectedOrder(order);
+  };
+
+  const handleRatingSaved = (rating: DriverRating) => {
+    setRatings((prev) => ({ ...prev, [ratingKey(rating.orderId, rating.driverId)]: rating }));
+  };
+
+  /** Sao trung bình của các tài xế đã được chấm trên đơn; null khi chưa chấm ai. */
+  const orderRatingSummary = (order: any) => {
+    const driverIds = getRatableDriverIds(order);
+    const rated = driverIds
+      .map((driverId) => ratings[ratingKey(order.id, driverId)])
+      .filter(Boolean) as DriverRating[];
+    if (rated.length === 0) return null;
+    return {
+      stars: Math.round(rated.reduce((sum, rating) => sum + rating.stars, 0) / rated.length),
+      complete: rated.length === driverIds.length,
+    };
   };
 
   const handleConfirmCancel = async () => {
@@ -303,6 +338,17 @@ export default function OrderHistoryPage() {
                             <StatusIcon className="w-3.5 h-3.5" />
                             {statusConfig.label}
                           </div>
+                          {isRatableOrder(order) && getRatableDriverIds(order).length > 0 && (() => {
+                            const summary = orderRatingSummary(order);
+                            return summary ? (
+                              <div className="mt-1.5 flex items-center gap-1.5">
+                                <StarRating value={summary.stars} size="sm" />
+                                {!summary.complete && <span className="text-[11px] text-slate-muted">chưa đủ</span>}
+                              </div>
+                            ) : (
+                              <p className="mt-1.5 text-[11px] font-medium text-amber-600">Chưa đánh giá</p>
+                            );
+                          })()}
                         </td>
                         <td className="px-6 py-4">
                           {assignedDriverIds.length ? (
@@ -337,6 +383,15 @@ export default function OrderHistoryPage() {
                               <Eye className="w-4 h-4" />
                               Chi tiết
                             </button>
+                            {isRatableOrder(order) && getRatableDriverIds(order).length > 0 && (
+                              <button
+                                onClick={() => setRatingTarget(order)}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-700 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
+                              >
+                                <Star className="w-4 h-4" />
+                                Đánh giá
+                              </button>
+                            )}
                             {CANCELLABLE_STATUSES.has(order.status) && (
                               <button
                                 onClick={() => setCancelTarget(order)}
@@ -434,6 +489,21 @@ export default function OrderHistoryPage() {
                 order={selectedOrder}
               />
 
+              {isRatableOrder(selectedOrder) && getRatableDriverIds(selectedOrder).length > 0 && (
+                <div className="bg-amber-50/40 rounded-2xl p-5 border border-amber-200/60">
+                  <h3 className="font-semibold text-slate-heading flex items-center gap-2 mb-4">
+                    <Star className="w-5 h-5 fill-amber-400 text-amber-400" /> Đánh giá tài xế
+                  </h3>
+                  <DriverRatingPanel
+                    order={selectedOrder}
+                    ratings={ratings}
+                    driverNames={driverNamesById}
+                    onSaved={handleRatingSaved}
+                    compact
+                  />
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Items Info */}
                 <div className="bg-slate-50 rounded-2xl p-5 border border-border-strong/50">
@@ -497,6 +567,48 @@ export default function OrderHistoryPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Rating Modal */}
+      {ratingTarget && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={() => setRatingTarget(null)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rating-dialog-title"
+            className="w-full max-w-lg rounded-2xl border border-white/70 bg-surface-background p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)]"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-600">Đánh giá tài xế</p>
+                <h2 id="rating-dialog-title" className="mt-2 text-lg font-bold tracking-tight text-slate-900">
+                  Đơn {ratingTarget.orderCode}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRatingTarget(null)}
+                aria-label="Đóng"
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="mt-5">
+              <DriverRatingPanel
+                order={ratingTarget}
+                ratings={ratings}
+                driverNames={driverNamesById}
+                onSaved={handleRatingSaved}
+              />
+            </div>
+          </section>
         </div>
       )}
 
