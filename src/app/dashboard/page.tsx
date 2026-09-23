@@ -396,8 +396,6 @@ export default function DashboardPage() {
     },
     onIncidentAlert: (data) => {
       console.log('Received Incident Alert:', data);
-      // Show an alert immediately (you can replace this with a better UI toast later)
-      alert(`${data.title}\n\n${data.message}`);
       // Optional: Update driver status to 'offline' visually
       if (data.type === 'NETWORK_ISSUE' && data.driverId) {
         setDrivers(prev => prev.map(d =>
@@ -530,6 +528,15 @@ export default function DashboardPage() {
       const unitsForDriver = Array.isArray(activeOrder?.shipmentUnits)
         ? activeOrder.shipmentUnits.filter((unit: any) => unit?.driverId === driverId)
         : [];
+      // Tài xế đã giao xong (hoặc kiện đã hoàn/huỷ) hết phần của mình thì không
+      // còn đích nào nữa — nếu để lọt xuống dưới, "không có kiện PICKED_UP/
+      // IN_TRANSIT" sẽ bị hiểu nhầm là đang đi lấy hàng và vẽ route về điểm lấy.
+      if (
+        unitsForDriver.length > 0 &&
+        unitsForDriver.every((unit: any) => ['DELIVERED', 'RETURNED', 'CANCELED'].includes(unit.status))
+      ) {
+        return null;
+      }
       // Có driverId theo từng kiện (sau fix ShipmentUnitResponse) thì dùng
       // đúng trạng thái của các kiện tài xế NÀY đang cầm; lùi về trạng thái
       // tổng hợp của đơn cho các đơn cũ/chưa có dữ liệu theo kiện.
@@ -735,7 +742,20 @@ export default function DashboardPage() {
 
     for (const driverLocation of selectedDriverLocations) {
       const destination = getDriverDestination(driverLocation.driverId);
-      if (!destination) continue;
+      if (!destination) {
+        // Hết đích (vd đã giao xong phần của mình) thì gỡ route đang vẽ của
+        // tài xế này, kể cả request còn đang bay, thay vì để đường cũ treo lại.
+        driverRouteRequestsRef.current[driverLocation.driverId]?.controller.abort();
+        delete driverRouteRequestsRef.current[driverLocation.driverId];
+        delete driverRouteSnapshotsRef.current[driverLocation.driverId];
+        setDriverRoutes((prev) => {
+          if (!(driverLocation.driverId in prev)) return prev;
+          const next = { ...prev };
+          delete next[driverLocation.driverId];
+          return next;
+        });
+        continue;
+      }
 
       const contextKey = [
         activeOrder.id,
