@@ -23,12 +23,20 @@ import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus } from '@/lib/order';
+import { isRatableOrder } from '../../lib/membership';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
 
 type PricingQuote = {
+  /** Cước phải trả — đã trừ ưu đãi hạng doanh nghiệp. */
   shippingFee: number;
+  /** Cước theo bảng giá, trước ưu đãi hạng. */
+  baseShippingFee?: number;
+  tier?: string | null;
+  tierLabel?: string | null;
+  tierDiscountRate?: number;
+  tierDiscountAmount?: number;
   currency: string;
   distanceKm: number;
   durationMinutes: number;
@@ -428,22 +436,21 @@ export default function DashboardPage() {
               ? current.map((order) => order.id === refreshedOrder.id ? refreshedOrder : order)
               : [refreshedOrder, ...current];
           });
-          // Giao thành công thì rời khỏi panel theo dõi đơn này ngay: còn đơn
-          // khác đang theo dõi (doanh nghiệp giao nhiều đơn cùng lúc) thì
-          // chuyển sang đơn đó luôn, hết đơn mới quay về form tạo đơn — không
-          // để kẹt ở trạng thái "HOÀN THÀNH" chờ bấm back qua từng đơn.
-          const isViewingDeliveredOrder = refreshedOrder.status === 'DELIVERED' && activeOrder?.id === refreshedOrder.id;
-          const nextTrackedOrder = isViewingDeliveredOrder
-            ? activeOrders.find((order) => order.id !== refreshedOrder.id) ?? null
-            : null;
-
-          setActiveOrder((current: any) => {
-            if (current?.id !== refreshedOrder.id) return current;
-            return refreshedOrder.status === 'DELIVERED' ? nextTrackedOrder : refreshedOrder;
-          });
-          if (isViewingDeliveredOrder && !nextTrackedOrder) {
-            setRouteData(null);
-            setRouteInfo(null);
+          // Đơn đang xem vừa giao xong thì GIỮ LẠI trên panel để doanh nghiệp
+          // chấm sao tài xế ngay (panel hiện khối đánh giá khi DELIVERED); bấm
+          // quay lại mới rời đi. Đơn vẫn đã bị bỏ khỏi dải đơn đang chạy ở trên.
+          // Đơn giao một phần mà phần còn lại đã huỷ/hoàn cũng chấm được (chỉ
+          // tài xế đã giao thành công) — nhắc đúng một lần, lúc đơn vừa chốt.
+          const becameRatable = activeOrder?.id === refreshedOrder.id
+            && isRatableOrder(refreshedOrder)
+            && !isRatableOrder(activeOrder);
+          setActiveOrder((current: any) => (current?.id === refreshedOrder.id ? refreshedOrder : current));
+          if (becameRatable) {
+            toast.success(
+              refreshedOrder.status === 'DELIVERED'
+                ? `Đơn ${refreshedOrder.orderCode} đã giao xong — hãy đánh giá tài xế.`
+                : `Đơn ${refreshedOrder.orderCode} đã chốt (giao một phần) — hãy đánh giá tài xế đã giao.`,
+            );
           }
           if (refreshedOrder.status !== 'CREATED') setDispatchAttention(null);
         } catch (error) {
@@ -1362,7 +1369,14 @@ export default function DashboardPage() {
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-slate-body">
                         <span>Phí vận chuyển</span>
-                        <span className="font-semibold text-slate-heading">{VND_FORMATTER.format(pricingQuote.shippingFee)}đ</span>
+                        <span className="font-semibold text-slate-heading">
+                          {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
+                            <span className="mr-2 text-xs font-normal text-slate-muted line-through">
+                              {VND_FORMATTER.format(pricingQuote.baseShippingFee ?? pricingQuote.shippingFee)}đ
+                            </span>
+                          )}
+                          {VND_FORMATTER.format(pricingQuote.shippingFee)}đ
+                        </span>
                       </div>
                       <p className="rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-muted">
                         Báo giá cho {pricingQuote.packageCount} kiện • {pricingQuote.totalWeightKg.toFixed(1)} kg • {pricingQuote.totalVolumeCbm.toFixed(3)} m³
@@ -1371,6 +1385,14 @@ export default function DashboardPage() {
                         <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
                           <span className="font-medium">Phụ phí giờ cao điểm ×{pricingQuote.surgeMultiplier}</span>
                           <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.surgeFee)}đ</span>
+                        </div>
+                      )}
+                      {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
+                        <div className="flex items-center justify-between rounded-md bg-emerald-50 px-2 py-1.5 text-emerald-700">
+                          <span className="font-medium">
+                            Ưu đãi hạng {pricingQuote.tierLabel || 'thành viên'} −{Math.round((pricingQuote.tierDiscountRate ?? 0) * 100)}%
+                          </span>
+                          <span className="font-semibold">−{VND_FORMATTER.format(pricingQuote.tierDiscountAmount ?? 0)}đ</span>
                         </div>
                       )}
                       {!pricingQuote.peakTime && (
