@@ -22,7 +22,7 @@ import { useGetWalletByUserIdQuery, useGetDepositQrQuery } from '@/store/api/pay
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus } from '@/lib/order';
+import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus, LIVE_ORDER_STATUSES } from '@/lib/order';
 import { isRatableOrder } from '../../lib/membership';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
@@ -347,22 +347,17 @@ export default function DashboardPage() {
     let isCurrent = true;
     const refreshActiveOrders = async () => {
       try {
-        const response = await authFetch(
-          `/api/v1/orders?customerId=${customerId}&size=50&sortBy=createdAt&sortDir=desc`,
-        );
+        // Lọc đơn còn chạy ngay ở backend và lấy timeline theo lô: trước đây lấy
+        // 50 đơn mới nhất rồi gọi /orders/{id} cho từng đơn mỗi 10 giây, và đơn
+        // đang chạy nhưng cũ hơn 50 đơn gần nhất thì biến mất khỏi bản đồ.
+        const params = new URLSearchParams({ customerId, size: '100', includeHistories: 'true' });
+        LIVE_ORDER_STATUSES.forEach((status) => params.append('statuses', status));
+        const response = await authFetch(`/api/v1/orders?${params.toString()}`);
         if (!response.ok) return;
 
         const result = await response.json();
-        const summaries = (result.data?.content || []).filter(
+        const ordersWithHistories = (result.data?.content || []).filter(
           (order: any) => !isTerminalOrderStatus(order.status),
-        );
-        const ordersWithHistories = await Promise.all(
-          summaries.map(async (order: any) => {
-            const detailResponse = await authFetch(`/api/v1/orders/${order.id}`);
-            if (!detailResponse.ok) return order;
-            const detailResult = await detailResponse.json();
-            return detailResult.data || order;
-          }),
         );
 
         if (!isCurrent) return;

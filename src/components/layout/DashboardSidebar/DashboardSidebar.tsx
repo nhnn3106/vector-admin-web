@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Truck, FileText, User, BarChart2, Menu, LogOut, Wallet } from 'lucide-react';
+import { FileText, User, BarChart2, Menu, LogOut, Wallet, PieChart } from 'lucide-react';
 import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
 import { useLogoutApiMutation } from '@/features/auth/api/authApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -41,7 +41,7 @@ const MENU_ITEMS = [
   },
   {
     name: 'Báo cáo',
-    icon: BarChart2,
+    icon: PieChart,
     path: '/dashboard/reports',
     color: 'text-purple-500',
     bgColor: 'bg-purple-50'
