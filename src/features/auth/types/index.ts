@@ -80,6 +80,10 @@ export interface ConfirmPhoneChangeRequest {
   otp: string;
 }
 
+export interface ConfirmPhoneVerificationRequest {
+  otp: string;
+}
+
 export interface UpdateEnterpriseAddressRequest {
   streetAddress: string;
   longitude: number;

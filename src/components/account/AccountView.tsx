@@ -12,6 +12,8 @@ import {
   useConfirmEmailChangeMutation,
   useRequestPhoneChangeMutation,
   useConfirmPhoneChangeMutation,
+  useRequestPhoneVerificationMutation,
+  useConfirmPhoneVerificationMutation,
 } from '@/features/auth/api/authApi';
 import { useAppDispatch } from '@/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
@@ -43,6 +45,8 @@ export function AccountView() {
   const [confirmEmailChange] = useConfirmEmailChangeMutation();
   const [requestPhoneChange] = useRequestPhoneChangeMutation();
   const [confirmPhoneChange] = useConfirmPhoneChangeMutation();
+  const [requestPhoneVerification] = useRequestPhoneVerificationMutation();
+  const [confirmPhoneVerification] = useConfirmPhoneVerificationMutation();
 
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -278,6 +282,8 @@ export function AccountView() {
           verified={profile.phoneVerified}
           onRequestChange={(newPhoneNumber) => requestPhoneChange({ newPhoneNumber }).unwrap()}
           onConfirmChange={(newPhoneNumber, otp) => confirmPhoneChange({ newPhoneNumber, otp }).unwrap()}
+          onRequestVerify={() => requestPhoneVerification().unwrap()}
+          onConfirmVerify={(otp) => confirmPhoneVerification({ otp }).unwrap()}
         />
 
         {/* Membership tier (business only) */}
