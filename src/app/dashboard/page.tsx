@@ -22,13 +22,21 @@ import { useGetWalletByUserIdQuery, useGetDepositQrQuery } from '@/store/api/pay
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus } from '@/lib/order';
+import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus, LIVE_ORDER_STATUSES } from '@/lib/order';
+import { isRatableOrder } from '../../lib/membership';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
 
 type PricingQuote = {
+  /** Cước phải trả — đã trừ ưu đãi hạng doanh nghiệp. */
   shippingFee: number;
+  /** Cước theo bảng giá, trước ưu đãi hạng. */
+  baseShippingFee?: number;
+  tier?: string | null;
+  tierLabel?: string | null;
+  tierDiscountRate?: number;
+  tierDiscountAmount?: number;
   currency: string;
   distanceKm: number;
   durationMinutes: number;
@@ -339,22 +347,17 @@ export default function DashboardPage() {
     let isCurrent = true;
     const refreshActiveOrders = async () => {
       try {
-        const response = await authFetch(
-          `/api/v1/orders?customerId=${customerId}&size=50&sortBy=createdAt&sortDir=desc`,
-        );
+        // Lọc đơn còn chạy ngay ở backend và lấy timeline theo lô: trước đây lấy
+        // 50 đơn mới nhất rồi gọi /orders/{id} cho từng đơn mỗi 10 giây, và đơn
+        // đang chạy nhưng cũ hơn 50 đơn gần nhất thì biến mất khỏi bản đồ.
+        const params = new URLSearchParams({ customerId, size: '100', includeHistories: 'true' });
+        LIVE_ORDER_STATUSES.forEach((status) => params.append('statuses', status));
+        const response = await authFetch(`/api/v1/orders?${params.toString()}`);
         if (!response.ok) return;
 
         const result = await response.json();
-        const summaries = (result.data?.content || []).filter(
+        const ordersWithHistories = (result.data?.content || []).filter(
           (order: any) => !isTerminalOrderStatus(order.status),
-        );
-        const ordersWithHistories = await Promise.all(
-          summaries.map(async (order: any) => {
-            const detailResponse = await authFetch(`/api/v1/orders/${order.id}`);
-            if (!detailResponse.ok) return order;
-            const detailResult = await detailResponse.json();
-            return detailResult.data || order;
-          }),
         );
 
         if (!isCurrent) return;
@@ -396,8 +399,6 @@ export default function DashboardPage() {
     },
     onIncidentAlert: (data) => {
       console.log('Received Incident Alert:', data);
-      // Show an alert immediately (you can replace this with a better UI toast later)
-      alert(`${data.title}\n\n${data.message}`);
       // Optional: Update driver status to 'offline' visually
       if (data.type === 'NETWORK_ISSUE' && data.driverId) {
         setDrivers(prev => prev.map(d =>
@@ -430,22 +431,21 @@ export default function DashboardPage() {
               ? current.map((order) => order.id === refreshedOrder.id ? refreshedOrder : order)
               : [refreshedOrder, ...current];
           });
-          // Giao thành công thì rời khỏi panel theo dõi đơn này ngay: còn đơn
-          // khác đang theo dõi (doanh nghiệp giao nhiều đơn cùng lúc) thì
-          // chuyển sang đơn đó luôn, hết đơn mới quay về form tạo đơn — không
-          // để kẹt ở trạng thái "HOÀN THÀNH" chờ bấm back qua từng đơn.
-          const isViewingDeliveredOrder = refreshedOrder.status === 'DELIVERED' && activeOrder?.id === refreshedOrder.id;
-          const nextTrackedOrder = isViewingDeliveredOrder
-            ? activeOrders.find((order) => order.id !== refreshedOrder.id) ?? null
-            : null;
-
-          setActiveOrder((current: any) => {
-            if (current?.id !== refreshedOrder.id) return current;
-            return refreshedOrder.status === 'DELIVERED' ? nextTrackedOrder : refreshedOrder;
-          });
-          if (isViewingDeliveredOrder && !nextTrackedOrder) {
-            setRouteData(null);
-            setRouteInfo(null);
+          // Đơn đang xem vừa giao xong thì GIỮ LẠI trên panel để doanh nghiệp
+          // chấm sao tài xế ngay (panel hiện khối đánh giá khi DELIVERED); bấm
+          // quay lại mới rời đi. Đơn vẫn đã bị bỏ khỏi dải đơn đang chạy ở trên.
+          // Đơn giao một phần mà phần còn lại đã huỷ/hoàn cũng chấm được (chỉ
+          // tài xế đã giao thành công) — nhắc đúng một lần, lúc đơn vừa chốt.
+          const becameRatable = activeOrder?.id === refreshedOrder.id
+            && isRatableOrder(refreshedOrder)
+            && !isRatableOrder(activeOrder);
+          setActiveOrder((current: any) => (current?.id === refreshedOrder.id ? refreshedOrder : current));
+          if (becameRatable) {
+            toast.success(
+              refreshedOrder.status === 'DELIVERED'
+                ? `Đơn ${refreshedOrder.orderCode} đã giao xong — hãy đánh giá tài xế.`
+                : `Đơn ${refreshedOrder.orderCode} đã chốt (giao một phần) — hãy đánh giá tài xế đã giao.`,
+            );
           }
           if (refreshedOrder.status !== 'CREATED') setDispatchAttention(null);
         } catch (error) {
@@ -530,6 +530,15 @@ export default function DashboardPage() {
       const unitsForDriver = Array.isArray(activeOrder?.shipmentUnits)
         ? activeOrder.shipmentUnits.filter((unit: any) => unit?.driverId === driverId)
         : [];
+      // Tài xế đã giao xong (hoặc kiện đã hoàn/huỷ) hết phần của mình thì không
+      // còn đích nào nữa — nếu để lọt xuống dưới, "không có kiện PICKED_UP/
+      // IN_TRANSIT" sẽ bị hiểu nhầm là đang đi lấy hàng và vẽ route về điểm lấy.
+      if (
+        unitsForDriver.length > 0 &&
+        unitsForDriver.every((unit: any) => ['DELIVERED', 'RETURNED', 'CANCELED'].includes(unit.status))
+      ) {
+        return null;
+      }
       // Có driverId theo từng kiện (sau fix ShipmentUnitResponse) thì dùng
       // đúng trạng thái của các kiện tài xế NÀY đang cầm; lùi về trạng thái
       // tổng hợp của đơn cho các đơn cũ/chưa có dữ liệu theo kiện.
@@ -735,7 +744,20 @@ export default function DashboardPage() {
 
     for (const driverLocation of selectedDriverLocations) {
       const destination = getDriverDestination(driverLocation.driverId);
-      if (!destination) continue;
+      if (!destination) {
+        // Hết đích (vd đã giao xong phần của mình) thì gỡ route đang vẽ của
+        // tài xế này, kể cả request còn đang bay, thay vì để đường cũ treo lại.
+        driverRouteRequestsRef.current[driverLocation.driverId]?.controller.abort();
+        delete driverRouteRequestsRef.current[driverLocation.driverId];
+        delete driverRouteSnapshotsRef.current[driverLocation.driverId];
+        setDriverRoutes((prev) => {
+          if (!(driverLocation.driverId in prev)) return prev;
+          const next = { ...prev };
+          delete next[driverLocation.driverId];
+          return next;
+        });
+        continue;
+      }
 
       const contextKey = [
         activeOrder.id,
@@ -1342,7 +1364,14 @@ export default function DashboardPage() {
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-slate-body">
                         <span>Phí vận chuyển</span>
-                        <span className="font-semibold text-slate-heading">{VND_FORMATTER.format(pricingQuote.shippingFee)}đ</span>
+                        <span className="font-semibold text-slate-heading">
+                          {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
+                            <span className="mr-2 text-xs font-normal text-slate-muted line-through">
+                              {VND_FORMATTER.format(pricingQuote.baseShippingFee ?? pricingQuote.shippingFee)}đ
+                            </span>
+                          )}
+                          {VND_FORMATTER.format(pricingQuote.shippingFee)}đ
+                        </span>
                       </div>
                       <p className="rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-muted">
                         Báo giá cho {pricingQuote.packageCount} kiện • {pricingQuote.totalWeightKg.toFixed(1)} kg • {pricingQuote.totalVolumeCbm.toFixed(3)} m³
@@ -1351,6 +1380,14 @@ export default function DashboardPage() {
                         <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
                           <span className="font-medium">Phụ phí giờ cao điểm ×{pricingQuote.surgeMultiplier}</span>
                           <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.surgeFee)}đ</span>
+                        </div>
+                      )}
+                      {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
+                        <div className="flex items-center justify-between rounded-md bg-emerald-50 px-2 py-1.5 text-emerald-700">
+                          <span className="font-medium">
+                            Ưu đãi hạng {pricingQuote.tierLabel || 'thành viên'} −{Math.round((pricingQuote.tierDiscountRate ?? 0) * 100)}%
+                          </span>
+                          <span className="font-semibold">−{VND_FORMATTER.format(pricingQuote.tierDiscountAmount ?? 0)}đ</span>
                         </div>
                       )}
                       {!pricingQuote.peakTime && (

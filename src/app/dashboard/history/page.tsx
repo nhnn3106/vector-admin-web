@@ -2,11 +2,21 @@
 
 import React, { useEffect, useState } from 'react';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
-import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X, Ban } from 'lucide-react';
+import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X, Ban, Star } from 'lucide-react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
+import { DriverRatingPanel } from '../../../components/rating/DriverRatingPanel';
+import { StarRating } from '../../../components/rating/StarRating';
+import {
+  DriverRating,
+  fetchRatingsForOrders,
+  getRatableDriverIds,
+  indexRatings,
+  isRatableOrder,
+  ratingKey,
+} from '../../../lib/membership';
 
 // Đơn ở các trạng thái này chưa giao xong nên vẫn huỷ được — khớp đúng logic
 // phía OrderServiceImpl.cancelOrder (chặn DELIVERED/CANCELED, còn RETURNING/
@@ -42,6 +52,25 @@ const STATUS_CONFIG: Record<string, { bg: string, text: string, icon: any, label
   'CANCELED': { bg: 'bg-red-100', text: 'text-red-700', icon: XCircle, label: 'Đã hủy' },
 };
 
+const PAGE_SIZE = 20;
+
+// Nhóm trạng thái cho bộ lọc — doanh nghiệp quan tâm "đơn đang chạy / đã xong /
+// bị huỷ", không cần phân biệt 14 trạng thái kỹ thuật của order-service.
+type StatusGroupKey = 'ALL' | 'ACTIVE' | 'DELIVERED' | 'RETURN' | 'CANCELED';
+const STATUS_GROUPS: Record<StatusGroupKey, { label: string; statuses: string[] }> = {
+  ALL: { label: 'Tất cả', statuses: [] },
+  ACTIVE: {
+    label: 'Đang xử lý',
+    statuses: [
+      'CREATED', 'PARTIALLY_ASSIGNED', 'ASSIGNED', 'PICKING_UP', 'PARTIALLY_PICKED_UP',
+      'PICKED_UP', 'PARTIALLY_IN_TRANSIT', 'IN_TRANSIT', 'PARTIALLY_DELIVERED', 'DELAYED',
+    ],
+  },
+  DELIVERED: { label: 'Đã giao', statuses: ['DELIVERED'] },
+  RETURN: { label: 'Hoàn hàng', statuses: ['RETURNING', 'RETURNED'] },
+  CANCELED: { label: 'Đã huỷ', statuses: ['CANCELED'] },
+};
+
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
   currency: 'VND',
@@ -68,57 +97,126 @@ export default function OrderHistoryPage() {
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<any>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [ratings, setRatings] = useState<Record<string, DriverRating>>({});
+  const [ratingTarget, setRatingTarget] = useState<any>(null);
+
+  const [keywordInput, setKeywordInput] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [statusGroup, setStatusGroup] = useState<StatusGroupKey>('ALL');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [page, setPage] = useState(0);
+  const [pageInfo, setPageInfo] = useState({ totalPages: 0, totalElements: 0 });
+  const customerId = userProfileData?.data?.id;
+  const activeFilterCount = (statusGroup !== 'ALL' ? 1 : 0) + (fromDate ? 1 : 0) + (toDate ? 1 : 0);
+
+  // Đổi điều kiện lọc thì quay về trang đầu ngay trong cùng lần cập nhật — reset
+  // bằng effect riêng sẽ bắn thêm một request thừa với số trang cũ.
+  const withPageReset = <T,>(setter: (value: T) => void) => (value: T) => {
+    setter(value);
+    setPage(0);
+  };
+  const changeStatusGroup = withPageReset(setStatusGroup);
+  const changeFromDate = withPageReset(setFromDate);
+  const changeToDate = withPageReset(setToDate);
+
+  // Gõ tới đâu gọi API tới đó sẽ bắn một request mỗi phím — chờ người dùng ngừng gõ.
+  useEffect(() => {
+    const next = keywordInput.trim();
+    if (next === keyword) return;
+    const timer = window.setTimeout(() => {
+      setKeyword(next);
+      setPage(0);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [keywordInput, keyword]);
 
   useEffect(() => {
-    if (userProfileData?.data?.id) {
-      const fetchOrders = async () => {
-        try {
-          const res = await authFetch(`/api/v1/orders?customerId=${userProfileData.data.id}&size=50&sortBy=createdAt&sortDir=desc`);
-          if (res.ok) {
-            const result = await res.json();
-            const orderSummaries = result.data?.content || [];
-            const [ordersWithHistories, driversResponse] = await Promise.all([
-              Promise.all(orderSummaries.map(async (order: any) => {
-                try {
-                  const detailResponse = await authFetch(`/api/v1/orders/${order.id}`);
-                  if (!detailResponse.ok) return order;
-                  const detailResult = await detailResponse.json();
-                  return detailResult.data || order;
-                } catch {
-                  return order;
-                }
-              })),
-              authFetch('/api/v1/drivers'),
-            ]);
+    if (!customerId) return;
+    let isCurrent = true;
+    authFetch('/api/v1/drivers')
+      .then(async (driversResponse) => {
+        if (!driversResponse.ok || !isCurrent) return;
+        const driversResult = await driversResponse.json();
+        const drivers = Array.isArray(driversResult)
+          ? driversResult
+          : Array.isArray(driversResult.data)
+            ? driversResult.data
+            : Array.isArray(driversResult.data?.content)
+              ? driversResult.data.content
+              : [];
+        setDriverNamesById(Object.fromEntries(
+          drivers.map((driver: any) => [driver.id, driver.fullName || `Tài xế ${driver.id.slice(0, 8)}`]),
+        ));
+      })
+      .catch((error) => console.error('Failed to fetch drivers:', error));
+    return () => {
+      isCurrent = false;
+    };
+  }, [customerId]);
 
-            if (driversResponse.ok) {
-              const driversResult = await driversResponse.json();
-              const drivers = Array.isArray(driversResult)
-                ? driversResult
-                : Array.isArray(driversResult.data)
-                  ? driversResult.data
-                  : Array.isArray(driversResult.data?.content)
-                    ? driversResult.data.content
-                    : [];
-              setDriverNamesById(Object.fromEntries(
-                drivers.map((driver: any) => [driver.id, driver.fullName || `Tài xế ${driver.id.slice(0, 8)}`]),
-              ));
-            }
-            setOrders(ordersWithHistories);
-          }
-        } catch (error) {
-          console.error("Failed to fetch orders:", error);
-        } finally {
-          setIsLoading(false);
-        }
-      };
-      fetchOrders();
-    } else if (userProfileData === undefined) {
-      // Still loading auth
-    } else {
-      setIsLoading(false);
+  useEffect(() => {
+    if (!customerId) {
+      if (userProfileData !== undefined) setIsLoading(false);
+      return;
     }
-  }, [userProfileData]);
+    let isCurrent = true;
+    const fetchOrders = async () => {
+      setIsLoading(true);
+      try {
+        // includeHistories: backend gắn timeline theo lô, thay cho việc gọi
+        // /orders/{id} cho từng đơn chỉ để biết tài xế nào từng nhận đơn.
+        const params = new URLSearchParams({
+          customerId,
+          page: String(page),
+          size: String(PAGE_SIZE),
+          includeHistories: 'true',
+        });
+        if (keyword) params.set('keyword', keyword);
+        STATUS_GROUPS[statusGroup].statuses.forEach((status) => params.append('statuses', status));
+        if (fromDate) params.set('fromDate', fromDate);
+        if (toDate) params.set('toDate', toDate);
+
+        const res = await authFetch(`/api/v1/orders?${params.toString()}`);
+        const result = await res.json().catch(() => null);
+        if (!isCurrent) return;
+        if (!res.ok) {
+          throw new Error(result?.message || 'Không tải được danh sách đơn hàng.');
+        }
+        const content = result?.data?.content || [];
+        setOrders(content);
+        setPageInfo({
+          totalPages: result?.data?.totalPages ?? 0,
+          totalElements: result?.data?.totalElements ?? content.length,
+        });
+        const deliveredIds = content
+          .filter((order: any) => isRatableOrder(order))
+          .map((order: any) => order.id);
+        fetchRatingsForOrders(deliveredIds)
+          .then((list) => {
+            if (isCurrent) setRatings((prev) => ({ ...prev, ...indexRatings(list) }));
+          })
+          .catch((error) => console.error('Failed to fetch ratings:', error));
+      } catch (error: any) {
+        console.error('Failed to fetch orders:', error);
+        if (isCurrent) toast.error(error.message || 'Không tải được danh sách đơn hàng.');
+      } finally {
+        if (isCurrent) setIsLoading(false);
+      }
+    };
+    void fetchOrders();
+    return () => {
+      isCurrent = false;
+    };
+  }, [customerId, userProfileData, page, keyword, statusGroup, fromDate, toDate]);
+
+  const resetFilters = () => {
+    setStatusGroup('ALL');
+    setFromDate('');
+    setToDate('');
+    setPage(0);
+  };
 
   useEffect(() => {
     const orderId = selectedOrder?.id;
@@ -154,6 +252,23 @@ export default function OrderHistoryPage() {
     setSelectedOrder(order);
   };
 
+  const handleRatingSaved = (rating: DriverRating) => {
+    setRatings((prev) => ({ ...prev, [ratingKey(rating.orderId, rating.driverId)]: rating }));
+  };
+
+  /** Sao trung bình của các tài xế đã được chấm trên đơn; null khi chưa chấm ai. */
+  const orderRatingSummary = (order: any) => {
+    const driverIds = getRatableDriverIds(order);
+    const rated = driverIds
+      .map((driverId) => ratings[ratingKey(order.id, driverId)])
+      .filter(Boolean) as DriverRating[];
+    if (rated.length === 0) return null;
+    return {
+      stars: Math.round(rated.reduce((sum, rating) => sum + rating.stars, 0) / rated.length),
+      complete: rated.length === driverIds.length,
+    };
+  };
+
   const handleConfirmCancel = async () => {
     if (!cancelTarget) return;
     setIsCancelling(true);
@@ -178,7 +293,9 @@ export default function OrderHistoryPage() {
   };
 
   return (
-    <div className="h-full bg-surface-background p-6 overflow-y-auto no-scrollbar w-full">
+    // pt-20: chừa chỗ cho ví + chuông cố định ở góc phải trên (DashboardLayout),
+    // nếu không chúng che mất nút Lọc.
+    <div className="h-full bg-surface-background p-6 pt-20 overflow-y-auto no-scrollbar w-full">
       <div className="max-w-6xl mx-auto space-y-6">
         
         {/* Header Section */}
@@ -191,18 +308,88 @@ export default function OrderHistoryPage() {
           <div className="flex items-center gap-3">
             <div className="relative">
               <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-muted" />
-              <input 
-                type="text" 
-                placeholder="Tìm mã đơn hàng..." 
-                className="pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all w-full md:w-64"
+              <input
+                type="search"
+                value={keywordInput}
+                onChange={(event) => setKeywordInput(event.target.value)}
+                placeholder="Mã đơn, người nhận, SĐT, địa chỉ..."
+                aria-label="Tìm đơn hàng"
+                className="pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all w-full md:w-72"
               />
             </div>
-            <button className="flex items-center gap-2 px-4 py-2 border border-border-strong rounded-xl text-slate-heading hover:bg-slate-50 transition-colors text-sm font-medium">
+            <button
+              type="button"
+              onClick={() => setShowFilters((value) => !value)}
+              aria-expanded={showFilters}
+              className={`flex items-center gap-2 px-4 py-2 border rounded-xl transition-colors text-sm font-medium ${
+                showFilters || activeFilterCount > 0
+                  ? 'border-primary-500 bg-primary-50 text-primary-700'
+                  : 'border-border-strong text-slate-heading hover:bg-slate-50'
+              }`}
+            >
               <Filter className="w-4 h-4" />
               Lọc
+              {activeFilterCount > 0 && (
+                <span className="rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white">{activeFilterCount}</span>
+              )}
             </button>
           </div>
         </div>
+
+        {showFilters && (
+          <div className="bg-surface-main rounded-2xl border border-border-strong/50 shadow-sm p-4 flex flex-col gap-4 lg:flex-row lg:items-end">
+            <div className="flex-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted mb-2">Trạng thái</p>
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(STATUS_GROUPS) as StatusGroupKey[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => changeStatusGroup(key)}
+                    aria-pressed={statusGroup === key}
+                    className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+                      statusGroup === key
+                        ? 'bg-primary-600 text-white'
+                        : 'bg-slate-100 text-slate-body hover:bg-slate-200'
+                    }`}
+                  >
+                    {STATUS_GROUPS[key].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-muted">
+                Từ ngày
+                <input
+                  type="date"
+                  value={fromDate}
+                  max={toDate || undefined}
+                  onChange={(event) => changeFromDate(event.target.value)}
+                  className="mt-2 block rounded-xl border border-border-strong px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                />
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-muted">
+                Đến ngày
+                <input
+                  type="date"
+                  value={toDate}
+                  min={fromDate || undefined}
+                  onChange={(event) => changeToDate(event.target.value)}
+                  className="mt-2 block rounded-xl border border-border-strong px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={resetFilters}
+                disabled={activeFilterCount === 0}
+                className="rounded-xl px-4 py-2 text-sm font-medium text-slate-body hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent"
+              >
+                Xoá bộ lọc
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Table Section */}
         <div className="bg-surface-main rounded-2xl border border-border-strong/50 shadow-sm overflow-hidden">
@@ -241,8 +428,17 @@ export default function OrderHistoryPage() {
                     <td colSpan={7} className="px-6 py-16 text-center text-slate-muted">
                       <div className="flex flex-col items-center justify-center">
                         <FileText className="w-12 h-12 text-slate-300 mb-4" />
-                        <p className="text-lg font-medium text-slate-heading">Chưa có đơn hàng nào</p>
-                        <p className="mt-1">Doanh nghiệp của bạn chưa tạo đơn hàng vận chuyển nào.</p>
+                        {keyword || activeFilterCount > 0 ? (
+                          <>
+                            <p className="text-lg font-medium text-slate-heading">Không tìm thấy đơn phù hợp</p>
+                            <p className="mt-1">Thử từ khoá khác hoặc bỏ bớt điều kiện lọc.</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-lg font-medium text-slate-heading">Chưa có đơn hàng nào</p>
+                            <p className="mt-1">Doanh nghiệp của bạn chưa tạo đơn hàng vận chuyển nào.</p>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -303,6 +499,17 @@ export default function OrderHistoryPage() {
                             <StatusIcon className="w-3.5 h-3.5" />
                             {statusConfig.label}
                           </div>
+                          {isRatableOrder(order) && getRatableDriverIds(order).length > 0 && (() => {
+                            const summary = orderRatingSummary(order);
+                            return summary ? (
+                              <div className="mt-1.5 flex items-center gap-1.5">
+                                <StarRating value={summary.stars} size="sm" />
+                                {!summary.complete && <span className="text-[11px] text-slate-muted">chưa đủ</span>}
+                              </div>
+                            ) : (
+                              <p className="mt-1.5 text-[11px] font-medium text-amber-600">Chưa đánh giá</p>
+                            );
+                          })()}
                         </td>
                         <td className="px-6 py-4">
                           {assignedDriverIds.length ? (
@@ -337,6 +544,15 @@ export default function OrderHistoryPage() {
                               <Eye className="w-4 h-4" />
                               Chi tiết
                             </button>
+                            {isRatableOrder(order) && getRatableDriverIds(order).length > 0 && (
+                              <button
+                                onClick={() => setRatingTarget(order)}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-700 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
+                              >
+                                <Star className="w-4 h-4" />
+                                Đánh giá
+                              </button>
+                            )}
                             {CANCELLABLE_STATUSES.has(order.status) && (
                               <button
                                 onClick={() => setCancelTarget(order)}
@@ -360,11 +576,32 @@ export default function OrderHistoryPage() {
           {!isLoading && orders.length > 0 && (
             <div className="px-6 py-4 border-t border-border-strong/50 flex items-center justify-between bg-slate-50/30">
               <p className="text-sm text-slate-muted">
-                Hiển thị <span className="font-medium text-slate-heading">{orders.length}</span> đơn hàng
+                Hiển thị{' '}
+                <span className="font-medium text-slate-heading">
+                  {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + orders.length}
+                </span>{' '}
+                trên <span className="font-medium text-slate-heading">{pageInfo.totalElements}</span> đơn hàng
               </p>
-              <div className="flex gap-2">
-                <button disabled className="px-3 py-1.5 rounded-lg border border-border-strong text-sm text-slate-muted bg-white disabled:opacity-50">Trước</button>
-                <button className="px-3 py-1.5 rounded-lg border border-border-strong text-sm text-slate-heading bg-white hover:bg-slate-50">Sau</button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage((current) => Math.max(0, current - 1))}
+                  disabled={page === 0}
+                  className="px-3 py-1.5 rounded-lg border border-border-strong text-sm text-slate-heading bg-white hover:bg-slate-50 disabled:opacity-50 disabled:hover:bg-white"
+                >
+                  Trước
+                </button>
+                <span className="text-sm text-slate-muted tabular-nums">
+                  {page + 1}/{Math.max(pageInfo.totalPages, 1)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPage((current) => current + 1)}
+                  disabled={page + 1 >= pageInfo.totalPages}
+                  className="px-3 py-1.5 rounded-lg border border-border-strong text-sm text-slate-heading bg-white hover:bg-slate-50 disabled:opacity-50 disabled:hover:bg-white"
+                >
+                  Sau
+                </button>
               </div>
             </div>
           )}
@@ -434,6 +671,21 @@ export default function OrderHistoryPage() {
                 order={selectedOrder}
               />
 
+              {isRatableOrder(selectedOrder) && getRatableDriverIds(selectedOrder).length > 0 && (
+                <div className="bg-amber-50/40 rounded-2xl p-5 border border-amber-200/60">
+                  <h3 className="font-semibold text-slate-heading flex items-center gap-2 mb-4">
+                    <Star className="w-5 h-5 fill-amber-400 text-amber-400" /> Đánh giá tài xế
+                  </h3>
+                  <DriverRatingPanel
+                    order={selectedOrder}
+                    ratings={ratings}
+                    driverNames={driverNamesById}
+                    onSaved={handleRatingSaved}
+                    compact
+                  />
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Items Info */}
                 <div className="bg-slate-50 rounded-2xl p-5 border border-border-strong/50">
@@ -497,6 +749,48 @@ export default function OrderHistoryPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Rating Modal */}
+      {ratingTarget && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={() => setRatingTarget(null)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rating-dialog-title"
+            className="w-full max-w-lg rounded-2xl border border-white/70 bg-surface-background p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)]"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-600">Đánh giá tài xế</p>
+                <h2 id="rating-dialog-title" className="mt-2 text-lg font-bold tracking-tight text-slate-900">
+                  Đơn {ratingTarget.orderCode}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRatingTarget(null)}
+                aria-label="Đóng"
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="mt-5">
+              <DriverRatingPanel
+                order={ratingTarget}
+                ratings={ratings}
+                driverNames={driverNamesById}
+                onSaved={handleRatingSaved}
+              />
+            </div>
+          </section>
         </div>
       )}
 
