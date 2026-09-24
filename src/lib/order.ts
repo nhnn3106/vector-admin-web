@@ -15,6 +15,12 @@
  */
 export const TERMINAL_ORDER_STATUSES = new Set<string>(['DELIVERED', 'RETURNED', 'CANCELED']);
 
+/** Mọi trạng thái còn đang chạy — dùng làm bộ lọc `statuses` khi chỉ cần đơn chưa kết thúc. */
+export const LIVE_ORDER_STATUSES = [
+  'CREATED', 'PARTIALLY_ASSIGNED', 'ASSIGNED', 'PICKING_UP', 'PARTIALLY_PICKED_UP',
+  'PICKED_UP', 'PARTIALLY_IN_TRANSIT', 'IN_TRANSIT', 'PARTIALLY_DELIVERED', 'DELAYED', 'RETURNING',
+];
+
 export function isTerminalOrderStatus(status?: string | null): boolean {
   return typeof status === 'string' && TERMINAL_ORDER_STATUSES.has(status);
 }
