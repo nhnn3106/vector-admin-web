@@ -18,6 +18,7 @@ import type {
   ConfirmEmailChangeRequest,
   RequestPhoneChangeRequest,
   ConfirmPhoneChangeRequest,
+  ConfirmPhoneVerificationRequest,
   UpdateEnterpriseAddressRequest,
 } from '../types';
 
@@ -203,6 +204,20 @@ export const authApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['User'],
     }),
+    requestPhoneVerification: builder.mutation<AuthResponse<null>, void>({
+      query: () => ({
+        url: '/v1/auth/phone/request-verify',
+        method: 'POST',
+      }),
+    }),
+    confirmPhoneVerification: builder.mutation<AuthResponse<CurrentUser>, ConfirmPhoneVerificationRequest>({
+      query: (data) => ({
+        url: '/v1/auth/phone/confirm-verify',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['User'],
+    }),
     updateEnterpriseAddress: builder.mutation<AuthResponse<CurrentUser>, UpdateEnterpriseAddressRequest>({
       query: (data) => ({
         url: '/v1/auth/enterprise/address',
@@ -231,5 +246,7 @@ export const {
   useConfirmEmailChangeMutation,
   useRequestPhoneChangeMutation,
   useConfirmPhoneChangeMutation,
+  useRequestPhoneVerificationMutation,
+  useConfirmPhoneVerificationMutation,
   useUpdateEnterpriseAddressMutation,
 } = authApi;
