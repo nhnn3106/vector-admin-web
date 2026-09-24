@@ -43,11 +43,13 @@ import {
   WarningCircle,
   DotsSixVertical,
   Truck,
+  Lightning,
 } from '@phosphor-icons/react';
 
 import {
   useGetManifestsQuery,
   useManualAssignOrderMutation,
+  useTriggerAutoDispatchMutation,
 } from '@/store/api/dispatchApi';
 import { useGetOrdersQuery } from '@/store/api/orderApi';
 import { useGetVehiclesQuery, useGetDriversQuery } from '@/store/api/fleetApi';
@@ -150,11 +152,13 @@ export default function DispatchBoardPage() {
 
   // Mutations
   const [manualAssignOrder, { isLoading: isManualAssigning }] = useManualAssignOrderMutation();
+  const [triggerAutoDispatch, { isLoading: isAutoDispatching }] = useTriggerAutoDispatchMutation();
 
   // State
   const [activeTab, setActiveTab] = useState<'manifests' | 'orders' | 'fleet'>('orders');
   const [selectedZone, setSelectedZone] = useState<string>('HCM-ALL');
   const [selectedManifestId, setSelectedManifestId] = useState<string | null>(null);
+  const [unassignedOrdersList, setUnassignedOrdersList] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [popupInfo, setPopupInfo] = useState<ManifestStop | null>(null);
   const [mapStyle, setMapStyle] = useState<'streets' | 'satellite'>('streets');
@@ -367,6 +371,41 @@ export default function DispatchBoardPage() {
     }
   };
 
+  const handleAutoDispatch = async () => {
+    try {
+      toast.loading('Hệ thống AI OR-Tools đang tính toán tối ưu tuyến...', { id: 'auto-dispatch' });
+      const result = await triggerAutoDispatch({
+        zoneId: selectedZone === 'HCM-ALL' ? undefined : selectedZone,
+        maxOrders: 50,
+      }).unwrap();
+
+      toast.dismiss('auto-dispatch');
+      const createdCount = result.manifests?.length || result.totalOrdersDispatched || 0;
+      toast.success(`Điều phối tự động hoàn tất: đã tạo ${createdCount} chuyến xe.`);
+
+      if (result.unassignedOrderIds && result.unassignedOrderIds.length > 0) {
+        setUnassignedOrdersList(result.unassignedOrderIds);
+        toast(
+          `Có ${result.unassignedOrderIds.length} đơn hàng chưa thể xếp do vượt tải trọng hoặc thiếu xe.`,
+          { icon: '⚠️', duration: 6000 },
+        );
+      } else {
+        setUnassignedOrdersList([]);
+      }
+
+      await Promise.all([refetchOrders(), refetchManifests()]);
+
+      if (result.manifests && result.manifests.length > 0) {
+        setSelectedManifestId(result.manifests[0].id);
+        setActiveTab('manifests');
+      }
+    } catch (err: any) {
+      toast.dismiss('auto-dispatch');
+      console.error('Auto dispatch error:', err);
+      toast.error(err?.data?.message || err?.message || 'Không thể thực hiện điều phối tự động.');
+    }
+  };
+
   // Selected Manifest object
   const selectedManifest = useMemo(() => {
     if (!selectedManifestId && manifests.length > 0) {
@@ -574,6 +613,31 @@ export default function DispatchBoardPage() {
               <ArrowClockwise size={16} />
             </button>
           </div>
+
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={handleAutoDispatch}
+              disabled={isAutoDispatching || isOrdersLoading || pendingOrders.length === 0}
+              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all shadow-md ${
+                isAutoDispatching || pendingOrders.length === 0
+                  ? 'bg-white/10 text-white/40 cursor-not-allowed border border-white/10'
+                  : 'bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white border border-blue-400/30 active:scale-[0.98]'
+              }`}
+            >
+              {isAutoDispatching ? (
+                <>
+                  <ArrowsClockwise size={15} className="animate-spin text-white" />
+                  <span>Đang tối ưu lộ trình (AI VRP)...</span>
+                </>
+              ) : (
+                <>
+                  <Lightning size={15} weight="fill" className="text-amber-300" />
+                  <span>Điều Phối Tự Động ({pendingOrders.length} đơn)</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Compact KPI strip */}
@@ -761,6 +825,26 @@ export default function DispatchBoardPage() {
             {/* Tab 2: Orders List */}
             {activeTab === 'orders' && (
               <>
+                {unassignedOrdersList.length > 0 && (
+                  <div className="p-3 mb-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+                    <div className="flex items-center justify-between font-bold mb-1">
+                      <span className="flex items-center gap-1.5 text-amber-800">
+                        <WarningCircle size={15} weight="fill" className="text-amber-600" />
+                        Chưa thể xếp {unassignedOrdersList.length} đơn
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUnassignedOrdersList([])}
+                        className="text-[10px] text-amber-700 hover:text-amber-900 font-semibold underline"
+                      >
+                        Bỏ qua
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-amber-700 leading-relaxed">
+                      Các đơn mang nhãn đỏ không vừa kích thước/tải trọng xe khả dụng hoặc vượt thời gian ca. Có thể kéo-thả thủ công vào xe.
+                    </p>
+                  </div>
+                )}
                 {filteredOrders.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 text-xs">
                     <Package size={36} className="mx-auto mb-2 opacity-40" />
@@ -770,6 +854,7 @@ export default function DispatchBoardPage() {
                   filteredOrders.map((order) => {
                     const createdUnits = (order.shipmentUnits || []).filter((u) => u.status === 'CREATED');
                     const isExpanded = expandedOrderId === order.id;
+                    const isUnassigned = unassignedOrdersList.includes(order.id);
                     return (
                     <div key={order.id} className="rounded-xl border border-slate-200/70 bg-white">
                       <Draggable id={`order:${order.id}`} data={{ kind: 'order', order }} className="p-3.5 text-xs space-y-2 transition-all hover:shadow-md rounded-t-xl">
@@ -779,6 +864,11 @@ export default function DispatchBoardPage() {
                             {order.orderCode}
                           </span>
                           <div className="flex items-center gap-1.5">
+                            {isUnassigned && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-300">
+                                CHƯA XẾP
+                              </span>
+                            )}
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                               {order.status}
                             </span>
