@@ -42,6 +42,8 @@ export interface OrderContact {
 export interface OrderItem {
   id?: string;
   name: string;
+  /** Tên kiện hàng doanh nghiệp đặt — tên thật order-service trả về (OrderItemResponse.itemName). */
+  itemName?: string;
   quantity: number;
   weightKg?: number;
   lengthCm?: number;

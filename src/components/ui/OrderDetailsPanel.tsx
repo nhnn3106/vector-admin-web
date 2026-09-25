@@ -210,9 +210,10 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                 </div>
 
                 <div className="mb-4">
-                  <label className="text-xs text-slate-muted font-medium mb-1.5 block">Tên loại kiện</label>
-                  <input type="text" value={item.itemName || ''} onChange={(e) => handleItemChange(idx, 'itemName', e.target.value)}
-                    className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" placeholder="Ví dụ: Thùng carton 30×20×15" />
+                  <label className="text-xs text-slate-muted font-medium mb-1.5 block">Tên kiện hàng</label>
+                  <input type="text" maxLength={100} value={item.itemName || ''} onChange={(e) => handleItemChange(idx, 'itemName', e.target.value)}
+                    className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" placeholder="Ví dụ: Áo thun size M - chị Lan" />
+                  <p className="mt-1 text-[11px] text-slate-muted">Tài xế thấy tên này khi lấy/giao để nhận đúng kiện.</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 mb-4">

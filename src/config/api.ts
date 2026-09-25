@@ -9,4 +9,6 @@ export const API_CONFIG = {
   dispatchSocketPath: '/dispatch/socket.io',
   orderSocketPath: '/ws/orders',
   notificationSocketPath: '/notification/socket.io',
+  // chat-service tự mount socket.io ở /chat-socket.io, gateway chuyển nguyên path.
+  chatSocketPath: '/chat-socket.io',
 } as const;

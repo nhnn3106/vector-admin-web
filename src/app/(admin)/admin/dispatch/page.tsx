@@ -912,7 +912,9 @@ export default function DispatchBoardPage() {
                                   <DotsSixVertical size={11} className="text-slate-300 flex-shrink-0" />
                                   <Cube size={11} className="text-blue-500 flex-shrink-0" />
                                   <span className="font-semibold text-slate-700">{unit.unitCode}</span>
-                                  <span className="text-slate-400 ml-auto">Kiện #{unit.unitNumber}</span>
+                                  <span className="text-slate-400 ml-auto truncate">
+                                    {(order.items || []).find((item) => item.id === unit.orderItemId)?.itemName || `Kiện #${unit.unitNumber}`}
+                                  </span>
                                 </Draggable>
                               ))}
                             </div>
