@@ -6,6 +6,7 @@ import { getAssignedDriverIdsForOrder } from '@/lib/order';
 import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
 import { ManifestEtaTimeline } from './ManifestEtaTimeline';
 import { DriverRatingPanel } from '../rating/DriverRatingPanel';
+import { OrderChatWidget } from '../chat/OrderChatWidget';
 import {
   DriverRating,
   fetchRatingsForOrders,
@@ -35,6 +36,11 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
   const shipmentUnitIds = Array.isArray(order.shipmentUnits)
     ? order.shipmentUnits.map((unit: { id?: string }) => unit.id).filter(Boolean) as string[]
     : [];
+  const itemNameById: Record<string, string> = Object.fromEntries(
+    (Array.isArray(order.items) ? order.items : [])
+      .filter((item: { id?: string; itemName?: string }) => item.id && item.itemName)
+      .map((item: { id: string; itemName: string }) => [item.id, item.itemName]),
+  );
   const { data: manifestSummaries = [] } = useGetManifestSummariesByOrderQuery(
     { orderId: order.id, shipmentUnitIds },
     { skip: !order?.id },
@@ -257,7 +263,12 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
             <div className="space-y-2">
               {order.shipmentUnits.map((unit: any) => (
                 <div key={unit.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
-                  <span className="font-mono text-xs font-semibold text-slate-heading">{unit.unitCode}</span>
+                  <div className="min-w-0">
+                    <span className="font-mono text-xs font-semibold text-slate-heading">{unit.unitCode}</span>
+                    {itemNameById[unit.orderItemId] && (
+                      <p className="truncate text-xs text-slate-muted">{itemNameById[unit.orderItemId]}</p>
+                    )}
+                  </div>
                   <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
                 </div>
               ))}
@@ -299,6 +310,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
                    </div>
                  );
                })}
+               <OrderChatWidget orderId={order.id} orderCode={order.orderCode} />
              </div>
           ) : (
              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
