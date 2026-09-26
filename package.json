@@ -6,6 +6,12 @@
     "dev": "next dev -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
+    "dev:admin": "node scripts/surface.mjs admin dev",
+    "dev:business": "node scripts/surface.mjs business dev",
+    "build:admin": "node scripts/surface.mjs admin build",
+    "build:business": "node scripts/surface.mjs business build",
+    "start:admin": "node scripts/surface.mjs admin start",
+    "start:business": "node scripts/surface.mjs business start",
     "lint": "eslint"
   },
   "dependencies": {

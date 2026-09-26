@@ -38,6 +38,7 @@ const navItems = [
   { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
   { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
   { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
+  { href: '/admin/payment-reviews', label: 'Giao Dịch Cần Soát', icon: WarningOctagon },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
   { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
 ];

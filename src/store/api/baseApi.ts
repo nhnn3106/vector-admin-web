@@ -99,6 +99,6 @@ export const baseApi = createApi({
   refetchOnReconnect: true,
   refetchOnMountOrArgChange: 30,
   // Tags for caching/invalidation
-  tagTypes: ['User', 'Dashboard', 'Driver', 'Vehicle', 'VehicleCategory', 'Task', 'VehicleBooking', 'Incident', 'Manifest', 'Order', 'Dispatch', 'Wallet', 'WalletTransaction', 'DriverAdvance', 'Withdrawal', 'BankAccount', 'Notification', 'SavedAddress'],
+  tagTypes: ['User', 'Dashboard', 'Driver', 'Vehicle', 'VehicleCategory', 'Task', 'VehicleBooking', 'Incident', 'Manifest', 'Order', 'Dispatch', 'Wallet', 'WalletTransaction', 'DriverAdvance', 'Withdrawal', 'BankAccount', 'PaymentReview', 'Notification', 'SavedAddress'],
   endpoints: () => ({}),
 });

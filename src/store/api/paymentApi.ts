@@ -35,6 +35,18 @@ export const paymentApi = baseApi.injectEndpoints({
       query: (userId) => `/v1/wallets/transactions/${userId}`,
       providesTags: (result, error, userId) => [{ type: 'WalletTransaction', id: userId }],
     }),
+    getPaymentReviews: builder.query<PaymentTransaction[], void>({
+      query: () => '/v1/wallets/reviews',
+      providesTags: [{ type: 'PaymentReview', id: 'LIST' }],
+    }),
+    dismissPaymentReview: builder.mutation<PaymentTransaction, { id: number; reason: string }>({
+      query: ({ id, reason }) => ({
+        url: `/v1/wallets/reviews/${id}/dismiss`,
+        method: 'POST',
+        body: { reason },
+      }),
+      invalidatesTags: [{ type: 'PaymentReview', id: 'LIST' }],
+    }),
 
     // =========================================================
     // Ứng cước T+0
@@ -159,6 +171,8 @@ function withdrawalTags(result?: WithdrawalRequest) {
 export const {
   useGetWalletByUserIdQuery,
   useGetTransactionsByUserIdQuery,
+  useGetPaymentReviewsQuery,
+  useDismissPaymentReviewMutation,
   useGetAdvanceHistoryByDriverIdQuery,
   useRequestAdvanceT0Mutation,
   useGetDepositQrQuery,

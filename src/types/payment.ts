@@ -22,9 +22,10 @@ export type TransactionType =
   | 'DRIVER_ESCROW_REFUND'
   | 'DRIVER_ESCROW_REMITTED'
   | 'COD_REMITTANCE_TO_BUSINESS'
-  | 'SHIPPING_FEE_PAYOUT';
+  | 'SHIPPING_FEE_PAYOUT'
+  | 'UNMATCHED_SEPAY_TRANSFER';
 
-export type TransactionStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
+export type TransactionStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'NEEDS_REVIEW';
 
 export interface Wallet {
   id: number;

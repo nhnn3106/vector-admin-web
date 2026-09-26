@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.VECTOR_WEB_SURFACE
+    ? `.next-${process.env.VECTOR_WEB_SURFACE}`
+    : '.next',
   turbopack: {
     root: process.cwd(),
   },
