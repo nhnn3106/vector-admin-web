@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowUp,
   Bank,
+  QrCode,
+  ShieldCheck,
   CheckCircle,
   Clock,
   Receipt,
@@ -51,6 +53,8 @@ export default function WithdrawalsPage() {
   const [reject, { isLoading: isRejecting }] = useRejectWithdrawalMutation();
 
   const [rejecting, setRejecting] = useState<WithdrawalRequest | null>(null);
+  // Lệnh đang mở mã VietQR để kế toán quét chuyển khoản.
+  const [qrFor, setQrFor] = useState<WithdrawalRequest | null>(null);
   const [reason, setReason] = useState('');
 
   const totalPending = requests.reduce((sum, item) => sum + item.amount, 0);
@@ -88,8 +92,8 @@ export default function WithdrawalsPage() {
         <div>
           <h1 className="text-xl font-black text-slate-800 dark:text-slate-100">Duyệt Lệnh Rút Tiền</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Tiền đã bị giữ khỏi số dư khả dụng từ lúc tài xế gửi lệnh. Duyệt là lúc tiền rời ví hẳn;
-            từ chối sẽ trả lại nguyên vẹn.
+            Tiền đã bị giữ khỏi số dư khả dụng (hoặc ký quỹ) từ lúc gửi lệnh. Quét mã QR để chuyển khoản,
+            rồi bấm duyệt; từ chối sẽ trả lại nguyên vẹn.
           </p>
         </div>
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
@@ -131,8 +135,13 @@ export default function WithdrawalsPage() {
                 </span>
 
                 <div className="min-w-[180px] flex-1">
-                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100 font-mono">
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100 font-mono flex items-center gap-2">
                     {request.requestCode}
+                    {request.source === 'COLLATERAL' && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 dark:bg-violet-950/40 px-2 py-0.5 text-[10px] font-bold text-violet-600 dark:text-violet-300 font-sans">
+                        <ShieldCheck size={11} weight="bold" /> Hoàn ký quỹ
+                      </span>
+                    )}
                   </p>
                   <p className="text-[11px] text-slate-400 font-mono truncate">Ví: {request.userId}</p>
                 </div>
@@ -170,6 +179,14 @@ export default function WithdrawalsPage() {
                 </div>
 
                 <div className="flex items-center gap-2 ml-auto">
+                  {request.transferQrUrl && (
+                    <button
+                      onClick={() => setQrFor(request)}
+                      className="px-3 py-2 rounded-xl text-xs font-bold text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors flex items-center gap-1.5"
+                    >
+                      <QrCode size={14} weight="bold" /> Mã QR
+                    </button>
+                  )}
                   <button
                     onClick={() => setRejecting(request)}
                     disabled={isBusy}
@@ -196,6 +213,63 @@ export default function WithdrawalsPage() {
         Bấm &ldquo;Đã chuyển khoản&rdquo; sau khi thực sự chuyển tiền tại ngân hàng. Hệ thống chỉ ghi sổ,
         không tự động chuyển tiền.
       </p>
+
+      {/* Mã VietQR chuyển khoản tới người rút */}
+      <AnimatePresence>
+        {qrFor && qrFor.transferQrUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+            onClick={() => setQrFor(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.95 }}
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-black text-slate-800 dark:text-slate-100">Quét để chuyển khoản</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {qrFor.requestCode} · {qrFor.source === 'COLLATERAL' ? 'Hoàn ký quỹ' : 'Rút tiền'}
+                  </p>
+                </div>
+                <button onClick={() => setQrFor(null)} className="text-slate-400 hover:text-slate-600">
+                  <X size={18} />
+                </button>
+              </div>
+              <img
+                src={qrFor.transferQrUrl}
+                alt={`VietQR chuyển ${fmtVnd(qrFor.netAmount)} tới ${qrFor.accountHolder}`}
+                className="mt-4 w-full rounded-xl border border-slate-100"
+              />
+              <div className="mt-3 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                <p><span className="text-slate-400">Người nhận:</span> {qrFor.accountHolder}</p>
+                <p><span className="text-slate-400">Tài khoản:</span> {qrFor.accountNumber} · {qrFor.bankName}</p>
+                <p><span className="text-slate-400">Số tiền:</span> <span className="font-bold">{fmtVnd(qrFor.netAmount)}</span></p>
+              </div>
+              <p className="mt-3 text-[11px] text-slate-400">
+                Quét bằng app ngân hàng để chuyển đúng số tiền và nội dung, rồi bấm &ldquo;Đã chuyển khoản&rdquo;.
+              </p>
+              <button
+                onClick={async () => {
+                  const request = qrFor;
+                  setQrFor(null);
+                  await handleApprove(request);
+                }}
+                disabled={isBusy}
+                className="mt-4 w-full px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+              >
+                Đã chuyển khoản
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Hộp thoại từ chối */}
       <AnimatePresence>

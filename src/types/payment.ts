@@ -102,6 +102,10 @@ export interface WithdrawalRequest {
   bankName: string;
   accountNumber: string;
   accountHolder: string;
+  /** BALANCE = rút tiền thường; COLLATERAL = hoàn ký quỹ (không thu phí). */
+  source?: 'BALANCE' | 'COLLATERAL';
+  /** Ảnh VietQR để quét chuyển khoản tới người rút (chỉ có trong danh sách chờ duyệt). */
+  transferQrUrl?: string | null;
   rejectReason?: string | null;
   processedBy?: string | null;
   requestedAt: string;
