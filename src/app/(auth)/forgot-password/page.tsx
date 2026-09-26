@@ -1,11 +1,13 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
+import type { ConfirmationResult } from 'firebase/auth';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button/Button';
 import { Input } from '@/components/ui/Input/Input';
 import { useForgotPasswordMutation, useResetPasswordMutation } from '@/features/auth/api/authApi';
+import { confirmPhoneCode, isPhoneNumber, sendPhoneCode } from '@/lib/firebasePhoneAuth';
 
 const passwordRule = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 
@@ -19,10 +21,29 @@ export default function ForgotPasswordPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [forgotPassword, { isLoading: isSending }] = useForgotPasswordMutation();
   const [resetPassword, { isLoading: isResetting }] = useResetPasswordMutation();
+  const [isSendingSms, setIsSendingSms] = useState(false);
+  const [isConfirmingSms, setIsConfirmingSms] = useState(false);
+  // Phone numbers are verified by Firebase (it sends the SMS); emails still get a code from iam-service.
+  const phoneConfirmationRef = useRef<ConfirmationResult | null>(null);
+  const isPhone = isPhoneNumber(username);
 
   const handleRequest = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage('');
+
+    if (isPhone) {
+      setIsSendingSms(true);
+      try {
+        phoneConfirmationRef.current = await sendPhoneCode(username);
+        setMessage('We sent a verification code to your phone by SMS.');
+        setStep('reset');
+      } catch (error: any) {
+        setErrorMessage(error?.data?.message || 'Unable to send a verification code. Please try again.');
+      } finally {
+        setIsSendingSms(false);
+      }
+      return;
+    }
 
     try {
       await forgotPassword({ username }).unwrap();
@@ -47,7 +68,18 @@ export default function ForgotPasswordPage() {
     }
 
     try {
-      await resetPassword({ username, otp, newPassword }).unwrap();
+      if (isPhone) {
+        setIsConfirmingSms(true);
+        let firebaseIdToken: string;
+        try {
+          firebaseIdToken = await confirmPhoneCode(phoneConfirmationRef.current, otp);
+        } finally {
+          setIsConfirmingSms(false);
+        }
+        await resetPassword({ username, firebaseIdToken, newPassword }).unwrap();
+      } else {
+        await resetPassword({ username, otp, newPassword }).unwrap();
+      }
       setMessage('Your password has been reset. You can now sign in with your new password.');
       setStep('complete');
     } catch (error: any) {
@@ -83,8 +115,8 @@ export default function ForgotPasswordPage() {
           {step === 'request' && (
             <form onSubmit={handleRequest} className="flex flex-col gap-4">
               <Input type="text" placeholder="Phone number or email" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
-              <Button type="submit" fullWidth disabled={isSending} className="mt-2 py-3">
-                {isSending ? 'Sending code...' : 'Send verification code'}
+              <Button type="submit" fullWidth disabled={isSending || isSendingSms} className="mt-2 py-3">
+                {isSending || isSendingSms ? 'Sending code...' : 'Send verification code'}
               </Button>
             </form>
           )}
@@ -94,8 +126,8 @@ export default function ForgotPasswordPage() {
               <Input type="text" inputMode="numeric" placeholder="Verification code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))} autoComplete="one-time-code" maxLength={6} required />
               <Input type="password" placeholder="New password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" required />
               <Input type="password" placeholder="Confirm new password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" required />
-              <Button type="submit" fullWidth disabled={isResetting} className="mt-2 py-3">
-                {isResetting ? 'Resetting password...' : 'Reset password'}
+              <Button type="submit" fullWidth disabled={isResetting || isConfirmingSms} className="mt-2 py-3">
+                {isResetting || isConfirmingSms ? 'Resetting password...' : 'Reset password'}
               </Button>
               <button type="button" onClick={() => setStep('request')} className="text-sm font-medium text-primary-blue hover:opacity-80">Use a different account</button>
             </form>

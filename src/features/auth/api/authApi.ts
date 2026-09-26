@@ -17,9 +17,9 @@ import type {
   RequestEmailChangeRequest,
   ConfirmEmailChangeRequest,
   RequestPhoneChangeRequest,
-  ConfirmPhoneChangeRequest,
-  ConfirmPhoneVerificationRequest,
+  FirebasePhoneTokenRequest,
   UpdateEnterpriseAddressRequest,
+  EnterpriseResubmitRequest,
 } from '../types';
 
 export const authApi = baseApi.injectEndpoints({
@@ -196,7 +196,7 @@ export const authApi = baseApi.injectEndpoints({
         body: data,
       }),
     }),
-    confirmPhoneChange: builder.mutation<AuthResponse<CurrentUser>, ConfirmPhoneChangeRequest>({
+    confirmPhoneChange: builder.mutation<AuthResponse<CurrentUser>, FirebasePhoneTokenRequest>({
       query: (data) => ({
         url: '/v1/auth/phone/confirm-change',
         method: 'POST',
@@ -204,15 +204,17 @@ export const authApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['User'],
     }),
-    requestPhoneVerification: builder.mutation<AuthResponse<null>, void>({
-      query: () => ({
-        url: '/v1/auth/phone/request-verify',
-        method: 'POST',
-      }),
-    }),
-    confirmPhoneVerification: builder.mutation<AuthResponse<CurrentUser>, ConfirmPhoneVerificationRequest>({
+    confirmPhoneVerification: builder.mutation<AuthResponse<CurrentUser>, FirebasePhoneTokenRequest>({
       query: (data) => ({
         url: '/v1/auth/phone/confirm-verify',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['User'],
+    }),
+    resubmitEnterprise: builder.mutation<AuthResponse<CurrentUser>, EnterpriseResubmitRequest>({
+      query: (data) => ({
+        url: '/v1/auth/enterprise/resubmit',
         method: 'POST',
         body: data,
       }),
@@ -246,7 +248,7 @@ export const {
   useConfirmEmailChangeMutation,
   useRequestPhoneChangeMutation,
   useConfirmPhoneChangeMutation,
-  useRequestPhoneVerificationMutation,
   useConfirmPhoneVerificationMutation,
   useUpdateEnterpriseAddressMutation,
+  useResubmitEnterpriseMutation,
 } = authApi;

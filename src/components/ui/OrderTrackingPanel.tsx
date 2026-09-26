@@ -15,10 +15,13 @@ import {
   isRatableOrder,
   ratingKey,
 } from '../../lib/membership';
+import { getDriverPortraitUrl } from '../../lib/driverPortraitUrl';
 
 interface DriverCardInfo {
   name: string;
   plate: string;
+  /** Link xem tạm thời ảnh chân dung; null nếu tài xế chưa có ảnh. */
+  photoUrl: string | null;
 }
 
 interface OrderTrackingPanelProps {
@@ -95,6 +98,11 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
         const name = driverData.fullName || 'Tài xế Vector';
         let plate = driverData.licenseNumber || 'N/A';
 
+        // Ảnh chân dung: storage chỉ cấp link khi tài xế thuộc đơn của doanh nghiệp này.
+        const photoPromise = driverData.avatarUrl
+          ? getDriverPortraitUrl(driverId, order.id).catch(() => null)
+          : Promise.resolve(null);
+
         if (driverData.currentVehicleId) {
           // Fetch vehicle to get plateNumber
           const vehicleRes = await authFetch(`/api/v1/vehicles/${driverData.currentVehicleId}`);
@@ -104,7 +112,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
           }
         }
 
-        return [driverId, { name, plate }];
+        return [driverId, { name, plate, photoUrl: await photoPromise }];
       } catch (e) {
         console.error('Failed to fetch driver/vehicle info', e);
         return null;
@@ -296,9 +304,19 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
                  return (
                    <div key={driverId} className="flex items-center justify-between p-3 bg-blue-50/50 rounded-lg border border-blue-100">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
-                          TX
-                        </div>
+                        {info?.photoUrl ? (
+                          <a href={info.photoUrl} target="_blank" rel="noopener noreferrer" title="Xem ảnh tài xế">
+                            <img
+                              src={info.photoUrl}
+                              alt={info.name}
+                              className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-sm"
+                            />
+                          </a>
+                        ) : (
+                          <div className="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                            TX
+                          </div>
+                        )}
                         <div>
                           <p className="font-bold text-slate-heading">{info?.name || 'Đang tải...'}</p>
                           <p className="text-xs text-slate-muted">{info?.plate || 'Đang tải...'}</p>
