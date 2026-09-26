@@ -1,0 +1,62 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
+import { getKycDocumentViewUrl, isPlaceholderDocumentUrl } from '../../lib/kycDocumentViewUrl';
+
+interface KycDocumentPdfProps {
+  label: string;
+  fileUrl: string | null | undefined;
+}
+
+/** PDF giấy tờ KYC (giấy phép kinh doanh): mở qua link đọc tạm thời vì bucket private. */
+export function KycDocumentPdf({ label, fileUrl }: KycDocumentPdfProps) {
+  const [viewUrl, setViewUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const hasDocument = !isPlaceholderDocumentUrl(fileUrl);
+
+  useEffect(() => {
+    setViewUrl(null);
+    setFailed(false);
+    if (!hasDocument || !fileUrl) return;
+    let cancelled = false;
+    getKycDocumentViewUrl(fileUrl)
+      .then((url) => { if (!cancelled) setViewUrl(url); })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [fileUrl, hasDocument]);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-slate-500 text-xs font-semibold">{label}</p>
+        {viewUrl && (
+          <a
+            href={viewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 text-blue-500 hover:text-blue-600 text-[10px] font-semibold"
+          >
+            <ArrowSquareOut size={14} />
+            Mở trong tab mới
+          </a>
+        )}
+      </div>
+      {!hasDocument ? (
+        <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">
+          Doanh nghiệp chưa nộp giấy phép kinh doanh
+        </div>
+      ) : failed ? (
+        <div className="p-4 bg-rose-50 dark:bg-rose-950/30 text-rose-500 rounded-lg text-center">Không tải được giấy phép</div>
+      ) : viewUrl ? (
+        <iframe
+          src={viewUrl}
+          title={label}
+          className="w-full h-[500px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white"
+        />
+      ) : (
+        <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center animate-pulse">Đang tải...</div>
+      )}
+    </div>
+  );
+}

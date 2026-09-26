@@ -988,6 +988,10 @@ export default function DashboardPage() {
     return null;
   };
 
+  // Chỉ doanh nghiệp đã được duyệt KYC mới tạo đơn (order-service cũng chặn).
+  const enterpriseVerifyStatus = userProfileData?.data?.enterpriseProfile?.verifyStatus;
+  const isEnterpriseApproved = enterpriseVerifyStatus === 'APPROVED';
+
   const handleCreateOrder = async () => {
     const validationError = validateOrder();
     if (validationError) {
@@ -1410,6 +1414,14 @@ export default function DashboardPage() {
 
                {/* Tóm tắt & Nút đặt đơn */}
                <div className="mt-auto pt-4">
+                 {enterpriseVerifyStatus && enterpriseVerifyStatus !== 'APPROVED' && (
+                   <p className={`mb-3 rounded-lg px-3 py-2 text-sm ${enterpriseVerifyStatus === 'REJECTED' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`} role="status">
+                     {enterpriseVerifyStatus === 'REJECTED'
+                       ? 'Hồ sơ doanh nghiệp đã bị từ chối nên chưa thể tạo đơn. '
+                       : 'Hồ sơ doanh nghiệp đang chờ duyệt nên chưa thể tạo đơn. '}
+                     <a href="/dashboard/account" className="font-semibold underline">Xem hồ sơ</a>
+                   </p>
+                 )}
                  {orderFormError && (
                    <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
                      {orderFormError}
@@ -1423,9 +1435,9 @@ export default function DashboardPage() {
                  </div>
                  <button
                    onClick={handleCreateOrder}
-                   disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote || walletShortfall > 0}
+                   disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote || walletShortfall > 0 || !isEnterpriseApproved}
                    className={`w-full py-3.5 rounded-xl font-bold text-white transition-colors shadow-lg flex items-center justify-center gap-2 ${
-                   pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading && walletShortfall <= 0
+                   pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading && walletShortfall <= 0 && isEnterpriseApproved
                     ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30'
                     : 'bg-gray-300 cursor-not-allowed shadow-none'
                  }`}>

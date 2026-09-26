@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
+  // Chỉ áp dụng khi dev: cho phép mở dev server qua tunnel ngrok (Firebase Phone Auth
+  // không gửi SMS tới số thật khi chạy trên localhost).
+  allowedDevOrigins: ['*.ngrok-free.dev'],
   async rewrites() {
     const gatewayUrl = process.env.API_GATEWAY_URL || 'http://localhost:8080';
 

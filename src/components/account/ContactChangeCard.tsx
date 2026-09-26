@@ -19,7 +19,7 @@ interface ContactChangeCardProps {
   onConfirmVerify?: (otp: string) => Promise<{ status: number; message: string }>;
 }
 
-// Khớp khoảng chờ gửi lại mã phía iam-service (PHONE_VERIFY_RESEND_COOLDOWN_SECONDS).
+// Chờ giữa 2 lần gửi lại mã SMS (Firebase cũng tự chặn khi gửi dồn dập).
 const RESEND_COOLDOWN_SECONDS = 60;
 
 const LABELS: Record<ContactType, { title: string; icon: React.ElementType; placeholder: string; empty: string }> = {
