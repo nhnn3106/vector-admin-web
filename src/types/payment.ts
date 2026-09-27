@@ -33,8 +33,6 @@ export interface Wallet {
   balance: number;
   /** Tiền đang giữ cho các đơn chưa hoàn thành (escrow ký quỹ theo đơn). */
   holdBalance: number;
-  /** Ví ký quỹ của tài xế. */
-  depositBalance: number;
   /** Dư nợ vay ký quỹ. */
   marginLoanBalance: number;
   creditLimit: number;
