@@ -235,6 +235,7 @@ export default function EnterpriseWalletPage() {
 
               <dl className="mt-4 space-y-2 text-xs">
                 {[
+                  ['Số tiền', fmtVnd(Number(depositQr.suggestedAmount) || depositAmount)],
                   ['Ngân hàng', depositQr.bankName],
                   ['Số tài khoản', depositQr.accountNumber],
                   ['Chủ tài khoản', depositQr.accountHolder],

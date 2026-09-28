@@ -16,8 +16,40 @@ import {
   X,
   ShieldWarning,
   Clock,
+  MapPin,
 } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
+
+const VEHICLE_TYPE_LABELS: Record<string, string> = {
+  MOTORBIKE: 'Xe máy',
+  VAN: 'Xe van',
+  TRUCK: 'Xe tải',
+};
+
+const CONFIRMATION_LABELS: Record<string, string> = {
+  PENDING: 'Đang chờ tài xế xác nhận',
+  CONFIRMED_OK: 'Tài xế đã xác nhận an toàn',
+  CONFIRMED_ACCIDENT: 'Tự động xác nhận tai nạn (tài xế không phản hồi)',
+};
+
+/** evidenceImages is stored either as a single URL or a JSON array of URLs. */
+function parseEvidenceImages(raw: string | null): string[] {
+  if (!raw) return [];
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) return parsed.filter((url): url is string => typeof url === 'string' && url.length > 0);
+    } catch {
+      // fall through to treating it as a plain string
+    }
+  }
+  return trimmed.split(',').map((url) => url.trim()).filter(Boolean);
+}
+
+function formatDateTime(value: string | null | undefined): string {
+  return value ? new Date(value).toLocaleString('vi-VN') : '—';
+}
 
 export default function IncidentsPage() {
   const { data: incidents = [], isLoading } = useGetIncidentsQuery();
@@ -78,7 +110,8 @@ export default function IncidentsPage() {
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
                   <th className="px-6 py-4">Mã Sự Cố</th>
                   <th className="px-6 py-4">Tài Xế Khai Báo</th>
-                  <th className="px-6 py-4">Biển Số Xe Hỏng</th>
+                  <th className="px-6 py-4">CCCD</th>
+                  <th className="px-6 py-4">Biển Số Xe</th>
                   <th className="px-6 py-4">Loại Sự Cố</th>
                   <th className="px-6 py-4">Mức Độ Nghiêm Trọng</th>
                   <th className="px-6 py-4">Trạng Thái Xử Lý</th>
@@ -95,14 +128,27 @@ export default function IncidentsPage() {
                     <td className="px-6 py-4 font-mono font-bold text-slate-800 dark:text-slate-200">
                       INC-{inc.id.substring(0, 6)}
                     </td>
+                    <td className="px-6 py-4 text-slate-700 dark:text-slate-300">
+                      <div className="font-semibold">{inc.driverName || 'Chưa có tên'}</div>
+                      {inc.driverPhone && (
+                        <div className="font-mono text-[10px] text-slate-400 mt-0.5">{inc.driverPhone}</div>
+                      )}
+                    </td>
                     <td className="px-6 py-4 font-mono text-slate-700 dark:text-slate-300">
-                      Driver #{inc.driverId.substring(0, 6)}
+                      {inc.driverNationalId || <span className="text-slate-400">Chưa đồng bộ</span>}
                     </td>
                     <td className="px-6 py-4 font-mono">
-                      {inc.vehicleId ? (
-                        <span className="bg-amber-300 text-slate-900 px-2.5 py-0.5 rounded font-bold">
-                          VEH-{inc.vehicleId.substring(0, 6)}
-                        </span>
+                      {inc.vehiclePlateNumber ? (
+                        <div>
+                          <span className="bg-amber-300 text-slate-900 px-2.5 py-0.5 rounded font-bold whitespace-nowrap">
+                            {inc.vehiclePlateNumber}
+                          </span>
+                          {inc.vehicleType && (
+                            <div className="font-sans text-[10px] text-slate-400 mt-1">
+                              {VEHICLE_TYPE_LABELS[inc.vehicleType] ?? inc.vehicleType}
+                            </div>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-slate-400 font-normal">N/A</span>
                       )}
@@ -209,7 +255,7 @@ export default function IncidentsPage() {
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                   <ShieldWarning size={24} className="text-rose-500" />
-                  Chi Tiết Sự Cố Kỹ Thuật
+                  Chi Tiết Sự Cố
                 </h3>
                 <button
                   onClick={() => setIsDetailOpen(false)}
@@ -224,36 +270,129 @@ export default function IncidentsPage() {
                   Đang tải chi tiết sự cố...
                 </div>
               ) : selectedIncident ? (
-                <div className="space-y-4 text-xs">
+                <div className="space-y-4 text-xs max-h-[70vh] overflow-y-auto pr-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                      INC-{selectedIncident.id.substring(0, 6)}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-500 font-bold uppercase text-[10px]">
+                      {selectedIncident.incidentType}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+                      {selectedIncident.severity}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+                      {selectedIncident.status}
+                    </span>
+                  </div>
+
                   <div className="bg-rose-50 dark:bg-rose-950/30 p-4 rounded-xl border border-rose-200/50 space-y-1">
-                    <span className="text-rose-500 font-semibold uppercase text-[10px]">MÔ TẢ SỰ CỐ TỪ TÀI XẾ:</span>
-                    <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm">
-                      "{selectedIncident.description}"
+                    <span className="text-rose-500 font-semibold uppercase text-[10px]">MÔ TẢ SỰ CỐ:</span>
+                    <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm whitespace-pre-line">
+                      {selectedIncident.description}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
                       <span className="text-slate-400 font-semibold">TÀI XẾ KHAI BÁO:</span>
-                      <p className="font-mono font-bold text-slate-800 dark:text-slate-200 mt-1">
-                        {selectedIncident.driverId}
+                      <p className="font-bold text-slate-800 dark:text-slate-200">
+                        {selectedIncident.driverName || 'Chưa có tên'}
+                      </p>
+                      <p className="font-mono text-slate-600 dark:text-slate-400">
+                        SĐT: {selectedIncident.driverPhone || '—'}
+                      </p>
+                      <p className="font-mono text-slate-600 dark:text-slate-400">
+                        CCCD: {selectedIncident.driverNationalId || 'Chưa đồng bộ'}
                       </p>
                     </div>
 
-                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                      <span className="text-slate-400 font-semibold">THỜI GIAN GHI NHẬN:</span>
-                      <p className="font-mono text-slate-700 dark:text-slate-300 mt-1">
-                        {new Date(selectedIncident.createdAt).toLocaleString()}
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
+                      <span className="text-slate-400 font-semibold">PHƯƠNG TIỆN:</span>
+                      {selectedIncident.vehiclePlateNumber ? (
+                        <>
+                          <p className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                            {selectedIncident.vehiclePlateNumber}
+                          </p>
+                          <p className="text-slate-600 dark:text-slate-400">
+                            {[
+                              selectedIncident.vehicleType
+                                ? VEHICLE_TYPE_LABELS[selectedIncident.vehicleType] ?? selectedIncident.vehicleType
+                                : null,
+                              selectedIncident.vehicleBrand,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ') || '—'}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-slate-400">N/A</p>
+                      )}
+                    </div>
+
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
+                      <span className="text-slate-400 font-semibold flex items-center gap-1">
+                        <Clock size={12} /> THỜI GIAN:
+                      </span>
+                      <p className="text-slate-700 dark:text-slate-300">
+                        Ghi nhận: {formatDateTime(selectedIncident.createdAt)}
+                      </p>
+                      <p className="text-slate-700 dark:text-slate-300">
+                        Xử lý xong: {formatDateTime(selectedIncident.resolvedAt)}
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
+                      <span className="text-slate-400 font-semibold">ĐƠN HÀNG LIÊN QUAN:</span>
+                      <p className="font-mono text-slate-700 dark:text-slate-300 break-all">
+                        {selectedIncident.orderId || 'Không gắn với đơn nào'}
                       </p>
                     </div>
                   </div>
 
-                  {selectedIncident.evidenceImages && (
-                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-2">
-                      <span className="text-slate-400 font-semibold">HÌNH ẢNH BẰNG CHỨNG HỎNG HÓC:</span>
-                      <p className="font-mono text-[10px] text-blue-500 truncate">
-                        {selectedIncident.evidenceImages}
+                  {selectedIncident.lat != null && selectedIncident.lng != null && (
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
+                      <span className="text-slate-400 font-semibold flex items-center gap-1">
+                        <MapPin size={12} /> VỊ TRÍ GHI NHẬN:
+                      </span>
+                      <a
+                        href={`https://www.google.com/maps?q=${selectedIncident.lat},${selectedIncident.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono text-blue-500 hover:underline"
+                      >
+                        {selectedIncident.lat.toFixed(6)}, {selectedIncident.lng.toFixed(6)} — mở Google Maps
+                      </a>
+                    </div>
+                  )}
+
+                  {selectedIncident.driverConfirmationStatus && (
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
+                      <span className="text-slate-400 font-semibold">XÁC NHẬN AN TOÀN CỦA TÀI XẾ:</span>
+                      <p className="text-slate-700 dark:text-slate-300">
+                        {CONFIRMATION_LABELS[selectedIncident.driverConfirmationStatus]}
                       </p>
+                      <p className="text-slate-500">
+                        Hạn phản hồi: {formatDateTime(selectedIncident.driverConfirmationDeadline)}
+                      </p>
+                    </div>
+                  )}
+
+                  {parseEvidenceImages(selectedIncident.evidenceImages).length > 0 && (
+                    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-2">
+                      <span className="text-slate-400 font-semibold">HÌNH ẢNH BẰNG CHỨNG:</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {parseEvidenceImages(selectedIncident.evidenceImages).map((url) => (
+                          <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={url}
+                              alt="Bằng chứng sự cố"
+                              className="w-full h-32 object-cover rounded-lg border border-slate-200 dark:border-slate-800"
+                            />
+                          </a>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

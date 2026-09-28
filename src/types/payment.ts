@@ -104,6 +104,8 @@ export interface WithdrawalRequest {
   source?: 'BALANCE' | 'COLLATERAL';
   /** Ảnh VietQR để quét chuyển khoản tới người rút (chỉ có trong danh sách chờ duyệt). */
   transferQrUrl?: string | null;
+  /** Nội dung chuyển khoản gắn trong transferQrUrl. */
+  transferContent?: string | null;
   rejectReason?: string | null;
   processedBy?: string | null;
   requestedAt: string;
