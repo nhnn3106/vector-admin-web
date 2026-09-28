@@ -209,14 +209,21 @@ export interface VehicleBookingStatusUpdateRequest {
 export interface Incident {
   id: string;
   driverId: string;
+  driverName: string | null;
+  driverPhone: string | null;
+  driverNationalId: string | null;
   vehicleId: string | null;
-  taskId: string;
+  vehiclePlateNumber: string | null;
+  vehicleBrand: string | null;
+  vehicleType: VehicleType | null;
+  taskId: string | null;
+  orderId: string | null;
   incidentType: IncidentType;
   severity: IncidentSeverity;
   description: string;
-  lat: number;
-  lng: number;
-  evidenceImages: string;
+  lat: number | null;
+  lng: number | null;
+  evidenceImages: string | null;
   status: IncidentStatus;
   createdAt: string;
   resolvedAt: string | null;

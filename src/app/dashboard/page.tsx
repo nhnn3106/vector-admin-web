@@ -1314,12 +1314,22 @@ export default function DashboardPage() {
                                 />
                                 <dl className="min-w-0 flex-1 space-y-1 text-[11px]">
                                   <div className="flex justify-between gap-2">
+                                    <dt className="text-amber-700">Số tiền</dt>
+                                    <dd className="font-bold text-amber-900">
+                                      {VND_FORMATTER.format(Number(depositQr.suggestedAmount) || walletShortfall)}đ
+                                    </dd>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
                                     <dt className="text-amber-700">Ngân hàng</dt>
                                     <dd className="font-semibold text-amber-900">{depositQr.bankName}</dd>
                                   </div>
                                   <div className="flex justify-between gap-2">
                                     <dt className="text-amber-700">Số tài khoản</dt>
-                                    <dd className="font-semibold text-amber-900">{depositQr.accountNumber}</dd>
+                                    <dd className="font-mono font-semibold text-amber-900">{depositQr.accountNumber}</dd>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <dt className="text-amber-700">Chủ tài khoản</dt>
+                                    <dd className="text-right font-semibold text-amber-900">{depositQr.accountHolder}</dd>
                                   </div>
                                   <div className="flex justify-between gap-2">
                                     <dt className="text-amber-700">Nội dung</dt>

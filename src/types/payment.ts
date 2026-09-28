@@ -33,8 +33,6 @@ export interface Wallet {
   balance: number;
   /** Tiền đang giữ cho các đơn chưa hoàn thành (escrow ký quỹ theo đơn). */
   holdBalance: number;
-  /** Ví ký quỹ của tài xế. */
-  depositBalance: number;
   /** Dư nợ vay ký quỹ. */
   marginLoanBalance: number;
   creditLimit: number;
@@ -106,6 +104,8 @@ export interface WithdrawalRequest {
   source?: 'BALANCE' | 'COLLATERAL';
   /** Ảnh VietQR để quét chuyển khoản tới người rút (chỉ có trong danh sách chờ duyệt). */
   transferQrUrl?: string | null;
+  /** Nội dung chuyển khoản gắn trong transferQrUrl. */
+  transferContent?: string | null;
   rejectReason?: string | null;
   processedBy?: string | null;
   requestedAt: string;

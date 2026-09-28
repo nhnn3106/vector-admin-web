@@ -247,11 +247,29 @@ export default function WithdrawalsPage() {
                 alt={`VietQR chuyển ${fmtVnd(qrFor.netAmount)} tới ${qrFor.accountHolder}`}
                 className="mt-4 w-full rounded-xl border border-slate-100"
               />
-              <div className="mt-3 space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                <p><span className="text-slate-400">Người nhận:</span> {qrFor.accountHolder}</p>
-                <p><span className="text-slate-400">Tài khoản:</span> {qrFor.accountNumber} · {qrFor.bankName}</p>
-                <p><span className="text-slate-400">Số tiền:</span> <span className="font-bold">{fmtVnd(qrFor.netAmount)}</span></p>
-              </div>
+              {/* Đối chiếu với màn xác nhận của app ngân hàng sau khi quét. */}
+              <dl className="mt-3 space-y-1.5 text-xs">
+                {[
+                  ['Số tiền', fmtVnd(qrFor.netAmount)],
+                  ['Ngân hàng', qrFor.bankName],
+                  ['Số tài khoản', qrFor.accountNumber],
+                  ['Chủ tài khoản', qrFor.accountHolder],
+                  ['Nội dung', qrFor.transferContent],
+                ]
+                  .filter(([, value]) => !!value)
+                  .map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-3">
+                      <dt className="text-slate-400 flex-shrink-0">{label}</dt>
+                      <dd
+                        className={`text-right break-all font-semibold ${
+                          label === 'Số tiền' ? 'text-emerald-600' : 'text-slate-700 dark:text-slate-200'
+                        } ${label === 'Số tài khoản' || label === 'Nội dung' ? 'font-mono' : ''}`}
+                      >
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
               <p className="mt-3 text-[11px] text-slate-400">
                 Quét bằng app ngân hàng để chuyển đúng số tiền và nội dung, rồi bấm &ldquo;Đã chuyển khoản&rdquo;.
               </p>
