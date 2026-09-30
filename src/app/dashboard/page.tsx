@@ -22,7 +22,7 @@ import { useGetWalletByUserIdQuery, useGetDepositQrQuery } from '@/store/api/pay
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isTerminalOrderStatus, LIVE_ORDER_STATUSES } from '@/lib/order';
+import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isFinishedOrder, LIVE_ORDER_STATUSES } from '@/lib/order';
 import { isRatableOrder } from '../../lib/membership';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
@@ -208,6 +208,15 @@ export default function DashboardPage() {
   const [routeProgress, setRouteProgress] = useState<number>(0);
   const [routeInfo, setRouteInfo] = useState<{distance: number, duration: number} | null>(null);
   const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
+  // Giá cước gốc = cước theo quãng đường, trước mọi phụ phí và ưu đãi. surgeFee
+  // là tổng các phụ phí (cao điểm + mưa + cung – cầu) đã tính trên giá làm tròn,
+  // nên gốc + phụ phí − ưu đãi luôn cộng đúng bằng tổng giá cước.
+  const pricingQuoteFareBeforeAdjustments = pricingQuote
+    ? (pricingQuote.baseShippingFee ?? pricingQuote.shippingFee + (pricingQuote.tierDiscountAmount ?? 0))
+      - (pricingQuote.surgeFee ?? 0)
+    : 0;
+  const pricingQuoteHasAdjustments = !!pricingQuote
+    && ((pricingQuote.surgeFee ?? 0) > 0 || (pricingQuote.tierDiscountAmount ?? 0) > 0);
   const [isPricingQuoteLoading, setIsPricingQuoteLoading] = useState(false);
   const [pricingQuoteError, setPricingQuoteError] = useState<string | null>(null);
   // Tăng lên để báo giá lại: báo giá sắp hết hạn giữ giá, hoặc server từ chối báo giá cũ.
@@ -370,7 +379,7 @@ export default function DashboardPage() {
 
         const result = await response.json();
         const ordersWithHistories = (result.data?.content || []).filter(
-          (order: any) => !isTerminalOrderStatus(order.status),
+          (order: any) => !isFinishedOrder(order),
         );
 
         if (!isCurrent) return;
@@ -436,7 +445,7 @@ export default function DashboardPage() {
 
           const refreshedOrder = result.data;
           setActiveOrders((current) => {
-            if (isTerminalOrderStatus(refreshedOrder.status)) {
+            if (isFinishedOrder(refreshedOrder)) {
               return current.filter((order) => order.id !== refreshedOrder.id);
             }
             const isKnownOrder = current.some((order) => order.id === refreshedOrder.id);
@@ -457,7 +466,7 @@ export default function DashboardPage() {
             toast.success(
               refreshedOrder.status === 'DELIVERED'
                 ? `Đơn ${refreshedOrder.orderCode} đã giao xong — hãy đánh giá tài xế.`
-                : `Đơn ${refreshedOrder.orderCode} đã chốt (giao một phần) — hãy đánh giá tài xế đã giao.`,
+                : `Đơn ${refreshedOrder.orderCode} đã giao một phần — hãy đánh giá tài xế đã giao xong.`,
             );
           }
           if (refreshedOrder.status !== 'CREATED') setDispatchAttention(null);
@@ -1172,6 +1181,11 @@ export default function DashboardPage() {
             <OrderTrackingPanel
               order={activeOrder}
               dispatchAttention={dispatchAttention}
+              currentUserId={userProfileData?.data?.id}
+              onOrderUpdated={(updated) => {
+                if (!updated) return;
+                setActiveOrder((current: any) => (current?.id === updated.id ? { ...current, ...updated } : current));
+              }}
               onBack={() => {
                 setActiveOrder(null);
                 setDispatchAttention(null);
@@ -1407,17 +1421,16 @@ export default function DashboardPage() {
                     <p className="text-red-600" role="alert">{pricingQuoteError}</p>
                   ) : pricingQuote ? (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between text-slate-body">
-                        <span>Phí vận chuyển</span>
-                        <span className="font-semibold text-slate-heading">
-                          {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
-                            <span className="mr-2 text-xs font-normal text-slate-muted line-through">
-                              {VND_FORMATTER.format(pricingQuote.baseShippingFee ?? pricingQuote.shippingFee)}đ
-                            </span>
-                          )}
-                          {VND_FORMATTER.format(pricingQuote.shippingFee)}đ
-                        </span>
-                      </div>
+                      {pricingQuoteHasAdjustments && (
+                        <div className="flex items-center justify-between text-slate-body">
+                          <span>
+                            Giá cước gốc ({pricingQuote.distanceKm.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} km)
+                          </span>
+                          <span className="font-semibold text-slate-heading">
+                            {VND_FORMATTER.format(pricingQuoteFareBeforeAdjustments)}đ
+                          </span>
+                        </div>
+                      )}
                       <p className="rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-muted">
                         Báo giá cho {pricingQuote.packageCount} kiện • {pricingQuote.totalWeightKg.toFixed(1)} kg • {pricingQuote.totalVolumeCbm.toFixed(3)} m³
                       </p>
@@ -1451,6 +1464,14 @@ export default function DashboardPage() {
                           <span className="font-semibold">−{VND_FORMATTER.format(pricingQuote.tierDiscountAmount ?? 0)}đ</span>
                         </div>
                       )}
+                      <div
+                        className={`flex items-center justify-between text-slate-body ${
+                          pricingQuoteHasAdjustments ? 'border-t border-border-strong/60 pt-2' : ''
+                        }`}
+                      >
+                        <span className={pricingQuoteHasAdjustments ? 'font-medium text-slate-heading' : ''}>Tổng giá cước</span>
+                        <span className="font-semibold text-slate-heading">{VND_FORMATTER.format(pricingQuote.shippingFee)}đ</span>
+                      </div>
                       {pricingQuote.quoteExpiresAt && (
                         <p className="text-xs text-slate-muted">
                           Giữ giá này đến {new Date(pricingQuote.quoteExpiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}; sau đó giá tự cập nhật.
@@ -1487,7 +1508,7 @@ export default function DashboardPage() {
                    </p>
                  )}
                  <div className="flex justify-between items-end mb-4 px-2">
-                    <span className="text-slate-muted font-medium">Phí vận chuyển (Tạm tính)</span>
+                    <span className="text-slate-muted font-medium">Tổng giá cước (tạm tính)</span>
                     <span className="text-2xl font-bold text-orange-500">
                       {pricingQuote ? `${VND_FORMATTER.format(pricingQuote.shippingFee)}đ` : '0đ'}
                     </span>
@@ -1522,7 +1543,10 @@ export default function DashboardPage() {
         {/* Sliding Location Details Panel */}
         {showOrderDetails && (
           <div className="absolute top-0 left-0 h-full z-20">
-            <OrderDetailsPanel 
+            <OrderDetailsPanel
+              // Panel bị gỡ khỏi cây mỗi lần đóng; truyền lại bản đã lưu để mở
+              // lại không reset về kiện mặc định.
+              initialData={orderDetails}
               onClose={() => setShowOrderDetails(false)}
               onSave={(data) => {
                 setOrderDetails(data);

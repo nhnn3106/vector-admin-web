@@ -8,6 +8,8 @@ import toast from 'react-hot-toast';
 import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { DriverRatingPanel } from '../../../components/rating/DriverRatingPanel';
+import { CancelOrderDialog } from '../../../components/ui/CancelOrderDialog';
+import { hasDeliveredUnits, isCancellableOrder } from '../../../lib/order';
 import { StarRating } from '../../../components/rating/StarRating';
 import {
   DriverRating,
@@ -17,19 +19,6 @@ import {
   isRatableOrder,
   ratingKey,
 } from '../../../lib/membership';
-
-// Đơn ở các trạng thái này chưa giao xong nên vẫn huỷ được — khớp đúng logic
-// phía OrderServiceImpl.cancelOrder (chặn DELIVERED/CANCELED, còn RETURNING/
-// RETURNED tuy kỹ thuật gọi được nhưng không còn ý nghĩa nên cũng ẩn nút).
-// DELAYED (đơn có sự cố nhẹ giữa đường — kẹt xe, hỏng xe...) cũng huỷ được
-// bình thường, backend không chặn (chỉ chặn khi chính shipment unit bị đánh
-// dấu DELAYED do 1 stop FAILED, không phải khi order.status = DELAYED do báo
-// sự cố qua /api/v1/incidents) — thiếu DELAYED ở đây là sót, không phải chủ ý.
-const CANCELLABLE_STATUSES = new Set([
-  'CREATED', 'PARTIALLY_ASSIGNED', 'ASSIGNED', 'PICKING_UP',
-  'PARTIALLY_PICKED_UP', 'PICKED_UP', 'PARTIALLY_IN_TRANSIT', 'IN_TRANSIT',
-  'DELAYED',
-]);
 
 // Map order statuses to display formatting
 // Khoá phải khớp enum OrderStatus của order-service: CANCELED một chữ L, và
@@ -96,7 +85,6 @@ export default function OrderHistoryPage() {
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<any>(null);
-  const [isCancelling, setIsCancelling] = useState(false);
   const [ratings, setRatings] = useState<Record<string, DriverRating>>({});
   const [ratingTarget, setRatingTarget] = useState<any>(null);
 
@@ -269,27 +257,10 @@ export default function OrderHistoryPage() {
     };
   };
 
-  const handleConfirmCancel = async () => {
-    if (!cancelTarget) return;
-    setIsCancelling(true);
-    try {
-      const params = new URLSearchParams({ reason: 'Huỷ bởi doanh nghiệp từ trang lịch sử đơn hàng' });
-      if (userProfileData?.data?.id) params.set('cancelledByUserId', userProfileData.data.id);
-      const res = await authFetch(`/api/v1/orders/${cancelTarget.id}/cancel?${params.toString()}`, { method: 'POST' });
-      const result = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(result?.message || 'Không thể huỷ đơn hàng.');
-      }
-      const updated = result?.data;
-      setOrders((prev) => prev.map((o) => (o.id === cancelTarget.id ? { ...o, ...updated } : o)));
-      setSelectedOrder((prev: any) => (prev?.id === cancelTarget.id ? { ...prev, ...updated } : prev));
-      toast.success(`Đã huỷ đơn ${cancelTarget.orderCode}.`);
-      setCancelTarget(null);
-    } catch (error: any) {
-      toast.error(error.message || 'Không thể huỷ đơn hàng.');
-    } finally {
-      setIsCancelling(false);
-    }
+  const handleOrderCancelled = (updated: any) => {
+    if (!cancelTarget || !updated) return;
+    setOrders((prev) => prev.map((o) => (o.id === cancelTarget.id ? { ...o, ...updated } : o)));
+    setSelectedOrder((prev: any) => (prev?.id === cancelTarget.id ? { ...prev, ...updated } : prev));
   };
 
   return (
@@ -553,13 +524,13 @@ export default function OrderHistoryPage() {
                                 Đánh giá
                               </button>
                             )}
-                            {CANCELLABLE_STATUSES.has(order.status) && (
+                            {isCancellableOrder(order) && (
                               <button
                                 onClick={() => setCancelTarget(order)}
                                 className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
                               >
                                 <Ban className="w-4 h-4" />
-                                Huỷ đơn
+                                {hasDeliveredUnits(order) ? 'Huỷ kiện chưa giao' : 'Huỷ đơn'}
                               </button>
                             )}
                           </div>
@@ -737,14 +708,14 @@ export default function OrderHistoryPage() {
 
             </div>
 
-            {CANCELLABLE_STATUSES.has(selectedOrder.status) && (
+            {isCancellableOrder(selectedOrder) && (
               <div className="px-6 py-4 border-t border-border-strong bg-slate-50/50 flex justify-end">
                 <button
                   onClick={() => setCancelTarget(selectedOrder)}
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
                 >
                   <Ban className="w-4 h-4" />
-                  Huỷ đơn hàng này
+                  {hasDeliveredUnits(selectedOrder) ? 'Huỷ các kiện chưa giao' : 'Huỷ đơn hàng này'}
                 </button>
               </div>
             )}
@@ -796,46 +767,13 @@ export default function OrderHistoryPage() {
 
       {/* Cancel Confirmation Modal */}
       {cancelTarget && (
-        <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
-          role="presentation"
-          onMouseDown={() => {
-            if (!isCancelling) setCancelTarget(null);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            className="w-full max-w-sm rounded-2xl border border-white/70 bg-white p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)]"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-600">Huỷ đơn hàng</p>
-            <h2 className="mt-2 text-lg font-bold tracking-tight text-slate-900">
-              Huỷ đơn {cancelTarget.orderCode}?
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Đơn sẽ chuyển sang trạng thái Đã huỷ. Nếu đã đặt trước (PREPAID), phí ship đang giữ sẽ được hoàn lại vào ví ngay. Hành động này không thể hoàn tác.
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setCancelTarget(null)}
-                disabled={isCancelling}
-                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Đóng
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmCancel}
-                disabled={isCancelling}
-                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isCancelling ? 'Đang huỷ...' : 'Xác nhận huỷ đơn'}
-              </button>
-            </div>
-          </section>
-        </div>
+        <CancelOrderDialog
+          order={cancelTarget}
+          cancelledByUserId={userProfileData?.data?.id}
+          source="trang lịch sử đơn hàng"
+          onClose={() => setCancelTarget(null)}
+          onCancelled={handleOrderCancelled}
+        />
       )}
     </div>
   );

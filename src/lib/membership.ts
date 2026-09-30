@@ -63,33 +63,39 @@ export const formatPercent = (rate: number | null | undefined, digits = 0) =>
 const TERMINAL_UNIT_STATUSES = new Set(['DELIVERED', 'CANCELED', 'RETURNED']);
 
 /**
- * Đơn đã chốt kết quả nên chấm sao được — khớp DriverRatingService#isRatable:
- * giao hết (DELIVERED), hoặc giao một phần mà các kiện còn lại đã huỷ/hoàn
- * (không còn kiện nào đang chạy).
+ * Đơn đã có ít nhất một kiện giao thành công — khớp DriverRatingService#isRatable.
+ * Đơn chia nhiều xe: tài xế giao xong phần mình là chấm được ngay, không phải
+ * chờ các xe khác (ai được chấm xem getRatableDriverIds).
  */
 export function isRatableOrder(order: any): boolean {
-  if (order?.status === 'DELIVERED') return true;
-  if (order?.status !== 'PARTIALLY_DELIVERED') return false;
-  const units = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
-  return units.length > 0 && units.every((unit: any) => TERMINAL_UNIT_STATUSES.has(unit?.status));
+  return order?.status === 'DELIVERED' || order?.status === 'PARTIALLY_DELIVERED';
 }
 
 /**
- * Tài xế đã thực sự giao kiện của đơn — khớp luật backend
- * (DriverRatingService#ratableDriverIds): kiện DELIVERED thì lấy tài xế của
- * kiện; đơn cũ không có kiện thì lấy tài xế của đơn.
+ * Tài xế đã giao xong phần của mình — khớp DriverRatingService#ratableDriverIds:
+ * có ít nhất một kiện DELIVERED và mọi kiện của tài xế đó đã chốt (giao / huỷ /
+ * hoàn). Kiện chưa từng lên xe (CREATED, hoặc CANCELED không có tài xế) không
+ * thuộc ai — không rơi về tài xế của đơn, nếu không một kiện đang chờ xe sẽ chặn
+ * việc chấm tài xế đã giao. Đơn cũ không có kiện thì lấy tài xế của đơn.
  */
 export function getRatableDriverIds(order: any): string[] {
   const units = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
   if (units.length === 0) {
     return order?.driverId ? [order.driverId] : [];
   }
-  return [...new Set(
-    units
-      .filter((unit: any) => unit?.status === 'DELIVERED')
-      .map((unit: any) => unit?.driverId || order?.driverId)
-      .filter(Boolean),
-  )] as string[];
+  const perUnitDrivers = units.some((unit: any) => unit?.driverId);
+  const unitsByDriver = new Map<string, any[]>();
+  for (const unit of units) {
+    const neverCarried = unit?.status === 'CREATED' || unit?.status === 'CANCELED';
+    const driverId = unit?.driverId || (perUnitDrivers && neverCarried ? null : order?.driverId);
+    if (!driverId) continue;
+    unitsByDriver.set(driverId, [...(unitsByDriver.get(driverId) || []), unit]);
+  }
+  return [...unitsByDriver.entries()]
+    .filter(([, driverUnits]) =>
+      driverUnits.some((unit) => unit?.status === 'DELIVERED')
+      && driverUnits.every((unit) => TERMINAL_UNIT_STATUSES.has(unit?.status)))
+    .map(([driverId]) => driverId);
 }
 
 async function readData<T>(response: Response, fallbackMessage: string): Promise<T> {

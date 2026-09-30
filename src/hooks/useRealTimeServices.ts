@@ -5,7 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { API_CONFIG } from '@/config/api';
-import { getAssignedDriverIds, isTerminalOrderStatus } from '@/lib/order';
+import { getAssignedDriverIds, isFinishedOrder } from '@/lib/order';
 
 interface UseRealTimeServicesOptions {
   trackedOrders: any[];
@@ -46,7 +46,7 @@ export function useRealTimeServices({
   onDispatchAttentionRef.current = onDispatchAttention;
   onOrderStatusChangedRef.current = onOrderStatusChanged;
 
-  const liveOrders = trackedOrders.filter((order) => !isTerminalOrderStatus(order?.status));
+  const liveOrders = trackedOrders.filter((order) => !isFinishedOrder(order));
   const liveOrdersRef = useRef(liveOrders);
   liveOrdersRef.current = liveOrders;
 
