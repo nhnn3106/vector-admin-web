@@ -1,8 +1,9 @@
 import React from 'react';
-import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft, Star } from 'lucide-react';
+import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft, Star, Ban } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverIdsForOrder } from '@/lib/order';
+import { getAssignedDriverIdsForOrder, hasDeliveredUnits, isCancellableOrder } from '@/lib/order';
+import { CancelOrderDialog } from './CancelOrderDialog';
 import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
 import { ManifestEtaTimeline } from './ManifestEtaTimeline';
 import { DriverRatingPanel } from '../rating/DriverRatingPanel';
@@ -28,9 +29,14 @@ interface OrderTrackingPanelProps {
   order: any;
   onBack: () => void;
   dispatchAttention?: { reason: string; timestamp?: string } | null;
+  /** IAM id doanh nghiệp đang xem — ghi vào lịch sử khi huỷ. */
+  currentUserId?: string;
+  /** Đơn vừa đổi do thao tác trên panel (vd. huỷ kiện chưa giao). */
+  onOrderUpdated?: (updated: any) => void;
 }
 
-export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTrackingPanelProps) {
+export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUserId, onOrderUpdated }: OrderTrackingPanelProps) {
+  const [showCancelDialog, setShowCancelDialog] = React.useState(false);
   // Một đơn có thể tách nhiều kiện, mỗi kiện do một tài xế khác nhau đảm nhận
   // cùng lúc — nên đây là danh sách, không còn một driverId duy nhất.
   const assignedDriverIds = getAssignedDriverIdsForOrder(order);
@@ -228,7 +234,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
             <p className="text-xs text-slate-muted mb-3">
               {order.status === 'DELIVERED'
                 ? 'Đơn đã giao xong. Đánh giá của bạn giúp xếp hạng tài xế.'
-                : 'Đơn đã giao một phần, phần còn lại đã huỷ/hoàn. Bạn đánh giá được các tài xế đã giao thành công.'}
+                : 'Đơn đã giao một phần. Bạn đánh giá được ngay các tài xế đã giao xong phần kiện của mình.'}
             </p>
             <DriverRatingPanel
               order={order}
@@ -242,6 +248,36 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention }: OrderTr
               compact
             />
           </div>
+        )}
+
+        {isCancellableOrder(order) && (
+          <div className="bg-white rounded-xl p-4 shadow-sm border border-red-100">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-slate-muted">
+                {hasDeliveredUnits(order)
+                  ? 'Không cần giao các kiện còn lại? Kiện đã giao giữ nguyên.'
+                  : 'Không cần giao đơn này nữa?'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowCancelDialog(true)}
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100"
+              >
+                <Ban size={16} />
+                {hasDeliveredUnits(order) ? 'Huỷ kiện chưa giao' : 'Huỷ đơn'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showCancelDialog && (
+          <CancelOrderDialog
+            order={order}
+            cancelledByUserId={currentUserId}
+            source="màn theo dõi đơn"
+            onClose={() => setShowCancelDialog(false)}
+            onCancelled={(updated) => onOrderUpdated?.(updated)}
+          />
         )}
 
         <OrderProgressDetails

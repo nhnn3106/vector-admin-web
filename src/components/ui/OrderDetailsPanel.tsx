@@ -21,6 +21,9 @@ interface OrderItem {
 }
 
 interface OrderDetailsPanelProps {
+  /** Bản đã lưu lần trước (kết quả onSave); không có thì bắt đầu bằng một kiện mặc định. */
+  initialData?: any;
+  initialCod?: number;
   onClose: () => void;
   onSave: (data: any) => void;
 }
@@ -51,7 +54,7 @@ const validateNumericField = (field: NumericField, raw: string): string | null =
   return null;
 };
 
-export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: OrderDetailsPanelProps & { initialData?: any, initialCod?: number }) {
+export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: OrderDetailsPanelProps) {
   const nextItemId = useRef(0);
   const createItem = (item: Partial<OrderItem> = {}): OrderItem => ({
     id: nextItemId.current++,
