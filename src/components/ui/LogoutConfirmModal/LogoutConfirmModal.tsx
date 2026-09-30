@@ -60,7 +60,7 @@ export function LogoutConfirmModal({
             disabled={isPending}
             className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
           >
-            Hủy
+            Huỷ
           </button>
           <button
             type="button"

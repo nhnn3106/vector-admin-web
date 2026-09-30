@@ -66,6 +66,13 @@ export interface OrderHistory {
   evidenceImageUrl?: string | null;
   /** Legacy cached payloads only; the current API uses description. */
   notes?: string;
+  /**
+   * Set when the row is not a status change: DISPATCH_ATTENTION (dispatcher
+   * needs a human), DRIVER_ARRIVED (driver confirmed arrival, status unchanged),
+   * PAYMENT_ATTENTION (driver escrow could not be held). Null for normal rows
+   * and for rows written before the field existed.
+   */
+  eventType?: "DISPATCH_ATTENTION" | "DRIVER_ARRIVED" | "PAYMENT_ATTENTION" | string | null;
   createdAt: string;
 }
 

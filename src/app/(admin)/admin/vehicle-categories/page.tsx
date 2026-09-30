@@ -300,7 +300,7 @@ export default function VehicleCategoriesPage() {
                     onClick={() => setIsModalOpen(false)}
                     className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 text-sm font-semibold"
                   >
-                    Hủy
+                    Huỷ
                   </button>
                   <button
                     type="submit"

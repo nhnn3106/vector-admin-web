@@ -36,8 +36,43 @@ const statusLabels: Record<string, string> = {
   RETURNING: "Đang hoàn hàng",
   RETURNED: "Đã hoàn hàng",
   // order-service viết CANCELED một chữ L (enum OrderStatus).
-  CANCELED: "Đơn đã hủy",
+  CANCELED: "Đơn đã huỷ",
 };
+
+/** Note the driver app sends with ARRIVED (rows written before eventType existed). */
+const LEGACY_ARRIVAL_NOTE = "Driver confirmed arrival at the stop.";
+
+const arrivalLabels: Partial<Record<string, string>> = {
+  PICKING_UP: "Tài xế đã đến điểm lấy hàng",
+  IN_TRANSIT: "Tài xế đã đến điểm giao hàng",
+  RETURNING: "Tài xế đã đến điểm hoàn hàng",
+};
+
+type RowKind = "STATUS" | "ARRIVED" | "DISPATCH_ATTENTION" | "PAYMENT_ATTENTION";
+
+/**
+ * What a timeline row represents. order-service tags rows that are not a
+ * status change with `eventType`. Older rows have no tag: the driver's arrival
+ * is recognised by the app's fixed note, and a dispatcher attention note is a
+ * system row (no driver) repeating the previous status. The old rule "repeats
+ * the previous status => needs manual dispatch" also matched every arrival.
+ */
+function rowKind(history: TimelineHistory, previous?: TimelineHistory): RowKind {
+  switch (history.eventType) {
+    case "DRIVER_ARRIVED":
+      return "ARRIVED";
+    case "DISPATCH_ATTENTION":
+      return "DISPATCH_ATTENTION";
+    case "PAYMENT_ATTENTION":
+      return "PAYMENT_ATTENTION";
+  }
+  if (history.eventType) return "STATUS";
+  if (history.description?.trim() === LEGACY_ARRIVAL_NOTE) return "ARRIVED";
+  if (previous && previous.status === history.status && !history.driverId) {
+    return "DISPATCH_ATTENTION";
+  }
+  return "STATUS";
+}
 
 function formatDate(value?: string): string {
   if (!value) return "Vừa cập nhật";
@@ -95,14 +130,23 @@ export function OrderProgressDetails({
                 typeof history.evidenceImageUrl === "string"
                   ? history.evidenceImageUrl.trim()
                   : "";
-              // A history row that repeats the previous row's status never
-              // represents a real lifecycle change — dispatcher-service logs
-              // "needs manual attention" retry notes this way, reusing the
-              // order's current (unchanged) status and putting the actual
-              // message in `description`. Render those as attention notes
-              // instead of a duplicate status headline.
+              const kind = rowKind(history, histories[index - 1]);
               const isAttentionNote =
-                index > 0 && histories[index - 1].status === history.status;
+                kind === "DISPATCH_ATTENTION" || kind === "PAYMENT_ATTENTION";
+              const title =
+                kind === "DISPATCH_ATTENTION"
+                  ? "Cần điều phối thủ công"
+                  : kind === "PAYMENT_ATTENTION"
+                    ? "Cần kiểm tra thanh toán"
+                    : kind === "ARRIVED"
+                      ? arrivalLabels[history.status] || "Tài xế đã đến điểm dừng"
+                      : statusLabels[history.status] || history.status;
+              // The app's fixed English arrival note adds nothing to the title.
+              const description =
+                kind === "ARRIVED" &&
+                history.description?.trim() === LEGACY_ARRIVAL_NOTE
+                  ? null
+                  : history.description;
               return (
                 <li
                   key={`${order?.id || ""}:${history.id || `${history.status}-${index}`}`}
@@ -118,13 +162,11 @@ export function OrderProgressDetails({
                   <p
                     className={`text-sm font-semibold ${isAttentionNote ? "text-amber-700" : "text-slate-heading"}`}
                   >
-                    {isAttentionNote
-                      ? "Cần điều phối thủ công"
-                      : statusLabels[history.status] || history.status}
+                    {title}
                   </p>
-                  {history.description && (
+                  {description && (
                     <p className="mt-0.5 text-sm text-slate-muted">
-                      {history.description}
+                      {description}
                     </p>
                   )}
                   <p className="mt-1 text-xs text-slate-400">
@@ -134,7 +176,7 @@ export function OrderProgressDetails({
                     <EvidenceImage
                       key={evidenceImageUrl}
                       src={evidenceImageUrl}
-                      alt={`Bằng chứng giao nhận (POD)${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${statusLabels[history.status] || history.status}, ${formatDate(history.createdAt || history.timestamp)}`}
+                      alt={`Bằng chứng giao nhận (POD)${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${title}, ${formatDate(history.createdAt || history.timestamp)}`}
                     />
                   )}
                 </li>

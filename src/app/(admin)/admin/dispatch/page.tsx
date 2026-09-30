@@ -137,7 +137,7 @@ export default function DispatchBoardPage() {
   } = useGetOrdersQuery({ status: 'CREATED', size: 100 });
 
   // Đơn cần điều phối lại nhanh: DELAYED (bị kẹt/thất bại giữa chừng) và
-  // CANCELED (đã hủy nhưng có thể còn kịp gán sang chuyến khác).
+  // CANCELED (đã huỷ nhưng có thể còn kịp gán sang chuyến khác).
   const { data: delayedOrdersData, refetch: refetchDelayedOrders } = useGetOrdersQuery({
     status: 'DELAYED',
     size: 50,
@@ -1118,7 +1118,7 @@ export default function DispatchBoardPage() {
               <div className="flex-1 overflow-y-auto p-2.5 space-y-2 no-scrollbar">
                 {redispatchOrders.length === 0 ? (
                   <p className="text-center text-[11px] text-slate-400 py-6 px-2">
-                    Không có đơn nào cần điều phối lại hoặc bị hủy.
+                    Không có đơn nào cần điều phối lại hoặc bị huỷ.
                   </p>
                 ) : (
                   redispatchOrders.map((order) => (
@@ -1142,7 +1142,7 @@ export default function DispatchBoardPage() {
                               : 'bg-orange-100 text-orange-700'
                           }`}
                         >
-                          {order.status === 'CANCELED' ? 'ĐÃ HỦY' : 'CẦN ĐIỀU PHỐI LẠI'}
+                          {order.status === 'CANCELED' ? 'ĐÃ HUỶ' : 'CẦN ĐIỀU PHỐI LẠI'}
                         </span>
                       </div>
                       <p className="truncate text-slate-500">
