@@ -655,7 +655,7 @@ export default function DriversPage() {
                     onClick={() => setIsDriverModalOpen(false)}
                     className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 text-sm font-semibold"
                   >
-                    Hủy
+                    Huỷ
                   </button>
                   <button
                     type="submit"
@@ -798,7 +798,7 @@ export default function DriversPage() {
                     onClick={() => setIsVehicleModalOpen(false)}
                     className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold select-none transition-colors"
                   >
-                    Hủy
+                    Huỷ
                   </button>
                   <button
                     type="submit"

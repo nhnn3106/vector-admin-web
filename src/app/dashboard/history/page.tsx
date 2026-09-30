@@ -49,7 +49,7 @@ const STATUS_CONFIG: Record<string, { bg: string, text: string, icon: any, label
   'DELAYED': { bg: 'bg-yellow-100', text: 'text-yellow-700', icon: Clock, label: 'Chậm trễ' },
   'RETURNING': { bg: 'bg-amber-100', text: 'text-amber-700', icon: Truck, label: 'Đang hoàn hàng' },
   'RETURNED': { bg: 'bg-amber-100', text: 'text-amber-700', icon: XCircle, label: 'Đã hoàn hàng' },
-  'CANCELED': { bg: 'bg-red-100', text: 'text-red-700', icon: XCircle, label: 'Đã hủy' },
+  'CANCELED': { bg: 'bg-red-100', text: 'text-red-700', icon: XCircle, label: 'Đã huỷ' },
 };
 
 const PAGE_SIZE = 20;

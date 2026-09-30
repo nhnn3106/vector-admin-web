@@ -436,7 +436,7 @@ export default function KycApprovalsPage() {
                         placeholder="Nhập lý do hồ sơ bị từ chối..."
                       />
                       <div className="flex gap-2 justify-end">
-                        <button onClick={() => setIsRejecting(false)} className="px-4 py-2 text-slate-500 text-sm font-semibold hover:bg-slate-100 rounded-lg">Hủy</button>
+                        <button onClick={() => setIsRejecting(false)} className="px-4 py-2 text-slate-500 text-sm font-semibold hover:bg-slate-100 rounded-lg">Huỷ</button>
                         <button onClick={() => handleRejectEnterprise(selectedEnterprise.id)} disabled={isSaving} className="px-4 py-2 bg-rose-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">Xác nhận Từ chối</button>
                       </div>
                     </div>
@@ -560,7 +560,7 @@ export default function KycApprovalsPage() {
                         placeholder="Nhập lý do hồ sơ bị từ chối..."
                       />
                       <div className="flex gap-2 justify-end">
-                        <button onClick={() => setIsRejecting(false)} className="px-4 py-2 text-slate-500 text-sm font-semibold hover:bg-slate-100 rounded-lg">Hủy</button>
+                        <button onClick={() => setIsRejecting(false)} className="px-4 py-2 text-slate-500 text-sm font-semibold hover:bg-slate-100 rounded-lg">Huỷ</button>
                         <button onClick={() => handleRejectDriver(selectedDriver.id)} disabled={isSaving} className="px-4 py-2 bg-rose-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">Xác nhận Từ chối</button>
                       </div>
                     </div>

@@ -80,7 +80,7 @@ export default function PaymentReviewsPage() {
             <p className="mt-1 text-sm text-slate-500">Ghi nhận đã kiểm tra và không ghi có. Quyết định cùng tài khoản reviewer sẽ được lưu trong mô tả giao dịch.</p>
             <textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={160} rows={4} className="mt-4 w-full rounded-xl border border-slate-300 bg-transparent p-3 text-sm outline-none focus:ring-2 focus:ring-violet-500" placeholder="Lý do đóng đối soát…" />
             <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => { setSelected(null); setReason(''); }} className="rounded-xl border px-4 py-2 text-sm font-semibold">Hủy</button>
+              <button onClick={() => { setSelected(null); setReason(''); }} className="rounded-xl border px-4 py-2 text-sm font-semibold">Huỷ</button>
               <button onClick={submitDismissal} disabled={isDismissing} className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{isDismissing ? 'Đang lưu…' : 'Xác nhận đóng'}</button>
             </div>
           </div>

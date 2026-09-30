@@ -46,6 +46,17 @@ type PricingQuote = {
   surgeMultiplier: number;
   surgeFee: number;
   peakTime: boolean;
+  /** Phần surgeFee do giờ cao điểm / do thiếu tài xế quanh điểm lấy. */
+  peakFee?: number;
+  demandFee?: number;
+  demandSurchargeRate?: number;
+  /** Phụ phí trời mưa: cường độ mưa (mm/h) lấy từ Open-Meteo tại điểm lấy/giao. */
+  rainFee?: number;
+  rainMmPerHour?: number | null;
+  rainSurchargeRate?: number;
+  /** Gửi kèm khi tạo đơn để giữ đúng giá này tới quoteExpiresAt. */
+  quoteId?: string;
+  quoteExpiresAt?: string;
   packageCount: number;
   totalWeightKg: number;
   totalVolumeCbm: number;
@@ -199,6 +210,8 @@ export default function DashboardPage() {
   const [pricingQuote, setPricingQuote] = useState<PricingQuote | null>(null);
   const [isPricingQuoteLoading, setIsPricingQuoteLoading] = useState(false);
   const [pricingQuoteError, setPricingQuoteError] = useState<string | null>(null);
+  // Tăng lên để báo giá lại: báo giá sắp hết hạn giữ giá, hoặc server từ chối báo giá cũ.
+  const [quoteRefreshNonce, setQuoteRefreshNonce] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'PREPAID'>('COD');
 
   const [showOrderDetails, setShowOrderDetails] = useState(false);
@@ -913,7 +926,19 @@ export default function DashboardPage() {
 
     fetchPricingQuote();
     return () => controller.abort();
-  }, [pickup, dropoff, orderDetails]);
+  }, [pickup, dropoff, orderDetails, quoteRefreshNonce]);
+
+  // Giá chỉ được giữ tới quoteExpiresAt (phụ phí cao điểm / cung – cầu đổi theo
+  // phút). Báo giá lại trước hạn 30 giây để nút tạo đơn luôn gửi một mã còn hạn.
+  useEffect(() => {
+    if (!pricingQuote?.quoteExpiresAt) return;
+    const refreshInMs = new Date(pricingQuote.quoteExpiresAt).getTime() - Date.now() - 30_000;
+    const timer = setTimeout(
+      () => setQuoteRefreshNonce((value) => value + 1),
+      Math.max(0, refreshInMs),
+    );
+    return () => clearTimeout(timer);
+  }, [pricingQuote?.quoteExpiresAt]);
 
   useEffect(() => {
     if (!routeData || !routeData.coordinates) return;
@@ -1009,6 +1034,8 @@ export default function DashboardPage() {
         customerId: userProfileData?.data?.id,
         enterpriseId: userProfileData?.data?.enterpriseProfile?.id,
         paymentMethod,
+        // Giữ đúng giá đang hiển thị; hết hạn thì server trả 409 và ta báo giá lại.
+        quoteId: pricingQuote?.quoteId,
         serviceType: orderDetails.serviceType,
         priorityType: 'NORMAL',
         notes: dropoffDetails.notes,
@@ -1047,6 +1074,10 @@ export default function DashboardPage() {
       });
 
       const data = await response.json().catch(() => null);
+      if (response.status === 409) {
+        // Báo giá hết hạn hoặc không còn khớp: lấy giá mới để doanh nghiệp xem lại.
+        setQuoteRefreshNonce((value) => value + 1);
+      }
       if (!response.ok) {
         const validationMessages = data?.data && typeof data.data === 'object'
           ? Object.values(data.data).join(' ')
@@ -1390,10 +1421,26 @@ export default function DashboardPage() {
                       <p className="rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-muted">
                         Báo giá cho {pricingQuote.packageCount} kiện • {pricingQuote.totalWeightKg.toFixed(1)} kg • {pricingQuote.totalVolumeCbm.toFixed(3)} m³
                       </p>
-                      {pricingQuote.surgeMultiplier > 1 && (
+                      {(pricingQuote.peakFee ?? (pricingQuote.peakTime ? pricingQuote.surgeFee : 0)) > 0 && (
                         <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
-                          <span className="font-medium">Phụ phí giờ cao điểm ×{pricingQuote.surgeMultiplier}</span>
-                          <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.surgeFee)}đ</span>
+                          <span className="font-medium">Phụ phí giờ cao điểm</span>
+                          <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.peakFee ?? pricingQuote.surgeFee)}đ</span>
+                        </div>
+                      )}
+                      {(pricingQuote.rainFee ?? 0) > 0 && (
+                        <div className="flex items-center justify-between rounded-md bg-sky-50 px-2 py-1.5 text-sky-700">
+                          <span className="font-medium">
+                            Phụ phí trời mưa ({(pricingQuote.rainMmPerHour ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} mm/h) +{Math.round((pricingQuote.rainSurchargeRate ?? 0) * 100)}%
+                          </span>
+                          <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.rainFee ?? 0)}đ</span>
+                        </div>
+                      )}
+                      {(pricingQuote.demandFee ?? 0) > 0 && (
+                        <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
+                          <span className="font-medium">
+                            Phụ phí khu vực đang thiếu tài xế +{Math.round((pricingQuote.demandSurchargeRate ?? 0) * 100)}%
+                          </span>
+                          <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.demandFee ?? 0)}đ</span>
                         </div>
                       )}
                       {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
@@ -1404,8 +1451,10 @@ export default function DashboardPage() {
                           <span className="font-semibold">−{VND_FORMATTER.format(pricingQuote.tierDiscountAmount ?? 0)}đ</span>
                         </div>
                       )}
-                      {!pricingQuote.peakTime && (
-                        <p className="text-xs text-slate-muted">Giá hiện tại chưa bao gồm phụ phí giờ cao điểm.</p>
+                      {pricingQuote.quoteExpiresAt && (
+                        <p className="text-xs text-slate-muted">
+                          Giữ giá này đến {new Date(pricingQuote.quoteExpiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}; sau đó giá tự cập nhật.
+                        </p>
                       )}
                     </div>
                   ) : null}
