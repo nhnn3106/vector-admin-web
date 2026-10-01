@@ -48,7 +48,7 @@ const arrivalLabels: Partial<Record<string, string>> = {
   RETURNING: "Tài xế đã đến điểm hoàn hàng",
 };
 
-type RowKind = "STATUS" | "ARRIVED" | "DISPATCH_ATTENTION" | "PAYMENT_ATTENTION";
+type RowKind = "STATUS" | "ARRIVED" | "DISPATCH_ATTENTION" | "PAYMENT_ATTENTION" | "DELIVERY_FAILED";
 
 /**
  * What a timeline row represents. order-service tags rows that are not a
@@ -65,6 +65,8 @@ function rowKind(history: TimelineHistory, previous?: TimelineHistory): RowKind 
       return "DISPATCH_ATTENTION";
     case "PAYMENT_ATTENTION":
       return "PAYMENT_ATTENTION";
+    case "DELIVERY_FAILED":
+      return "DELIVERY_FAILED";
   }
   if (history.eventType) return "STATUS";
   if (history.description?.trim() === LEGACY_ARRIVAL_NOTE) return "ARRIVED";
@@ -133,8 +135,11 @@ export function OrderProgressDetails({
               const kind = rowKind(history, histories[index - 1]);
               const isAttentionNote =
                 kind === "DISPATCH_ATTENTION" || kind === "PAYMENT_ATTENTION";
-              const title =
-                kind === "DISPATCH_ATTENTION"
+              // Tài xế báo không giao được (kèm lý do + ảnh hiện trường).
+              const isFailure = kind === "DELIVERY_FAILED";
+              const title = isFailure
+                ? "Giao không thành công"
+                : kind === "DISPATCH_ATTENTION"
                   ? "Cần điều phối thủ công"
                   : kind === "PAYMENT_ATTENTION"
                     ? "Cần kiểm tra thanh toán"
@@ -153,14 +158,14 @@ export function OrderProgressDetails({
                   className="relative pb-5 last:pb-0"
                 >
                   <span
-                    className={`absolute -left-[30px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ${isAttentionNote ? "bg-amber-400" : isLatest ? "bg-primary-600" : "bg-slate-300"}`}
+                    className={`absolute -left-[30px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ${isFailure ? "bg-red-500" : isAttentionNote ? "bg-amber-400" : isLatest ? "bg-primary-600" : "bg-slate-300"}`}
                   >
-                    {isLatest && !isAttentionNote && (
+                    {isLatest && !isAttentionNote && !isFailure && (
                       <CheckCircle2 size={10} className="text-white" />
                     )}
                   </span>
                   <p
-                    className={`text-sm font-semibold ${isAttentionNote ? "text-amber-700" : "text-slate-heading"}`}
+                    className={`text-sm font-semibold ${isFailure ? "text-red-700" : isAttentionNote ? "text-amber-700" : "text-slate-heading"}`}
                   >
                     {title}
                   </p>
@@ -176,7 +181,7 @@ export function OrderProgressDetails({
                     <EvidenceImage
                       key={evidenceImageUrl}
                       src={evidenceImageUrl}
-                      alt={`Bằng chứng giao nhận (POD)${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${title}, ${formatDate(history.createdAt || history.timestamp)}`}
+                      alt={`${isFailure ? "Ảnh hiện trường giao không thành công" : "Bằng chứng giao nhận (POD)"}${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${title}, ${formatDate(history.createdAt || history.timestamp)}`}
                     />
                   )}
                 </li>
