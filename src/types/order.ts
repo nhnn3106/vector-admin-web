@@ -72,7 +72,7 @@ export interface OrderHistory {
    * PAYMENT_ATTENTION (driver escrow could not be held). Null for normal rows
    * and for rows written before the field existed.
    */
-  eventType?: "DISPATCH_ATTENTION" | "DRIVER_ARRIVED" | "PAYMENT_ATTENTION" | string | null;
+  eventType?: "DISPATCH_ATTENTION" | "DRIVER_ARRIVED" | "PAYMENT_ATTENTION" | "DELIVERY_FAILED" | string | null;
   createdAt: string;
 }
 
