@@ -25,6 +25,12 @@ const StatusBadge = ({ status }: { status: VerifyStatus }) => (
 );
 
 /** Kết quả duyệt trước đó (người/lúc duyệt, lý do từ chối) cho hồ sơ không còn chờ duyệt. */
+const REFRIGERATION_LABELS: Record<string, string> = {
+  NONE: 'Thùng thường',
+  CHILLED: 'Bảo ôn / hàng mát (0–8°C)',
+  FROZEN: 'Đông lạnh (≤ −18°C)',
+};
+
 const ReviewInfo = ({ status, verifiedAt, rejectReason }: { status: VerifyStatus; verifiedAt?: string | null; rejectReason?: string | null }) => {
   if (status === 'PENDING') return null;
   return (
@@ -62,6 +68,9 @@ export default function KycApprovalsPage() {
   const [selectedEnterpriseId, setSelectedEnterpriseId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<string>('');
   const [isRejecting, setIsRejecting] = useState(false);
+  // Quyết định riêng cho năng lực lạnh khi xe khai là xe lạnh theo đăng kiểm.
+  const [refrigerationDecision, setRefrigerationDecision] = useState<'approve' | 'reject' | null>(null);
+  const [refrigerationRejectReason, setRefrigerationRejectReason] = useState('');
 
   const pendingDrivers = driversData?.content || [];
   const pendingEnterprises = enterprisesData?.content || [];
@@ -71,8 +80,26 @@ export default function KycApprovalsPage() {
 
   // DRIVER ACTIONS
   const handleApproveDriver = async (driverId: string) => {
+    const coldVehicle = !!selectedDriver?.vehicleRefrigeration && selectedDriver.vehicleRefrigeration !== 'NONE';
+    if (coldVehicle && !refrigerationDecision) {
+      toast.error('Xe khai là xe lạnh: hãy xác nhận hoặc từ chối năng lực lạnh trước.');
+      return;
+    }
+    if (coldVehicle && refrigerationDecision === 'reject' && !refrigerationRejectReason.trim()) {
+      toast.error('Vui lòng nhập lý do từ chối năng lực lạnh.');
+      return;
+    }
     try {
-      await verifyDriver({ id: driverId, body: { status: 'APPROVED' } }).unwrap();
+      await verifyDriver({
+        id: driverId,
+        body: coldVehicle
+          ? {
+              status: 'APPROVED',
+              refrigerationApproved: refrigerationDecision === 'approve',
+              refrigerationRejectReason: refrigerationDecision === 'reject' ? refrigerationRejectReason.trim() : undefined,
+            }
+          : { status: 'APPROVED' },
+      }).unwrap();
       toast.success('Đã duyệt tài xế thành công!');
       setIsDetailOpen(false);
       setIsRejecting(false);
@@ -133,6 +160,8 @@ export default function KycApprovalsPage() {
     setIsDetailOpen(true);
     setIsRejecting(false);
     setRejectReason('');
+    setRefrigerationDecision(null);
+    setRefrigerationRejectReason('');
   };
 
   const handleInspectEnterprise = (enterpriseId: string) => {
@@ -536,6 +565,49 @@ export default function KycApprovalsPage() {
                           <p className="text-slate-500 text-xs font-semibold">HẠN ĐĂNG KIỂM</p>
                           <p className="font-mono text-slate-800 dark:text-slate-200">{selectedDriver.vehicleInspectionExpiryDate || '—'}</p>
                         </div>
+                        <div>
+                          <p className="text-slate-500 text-xs font-semibold">NĂNG LỰC LẠNH (THEO ĐĂNG KIỂM)</p>
+                          <p className="text-slate-800 dark:text-slate-200">
+                            {REFRIGERATION_LABELS[selectedDriver.vehicleRefrigeration || 'NONE']}
+                            {selectedDriver.vehicleRefrigeration && selectedDriver.vehicleRefrigeration !== 'NONE' && (
+                              <span className="ml-2 text-xs font-semibold">
+                                {selectedDriver.refrigerationApproved === true && <span className="text-emerald-600">● Đã xác nhận</span>}
+                                {selectedDriver.refrigerationApproved === false && (
+                                  <span className="text-rose-600">● Đã từ chối{selectedDriver.refrigerationRejectReason ? `: ${selectedDriver.refrigerationRejectReason}` : ''}</span>
+                                )}
+                                {selectedDriver.refrigerationApproved == null && <span className="text-amber-600">● Chờ duyệt</span>}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                        {selectedDriver.vehicleRefrigeration && selectedDriver.vehicleRefrigeration !== 'NONE'
+                          && selectedDriver.verifyStatus !== 'APPROVED' && (
+                          <div className="p-3 rounded-lg border border-sky-200 dark:border-sky-900 bg-sky-50 dark:bg-sky-950/40 space-y-2">
+                            <p className="text-xs font-bold text-sky-700 dark:text-sky-300">
+                              Đối chiếu dòng &quot;Loại phương tiện&quot; trên ảnh đăng kiểm bên dưới trước khi xác nhận.
+                            </p>
+                            <div className="flex gap-4 text-sm">
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="refrigeration" checked={refrigerationDecision === 'approve'}
+                                  onChange={() => setRefrigerationDecision('approve')} />
+                                Xác nhận năng lực lạnh
+                              </label>
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="refrigeration" checked={refrigerationDecision === 'reject'}
+                                  onChange={() => setRefrigerationDecision('reject')} />
+                                Từ chối (xe chỉ nhận hàng thường)
+                              </label>
+                            </div>
+                            {refrigerationDecision === 'reject' && (
+                              <input
+                                className="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-rose-500"
+                                value={refrigerationRejectReason}
+                                onChange={(e) => setRefrigerationRejectReason(e.target.value)}
+                                placeholder="Lý do từ chối năng lực lạnh..."
+                              />
+                            )}
+                          </div>
+                        )}
                         <KycDocumentImage label="ẢNH GIẤY ĐĂNG KIỂM" fileUrl={selectedDriver.vehicleImageUrl} />
                       </div>
                     ) : (

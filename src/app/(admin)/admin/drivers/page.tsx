@@ -729,7 +729,6 @@ export default function DriversPage() {
                     >
                       <option value="TRUCK">TRUCK</option>
                       <option value="VAN">VAN</option>
-                      <option value="MOTORBIKE">MOTORBIKE</option>
                     </select>
                   </div>
                   <div>

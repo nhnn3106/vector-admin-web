@@ -233,7 +233,6 @@ export default function VehicleCategoriesPage() {
                     >
                       <option value="TRUCK">TRUCK (Xe tải)</option>
                       <option value="VAN">VAN (Xe van)</option>
-                      <option value="MOTORBIKE">MOTORBIKE (Xe máy)</option>
                     </select>
                   </div>
 

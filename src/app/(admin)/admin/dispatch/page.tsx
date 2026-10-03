@@ -58,6 +58,16 @@ import { useDispatchRoute } from '@/hooks/useDispatchRoute';
 import { Manifest, ManifestStop } from '@/types/dispatch';
 import { Order } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
+import { CargoBadges } from '../../../../components/ui/CargoBadges';
+import {
+  canCarry,
+  itemDims,
+  itemsTemperature,
+  REFRIGERATION_LABELS,
+  TEMPERATURE_LABELS,
+  uprightFits,
+  vehicleRefrigeration,
+} from '../../../../lib/cargo';
 import { ManifestEtaTimeline } from '@/components/ui/ManifestEtaTimeline';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
@@ -216,21 +226,33 @@ export default function DispatchBoardPage() {
       const item = items.find((i) => i.id === unit?.orderItemId);
       items = item ? [{ ...item, quantity: 1 }] : [];
     }
-    const weightKg = items.reduce((sum, item) => sum + (item.weightKg || 0) * (item.quantity || 1), 0);
-    const volumeCbm = items.reduce(
-      (sum, item) =>
-        sum + (((item.lengthCm || 0) * (item.widthCm || 0) * (item.heightCm || 0)) / 1_000_000) * (item.quantity || 1),
-      0,
-    );
+    // order-service trả length/width/height/weight (itemDims đọc cả tên cũ *Cm/*Kg) —
+    // trước đây chỉ đọc tên cũ nên mọi kiện bị tính 0 kg / 0 cm và UI luôn báo "vừa".
+    const weightKg = items.reduce((sum, item) => sum + itemDims(item).weight * (item.quantity || 1), 0);
+    const volumeCbm = items.reduce((sum, item) => {
+      const d = itemDims(item);
+      return sum + ((d.length * d.width * d.height) / 1_000_000) * (item.quantity || 1);
+    }, 0);
     const maxDims = items.reduce(
-      (max, item) => ({
-        length: Math.max(max.length, item.lengthCm || 0),
-        width: Math.max(max.width, item.widthCm || 0),
-        height: Math.max(max.height, item.heightCm || 0),
-      }),
+      (max, item) => {
+        const d = itemDims(item);
+        return {
+          length: Math.max(max.length, d.length),
+          width: Math.max(max.width, d.width),
+          height: Math.max(max.height, d.height),
+        };
+      },
       { length: 0, width: 0, height: 0 },
     );
-    return { weightKg, volumeCbm, maxDims };
+    return {
+      weightKg,
+      volumeCbm,
+      maxDims,
+      // Hàng đặc thù của đúng phần đang kéo (cả đơn hoặc một kiện).
+      temperature: itemsTemperature(items),
+      uprightItems: items.filter((item) => item.keepUpright),
+      fragile: items.some((item) => item.isFragile),
+    };
   };
 
   // Tải/thể tích một xe đang chở trên chuyến đang chạy (các stop PICKUP đã lấy
@@ -274,7 +296,12 @@ export default function DispatchBoardPage() {
       const box = [vehicle.boxLength, vehicle.boxWidth, vehicle.boxHeight].sort((a, b) => a - b);
       const dims = [demand.maxDims.length, demand.maxDims.width, demand.maxDims.height].sort((a, b) => a - b);
       dimsOk = dims[0] <= box[0] && dims[1] <= box[1] && dims[2] <= box[2];
+      const bin = { boxLength: vehicle.boxLength, boxWidth: vehicle.boxWidth, boxHeight: vehicle.boxHeight };
+      dimsOk = dimsOk && demand.uprightItems.every((item) => uprightFits(item, bin));
     }
+    // Hàng lạnh chỉ lên xe lạnh đã duyệt; chuyến đang chạy chỉ nhận đúng mức nhiệt của nó.
+    const refrigeration = vehicleRefrigeration(vehicle);
+    const tempOk = canCarry(refrigeration, demand.temperature);
     const hasDriver = !!vehicle.currentDriverId;
     const isActive = vehicle.status === 'ACTIVE';
     return {
@@ -286,7 +313,9 @@ export default function DispatchBoardPage() {
       dimsOk,
       hasDriver,
       isActive,
-      fits: weightOk && volumeOk && dimsOk && hasDriver && isActive,
+      refrigeration,
+      tempOk,
+      fits: weightOk && volumeOk && dimsOk && tempOk && hasDriver && isActive,
     };
   };
 
@@ -338,6 +367,10 @@ export default function DispatchBoardPage() {
     }
     if (!fit.hasDriver) {
       toast.error(`Xe ${vehicle.plateNumber} chưa có tài xế được gán.`);
+      return;
+    }
+    if (!fit.tempOk) {
+      toast.error(`Xe ${vehicle.plateNumber} (${REFRIGERATION_LABELS[fit.refrigeration]}) không chở được ${TEMPERATURE_LABELS[fit.demand.temperature]}.`);
       return;
     }
     if (!fit.fits) {
@@ -878,6 +911,13 @@ export default function DispatchBoardPage() {
                           </div>
                         </div>
 
+                        <CargoBadges
+                          item={{
+                            temperatureRequirement: itemsTemperature(order.items || []),
+                            isFragile: (order.items || []).some((item) => item.isFragile),
+                            keepUpright: (order.items || []).some((item) => item.keepUpright),
+                          }}
+                        />
                         <div className="space-y-1 text-[11px] text-slate-600">
                           <div className="flex items-start gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-blue-500 mt-1 flex-shrink-0" />
@@ -944,9 +984,13 @@ export default function DispatchBoardPage() {
                         {({ isOver }) => {
                           const fit = draggedItem && isOver ? checkVehicleFit(draggedItem.order, v, draggedItem.unitId) : null;
                           const showRed = !!fit && !fit.fits;
+                          // Đang kéo hàng lạnh: làm mờ các xe không chở được, kèm lý do.
+                          const dragTemp = draggedItem ? getOrderDemand(draggedItem.order, draggedItem.unitId).temperature : 'AMBIENT';
+                          const incompatible = !!draggedItem && !canCarry(vehicleRefrigeration(v), dragTemp);
+                          const cold = vehicleRefrigeration(v);
                           return (
                       <div
-                        className={`p-3.5 rounded-xl border text-xs space-y-1.5 transition-all ${
+                        className={`p-3.5 rounded-xl border text-xs space-y-1.5 transition-all ${incompatible && !isOver ? 'opacity-40' : ''} ${
                           showRed
                             ? 'border-red-400 bg-red-50/80 ring-2 ring-red-400/40'
                             : isOver
@@ -971,6 +1015,16 @@ export default function DispatchBoardPage() {
                               {v.plateNumber}
                             </span>
                             <span className="text-[10px] text-slate-400">({v.vehicleType || 'Xe tải'})</span>
+                            {cold !== 'NONE' && (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700">
+                                ❄ {REFRIGERATION_LABELS[cold]}
+                              </span>
+                            )}
+                            {v.refrigeration && v.refrigeration !== 'NONE' && !v.refrigerationVerified && (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700">
+                                {REFRIGERATION_LABELS[v.refrigeration]} · chờ duyệt
+                              </span>
+                            )}
                           </div>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -989,6 +1043,11 @@ export default function DispatchBoardPage() {
                         <p className="text-[10px] text-slate-400">
                           Tài xế: <strong>{driver?.fullName || 'Chưa gán'}</strong>
                         </p>
+                        {incompatible && (
+                          <p className="text-[10px] font-semibold text-rose-600">
+                            Không chở được {TEMPERATURE_LABELS[dragTemp]}
+                          </p>
+                        )}
 
                         {isOver && fit && (
                           <div
@@ -1015,6 +1074,8 @@ export default function DispatchBoardPage() {
                             )}
                             {!fit.hasDriver ? (
                               <p className="font-bold">⚠ Xe chưa có tài xế được gán.</p>
+                            ) : !fit.tempOk ? (
+                              <p className="font-bold">✗ Xe không chở được {TEMPERATURE_LABELS[fit.demand.temperature]}.</p>
                             ) : !fit.isActive ? (
                               <p className="font-bold">⚠ Xe không ở trạng thái hoạt động.</p>
                             ) : showRed ? (

@@ -21,7 +21,6 @@ import {
 import toast from 'react-hot-toast';
 
 const VEHICLE_TYPE_LABELS: Record<string, string> = {
-  MOTORBIKE: 'Xe máy',
   VAN: 'Xe van',
   TRUCK: 'Xe tải',
 };
