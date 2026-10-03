@@ -1,0 +1,229 @@
+export interface LoyaltyVoucher {
+  id: string;
+  code: string;
+  enterpriseId: string;
+  ownerUserId?: string;
+  voucherAmount: number;
+  minimumEligibleBaseShippingFee: number;
+  historicalAverageBaseShippingFee: number;
+  expiresAt: string;
+  status: 'AVAILABLE' | 'USED' | 'EXPIRED';
+}
+
+export interface PricingQuoteData {
+  shippingFee: number;
+  baseShippingFee?: number;
+  tier?: string;
+  tierLabel?: string;
+  tierDiscountRate?: number;
+  tierDiscountAmount?: number;
+  loyaltyVoucherId?: string;
+  loyaltyVoucherCode?: string;
+  loyaltyVoucherAmount?: number;
+  surgeMultiplier?: number;
+  surgeFee?: number;
+  packageCount?: number;
+  totalWeightKg?: number;
+  totalVolumeCbm?: number;
+  distanceKm?: number;
+  durationMinutes?: number;
+  peakTime?: boolean;
+}
+
+export interface SubmissionIdempotencyState {
+  payload: string;
+  key: string;
+}
+
+export interface PriceBreakdownLine {
+  label: string;
+  amount: number;
+  isDiscount?: boolean;
+  isSurge?: boolean;
+  isTotal?: boolean;
+  subtext?: string;
+}
+
+/**
+ * 1. Resolves voucher selector display status.
+ */
+export function resolveVoucherSelectorState(options: {
+  vouchers: LoyaltyVoucher[];
+  isLoading: boolean;
+  error: string | null;
+  selectedVoucherId: string | null;
+}) {
+  const { vouchers, isLoading, error, selectedVoucherId } = options;
+  const isEmpty = vouchers.length === 0 && !isLoading && !error;
+  const shouldRenderSelector = !isEmpty || isLoading || Boolean(error);
+  const selectedVoucher = vouchers.find((v) => v.id === selectedVoucherId) ?? null;
+
+  return {
+    isEmpty,
+    shouldRenderSelector,
+    selectedVoucher,
+    count: vouchers.length,
+  };
+}
+
+/**
+ * 2 & 5 & 6. Builds quote request payload including or omitting loyaltyVoucherId.
+ */
+export function buildQuotePayload(params: {
+  pickup: { center: [number, number] };
+  dropoff: { center: [number, number] };
+  serviceType: 'STANDARD' | 'EXPRESS';
+  items: Array<{
+    weight: number;
+    length: number;
+    width: number;
+    height: number;
+    quantity: number;
+  }>;
+  enterpriseId?: string;
+  selectedVoucherId?: string | null;
+}) {
+  const payload: Record<string, unknown> = {
+    pickup: { latitude: params.pickup.center[1], longitude: params.pickup.center[0] },
+    dropoff: { latitude: params.dropoff.center[1], longitude: params.dropoff.center[0] },
+    serviceType: params.serviceType,
+    packages: params.items.map((item) => ({
+      weight: Number(item.weight),
+      length: Number(item.length),
+      width: Number(item.width),
+      height: Number(item.height),
+      quantity: Number(item.quantity),
+    })),
+  };
+
+  if (params.enterpriseId) {
+    payload.enterpriseId = params.enterpriseId;
+  }
+  if (params.selectedVoucherId) {
+    payload.loyaltyVoucherId = params.selectedVoucherId;
+  }
+
+  return payload;
+}
+
+/**
+ * 7. Builds order creation payload with selected voucher if present.
+ */
+export function buildCreateOrderPayload(params: {
+  customerId?: string;
+  enterpriseId?: string;
+  paymentMethod: 'COD' | 'PREPAID';
+  serviceType: string;
+  notes?: string;
+  selectedVoucherId?: string | null;
+  items: Array<Record<string, unknown>>;
+  contact: Record<string, unknown>;
+}) {
+  const payload: Record<string, unknown> = {
+    customerId: params.customerId,
+    enterpriseId: params.enterpriseId,
+    paymentMethod: params.paymentMethod,
+    serviceType: params.serviceType,
+    priorityType: 'NORMAL',
+    notes: params.notes,
+    items: params.items,
+    contact: params.contact,
+  };
+
+  if (params.selectedVoucherId) {
+    payload.loyaltyVoucherId = params.selectedVoucherId;
+  }
+
+  return payload;
+}
+
+/**
+ * 8. Formats price breakdown using authoritative backend values without recalculation.
+ */
+export function formatPriceBreakdown(quote: PricingQuoteData): PriceBreakdownLine[] {
+  const lines: PriceBreakdownLine[] = [];
+
+  const baseFare = quote.baseShippingFee ?? quote.shippingFee;
+  lines.push({
+    label: 'Cước vận chuyển gốc',
+    amount: baseFare,
+  });
+
+  if ((quote.surgeMultiplier ?? 1) > 1 && (quote.surgeFee ?? 0) > 0) {
+    lines.push({
+      label: `Phụ phí giờ cao điểm ×${quote.surgeMultiplier}`,
+      amount: quote.surgeFee!,
+      isSurge: true,
+    });
+  }
+
+  if ((quote.tierDiscountAmount ?? 0) > 0) {
+    const ratePercent = quote.tierDiscountRate ? Math.round(quote.tierDiscountRate * 100) : 0;
+    lines.push({
+      label: `Ưu đãi hạng ${quote.tierLabel || 'thành viên'} −${ratePercent}%`,
+      amount: quote.tierDiscountAmount!,
+      isDiscount: true,
+    });
+  }
+
+  if ((quote.loyaltyVoucherAmount ?? 0) > 0) {
+    lines.push({
+      label: `Voucher khách hàng thân thiết${quote.loyaltyVoucherCode ? ` (${quote.loyaltyVoucherCode})` : ''}`,
+      amount: quote.loyaltyVoucherAmount!,
+      isDiscount: true,
+    });
+  }
+
+  lines.push({
+    label: 'Tổng thanh toán',
+    amount: quote.shippingFee,
+    isTotal: true,
+  });
+
+  return lines;
+}
+
+/**
+ * 9. Error response handling for voucher conflict or terminal failure.
+ */
+export function handleCreateOrderError(
+  responseStatus: number,
+  responseData?: { message?: string; data?: { operationStatus?: string } } | null
+) {
+  const message = responseData?.message || '';
+  const isVoucherConflict =
+    responseStatus === 409 ||
+    message.includes('LOYALTY_VOUCHER_NOT_AVAILABLE') ||
+    message.includes('LOYALTY_VOUCHER') ||
+    message.toLowerCase().includes('voucher không');
+
+  const isTerminalFailure =
+    responseData?.data?.operationStatus === 'FAILED_TERMINAL' || isVoucherConflict;
+
+  return {
+    isVoucherConflict,
+    isTerminalFailure,
+    shouldRefreshVouchers: isVoucherConflict,
+    shouldResetSubmissionKey: isTerminalFailure,
+    userMessage: message || (isVoucherConflict ? 'Voucher không còn khả dụng, vui lòng chọn voucher khác.' : 'Không thể tạo đơn hàng.'),
+  };
+}
+
+/**
+ * 10 & 11. Manages Idempotency-Key lifecycle:
+ * - Same payload (network retry) -> reuses existing key.
+ * - New or altered payload -> generates a brand new key.
+ */
+export function manageSubmissionIdempotency(
+  current: SubmissionIdempotencyState | null,
+  serializedPayload: string,
+  keyGenerator: () => string = () => crypto.randomUUID()
+): SubmissionIdempotencyState {
+  if (current && current.payload === serializedPayload) {
+    return current;
+  }
+  return {
+    payload: serializedPayload,
+    key: keyGenerator(),
+  };
+}

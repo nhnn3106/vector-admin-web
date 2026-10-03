@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { ChevronRight, MoreVertical, Truck, Locate, Hand, MapPin } from 'lucide-react';
+import { ChevronRight, MoreVertical, Truck, Locate, Hand, MapPin, Ticket } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -28,15 +28,28 @@ import { isRatableOrder } from '../../lib/membership';
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
 
+export interface LoyaltyVoucher {
+  id: string;
+  code: string;
+  voucherAmount: number;
+  minimumEligibleBaseShippingFee: number;
+  historicalAverageBaseShippingFee: number;
+  expiresAt: string;
+  status: string;
+}
+
 type PricingQuote = {
-  /** Cước phải trả — đã trừ ưu đãi hạng doanh nghiệp. */
+  /** Cước phải trả — đã trừ ưu đãi hạng doanh nghiệp và voucher khách hàng thân thiết. */
   shippingFee: number;
-  /** Cước theo bảng giá, trước ưu đãi hạng. */
+  /** Cước theo bảng giá, trước ưu đãi hạng và voucher. */
   baseShippingFee?: number;
   tier?: string | null;
   tierLabel?: string | null;
   tierDiscountRate?: number;
   tierDiscountAmount?: number;
+  loyaltyVoucherId?: string | null;
+  loyaltyVoucherCode?: string | null;
+  loyaltyVoucherAmount?: number;
   currency: string;
   distanceKm: number;
   durationMinutes: number;
@@ -200,6 +213,11 @@ export default function DashboardPage() {
   const [isPricingQuoteLoading, setIsPricingQuoteLoading] = useState(false);
   const [pricingQuoteError, setPricingQuoteError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'PREPAID'>('COD');
+  const [availableVouchers, setAvailableVouchers] = useState<LoyaltyVoucher[]>([]);
+  const [selectedVoucherId, setSelectedVoucherId] = useState<string | null>(null);
+  const [isVouchersLoading, setIsVouchersLoading] = useState(false);
+  const [vouchersError, setVouchersError] = useState<string | null>(null);
+
 
   const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [orderDetails, setOrderDetails] = useState<any>(null);
@@ -244,6 +262,32 @@ export default function DashboardPage() {
       phone: prev.phone || profile.phoneNumber || '',
     }));
   }, [userProfileData]);
+
+  const enterpriseId = userProfileData?.data?.enterpriseProfile?.id;
+  const fetchAvailableVouchers = useCallback(async () => {
+    setIsVouchersLoading(true);
+    setVouchersError(null);
+    try {
+      const url = enterpriseId
+        ? `/api/v1/enterprise-loyalty/vouchers/available?enterpriseId=${enterpriseId}`
+        : '/api/v1/enterprise-loyalty/vouchers/available';
+      const response = await authFetch(url);
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.data) {
+        throw new Error(payload?.message || 'Không thể tải danh sách voucher.');
+      }
+      setAvailableVouchers(payload.data || []);
+    } catch (err) {
+      setVouchersError(err instanceof Error ? err.message : 'Lỗi tải voucher.');
+      setAvailableVouchers([]);
+    } finally {
+      setIsVouchersLoading(false);
+    }
+  }, [enterpriseId]);
+
+  useEffect(() => {
+    fetchAvailableVouchers();
+  }, [fetchAvailableVouchers]);
 
   const { data: savedAddresses, isLoading: isSavedAddressesLoading } = useGetSavedAddressesQuery(undefined, {
     skip: !userProfileData?.data?.enterpriseProfile,
@@ -874,47 +918,55 @@ export default function DashboardPage() {
       setPricingQuoteError(null);
 
       try {
+        const quotePayload: any = {
+          pickup: { latitude: pickup.center[1], longitude: pickup.center[0] },
+          dropoff: { latitude: dropoff.center[1], longitude: dropoff.center[0] },
+          serviceType,
+          packages: orderDetails.items.map((item: any) => ({
+            weight: Number(item.weight),
+            length: Number(item.length),
+            width: Number(item.width),
+            height: Number(item.height),
+            quantity: Number(item.quantity),
+          })),
+        };
+        if (userProfileData?.data?.enterpriseProfile?.id) {
+          quotePayload.enterpriseId = userProfileData.data.enterpriseProfile.id;
+        }
+        if (selectedVoucherId) {
+          quotePayload.loyaltyVoucherId = selectedVoucherId;
+        }
+
         const response = await authFetch('/api/v1/orders/quote', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
-          body: JSON.stringify({
-            pickup: { latitude: pickup.center[1], longitude: pickup.center[0] },
-            dropoff: { latitude: dropoff.center[1], longitude: dropoff.center[0] },
-            serviceType,
-            packages: orderDetails.items.map((item: any) => ({
-              weight: Number(item.weight),
-              length: Number(item.length),
-              width: Number(item.width),
-              height: Number(item.height),
-              quantity: Number(item.quantity),
-            })),
-          }),
+          body: JSON.stringify(quotePayload),
         });
-        const payload = await response.json().catch(() => null);
+          const payload = await response.json().catch(() => null);
 
-        if (!response.ok || !payload?.data) {
-          throw new Error(payload?.message || 'Không thể tính phí vận chuyển.');
+          if (!response.ok || !payload?.data) {
+            throw new Error(payload?.message || 'Không thể tính phí vận chuyển.');
+          }
+
+          setPricingQuote(payload.data as PricingQuote);
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+
+          setPricingQuote(null);
+          setPricingQuoteError(
+            error instanceof Error ? error.message : 'Không thể tính phí vận chuyển.',
+          );
+        } finally {
+          if (!controller.signal.aborted) {
+            setIsPricingQuoteLoading(false);
+          }
         }
+      };
 
-        setPricingQuote(payload.data as PricingQuote);
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-
-        setPricingQuote(null);
-        setPricingQuoteError(
-          error instanceof Error ? error.message : 'Không thể tính phí vận chuyển.',
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsPricingQuoteLoading(false);
-        }
-      }
-    };
-
-    fetchPricingQuote();
-    return () => controller.abort();
-  }, [pickup, dropoff, orderDetails]);
+      fetchPricingQuote();
+      return () => controller.abort();
+    }, [pickup, dropoff, orderDetails, selectedVoucherId]);
 
   useEffect(() => {
     if (!routeData || !routeData.coordinates) return;
@@ -1006,13 +1058,14 @@ export default function DashboardPage() {
     setOrderFormError(null);
     setIsSubmitting(true);
     try {
-        const payload = {
+        const payload: any = {
         customerId: userProfileData?.data?.id,
         enterpriseId: userProfileData?.data?.enterpriseProfile?.id,
         paymentMethod,
         serviceType: orderDetails.serviceType,
         priorityType: 'NORMAL',
         notes: dropoffDetails.notes,
+        ...(selectedVoucherId ? { loyaltyVoucherId: selectedVoucherId } : {}),
         items: orderDetails.items.map((i: any, iIndex: number) => ({
           itemName: i.itemName?.trim() || `Quy cách kiện ${iIndex + 1}`,
           quantity: i.quantity,
@@ -1056,7 +1109,12 @@ export default function DashboardPage() {
       if (!response.ok) {
         // A durable terminal response ends this submission. Transport errors
         // retain the key so a manual/network retry replays the same operation.
-        if (data?.data?.operationStatus === 'FAILED_TERMINAL') createSubmissionRef.current = null;
+        if (data?.data?.operationStatus === 'FAILED_TERMINAL' || data?.message?.includes('LOYALTY_VOUCHER')) {
+          createSubmissionRef.current = null;
+        }
+        if (data?.message?.includes('LOYALTY_VOUCHER') || response.status === 409) {
+          fetchAvailableVouchers();
+        }
         const validationMessages = data?.data && typeof data.data === 'object'
           ? Object.values(data.data).join(' ')
           : null;
@@ -1065,6 +1123,8 @@ export default function DashboardPage() {
 
       const createdOrder = data.data;
       createSubmissionRef.current = null;
+      setSelectedVoucherId(null);
+      fetchAvailableVouchers();
       if (response.status === 202) toast('Đơn đã được lưu, đang chờ xác nhận thanh toán.');
 
       // Điểm giao vừa nhập tay: lưu vào sổ để lần sau chọn nhanh bằng tên thay
@@ -1356,6 +1416,84 @@ export default function DashboardPage() {
                           </p>
                         )
                       )}
+
+                      {/* Loyalty Voucher Section */}
+                      <div className="mt-4 pt-4 border-t border-gray-100" data-testid="loyalty-voucher-section">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium text-slate-heading flex items-center gap-1.5">
+                            <Ticket size={16} className="text-primary-blue" />
+                            Voucher khách hàng thân thiết
+                          </span>
+                          {isVouchersLoading && (
+                            <span className="text-xs text-slate-muted animate-pulse">Đang tải…</span>
+                          )}
+                        </div>
+
+                        {vouchersError && (
+                          <p className="text-xs text-red-600 mb-2" role="alert">{vouchersError}</p>
+                        )}
+
+                        {!isVouchersLoading && !vouchersError && availableVouchers.length === 0 && (
+                          <p className="text-xs text-slate-muted italic">Chưa có voucher khả dụng cho kỳ này.</p>
+                        )}
+
+                        {availableVouchers.length > 0 && (
+                          <div className="space-y-2">
+                            {availableVouchers.map((voucher) => {
+                              const isSelected = selectedVoucherId === voucher.id;
+                              const expiresDateStr = voucher.expiresAt
+                                ? new Date(voucher.expiresAt).toLocaleDateString('vi-VN')
+                                : '';
+                              return (
+                                <div
+                                  key={voucher.id}
+                                  className={`flex items-center justify-between rounded-lg border p-3 text-xs transition-colors ${
+                                    isSelected
+                                      ? 'border-primary-blue bg-blue-50/70'
+                                      : 'border-gray-200 bg-white hover:border-blue-200'
+                                  }`}
+                                >
+                                  <div className="space-y-0.5">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-bold text-slate-heading font-mono text-sm">{voucher.code}</span>
+                                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-bold text-primary-blue">
+                                        −{VND_FORMATTER.format(voucher.voucherAmount)}đ
+                                      </span>
+                                    </div>
+                                    <p className="text-slate-muted">
+                                      Đơn tối thiểu: {VND_FORMATTER.format(voucher.minimumEligibleBaseShippingFee)}đ cước gốc
+                                    </p>
+                                    {expiresDateStr && (
+                                      <p className="text-[11px] text-slate-400">
+                                        HSD: {expiresDateStr}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div>
+                                    {isSelected ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedVoucherId(null)}
+                                        className="rounded-md border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-600 hover:bg-red-50 transition-colors"
+                                      >
+                                        Bỏ chọn
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedVoucherId(voucher.id)}
+                                        className="rounded-md bg-primary-blue px-2.5 py-1 font-semibold text-white hover:bg-blue-700 transition-colors"
+                                      >
+                                        Áp dụng
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1388,14 +1526,9 @@ export default function DashboardPage() {
                   ) : pricingQuote ? (
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-slate-body">
-                        <span>Phí vận chuyển</span>
+                        <span>Cước vận chuyển gốc</span>
                         <span className="font-semibold text-slate-heading">
-                          {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
-                            <span className="mr-2 text-xs font-normal text-slate-muted line-through">
-                              {VND_FORMATTER.format(pricingQuote.baseShippingFee ?? pricingQuote.shippingFee)}đ
-                            </span>
-                          )}
-                          {VND_FORMATTER.format(pricingQuote.shippingFee)}đ
+                          {VND_FORMATTER.format(pricingQuote.baseShippingFee ?? pricingQuote.shippingFee)}đ
                         </span>
                       </div>
                       <p className="rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-muted">
@@ -1415,6 +1548,20 @@ export default function DashboardPage() {
                           <span className="font-semibold">−{VND_FORMATTER.format(pricingQuote.tierDiscountAmount ?? 0)}đ</span>
                         </div>
                       )}
+                      {(pricingQuote.loyaltyVoucherAmount ?? 0) > 0 && (
+                        <div className="flex items-center justify-between rounded-md bg-blue-50 px-2 py-1.5 text-primary-blue">
+                          <span className="font-medium">
+                            Voucher khách hàng thân thiết {pricingQuote.loyaltyVoucherCode ? `(${pricingQuote.loyaltyVoucherCode})` : ''}
+                          </span>
+                          <span className="font-semibold">−{VND_FORMATTER.format(pricingQuote.loyaltyVoucherAmount ?? 0)}đ</span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between pt-1 border-t border-gray-100 text-slate-heading font-bold">
+                        <span>Tổng thanh toán</span>
+                        <span className="text-base text-primary-blue">
+                          {VND_FORMATTER.format(pricingQuote.shippingFee)}đ
+                        </span>
+                      </div>
                       {!pricingQuote.peakTime && (
                         <p className="text-xs text-slate-muted">Giá hiện tại chưa bao gồm phụ phí giờ cao điểm.</p>
                       )}
