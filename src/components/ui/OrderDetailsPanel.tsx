@@ -17,8 +17,18 @@ interface OrderItem {
   height: string;
   quantity: string;
   isFragile: boolean;
+  /** Hàng có chiều: chỉ được xoay quanh trục đứng khi xếp thùng. */
+  keepUpright: boolean;
   declaredValue: string;
 }
+
+export type TemperatureRequirement = 'AMBIENT' | 'CHILLED' | 'FROZEN';
+
+export const TEMPERATURE_OPTIONS: { value: TemperatureRequirement; label: string }[] = [
+  { value: 'AMBIENT', label: 'Hàng thường' },
+  { value: 'CHILLED', label: 'Hàng mát 0–8°C (xe bảo ôn)' },
+  { value: 'FROZEN', label: 'Hàng đông ≤ −18°C (xe đông lạnh)' },
+];
 
 interface OrderDetailsPanelProps {
   /** Bản đã lưu lần trước (kết quả onSave); không có thì bắt đầu bằng một kiện mặc định. */
@@ -38,6 +48,16 @@ const NUMERIC_RULES: Record<NumericField, { label: string; min: number; integer:
 };
 
 const toNumber = (raw: string) => Number(String(raw).trim().replace(',', '.'));
+
+// Kiện dễ vỡ phải khai giá trị > 0 (cơ sở bồi thường khi vỡ) — order-service cũng chặn.
+const validateItemField = (item: OrderItem, field: NumericField): string | null => {
+  const message = validateNumericField(field, item[field]);
+  if (message) return message;
+  if (field === 'declaredValue' && item.isFragile && toNumber(item.declaredValue) <= 0) {
+    return 'Hàng dễ vỡ phải khai giá trị lớn hơn 0 để làm cơ sở bồi thường.';
+  }
+  return null;
+};
 
 const validateNumericField = (field: NumericField, raw: string): string | null => {
   const rule = NUMERIC_RULES[field];
@@ -65,6 +85,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
     height: '10',
     quantity: '1',
     isFragile: false,
+    keepUpright: false,
     declaredValue: '0',
     ...item,
   });
@@ -78,11 +99,16 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
       height: String(item.height ?? ''),
       quantity: String(item.quantity ?? ''),
       isFragile: !!item.isFragile,
+      keepUpright: !!item.keepUpright,
       declaredValue: String(item.declaredValue ?? ''),
     }));
     return [createItem({ declaredValue: String(initialCod || 0) })];
   });
   const [serviceType, setServiceType] = useState(() => initialData?.serviceType || 'STANDARD');
+  // Một mức nhiệt cho cả đơn: xe lạnh chỉ có một vùng nhiệt, không chở chung hàng khác mức.
+  const [temperatureRequirement, setTemperatureRequirement] = useState<TemperatureRequirement>(
+    () => initialData?.temperatureRequirement || 'AMBIENT',
+  );
   // A field's error stays hidden until the user has touched it, or until they
   // try to save while something is still invalid.
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -111,8 +137,10 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
   };
 
   const errorFor = (item: OrderItem, field: NumericField): string | null => {
-    const message = validateNumericField(field, item[field]);
+    const message = validateItemField(item, field);
     if (!message) return null;
+    // Bật "dễ vỡ" mà chưa khai giá trị thì báo ngay, không đợi chạm vào ô giá trị.
+    if (field === 'declaredValue' && item.isFragile) return message;
     return showAllErrors || touched[`${item.id}-${field}`] ? message : null;
   };
 
@@ -131,7 +159,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
   };
 
   const hasErrors = items.some((item: OrderItem) =>
-    (Object.keys(NUMERIC_RULES) as NumericField[]).some((field) => validateNumericField(field, item[field]) !== null),
+    (Object.keys(NUMERIC_RULES) as NumericField[]).some((field) => validateItemField(item, field) !== null),
   );
 
   const handleSave = () => {
@@ -144,6 +172,8 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
       items: items.map((item: OrderItem) => ({
         itemName: item.itemName,
         isFragile: item.isFragile,
+        keepUpright: item.keepUpright,
+        temperatureRequirement,
         weight: toNumber(item.weight),
         length: toNumber(item.length),
         width: toNumber(item.width),
@@ -152,6 +182,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
         declaredValue: toNumber(item.declaredValue),
       })),
       serviceType,
+      temperatureRequirement,
     });
   };
 
@@ -186,6 +217,19 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
             <option value="STANDARD">Giao hàng Tiêu Chuẩn</option>
             <option value="EXPRESS">Giao hàng Hỏa Tốc</option>
           </select>
+
+          <h3 className="font-semibold text-slate-heading mt-4 mb-3 text-sm">Nhiệt độ hàng (cả đơn)</h3>
+          <select value={temperatureRequirement} onChange={(e) => setTemperatureRequirement(e.target.value as TemperatureRequirement)}
+            className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-blue outline-none text-slate-heading font-medium cursor-pointer">
+            {TEMPERATURE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          {temperatureRequirement !== 'AMBIENT' && (
+            <p className="mt-2 text-xs text-slate-muted">
+              Hàng lạnh chỉ đi xe lạnh đã được duyệt và có phụ phí. Hàng khác nhiệt độ cần tạo đơn riêng.
+            </p>
+          )}
         </div>
 
         {/* Hàng hoá */}
@@ -276,7 +320,20 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                     </div>
                     <span className="ml-3 text-sm font-medium text-slate-heading group-hover:text-primary-blue transition-colors">Hàng dễ vỡ</span>
                   </label>
+                  <label className="ml-6 flex items-center cursor-pointer group">
+                    <div className="relative">
+                      <input type="checkbox" className="sr-only"
+                        checked={item.keepUpright}
+                        onChange={(e) => handleItemChange(idx, 'keepUpright', e.target.checked)} />
+                      <div className={`block w-10 h-6 rounded-full transition-colors duration-300 ${item.keepUpright ? 'bg-primary-blue' : 'bg-gray-300'}`}></div>
+                      <div className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300 ${item.keepUpright ? 'translate-x-4' : ''}`}></div>
+                    </div>
+                    <span className="ml-3 text-sm font-medium text-slate-heading group-hover:text-primary-blue transition-colors">Giữ thẳng đứng</span>
+                  </label>
                 </div>
+                {item.isFragile && (
+                  <p className="mt-2 text-[11px] text-slate-muted">Kiện dễ vỡ không bị xếp hàng khác đè lên; có phí thao tác theo kiện.</p>
+                )}
               </div>
             ))}
           </div>

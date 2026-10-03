@@ -54,6 +54,14 @@ type PricingQuote = {
   rainFee?: number;
   rainMmPerHour?: number | null;
   rainSurchargeRate?: number;
+  /** Hàng đặc thù: mức nhiệt cả đơn, phần giá tăng vì hàng lạnh (trước phụ phí), phí kiện dễ vỡ. */
+  temperatureRequirement?: 'AMBIENT' | 'CHILLED' | 'FROZEN';
+  cargoMultiplier?: number;
+  cargoFee?: number;
+  fragileUnits?: number;
+  fragileFee?: number;
+  /** Chưa có xe lạnh phù hợp nào sẵn sàng — đơn vẫn tạo được nhưng có thể chờ lâu. */
+  coldChainWarning?: string | null;
   /** Gửi kèm khi tạo đơn để giữ đúng giá này tới quoteExpiresAt. */
   quoteId?: string;
   quoteExpiresAt?: string;
@@ -213,10 +221,11 @@ export default function DashboardPage() {
   // nên gốc + phụ phí − ưu đãi luôn cộng đúng bằng tổng giá cước.
   const pricingQuoteFareBeforeAdjustments = pricingQuote
     ? (pricingQuote.baseShippingFee ?? pricingQuote.shippingFee + (pricingQuote.tierDiscountAmount ?? 0))
-      - (pricingQuote.surgeFee ?? 0)
+      - (pricingQuote.surgeFee ?? 0) - (pricingQuote.cargoFee ?? 0) - (pricingQuote.fragileFee ?? 0)
     : 0;
   const pricingQuoteHasAdjustments = !!pricingQuote
-    && ((pricingQuote.surgeFee ?? 0) > 0 || (pricingQuote.tierDiscountAmount ?? 0) > 0);
+    && ((pricingQuote.surgeFee ?? 0) > 0 || (pricingQuote.tierDiscountAmount ?? 0) > 0
+      || (pricingQuote.cargoFee ?? 0) > 0 || (pricingQuote.fragileFee ?? 0) > 0);
   const [isPricingQuoteLoading, setIsPricingQuoteLoading] = useState(false);
   const [pricingQuoteError, setPricingQuoteError] = useState<string | null>(null);
   // Tăng lên để báo giá lại: báo giá sắp hết hạn giữ giá, hoặc server từ chối báo giá cũ.
@@ -909,6 +918,9 @@ export default function DashboardPage() {
               width: Number(item.width),
               height: Number(item.height),
               quantity: Number(item.quantity),
+              // Cờ hàng vào báo giá (phụ phí lạnh / dễ vỡ) và khoá cùng giá.
+              isFragile: !!item.isFragile,
+              temperatureRequirement: item.temperatureRequirement || orderDetails.temperatureRequirement || 'AMBIENT',
             })),
           }),
         });
@@ -1019,6 +1031,10 @@ export default function DashboardPage() {
       return 'Mỗi kiện hàng cần có số lượng, cân nặng, kích thước và giá trị khai báo hợp lệ.';
     }
 
+    if (orderDetails.items.some((item: any) => item.isFragile && !(Number(item.declaredValue) > 0))) {
+      return 'Kiện hàng dễ vỡ phải khai giá trị hàng hoá (lớn hơn 0) để làm cơ sở bồi thường.';
+    }
+
     return null;
   };
 
@@ -1056,6 +1072,8 @@ export default function DashboardPage() {
           width: i.width,
           height: i.height,
           isFragile: i.isFragile,
+          keepUpright: !!i.keepUpright,
+          temperatureRequirement: i.temperatureRequirement || orderDetails.temperatureRequirement || 'AMBIENT',
           declaredValue: i.declaredValue
         })),
         contact: {
@@ -1434,6 +1452,14 @@ export default function DashboardPage() {
                       <p className="rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-muted">
                         Báo giá cho {pricingQuote.packageCount} kiện • {pricingQuote.totalWeightKg.toFixed(1)} kg • {pricingQuote.totalVolumeCbm.toFixed(3)} m³
                       </p>
+                      {(pricingQuote.cargoFee ?? 0) > 0 && (
+                        <div className="flex items-center justify-between rounded-md bg-sky-50 px-2 py-1.5 text-sky-700">
+                          <span className="font-medium">
+                            Phụ phí {pricingQuote.temperatureRequirement === 'FROZEN' ? 'hàng đông lạnh' : 'hàng mát'} ×{(pricingQuote.cargoMultiplier ?? 1).toLocaleString('vi-VN')}
+                          </span>
+                          <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.cargoFee ?? 0)}đ</span>
+                        </div>
+                      )}
                       {(pricingQuote.peakFee ?? (pricingQuote.peakTime ? pricingQuote.surgeFee : 0)) > 0 && (
                         <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
                           <span className="font-medium">Phụ phí giờ cao điểm</span>
@@ -1455,6 +1481,17 @@ export default function DashboardPage() {
                           </span>
                           <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.demandFee ?? 0)}đ</span>
                         </div>
+                      )}
+                      {(pricingQuote.fragileFee ?? 0) > 0 && (
+                        <div className="flex items-center justify-between rounded-md bg-amber-50 px-2 py-1.5 text-amber-700">
+                          <span className="font-medium">Phí hàng dễ vỡ ({pricingQuote.fragileUnits ?? 0} kiện)</span>
+                          <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.fragileFee ?? 0)}đ</span>
+                        </div>
+                      )}
+                      {pricingQuote.coldChainWarning && (
+                        <p className="rounded-md border border-orange-200 bg-orange-50 px-2 py-1.5 text-xs text-orange-700" role="status">
+                          {pricingQuote.coldChainWarning}
+                        </p>
                       )}
                       {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
                         <div className="flex items-center justify-between rounded-md bg-emerald-50 px-2 py-1.5 text-emerald-700">
