@@ -97,6 +97,18 @@ export default function OrderHistoryPage() {
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<any>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelReasonCode, setCancelReasonCode] = useState('');
+  const [cancelReasonNote, setCancelReasonNote] = useState('');
+  const [cancelIdempotencyKey, setCancelIdempotencyKey] = useState('');
+  const [cancelResult, setCancelResult] = useState<any>(null);
+
+  const openCancelDialog = (order: any) => {
+    setCancelTarget(order);
+    setCancelReasonCode('');
+    setCancelReasonNote('');
+    setCancelIdempotencyKey(crypto.randomUUID());
+    setCancelResult(null);
+  };
   const [ratings, setRatings] = useState<Record<string, DriverRating>>({});
   const [ratingTarget, setRatingTarget] = useState<any>(null);
 
@@ -270,21 +282,34 @@ export default function OrderHistoryPage() {
   };
 
   const handleConfirmCancel = async () => {
-    if (!cancelTarget) return;
+    if (!cancelTarget || !cancelReasonCode) return;
     setIsCancelling(true);
     try {
-      const params = new URLSearchParams({ reason: 'Huỷ bởi doanh nghiệp từ trang lịch sử đơn hàng' });
-      if (userProfileData?.data?.id) params.set('cancelledByUserId', userProfileData.data.id);
-      const res = await authFetch(`/api/v1/orders/${cancelTarget.id}/cancel?${params.toString()}`, { method: 'POST' });
+      const res = await authFetch(`/api/v1/orders/${cancelTarget.id}/cancel`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': cancelIdempotencyKey,
+        },
+        body: JSON.stringify({
+          reasonCode: cancelReasonCode,
+          reasonNote: cancelReasonNote,
+        }),
+      });
       const result = await res.json().catch(() => null);
       if (!res.ok) {
+        if (res.status === 409) {
+          throw new Error('Đã có một yêu cầu hủy khác đang được xử lý với thông tin khác. Vui lòng làm mới trang.');
+        }
         throw new Error(result?.message || 'Không thể huỷ đơn hàng.');
       }
-      const updated = result?.data;
-      setOrders((prev) => prev.map((o) => (o.id === cancelTarget.id ? { ...o, ...updated } : o)));
-      setSelectedOrder((prev: any) => (prev?.id === cancelTarget.id ? { ...prev, ...updated } : prev));
-      toast.success(`Đã huỷ đơn ${cancelTarget.orderCode}.`);
-      setCancelTarget(null);
+      const updatedOrder = result?.data?.order;
+      if (updatedOrder) {
+        setOrders((prev) => prev.map((o) => (o.id === cancelTarget.id ? { ...o, ...updatedOrder } : o)));
+        setSelectedOrder((prev: any) => (prev?.id === cancelTarget.id ? { ...prev, ...updatedOrder } : prev));
+      }
+      setCancelResult(result?.data);
+      toast.success(`Đã xử lý yêu cầu huỷ đơn ${cancelTarget.orderCode}.`);
     } catch (error: any) {
       toast.error(error.message || 'Không thể huỷ đơn hàng.');
     } finally {
@@ -555,7 +580,7 @@ export default function OrderHistoryPage() {
                             )}
                             {CANCELLABLE_STATUSES.has(order.status) && (
                               <button
-                                onClick={() => setCancelTarget(order)}
+                                onClick={() => openCancelDialog(order)}
                                 className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
                               >
                                 <Ban className="w-4 h-4" />
@@ -740,7 +765,7 @@ export default function OrderHistoryPage() {
             {CANCELLABLE_STATUSES.has(selectedOrder.status) && (
               <div className="px-6 py-4 border-t border-border-strong bg-slate-50/50 flex justify-end">
                 <button
-                  onClick={() => setCancelTarget(selectedOrder)}
+                  onClick={() => openCancelDialog(selectedOrder)}
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
                 >
                   <Ban className="w-4 h-4" />
@@ -800,40 +825,136 @@ export default function OrderHistoryPage() {
           className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
           role="presentation"
           onMouseDown={() => {
-            if (!isCancelling) setCancelTarget(null);
+            if (!isCancelling && !cancelResult) setCancelTarget(null);
           }}
         >
           <section
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-sm rounded-2xl border border-white/70 bg-white p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)]"
+            className="w-full max-w-md rounded-2xl border border-white/70 bg-white p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)] max-h-[90vh] overflow-y-auto no-scrollbar"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-600">Huỷ đơn hàng</p>
-            <h2 className="mt-2 text-lg font-bold tracking-tight text-slate-900">
-              Huỷ đơn {cancelTarget.orderCode}?
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Đơn sẽ chuyển sang trạng thái Đã huỷ. Nếu đã đặt trước (PREPAID), phí ship đang giữ sẽ được hoàn lại vào ví ngay. Hành động này không thể hoàn tác.
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setCancelTarget(null)}
-                disabled={isCancelling}
-                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Đóng
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmCancel}
-                disabled={isCancelling}
-                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isCancelling ? 'Đang huỷ...' : 'Xác nhận huỷ đơn'}
-              </button>
-            </div>
+            {cancelResult ? (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-600">Kết quả xử lý</p>
+                <h2 className="mt-2 text-lg font-bold tracking-tight text-slate-900">
+                  Phản hồi từ hệ thống
+                </h2>
+                
+                <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-border-strong text-sm text-slate-800 space-y-3">
+                  <div>
+                    <span className="font-semibold">Trạng thái: </span>
+                    <span className="font-medium text-blue-700">{cancelResult.finalAction}</span>
+                  </div>
+                  <div>
+                    <span className="font-semibold">Chi tiết: </span>
+                    {cancelResult.finalAction === 'CANCELED' && "Đơn/hạng mục đã được hủy."}
+                    {cancelResult.finalAction === 'RETURNING' && "Hàng đã được lấy. Hệ thống đã chuyển sang quy trình hoàn hàng."}
+                    {cancelResult.finalAction === 'MIXED' && "Đơn hàng có nhiều kiện với trạng thái khác nhau."}
+                    {cancelResult.finalAction === 'NO_CHANGE' && "Yêu cầu không làm thay đổi trạng thái hiện tại của đơn hàng."}
+                  </div>
+                  {(cancelResult.feeAmount > 0 || cancelResult.driverCompensationAmount > 0) && (
+                    <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-200">
+                      <div>
+                        <span className="text-slate-500 text-xs">Phí huỷ</span>
+                        <p className="font-semibold">{cancelResult.feeAmount} {cancelResult.currency}</p>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 text-xs">Bồi thường TX</span>
+                        <p className="font-semibold">{cancelResult.driverCompensationAmount} {cancelResult.currency}</p>
+                      </div>
+                    </div>
+                  )}
+                  {cancelResult.finalAction === 'MIXED' && cancelResult.decisions?.length > 0 && (
+                    <div className="mt-3 space-y-2">
+                      <p className="font-semibold text-xs text-slate-500 uppercase">Chi tiết từng kiện</p>
+                      {cancelResult.decisions.map((d: any, idx: number) => (
+                        <div key={idx} className="bg-white p-2 rounded border border-slate-200 text-xs">
+                          <div>Kiện ID: <span className="font-mono text-[10px] text-slate-500">{d.shipmentUnitId}</span></div>
+                          <div className="font-medium text-slate-700 mt-1">{d.stage === 'AFTER_PICKUP' ? 'Hoàn hàng (RETURNING)' : 'Đã hủy (CANCELED)'}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-6 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCancelResult(null);
+                      setCancelTarget(null);
+                    }}
+                    className="rounded-xl px-4 py-2 text-sm font-semibold text-white bg-slate-800 hover:bg-slate-700 transition-all"
+                  >
+                    Đóng
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-600">Huỷ đơn hàng</p>
+                <h2 className="mt-2 text-lg font-bold tracking-tight text-slate-900">
+                  Huỷ đơn {cancelTarget.orderCode}?
+                </h2>
+                
+                {['PICKED_UP', 'IN_TRANSIT', 'PARTIALLY_IN_TRANSIT'].includes(cancelTarget.status) && (
+                  <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm font-medium">
+                    Hàng có thể đã được lấy; yêu cầu hủy có thể chuyển thành hoàn hàng.
+                  </div>
+                )}
+
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Lý do huỷ <span className="text-red-500">*</span></label>
+                    <select
+                      value={cancelReasonCode}
+                      onChange={(e) => setCancelReasonCode(e.target.value)}
+                      className="w-full rounded-xl border border-border-strong px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                    >
+                      <option value="" disabled>Chọn lý do</option>
+                      <option value="CUSTOMER_CHANGED_MIND">Khách hàng đổi ý</option>
+                      <option value="RECIPIENT_UNAVAILABLE">Người nhận không có mặt</option>
+                      <option value="RECIPIENT_REFUSED">Người nhận từ chối nhận hàng</option>
+                      <option value="WRONG_ADDRESS">Sai địa chỉ</option>
+                      <option value="MERCHANT_REQUEST">Doanh nghiệp yêu cầu</option>
+                      <option value="DAMAGED_GOODS">Hàng hoá bị hỏng</option>
+                      <option value="OTHER">Lý do khác</option>
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Ghi chú thêm (Tùy chọn)</label>
+                    <textarea
+                      value={cancelReasonNote}
+                      onChange={(e) => setCancelReasonNote(e.target.value)}
+                      placeholder="Nhập thêm thông tin chi tiết..."
+                      rows={2}
+                      className="w-full rounded-xl border border-border-strong px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-6 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setCancelTarget(null)}
+                    disabled={isCancelling}
+                    className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Đóng
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmCancel}
+                    disabled={isCancelling || !cancelReasonCode}
+                    className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isCancelling ? 'Đang xử lý...' : 'Xác nhận huỷ đơn'}
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         </div>
       )}

@@ -3,14 +3,17 @@
 import React from "react";
 import { AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
 import { EvidenceImage } from "@/components/ui/EvidenceImage";
-import type { OrderHistory } from "@/types/order";
+import {
+  buildTimelineDisplayEntries,
+  orderStatusLabels,
+  resolveTimelineTitle,
+  type TimelineHistory,
+} from "@/lib/order-history-timeline";
 
 type DispatchAttention = {
   reason: string;
   timestamp?: string;
 };
-
-type TimelineHistory = OrderHistory & { timestamp?: string };
 
 interface OrderProgressDetailsProps {
   order: {
@@ -20,24 +23,6 @@ interface OrderProgressDetailsProps {
   } | null;
   dispatchAttention?: DispatchAttention | null;
 }
-
-const statusLabels: Record<string, string> = {
-  CREATED: "Đơn đã được tạo",
-  ASSIGNED: "Đã phân tài xế",
-  PARTIALLY_ASSIGNED: "Đã phân một phần kiện hàng",
-  PICKING_UP: "Tài xế đang đến điểm lấy hàng",
-  PICKED_UP: "Tài xế đã lấy hàng",
-  PARTIALLY_PICKED_UP: "Đã lấy một phần kiện hàng",
-  IN_TRANSIT: "Đang giao hàng",
-  PARTIALLY_IN_TRANSIT: "Một phần kiện hàng đang giao",
-  PARTIALLY_DELIVERED: "Đã giao một phần kiện hàng",
-  DELIVERED: "Đã giao thành công",
-  DELAYED: "Đơn bị chậm trễ",
-  RETURNING: "Đang hoàn hàng",
-  RETURNED: "Đã hoàn hàng",
-  // order-service viết CANCELED một chữ L (enum OrderStatus).
-  CANCELED: "Đơn đã hủy",
-};
 
 function formatDate(value?: string): string {
   if (!value) return "Vừa cập nhật";
@@ -63,6 +48,7 @@ export function OrderProgressDetails({
           new Date(right.createdAt || right.timestamp || 0).getTime(),
       )
     : [];
+  const displayEntries = buildTimelineDisplayEntries(histories);
 
   return (
     <div className="space-y-4">
@@ -87,54 +73,50 @@ export function OrderProgressDetails({
         <h3 className="mb-4 flex items-center gap-2 font-bold text-slate-heading">
           <Clock3 size={18} className="text-primary-600" /> Tiến trình đơn hàng
         </h3>
-        {histories.length ? (
+        {displayEntries.length ? (
           <ol className="ml-2 border-l-2 border-slate-200 pl-5">
-            {histories.map((history, index) => {
-              const isLatest = index === histories.length - 1;
+            {displayEntries.map((entry, index) => {
+              const isLatest = index === displayEntries.length - 1;
+              const history = entry.rawHistories[0];
               const evidenceImageUrl =
                 typeof history.evidenceImageUrl === "string"
                   ? history.evidenceImageUrl.trim()
                   : "";
-              // A history row that repeats the previous row's status never
-              // represents a real lifecycle change — dispatcher-service logs
-              // "needs manual attention" retry notes this way, reusing the
-              // order's current (unchanged) status and putting the actual
-              // message in `description`. Render those as attention notes
-              // instead of a duplicate status headline.
-              const isAttentionNote =
-                index > 0 && histories[index - 1].status === history.status;
+              const title = resolveTimelineTitle(entry);
+              const supplementalText = entry.description || entry.note;
               return (
                 <li
-                  key={`${order?.id || ""}:${history.id || `${history.status}-${index}`}`}
+                  key={`${order?.id || ""}:${entry.displayId}`}
                   className="relative pb-5 last:pb-0"
                 >
                   <span
-                    className={`absolute -left-[30px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ${isAttentionNote ? "bg-amber-400" : isLatest ? "bg-primary-600" : "bg-slate-300"}`}
+                    className={`absolute -left-[30px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ${isLatest ? "bg-primary-600" : "bg-slate-300"}`}
                   >
-                    {isLatest && !isAttentionNote && (
+                    {isLatest && (
                       <CheckCircle2 size={10} className="text-white" />
                     )}
                   </span>
-                  <p
-                    className={`text-sm font-semibold ${isAttentionNote ? "text-amber-700" : "text-slate-heading"}`}
-                  >
-                    {isAttentionNote
-                      ? "Cần điều phối thủ công"
-                      : statusLabels[history.status] || history.status}
+                  <p className="text-sm font-semibold text-slate-heading">
+                    {title}
                   </p>
-                  {history.description && (
+                  {supplementalText && (
                     <p className="mt-0.5 text-sm text-slate-muted">
-                      {history.description}
+                      {supplementalText}
+                    </p>
+                  )}
+                  {entry.affectedUnitCount > 1 && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      {entry.affectedUnitCount} kiện hàng bị ảnh hưởng
                     </p>
                   )}
                   <p className="mt-1 text-xs text-slate-400">
-                    {formatDate(history.createdAt || history.timestamp)}
+                    {formatDate(entry.createdAt)}
                   </p>
                   {evidenceImageUrl && (
                     <EvidenceImage
                       key={evidenceImageUrl}
                       src={evidenceImageUrl}
-                      alt={`Bằng chứng giao nhận (POD)${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${statusLabels[history.status] || history.status}, ${formatDate(history.createdAt || history.timestamp)}`}
+                      alt={`Bằng chứng giao nhận (POD)${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${orderStatusLabels[entry.status] || entry.status}, ${formatDate(entry.createdAt)}`}
                     />
                   )}
                 </li>
