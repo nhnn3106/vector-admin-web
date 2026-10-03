@@ -1,5 +1,27 @@
 // RETURN xuất hiện khi đơn bị huỷ giữa chừng và hàng phải quay về điểm lấy.
 export type ManifestStopType = 'PICKUP' | 'DELIVERY' | 'RETURN';
+
+export type ArrivalExceptionStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ArrivalExceptionReason = 'PIN_LOCATION_INACCURATE' | 'ACCESS_RESTRICTED' | 'LARGE_BUILDING_OR_COMPLEX' | 'SAFE_STOPPING_POINT' | 'GPS_DRIFT' | 'ROAD_ACCESS_BLOCKED' | 'OTHER';
+
+export interface ArrivalExceptionRequest {
+  id: string;
+  manifestId: string;
+  stopId: string;
+  driverId: string;
+  reasonCode: ArrivalExceptionReason | string;
+  reasonNote?: string | null;
+  requestLatitude: number;
+  requestLongitude: number;
+  requestDistanceMeters: number;
+  requestedAt: string;
+  status: ArrivalExceptionStatus;
+  decisionBy?: string | null;
+  decisionAt?: string | null;
+  decisionNote?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
 // Khớp `manifest-stop.entity.ts`: PENDING -> IN_PROGRESS -> ARRIVED -> SUCCESS là
 // vòng đời vận hành; COMPLETED còn đọc được cho bản ghi từ client mobile cũ.
 export type ManifestStopStatus =

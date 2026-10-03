@@ -33,6 +33,7 @@ const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
 const navItems = [
   { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
   { href: '/admin/dispatch', label: 'Điều Phối Tuyến (Dispatch)', icon: Path },
+  { href: '/admin/arrival-exceptions', label: 'Ngoại Lệ Vị Trí', icon: WarningOctagon },
   { href: '/admin/kyc', label: 'Kiểm Duyệt KYC', icon: Shield },
   { href: '/admin/drivers', label: 'Tài Xế & Đội Xe', icon: Car },
   { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
