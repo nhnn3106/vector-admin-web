@@ -134,12 +134,23 @@ export interface AutoDispatchPlanRequest {
   vehicles?: VehicleInputDto[];
 }
 
+export interface StructuredFailure {
+  orderId: string;
+  shipmentUnitId?: string;
+  code: string;
+  stage: string;
+  retryable: boolean;
+  radiusReachedKm?: number;
+  details?: Record<string, any>;
+}
+
 export interface AutoDispatchPlanResponse {
   success: boolean;
   message: string;
   totalOrdersDispatched: number;
   unassignedOrderIds: string[];
   manifests: Manifest[];
+  failures?: StructuredFailure[];
 }
 
 /**
