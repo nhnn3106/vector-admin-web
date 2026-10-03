@@ -12,6 +12,7 @@
     "build:business": "node scripts/surface.mjs business build",
     "start:admin": "node scripts/surface.mjs admin start",
     "start:business": "node scripts/surface.mjs business start",
+    "test": "vitest run",
     "lint": "eslint"
   },
   "dependencies": {
@@ -47,6 +48,7 @@
     "eslint-config-next": "^0.2.4",
     "postcss": "^8.5.23",
     "tailwindcss": "^4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.4"
   }
 }
