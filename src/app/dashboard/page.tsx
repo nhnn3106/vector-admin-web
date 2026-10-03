@@ -1634,7 +1634,6 @@ export default function DashboardPage() {
                           Giữ giá này đến {new Date(pricingQuote.quoteExpiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}; sau đó giá tự cập nhật.
                         </p>
                       )}
-                      )}
                     </div>
                   ) : null}
                 </div>

@@ -85,10 +85,8 @@ export function OrderProgressDetails({
                   : "";
               const title = resolveTimelineTitle(entry);
               const supplementalText = entry.description || entry.note;
-              
               const isAttentionNote = entry.sourceEventType === "DISPATCH_ATTENTION" || entry.sourceEventType === "PAYMENT_ATTENTION";
               const isFailure = entry.sourceEventType === "DELIVERY_FAILED";
-
               return (
                 <li
                   key={`${order?.id || ""}:${entry.displayId}`}
@@ -124,115 +122,6 @@ export function OrderProgressDetails({
                       key={evidenceImageUrl}
                       src={evidenceImageUrl}
                       alt={`${isFailure ? "Ảnh hiện trường giao không thành công" : "Bằng chứng giao nhận (POD)"}${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${title}, ${formatDate(entry.createdAt)}`}
-                    />
-                  )}
-                </li>
-              );
-              return (
-                <li
-                  key={`${order?.id || ""}:${entry.displayId}`}
-                  className="relative pb-5 last:pb-0"
-                >
-                  <span
-              const title = resolveTimelineTitle(entry);
-              const supplementalText = entry.description || entry.note;
-              
-              const isAttentionNote = entry.sourceEventType === "DISPATCH_ATTENTION" || entry.sourceEventType === "PAYMENT_ATTENTION";
-              const isFailure = entry.sourceEventType === "DELIVERY_FAILED";
-
-              return (
-                <li
-                  key={`${order?.id || ""}:${entry.displayId}`}
-                  className="relative pb-5 last:pb-0"
-                >
-                  <span
-                    className={`absolute -left-[30px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ${isFailure ? "bg-red-500" : isAttentionNote ? "bg-amber-400" : isLatest ? "bg-primary-600" : "bg-slate-300"}`}
-                  >
-                    {isLatest && !isAttentionNote && !isFailure && (
-                      <CheckCircle2 size={10} className="text-white" />
-                    )}
-                  </span>
-                  <p
-                    className={`text-sm font-semibold ${isFailure ? "text-red-700" : isAttentionNote ? "text-amber-700" : "text-slate-heading"}`}
-                  >
-                    {title}
-                  </p>
-                  {supplementalText && (
-                    <p className="mt-0.5 text-sm text-slate-muted">
-                      {supplementalText}
-                    </p>
-                  )}
-                  {entry.affectedUnitCount > 1 && (
-                    <p className="mt-1 text-xs text-slate-500">
-                      {entry.affectedUnitCount} kiện hàng bị ảnh hưởng
-                    </p>
-                  )}
-                  <p className="mt-1 text-xs text-slate-400">
-                    {formatDate(entry.createdAt)}
-                  </p>
-                  {evidenceImageUrl && (
-                    <EvidenceImage
-                      key={evidenceImageUrl}
-                      src={evidenceImageUrl}
-                      alt={`${isFailure ? "Ảnh hiện trường giao không thành công" : "Bằng chứng giao nhận (POD)"}${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${title}, ${formatDate(entry.createdAt)}`}
-                    />
-                  )}
-                </li>
-              );
-                    </p>
-                  )}
-                  <p className="mt-1 text-xs text-slate-400">
-                    {formatDate(entry.createdAt)}
-                  </p>
-                  {evidenceImageUrl && (
-                    <EvidenceImage
-                      key={evidenceImageUrl}
-                      src={evidenceImageUrl}
-              const title = resolveTimelineTitle(entry);
-              const supplementalText = entry.description || entry.note;
-              
-              const isAttentionNote = entry.sourceEventType === "DISPATCH_ATTENTION" || entry.sourceEventType === "PAYMENT_ATTENTION";
-              const isFailure = entry.sourceEventType === "DELIVERY_FAILED";
-
-              return (
-                <li
-                  key={`${order?.id || ""}:${entry.displayId}`}
-                  className="relative pb-5 last:pb-0"
-                >
-                  <span
-                    className={`absolute -left-[30px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ${isFailure ? "bg-red-500" : isAttentionNote ? "bg-amber-400" : isLatest ? "bg-primary-600" : "bg-slate-300"}`}
-                  >
-                    {isLatest && !isAttentionNote && !isFailure && (
-                      <CheckCircle2 size={10} className="text-white" />
-                    )}
-                  </span>
-                  <p
-                    className={`text-sm font-semibold ${isFailure ? "text-red-700" : isAttentionNote ? "text-amber-700" : "text-slate-heading"}`}
-                  >
-                    {title}
-                  </p>
-                  {supplementalText && (
-                    <p className="mt-0.5 text-sm text-slate-muted">
-                      {supplementalText}
-                    </p>
-                  )}
-                  {entry.affectedUnitCount > 1 && (
-                    <p className="mt-1 text-xs text-slate-500">
-                      {entry.affectedUnitCount} kiện hàng bị ảnh hưởng
-                    </p>
-                  )}
-                  <p className="mt-1 text-xs text-slate-400">
-                    {formatDate(entry.createdAt)}
-                  </p>
-                  {evidenceImageUrl && (
-                    <EvidenceImage
-                      key={evidenceImageUrl}
-                      src={evidenceImageUrl}
-                      alt={`${isFailure ? "Ảnh hiện trường giao không thành công" : "Bằng chứng giao nhận (POD)"}${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${title}, ${formatDate(entry.createdAt)}`}
-                    />
-                  )}
-                </li>
-              );
                     />
                   )}
                 </li>
