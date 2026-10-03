@@ -24,6 +24,7 @@ import {
   Wallet,
   ArrowUp,
   UserCircle,
+  Gift,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
@@ -41,6 +42,7 @@ const navItems = [
   { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
   { href: '/admin/payment-reviews', label: 'Giao Dịch Cần Soát', icon: WarningOctagon },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
+  { href: '/admin/loyalty-vouchers', label: 'Voucher Khách Hàng', icon: Gift },
   { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
 ];
 
