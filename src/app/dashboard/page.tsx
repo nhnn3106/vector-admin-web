@@ -211,6 +211,7 @@ export default function DashboardPage() {
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const mapRef = useRef<any>(null);
+  const createSubmissionRef = useRef<{ payload: string; key: string } | null>(null);
   const driverRouteSnapshotRef = useRef<DriverRouteSnapshot | null>(null);
   const driverRouteRequestRef = useRef<{
     contextKey: string;
@@ -1038,16 +1039,24 @@ export default function DashboardPage() {
         }
       };
 
+      const serializedPayload = JSON.stringify(payload);
+      if (createSubmissionRef.current?.payload !== serializedPayload) {
+        createSubmissionRef.current = { payload: serializedPayload, key: crypto.randomUUID() };
+      }
       const response = await authFetch('/api/v1/orders', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Idempotency-Key': createSubmissionRef.current.key,
         },
-        body: JSON.stringify(payload)
+        body: serializedPayload
       });
 
       const data = await response.json().catch(() => null);
       if (!response.ok) {
+        // A durable terminal response ends this submission. Transport errors
+        // retain the key so a manual/network retry replays the same operation.
+        if (data?.data?.operationStatus === 'FAILED_TERMINAL') createSubmissionRef.current = null;
         const validationMessages = data?.data && typeof data.data === 'object'
           ? Object.values(data.data).join(' ')
           : null;
@@ -1055,6 +1064,8 @@ export default function DashboardPage() {
       }
 
       const createdOrder = data.data;
+      createSubmissionRef.current = null;
+      if (response.status === 202) toast('Đơn đã được lưu, đang chờ xác nhận thanh toán.');
 
       // Điểm giao vừa nhập tay: lưu vào sổ để lần sau chọn nhanh bằng tên thay
       // vì gõ lại địa chỉ. Cố ý không await — sổ địa chỉ lỗi thì đơn vẫn đã tạo
