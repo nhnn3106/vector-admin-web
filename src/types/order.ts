@@ -49,17 +49,14 @@ export interface OrderItem {
   lengthCm?: number;
   widthCm?: number;
   heightCm?: number;
-  price?: number;
-  /** Giá trị khai báo của kiện — cơ sở ký quỹ tài xế, và với đơn COD cũng là tiền thu hộ. */
-  declaredValue?: number;
-  /** Tên field order-service thật sự trả về (OrderItemResponse); *Cm/*Kg ở trên là tên cũ của UI. */
-  weight?: number;
+  /** Tên thật order-service trả về (OrderItemResponse): cm / kg. */
   length?: number;
   width?: number;
   height?: number;
-  isFragile?: boolean;
-  keepUpright?: boolean;
-  temperatureRequirement?: 'AMBIENT' | 'CHILLED' | 'FROZEN';
+  weight?: number;
+  price?: number;
+  /** Giá trị khai báo của kiện — cơ sở ký quỹ tài xế, và với đơn COD cũng là tiền thu hộ. */
+  declaredValue?: number;
 }
 
 export interface OrderHistory {
@@ -119,9 +116,6 @@ export interface Order {
   customerId?: string;
   totalAmount?: number;
   shippingFee?: number;
-  /** Phần cước tăng vì hàng lạnh / phí kiện dễ vỡ (trước ưu đãi hạng). */
-  cargoFee?: number;
-  fragileFee?: number;
   finalAmount?: number;
   paymentMethod?: string;
   paymentStatus?: string;

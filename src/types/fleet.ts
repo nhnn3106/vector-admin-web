@@ -87,9 +87,6 @@ export interface Vehicle {
   boxLength: number | null;
   boxWidth: number | null;
   boxHeight: number | null;
-  /** Năng lực lạnh theo đăng kiểm; chỉ có hiệu lực khi refrigerationVerified. */
-  refrigeration?: 'NONE' | 'CHILLED' | 'FROZEN';
-  refrigerationVerified?: boolean;
   /** Alias mirrored from iam-service (driver.document_submitted); rỗng cho tới khi có tài xế khai báo hoặc admin nhập tay. */
   brand?: string | null;
   color?: string | null;

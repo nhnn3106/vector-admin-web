@@ -19,7 +19,6 @@ import {
   isRatableOrder,
   ratingKey,
 } from '../../../lib/membership';
-import { CargoBadges } from '../../../components/ui/CargoBadges';
 
 // Map order statuses to display formatting
 // Khoá phải khớp enum OrderStatus của order-service: CANCELED một chữ L, và
@@ -673,7 +672,6 @@ export default function OrderHistoryPage() {
                         <div>
                           <p className="font-medium text-slate-heading text-sm">{item.itemName}</p>
                           <p className="text-xs text-slate-muted mt-0.5">{item.weight} kg • {item.length}x{item.width}x{item.height} cm</p>
-                          <CargoBadges item={item} />
                         </div>
                       </div>
                     ))}

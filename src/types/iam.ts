@@ -25,11 +25,6 @@ export interface DriverKycResponse {
   vehicleBoxWidthCm: number | null;
   vehicleBoxHeightCm: number | null;
   vehicleInspectionExpiryDate: string | null;
-  /** Năng lực lạnh iam suy từ "Loại phương tiện" trên đăng kiểm. */
-  vehicleRefrigeration?: Refrigeration | null;
-  /** Quyết định riêng của admin về năng lực lạnh; null = chưa duyệt. */
-  refrigerationApproved?: boolean | null;
-  refrigerationRejectReason?: string | null;
   verifyStatus: VerifyStatus;
   rejectReason?: string;
   verifiedAt?: string | null;
@@ -58,12 +53,7 @@ export interface EnterpriseKycResponse {
 export interface VerifyRequest {
   status: VerifyStatus;
   rejectReason?: string;
-  /** Bắt buộc khi duyệt tài xế có xe lạnh. */
-  refrigerationApproved?: boolean;
-  refrigerationRejectReason?: string;
 }
-
-export type Refrigeration = 'NONE' | 'CHILLED' | 'FROZEN';
 
 // Pagination generic response
 export interface PageResponse<T> {

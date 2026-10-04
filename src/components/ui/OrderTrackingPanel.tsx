@@ -432,18 +432,6 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                   </div>
                 </>
               )}
-              {Number(order.cargoFee) > 0 && (
-                <div className="flex justify-between text-sm">
-                   <span className="text-sky-700">Gồm phụ phí hàng lạnh</span>
-                   <span className="font-semibold text-sky-700">{formatMoney(order.cargoFee)}</span>
-                </div>
-              )}
-              {Number(order.fragileFee) > 0 && (
-                <div className="flex justify-between text-sm">
-                   <span className="text-amber-700">Gồm phí hàng dễ vỡ</span>
-                   <span className="font-semibold text-amber-700">{formatMoney(order.fragileFee)}</span>
-                </div>
-              )}
               <div className="flex justify-between text-sm">
                  <span className="text-slate-muted">Cước phí giao hàng</span>
                  <span className="font-semibold text-slate-heading">{formatMoney(order.shippingFee)}</span>
