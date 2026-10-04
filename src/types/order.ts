@@ -65,6 +65,12 @@ export interface OrderItem {
 export interface OrderHistory {
   id?: string;
   status: OrderStatus;
+  sourceEventId?: string | null;
+  sourceEventType?: string | null;
+  taskId?: string | null;
+  taskType?: string | null;
+  taskStatus?: string | null;
+  previousTaskStatus?: string | null;
   locationHubId?: number | null;
   driverId?: string | null;
   shipmentUnitId?: string | null;

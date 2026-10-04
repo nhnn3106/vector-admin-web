@@ -55,7 +55,18 @@ import { useGetOrdersQuery } from '@/store/api/orderApi';
 import { useGetVehiclesQuery, useGetDriversQuery } from '@/store/api/fleetApi';
 import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { useDispatchRoute } from '@/hooks/useDispatchRoute';
-import { Manifest, ManifestStop } from '@/types/dispatch';
+import { Manifest, ManifestStop, StructuredFailure } from '@/types/dispatch';
+
+const FAILURE_REASON_LABELS: Record<string, string> = {
+  INVALID_PICKUP_COORDINATES: 'Tọa độ lấy hàng không hợp lệ',
+  INVALID_DELIVERY_COORDINATES: 'Tọa độ giao hàng không hợp lệ',
+  NO_DRIVER_IN_RADIUS: 'Không có tài xế phù hợp trong bán kính tìm kiếm',
+  NO_AVAILABLE_DRIVER: 'Chưa có tài xế nào trực tuyến/rảnh trong toàn hệ thống',
+  NO_FRESH_LOCATION: 'Có tài xế trực tuyến nhưng chưa gửi vị trí GPS đủ mới',
+  DEPENDENCY_UNAVAILABLE: 'Dịch vụ phụ thuộc tạm thời không khả dụng',
+  NO_CAPACITY: 'Không đủ sức chứa / không thể xếp tuyến hiện tại',
+  RETRY_EXHAUSTED: 'Đã hết số lần điều phối tự động',
+};
 import { Order } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
 import { CargoBadges } from '../../../../components/ui/CargoBadges';
@@ -169,6 +180,7 @@ export default function DispatchBoardPage() {
   const [selectedZone, setSelectedZone] = useState<string>('HCM-ALL');
   const [selectedManifestId, setSelectedManifestId] = useState<string | null>(null);
   const [unassignedOrdersList, setUnassignedOrdersList] = useState<string[]>([]);
+  const [dispatchFailures, setDispatchFailures] = useState<StructuredFailure[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [popupInfo, setPopupInfo] = useState<ManifestStop | null>(null);
   const [mapStyle, setMapStyle] = useState<'streets' | 'satellite'>('streets');
@@ -418,12 +430,14 @@ export default function DispatchBoardPage() {
 
       if (result.unassignedOrderIds && result.unassignedOrderIds.length > 0) {
         setUnassignedOrdersList(result.unassignedOrderIds);
+        setDispatchFailures(result.failures || []);
         toast(
           `Có ${result.unassignedOrderIds.length} đơn hàng chưa thể xếp do vượt tải trọng hoặc thiếu xe.`,
           { icon: '⚠️', duration: 6000 },
         );
       } else {
         setUnassignedOrdersList([]);
+        setDispatchFailures([]);
       }
 
       await Promise.all([refetchOrders(), refetchManifests()]);
@@ -888,6 +902,7 @@ export default function DispatchBoardPage() {
                     const createdUnits = (order.shipmentUnits || []).filter((u) => u.status === 'CREATED');
                     const isExpanded = expandedOrderId === order.id;
                     const isUnassigned = unassignedOrdersList.includes(order.id);
+                    const failure = dispatchFailures.find(f => f.orderId === order.id);
                     return (
                     <div key={order.id} className="rounded-xl border border-slate-200/70 bg-white">
                       <Draggable id={`order:${order.id}`} data={{ kind: 'order', order }} className="p-3.5 text-xs space-y-2 transition-all hover:shadow-md rounded-t-xl">
@@ -898,8 +913,11 @@ export default function DispatchBoardPage() {
                           </span>
                           <div className="flex items-center gap-1.5">
                             {isUnassigned && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-300">
-                                CHƯA XẾP
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-300 max-w-[120px] truncate"
+                                title={failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'CHƯA XẾP'}
+                              >
+                                {failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'CHƯA XẾP'}
                               </span>
                             )}
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">

@@ -24,6 +24,7 @@ import {
   Wallet,
   ArrowUp,
   UserCircle,
+  Gift,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
@@ -33,6 +34,7 @@ const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
 const navItems = [
   { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
   { href: '/admin/dispatch', label: 'Điều Phối Tuyến (Dispatch)', icon: Path },
+  { href: '/admin/arrival-exceptions', label: 'Ngoại Lệ Vị Trí', icon: WarningOctagon },
   { href: '/admin/kyc', label: 'Kiểm Duyệt KYC', icon: Shield },
   { href: '/admin/drivers', label: 'Tài Xế & Đội Xe', icon: Car },
   { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
@@ -40,6 +42,7 @@ const navItems = [
   { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
   { href: '/admin/payment-reviews', label: 'Giao Dịch Cần Soát', icon: WarningOctagon },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
+  { href: '/admin/loyalty-vouchers', label: 'Voucher Khách Hàng', icon: Gift },
   { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
 ];
 
