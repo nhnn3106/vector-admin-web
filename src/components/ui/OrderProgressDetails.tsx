@@ -3,14 +3,17 @@
 import React from "react";
 import { AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
 import { EvidenceImage } from "@/components/ui/EvidenceImage";
-import type { OrderHistory } from "@/types/order";
+import {
+  buildTimelineDisplayEntries,
+  orderStatusLabels,
+  resolveTimelineTitle,
+  type TimelineHistory,
+} from "@/lib/order-history-timeline";
 
 type DispatchAttention = {
   reason: string;
   timestamp?: string;
 };
-
-type TimelineHistory = OrderHistory & { timestamp?: string };
 
 interface OrderProgressDetailsProps {
   order: {
@@ -21,60 +24,6 @@ interface OrderProgressDetailsProps {
   dispatchAttention?: DispatchAttention | null;
 }
 
-const statusLabels: Record<string, string> = {
-  CREATED: "Đơn đã được tạo",
-  ASSIGNED: "Đã phân tài xế",
-  PARTIALLY_ASSIGNED: "Đã phân một phần kiện hàng",
-  PICKING_UP: "Tài xế đang đến điểm lấy hàng",
-  PICKED_UP: "Tài xế đã lấy hàng",
-  PARTIALLY_PICKED_UP: "Đã lấy một phần kiện hàng",
-  IN_TRANSIT: "Đang giao hàng",
-  PARTIALLY_IN_TRANSIT: "Một phần kiện hàng đang giao",
-  PARTIALLY_DELIVERED: "Đã giao một phần kiện hàng",
-  DELIVERED: "Đã giao thành công",
-  DELAYED: "Đơn bị chậm trễ",
-  RETURNING: "Đang hoàn hàng",
-  RETURNED: "Đã hoàn hàng",
-  // order-service viết CANCELED một chữ L (enum OrderStatus).
-  CANCELED: "Đơn đã huỷ",
-};
-
-/** Note the driver app sends with ARRIVED (rows written before eventType existed). */
-const LEGACY_ARRIVAL_NOTE = "Driver confirmed arrival at the stop.";
-
-const arrivalLabels: Partial<Record<string, string>> = {
-  PICKING_UP: "Tài xế đã đến điểm lấy hàng",
-  IN_TRANSIT: "Tài xế đã đến điểm giao hàng",
-  RETURNING: "Tài xế đã đến điểm hoàn hàng",
-};
-
-type RowKind = "STATUS" | "ARRIVED" | "DISPATCH_ATTENTION" | "PAYMENT_ATTENTION" | "DELIVERY_FAILED";
-
-/**
- * What a timeline row represents. order-service tags rows that are not a
- * status change with `eventType`. Older rows have no tag: the driver's arrival
- * is recognised by the app's fixed note, and a dispatcher attention note is a
- * system row (no driver) repeating the previous status. The old rule "repeats
- * the previous status => needs manual dispatch" also matched every arrival.
- */
-function rowKind(history: TimelineHistory, previous?: TimelineHistory): RowKind {
-  switch (history.eventType) {
-    case "DRIVER_ARRIVED":
-      return "ARRIVED";
-    case "DISPATCH_ATTENTION":
-      return "DISPATCH_ATTENTION";
-    case "PAYMENT_ATTENTION":
-      return "PAYMENT_ATTENTION";
-    case "DELIVERY_FAILED":
-      return "DELIVERY_FAILED";
-  }
-  if (history.eventType) return "STATUS";
-  if (history.description?.trim() === LEGACY_ARRIVAL_NOTE) return "ARRIVED";
-  if (previous && previous.status === history.status && !history.driverId) {
-    return "DISPATCH_ATTENTION";
-  }
-  return "STATUS";
-}
 
 function formatDate(value?: string): string {
   if (!value) return "Vừa cập nhật";
@@ -100,6 +49,7 @@ export function OrderProgressDetails({
           new Date(right.createdAt || right.timestamp || 0).getTime(),
       )
     : [];
+  const displayEntries = buildTimelineDisplayEntries(histories);
 
   return (
     <div className="space-y-4">
@@ -124,37 +74,22 @@ export function OrderProgressDetails({
         <h3 className="mb-4 flex items-center gap-2 font-bold text-slate-heading">
           <Clock3 size={18} className="text-primary-600" /> Tiến trình đơn hàng
         </h3>
-        {histories.length ? (
+        {displayEntries.length ? (
           <ol className="ml-2 border-l-2 border-slate-200 pl-5">
-            {histories.map((history, index) => {
-              const isLatest = index === histories.length - 1;
+            {displayEntries.map((entry, index) => {
+              const isLatest = index === displayEntries.length - 1;
+              const history = entry.rawHistories[0];
               const evidenceImageUrl =
                 typeof history.evidenceImageUrl === "string"
                   ? history.evidenceImageUrl.trim()
                   : "";
-              const kind = rowKind(history, histories[index - 1]);
-              const isAttentionNote =
-                kind === "DISPATCH_ATTENTION" || kind === "PAYMENT_ATTENTION";
-              // Tài xế báo không giao được (kèm lý do + ảnh hiện trường).
-              const isFailure = kind === "DELIVERY_FAILED";
-              const title = isFailure
-                ? "Giao không thành công"
-                : kind === "DISPATCH_ATTENTION"
-                  ? "Cần điều phối thủ công"
-                  : kind === "PAYMENT_ATTENTION"
-                    ? "Cần kiểm tra thanh toán"
-                    : kind === "ARRIVED"
-                      ? arrivalLabels[history.status] || "Tài xế đã đến điểm dừng"
-                      : statusLabels[history.status] || history.status;
-              // The app's fixed English arrival note adds nothing to the title.
-              const description =
-                kind === "ARRIVED" &&
-                history.description?.trim() === LEGACY_ARRIVAL_NOTE
-                  ? null
-                  : history.description;
+              const title = resolveTimelineTitle(entry);
+              const supplementalText = entry.description || entry.note;
+              const isAttentionNote = entry.sourceEventType === "DISPATCH_ATTENTION" || entry.sourceEventType === "PAYMENT_ATTENTION";
+              const isFailure = entry.sourceEventType === "DELIVERY_FAILED";
               return (
                 <li
-                  key={`${order?.id || ""}:${history.id || `${history.status}-${index}`}`}
+                  key={`${order?.id || ""}:${entry.displayId}`}
                   className="relative pb-5 last:pb-0"
                 >
                   <span
@@ -169,19 +104,24 @@ export function OrderProgressDetails({
                   >
                     {title}
                   </p>
-                  {description && (
+                  {supplementalText && (
                     <p className="mt-0.5 text-sm text-slate-muted">
-                      {description}
+                      {supplementalText}
+                    </p>
+                  )}
+                  {entry.affectedUnitCount > 1 && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      {entry.affectedUnitCount} kiện hàng bị ảnh hưởng
                     </p>
                   )}
                   <p className="mt-1 text-xs text-slate-400">
-                    {formatDate(history.createdAt || history.timestamp)}
+                    {formatDate(entry.createdAt)}
                   </p>
                   {evidenceImageUrl && (
                     <EvidenceImage
                       key={evidenceImageUrl}
                       src={evidenceImageUrl}
-                      alt={`${isFailure ? "Ảnh hiện trường giao không thành công" : "Bằng chứng giao nhận (POD)"}${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${title}, ${formatDate(history.createdAt || history.timestamp)}`}
+                      alt={`${isFailure ? "Ảnh hiện trường giao không thành công" : "Bằng chứng giao nhận (POD)"}${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${title}, ${formatDate(entry.createdAt)}`}
                     />
                   )}
                 </li>
