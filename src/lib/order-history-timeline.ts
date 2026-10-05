@@ -6,6 +6,8 @@ export interface TimelineDisplayEntry {
   displayId: string;
   sourceEventId: string | null;
   sourceEventType: string | null;
+  /** DISPATCH_ATTENTION / PAYMENT_ATTENTION / DELIVERY_FAILED / DRIVER_ARRIVED — dòng không phải đổi trạng thái thường. */
+  eventType: string | null;
   taskId: string | null;
   taskType: string | null;
   taskStatus: string | null;
@@ -20,6 +22,7 @@ export interface TimelineDisplayEntry {
 }
 
 export const orderStatusLabels: Record<string, string> = {
+  PAYMENT_PENDING: "Chờ thanh toán cước",
   CREATED: "Đơn đã được tạo",
   ASSIGNED: "Đã phân tài xế",
   PARTIALLY_ASSIGNED: "Đã phân một phần kiện hàng",
@@ -43,6 +46,7 @@ const semanticTitles: Record<string, string> = {
   "DELIVERY:IN_PROGRESS": "Đang giao hàng",
   "DELIVERY:ARRIVED": "Tài xế đã đến điểm giao hàng",
   "DELIVERY:COMPLETED": "Giao hàng thành công",
+  "DELIVERY:FAILED": "Giao không thành công",
   "RETURN:IN_PROGRESS": "Đang hoàn hàng",
   "RETURN:ARRIVED": "Tài xế đã đến điểm trả hàng",
   "RETURN:COMPLETED": "Hoàn hàng thành công",
@@ -90,6 +94,7 @@ function toDisplayEntry(
     displayId,
     sourceEventId,
     sourceEventType: normalizedText(representative.sourceEventType),
+    eventType: histories.map((history) => normalizedText(history.eventType)).find(Boolean) ?? null,
     taskId: normalizedText(representative.taskId),
     taskType: normalizedText(representative.taskType),
     taskStatus: normalizedText(representative.taskStatus),

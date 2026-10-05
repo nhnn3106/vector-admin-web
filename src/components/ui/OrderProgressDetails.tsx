@@ -85,8 +85,11 @@ export function OrderProgressDetails({
                   : "";
               const title = resolveTimelineTitle(entry);
               const supplementalText = entry.description || entry.note;
-              const isAttentionNote = entry.sourceEventType === "DISPATCH_ATTENTION" || entry.sourceEventType === "PAYMENT_ATTENTION";
-              const isFailure = entry.sourceEventType === "DELIVERY_FAILED";
+              // order-service ghi loại dòng ở eventType; sourceEventType là tên event
+              // gốc (vd task.status.changed) — giữ so sánh cũ cho dữ liệu cache cũ.
+              const marker = entry.eventType ?? entry.sourceEventType;
+              const isAttentionNote = marker === "DISPATCH_ATTENTION" || marker === "PAYMENT_ATTENTION";
+              const isFailure = marker === "DELIVERY_FAILED";
               return (
                 <li
                   key={`${order?.id || ""}:${entry.displayId}`}

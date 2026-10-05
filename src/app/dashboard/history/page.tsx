@@ -25,6 +25,8 @@ import {
 // không có PENDING/ACCEPTED/COMPLETED — các khoá đó không bao giờ khớp nên đơn
 // rơi về nhãn xám mặc định hiển thị nguyên trạng thái tiếng Anh.
 const STATUS_CONFIG: Record<string, { bg: string, text: string, icon: any, label: string }> = {
+  // Đơn trả bằng ví đang chờ giữ tiền cước (order-service PAYMENT_PENDING).
+  'PAYMENT_PENDING': { bg: 'bg-slate-100', text: 'text-slate-700', icon: Clock, label: 'Chờ thanh toán' },
   'CREATED': { bg: 'bg-blue-100', text: 'text-blue-700', icon: Clock, label: 'Mới tạo' },
   'PARTIALLY_ASSIGNED': { bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Truck, label: 'Phân tài xế một phần' },
   'ASSIGNED': { bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Truck, label: 'Đã phân tài xế' },

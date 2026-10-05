@@ -1,5 +1,6 @@
 /** Khớp enum `OrderStatus` của order-service. */
 export type OrderStatus =
+  | 'PAYMENT_PENDING'
   | 'CREATED'
   | 'PARTIALLY_ASSIGNED'
   | 'ASSIGNED'
