@@ -25,6 +25,8 @@ import {
   ArrowUp,
   UserCircle,
   Gift,
+  UsersThree,
+  CurrencyCircleDollar,
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
@@ -36,6 +38,7 @@ const navItems = [
   { href: '/admin/dispatch', label: 'Điều Phối Tuyến (Dispatch)', icon: Path },
   { href: '/admin/arrival-exceptions', label: 'Ngoại Lệ Vị Trí', icon: WarningOctagon },
   { href: '/admin/kyc', label: 'Kiểm Duyệt KYC', icon: Shield },
+  { href: '/admin/users', label: 'Quản Lý Tài Khoản', icon: UsersThree },
   { href: '/admin/drivers', label: 'Tài Xế & Đội Xe', icon: Car },
   { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
   { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
@@ -43,6 +46,7 @@ const navItems = [
   { href: '/admin/payment-reviews', label: 'Giao Dịch Cần Soát', icon: WarningOctagon },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
   { href: '/admin/loyalty-vouchers', label: 'Voucher Khách Hàng', icon: Gift },
+  { href: '/admin/pricing', label: 'Bảng Giá Cước', icon: CurrencyCircleDollar },
   { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
 ];
 
