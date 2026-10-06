@@ -28,6 +28,7 @@ import {
 } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
 
@@ -187,6 +188,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </main>
         </div>
         <Toaster position="top-right" />
+        <AssistantWidget scope="ADMIN" />
         <LogoutConfirmModal
           isOpen={isLogoutModalOpen}
           isPending={isLoggingOut}
