@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { LocationInput } from '../../../../components/ui/LocationInput';
-import { MapAddressPicker } from '../../../../components/ui/MapAddressPicker';
+import { LocationInput } from '../ui/LocationInput';
+import { MapAddressPicker } from '../ui/MapAddressPicker';
 
 interface LocationEditorModalProps {
   receiverName: string;

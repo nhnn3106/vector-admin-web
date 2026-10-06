@@ -4,12 +4,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Loader2, MapPin, PauseCircle, RefreshCw, Upload, Wallet,
+  AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, MapPin, PauseCircle, RefreshCw, Upload, Wallet, X,
 } from 'lucide-react';
-import { authFetch } from '../../../../lib/authFetch';
-import { useGetMeQuery } from '../../../../features/auth/api/authApi';
-import { useGetSavedAddressesQuery } from '../../../../store/api/savedAddressApi';
-import { useGetDepositQrQuery, useGetWalletByUserIdQuery } from '../../../../store/api/paymentApi';
+import { authFetch } from '../../lib/authFetch';
+import { useGetMeQuery } from '../../features/auth/api/authApi';
+import { useGetSavedAddressesQuery } from '../../store/api/savedAddressApi';
+import { useGetDepositQrQuery, useGetWalletByUserIdQuery } from '../../store/api/paymentApi';
 import {
   MAX_IMPORT_FILE_BYTES,
   MAX_IMPORT_ROWS,
@@ -21,7 +21,7 @@ import {
   type DraftOrder,
   type PickupPoint,
   type ResolvedLocation,
-} from '../../../../lib/bulk-order-import';
+} from '../../lib/bulk-order-import';
 import {
   ImportFileError,
   XLSX_MIME,
@@ -32,8 +32,8 @@ import {
   readImportFile,
   sha256Hex,
   toCsv,
-} from '../../../../lib/bulk-order-import-files';
-import { geocodeAddress, mapWithConcurrency } from '../../../../lib/bulk-order-import-geocode';
+} from '../../lib/bulk-order-import-files';
+import { geocodeAddress, mapWithConcurrency } from '../../lib/bulk-order-import-geocode';
 import {
   CREATE_STATUS_LABELS,
   INITIAL_CREATE_STATE,
@@ -47,7 +47,7 @@ import {
   mustReplayAttempt,
   prepareAttempt,
   type RowCreateState,
-} from '../../../../lib/bulk-order-import-submit';
+} from '../../lib/bulk-order-import-submit';
 import { LocationEditorModal } from './LocationEditorModal';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
@@ -230,7 +230,12 @@ function SummaryTile({ label, value, hint, tone }: { label: string; value: strin
   );
 }
 
-export default function BulkOrderImportPage() {
+/**
+ * Tạo đơn hàng loạt — modal mở từ form tạo đơn trên dashboard.
+ * Không cho đóng khi đang gửi đơn (đóng giữa chừng sẽ ngắt vòng gửi); phiên
+ * nhập vẫn lưu localStorage nên đóng lúc khác rồi mở lại vẫn tiếp tục được.
+ */
+export function BulkOrderImportModal({ onClose }: { onClose: () => void }) {
   const { data: profileResponse } = useGetMeQuery();
   const profile = profileResponse?.data;
   const enterprise = profile?.enterpriseProfile ?? null;
@@ -638,6 +643,22 @@ export default function BulkOrderImportPage() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [stage]);
 
+  const canClose = stage !== 'running';
+  const requestClose = useCallback(() => {
+    if (canClose) onClose();
+  }, [canClose, onClose]);
+
+  // Esc đóng modal — trừ khi đang mở hộp thoại con (chúng tự xử lý Esc).
+  const hasInnerDialog = Boolean(dialog) || editingId !== null;
+  useEffect(() => {
+    if (hasInnerDialog) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') requestClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [hasInnerDialog, requestClose]);
+
   // ---------------------------------------------------------------- số liệu
   const counts = useMemo(() => {
     const result = { total: rows.length, errors: 0, confirm: 0, ready: 0, created: 0, pending: 0, uncertain: 0, failed: 0 };
@@ -773,19 +794,38 @@ export default function BulkOrderImportPage() {
 
   // ---------------------------------------------------------------- giao diện
   return (
-    // pt-20: chừa chỗ cho ví + chuông cố định ở góc phải trên (DashboardLayout).
-    <div className="h-full overflow-y-auto no-scrollbar bg-surface-paper p-6 pt-20">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
-            <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm font-medium text-primary-blue hover:underline">
-              <ArrowLeft className="h-4 w-4" /> Tạo đơn lẻ
-            </Link>
-            <h1 className="mt-2 text-2xl font-bold text-slate-heading">Tạo đơn hàng loạt</h1>
-            <p className="mt-1 text-slate-muted">
-              Tải file Excel/CSV để tạo nhiều đơn cùng lúc. Mỗi đơn vẫn được kiểm tra, báo giá và giữ phí ship như tạo đơn lẻ.
-            </p>
-          </div>
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+      role="presentation"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}
+    >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bulk-import-title"
+      className="flex max-h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-3xl bg-surface-paper shadow-xl animate-in zoom-in-95 duration-200"
+    >
+      <div className="flex items-start justify-between gap-4 border-b border-border-strong bg-white px-6 py-4">
+        <div>
+          <h1 id="bulk-import-title" className="text-xl font-bold text-slate-heading">Tạo đơn hàng loạt</h1>
+          <p className="mt-0.5 text-sm text-slate-muted">
+            Tải file Excel/CSV để tạo nhiều đơn cùng lúc. Mỗi đơn vẫn được kiểm tra, báo giá và giữ phí ship như tạo đơn lẻ.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={requestClose}
+          disabled={!canClose}
+          title={canClose ? 'Đóng' : 'Đang tạo đơn — bấm "Tạm dừng" và chờ xong lượt rồi mới đóng'}
+          aria-label="Đóng"
+          className="rounded-full p-2 text-slate-muted transition-colors hover:bg-slate-100 hover:text-slate-heading disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto p-6">
+      <div className="space-y-6">
+        <header className="flex flex-wrap justify-end gap-2">
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void downloadTemplate('xlsx')} className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-4 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50">
               <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> File mẫu .xlsx
@@ -1033,7 +1073,7 @@ export default function BulkOrderImportPage() {
                 <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                   <div className="h-2 rounded-full bg-primary-blue transition-all" style={{ width: `${runProgress.total ? (runProgress.done / runProgress.total) * 100 : 0}%` }} />
                 </div>
-                {stage === 'running' && <p className="mt-2 text-xs text-slate-muted">Giữ trang này mở tới khi xong. Lỡ đóng trang, mở lại trang này để kiểm tra các đơn đang gửi dở — không tạo trùng.</p>}
+                {stage === 'running' && <p className="mt-2 text-xs text-slate-muted">Giữ cửa sổ này mở tới khi xong. Lỡ tải lại trang, mở lại &quot;Tạo đơn hàng loạt&quot; để kiểm tra các đơn đang gửi dở — không tạo trùng.</p>}
                 {stage === 'done' && counts.created + counts.pending > 0 && (
                   <p className="mt-2 text-sm text-slate-body">
                     <CheckCircle2 className="mr-1 inline h-4 w-4 text-emerald-600" />
@@ -1195,6 +1235,8 @@ export default function BulkOrderImportPage() {
           </>
         )}
       </div>
+      </div>
+    </div>
 
       {editingRow && (
         <LocationEditorModal
