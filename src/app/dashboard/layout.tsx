@@ -15,7 +15,8 @@ export default function DashboardLayout({
 }) {
   return (
     <AuthGuard roles={ALLOWED_ROLES}>
-      <Toaster position="top-right" />
+      {/* Toast nằm dưới cụm ví + chuông cố định ở góc phải trên, không đè lên chúng. */}
+      <Toaster position="top-right" containerStyle={{ top: 80, right: 24 }} />
       <div className="fixed top-4 right-6 z-50 flex items-center gap-2">
         <WalletWidget />
         <div className="rounded-full bg-surface-main shadow-lg border border-border-strong/30">
@@ -25,7 +26,9 @@ export default function DashboardLayout({
       <div className="fixed inset-0 flex overflow-hidden bg-surface-paper">
         <DashboardSidebar />
         <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-hidden">{children}</div>
+          {/* flex cột: trang dùng `flex-1 overflow-y-auto` (như /dashboard/wallet) mới
+              bị giới hạn chiều cao và cuộn được; trang `h-full` vẫn chạy như cũ. */}
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">{children}</div>
         </main>
       </div>
     </AuthGuard>

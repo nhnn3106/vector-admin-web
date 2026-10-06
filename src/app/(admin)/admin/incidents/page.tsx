@@ -31,6 +31,14 @@ const CONFIRMATION_LABELS: Record<string, string> = {
   CONFIRMED_ACCIDENT: 'Tự động xác nhận tai nạn (tài xế không phản hồi)',
 };
 
+/** Null driverConfirmationStatus = tài xế tự bấm báo tai nạn trên app. */
+const SOURCE_LABELS: Record<string, string> = {
+  SELF_REPORTED: 'Tài xế tự báo',
+  PENDING: 'Tự phát hiện — chờ tài xế xác nhận',
+  CONFIRMED_ACCIDENT: 'Tự phát hiện — tài xế không phản hồi',
+  CONFIRMED_OK: 'Tự phát hiện — tài xế báo an toàn',
+};
+
 /** evidenceImages is stored either as a single URL or a JSON array of URLs. */
 function parseEvidenceImages(raw: string | null): string[] {
   if (!raw) return [];
@@ -51,7 +59,9 @@ function formatDateTime(value: string | null | undefined): string {
 }
 
 export default function IncidentsPage() {
-  const { data: incidents = [], isLoading } = useGetIncidentsQuery();
+  // Giao diện chỉ xoay quanh Va chạm / Tai nạn — NETWORK_ISSUE (tự sinh khi
+  // tài xế mất tín hiệu) và các loại cũ khác không hiện ở đây.
+  const { data: incidents = [], isLoading } = useGetIncidentsQuery({ incidentType: 'ACCIDENT' });
   const [updateIncidentStatus] = useUpdateIncidentStatusMutation();
 
   // Lazy query for detailed inspection
@@ -82,10 +92,10 @@ export default function IncidentsPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
             <WarningOctagon size={32} className="text-rose-500" />
-            Sự Cố Tài Sản & Phương Tiện (Physical Incidents)
+            Va Chạm / Tai Nạn
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Ghi nhận và xử lý các sự cố về xe hỏng, tai nạn, lủng lốp hoặc hỏng hóc thiết bị vận hành.
+            Các vụ va chạm / tai nạn do tài xế báo hoặc hệ thống tự phát hiện khi tài xế mất tín hiệu quá lâu.
           </p>
         </div>
       </div>
@@ -99,7 +109,7 @@ export default function IncidentsPage() {
         </div>
       ) : incidents.length === 0 ? (
         <div className="bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-12 text-center text-slate-500">
-          Chưa ghi nhận sự cố tài sản nào.
+          Chưa ghi nhận vụ va chạm / tai nạn nào.
         </div>
       ) : (
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl overflow-hidden shadow-sm">
@@ -111,8 +121,7 @@ export default function IncidentsPage() {
                   <th className="px-6 py-4">Tài Xế Khai Báo</th>
                   <th className="px-6 py-4">CCCD</th>
                   <th className="px-6 py-4">Biển Số Xe</th>
-                  <th className="px-6 py-4">Loại Sự Cố</th>
-                  <th className="px-6 py-4">Mức Độ Nghiêm Trọng</th>
+                  <th className="px-6 py-4">Nguồn Ghi Nhận</th>
                   <th className="px-6 py-4">Trạng Thái Xử Lý</th>
                   <th className="px-6 py-4 text-right">Thao Tác Admin</th>
                 </tr>
@@ -152,39 +161,8 @@ export default function IncidentsPage() {
                         <span className="text-slate-400 font-normal">N/A</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 font-semibold text-rose-500 uppercase">
-                      <div className="flex items-center gap-2">
-                        {inc.incidentType}
-                        {inc.incidentType === 'ACCIDENT' && (
-                          <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold uppercase animate-pulse">
-                            Tai Nạn
-                          </span>
-                        )}
-                      </div>
-                      {inc.incidentType === 'ACCIDENT' && (
-                        <div className="text-[9px] font-normal normal-case text-slate-400 mt-0.5">
-                          {inc.driverConfirmationStatus === 'PENDING'
-                            ? 'Đang chờ tài xế xác nhận...'
-                            : inc.driverConfirmationStatus === 'CONFIRMED_ACCIDENT'
-                            ? 'Tự động xác nhận (tài xế không phản hồi sau 5 phút)'
-                            : inc.driverConfirmationStatus === 'CONFIRMED_OK'
-                            ? 'Tài xế đã xác nhận an toàn'
-                            : 'Tài xế tự báo cáo'}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`px-2.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
-                          inc.severity === 'CRITICAL'
-                            ? 'bg-rose-600 text-white animate-pulse'
-                            : inc.severity === 'HIGH'
-                            ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400'
-                            : 'bg-yellow-500/20 text-yellow-600 dark:text-yellow-400'
-                        }`}
-                      >
-                        {inc.severity}
-                      </span>
+                    <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
+                      {SOURCE_LABELS[inc.driverConfirmationStatus ?? 'SELF_REPORTED']}
                     </td>
                     <td className="px-6 py-4">
                       <span
@@ -254,7 +232,7 @@ export default function IncidentsPage() {
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                   <ShieldWarning size={24} className="text-rose-500" />
-                  Chi Tiết Sự Cố
+                  Chi Tiết Va Chạm / Tai Nạn
                 </h3>
                 <button
                   onClick={() => setIsDetailOpen(false)}
@@ -266,7 +244,7 @@ export default function IncidentsPage() {
 
               {isFetchingDetail ? (
                 <div className="py-12 text-center text-slate-400 animate-pulse">
-                  Đang tải chi tiết sự cố...
+                  Đang tải chi tiết...
                 </div>
               ) : selectedIncident ? (
                 <div className="space-y-4 text-xs max-h-[70vh] overflow-y-auto pr-1">
@@ -274,19 +252,13 @@ export default function IncidentsPage() {
                     <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
                       INC-{selectedIncident.id.substring(0, 6)}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-500 font-bold uppercase text-[10px]">
-                      {selectedIncident.incidentType}
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
-                      {selectedIncident.severity}
-                    </span>
                     <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
                       {selectedIncident.status}
                     </span>
                   </div>
 
                   <div className="bg-rose-50 dark:bg-rose-950/30 p-4 rounded-xl border border-rose-200/50 space-y-1">
-                    <span className="text-rose-500 font-semibold uppercase text-[10px]">MÔ TẢ SỰ CỐ:</span>
+                    <span className="text-rose-500 font-semibold uppercase text-[10px]">MÔ TẢ VỤ VIỆC:</span>
                     <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm whitespace-pre-line">
                       {selectedIncident.description}
                     </p>

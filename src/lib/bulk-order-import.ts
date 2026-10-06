@@ -42,7 +42,7 @@ export type ImportField =
   | 'serviceType'
   | 'note';
 
-/** Cột do trang nhập ghi thêm vào file kết quả — đọc lại thì bỏ qua (riêng mã đơn dùng để chống tạo trùng). */
+/** Cột do màn tạo đơn hàng loạt ghi thêm vào file kết quả — đọc lại thì bỏ qua (riêng mã đơn dùng để chống tạo trùng). */
 export type ResultField = 'resultStatus' | 'resultOrderCode' | 'resultFee' | 'resultDetail';
 
 export interface ImportColumn<F extends string = ImportField> {
@@ -924,7 +924,7 @@ export function templateGuideRows(): string[][] {
     ...IMPORT_COLUMNS.map((column) => [column.header, column.hint]),
     [],
     ['Lưu ý chung', `Tối đa ${MAX_IMPORT_ROWS} dòng mỗi file, dung lượng tối đa ${Math.round(MAX_IMPORT_FILE_BYTES / 1024 / 1024)} MB.`],
-    ['', 'Điểm lấy hàng chọn trên trang nhập (một điểm cho cả file), người gửi lấy theo hồ sơ doanh nghiệp.'],
+    ['', 'Điểm lấy hàng chọn trong cửa sổ "Tạo đơn hàng loạt" (một điểm cho cả file), người gửi lấy theo hồ sơ doanh nghiệp.'],
     ['', 'Dòng có Mã tham chiếu bắt đầu bằng "VÍ DỤ" sẽ được bỏ qua.'],
     ['', 'Lưu CSV bằng "CSV UTF-8" để giữ dấu tiếng Việt.'],
     ['', 'File kết quả tải về có thể sửa dòng lỗi rồi tải lên lại: dòng đã có "Mã đơn Vector" tự được bỏ qua, không tạo trùng.'],

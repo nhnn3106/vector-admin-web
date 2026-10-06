@@ -41,7 +41,7 @@ const navItems = [
   { href: '/admin/users', label: 'Quản Lý Tài Khoản', icon: UsersThree },
   { href: '/admin/drivers', label: 'Tài Xế & Đội Xe', icon: Car },
   { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
-  { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
+  { href: '/admin/incidents', label: 'Va Chạm / Tai Nạn', icon: WarningOctagon },
   { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
   { href: '/admin/payment-reviews', label: 'Giao Dịch Cần Soát', icon: WarningOctagon },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },

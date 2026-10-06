@@ -48,6 +48,8 @@ export function WithdrawSection() {
   const [accountNumber, setAccountNumber] = useState('');
   const [accountHolder, setAccountHolder] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState('');
+  // Lỗi của lệnh rút (vd. dưới mức tối thiểu) hiện ngay dưới ô số tiền thay vì toast góc màn hình.
+  const [withdrawError, setWithdrawError] = useState<string | null>(null);
 
   const canSaveAccount = accountNumber.trim().length >= 6 && accountHolder.trim().length >= 3 && !isAdding;
 
@@ -82,6 +84,7 @@ export function WithdrawSection() {
 
   const handleWithdraw = async () => {
     if (!parsedAmount || parsedAmount <= 0) return;
+    setWithdrawError(null);
     try {
       const result = await requestWithdrawal({
         amount: parsedAmount,
@@ -94,7 +97,7 @@ export function WithdrawSection() {
         )}), chờ kế toán duyệt.`,
       );
     } catch (err: any) {
-      toast.error(err?.data?.message || 'Không tạo được lệnh rút tiền.');
+      setWithdrawError(err?.data?.message || 'Không tạo được lệnh rút tiền.');
     }
   };
 
@@ -225,8 +228,15 @@ export function WithdrawSection() {
                 inputMode="numeric"
                 placeholder="Ví dụ 500.000"
                 value={withdrawAmount === '' ? '' : new Intl.NumberFormat('vi-VN').format(Number(withdrawAmount))}
-                onChange={(e) => setWithdrawAmount(e.target.value.replace(/\D/g, ''))}
-                className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:border-blue-400"
+                onChange={(e) => {
+                  setWithdrawAmount(e.target.value.replace(/\D/g, ''));
+                  setWithdrawError(null);
+                }}
+                aria-invalid={Boolean(withdrawError)}
+                aria-describedby={withdrawError ? 'withdraw-error' : undefined}
+                className={`flex-1 rounded-lg border px-3 py-1.5 text-xs font-bold text-slate-700 outline-none ${
+                  withdrawError ? 'border-red-400 focus:border-red-500' : 'border-slate-200 focus:border-blue-400'
+                }`}
               />
               <button
                 onClick={handleWithdraw}
@@ -236,6 +246,11 @@ export function WithdrawSection() {
                 {isWithdrawing ? 'Đang gửi…' : 'Rút tiền'}
               </button>
             </div>
+            {withdrawError && (
+              <p id="withdraw-error" role="alert" className="mt-1 text-[11px] font-semibold text-red-500">
+                {withdrawError}
+              </p>
+            )}
             <p className="mt-1 text-[11px] text-slate-400">
               Chuyển tới {defaultAccount.bankName} · {defaultAccount.accountNumber}. Phí giao dịch sẽ trừ vào số
               tiền rút, hiển thị khi tạo lệnh xong.

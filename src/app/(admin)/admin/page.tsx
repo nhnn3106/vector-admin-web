@@ -37,7 +37,7 @@ const itemVariants = {
 export default function AdminOverview() {
   const { data: vehicles = [] } = useGetVehiclesQuery();
   const { data: drivers = [] } = useGetDriversQuery();
-  const { data: incidents = [] } = useGetIncidentsQuery();
+  const { data: incidents = [] } = useGetIncidentsQuery({ incidentType: 'ACCIDENT' });
 
   // Metrics calculation
   const totalVehicles = vehicles.length;
@@ -139,13 +139,13 @@ export default function AdminOverview() {
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 flex items-center justify-between shadow-sm">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Sự Cố Xe Cần Xử Lý
+              Tai Nạn Cần Xử Lý
             </span>
             <div className="text-2xl font-bold font-mono text-rose-500 mt-2">
-              {activeIncidents} <span className="text-sm font-normal text-slate-400">sự cố open</span>
+              {activeIncidents} <span className="text-sm font-normal text-slate-400">vụ chưa xử lý</span>
             </div>
             <p className="text-[10px] text-rose-400 font-semibold mt-1">
-              Ưu tiên xử lý sự cố kỹ thuật
+              Ưu tiên liên hệ tài xế gặp nạn
             </p>
           </div>
           <div className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
@@ -222,7 +222,7 @@ export default function AdminOverview() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                 <WarningOctagon size={20} className="text-rose-500" />
-                Nhật Ký Sự Cố Phương Tiện
+                Va Chạm / Tai Nạn
               </h3>
               <span className="px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-500 text-[10px] font-bold">
                 {activeIncidents} Chưa xử lý
@@ -230,13 +230,13 @@ export default function AdminOverview() {
             </div>
 
             <p className="text-slate-400 text-xs mb-6">
-              Các sự cố xe hỏng, tai nạn đường dài hoặc lỗi kỹ thuật thùng xe do tài xế báo về.
+              Các vụ va chạm / tai nạn do tài xế báo hoặc hệ thống tự phát hiện.
             </p>
 
             <div className="space-y-3">
               {incidents.filter((i) => i.status !== 'RESOLVED').length === 0 ? (
                 <div className="text-slate-400 text-xs text-center py-8">
-                  Không có sự cố phương tiện nào đang mở.
+                  Không có vụ va chạm / tai nạn nào đang mở.
                 </div>
               ) : (
                 incidents
@@ -248,11 +248,12 @@ export default function AdminOverview() {
                       className="border-l-2 border-rose-500 bg-rose-500/5 dark:bg-rose-500/2 p-3 text-xs space-y-1.5 rounded-r-xl"
                     >
                       <div className="flex justify-between items-center">
-                        <span className="font-bold text-rose-600 dark:text-rose-400 uppercase text-[10px]">
-                          {inc.incidentType}
+                        <span className="font-bold text-rose-600 dark:text-rose-400 text-[10px]">
+                          {inc.driverName || 'Chưa có tên'}
+                          {inc.vehiclePlateNumber ? ` · ${inc.vehiclePlateNumber}` : ''}
                         </span>
-                        <span className="text-[9px] px-1.5 py-0.5 rounded font-extrabold bg-rose-500 text-white uppercase">
-                          {inc.severity}
+                        <span className="text-[9px] text-slate-400">
+                          {new Date(inc.createdAt).toLocaleString('vi-VN')}
                         </span>
                       </div>
                       <p className="text-slate-700 dark:text-slate-300 font-medium">
@@ -265,9 +266,9 @@ export default function AdminOverview() {
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex justify-between items-center text-xs">
-            <span className="text-slate-400">Xem tất cả nhật ký sự cố tài sản</span>
+            <span className="text-slate-400">Xem tất cả vụ va chạm / tai nạn</span>
             <Link href="/admin/incidents" className="text-blue-500 hover:underline font-semibold flex items-center gap-1">
-              Đến Trang Sự Cố <ArrowRight size={14} />
+              Đến Trang Tai Nạn <ArrowRight size={14} />
             </Link>
           </div>
         </div>
