@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { Download, Package, CheckCircle, Wallet, HandCoins, Timer, BadgePercent, MapPin, RefreshCw } from 'lucide-react';
+import { Download, Package, CheckCircle, Wallet, HandCoins, Timer, BadgePercent, MapPin, RefreshCw, FileText } from 'lucide-react';
 import { authFetch } from '../../../lib/authFetch';
 
 type DailyPoint = {
@@ -334,6 +335,17 @@ export default function ReportsPage() {
               <Download className="h-4 w-4" />
               Xuất CSV
             </button>
+            {/* Bảng kê đối soát cùng khoảng ngày: đơn theo ngày chốt + đối soát ví, xuất Excel/PDF. */}
+            <Link
+              href={`/dashboard/statements?${new URLSearchParams({ from: fromDate, to: toDate }).toString()}`}
+              aria-disabled={invalidRange}
+              className={`inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-4 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 ${
+                invalidRange ? 'pointer-events-none opacity-50' : ''
+              }`}
+            >
+              <FileText className="h-4 w-4" />
+              Bảng kê đối soát
+            </Link>
           </div>
         </header>
 
