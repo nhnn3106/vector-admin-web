@@ -11,6 +11,7 @@ import { DriverRatingPanel } from '../../../components/rating/DriverRatingPanel'
 import { CancelOrderDialog } from '../../../components/ui/CancelOrderDialog';
 import { hasDeliveredUnits, isCancellableOrder } from '../../../lib/order';
 import { StarRating } from '../../../components/rating/StarRating';
+import { CopyTrackingLinkButton } from '../../../components/tracking/CopyTrackingLinkButton';
 import {
   DriverRating,
   fetchRatingsForOrders,
@@ -516,6 +517,7 @@ export default function OrderHistoryPage() {
                               <Eye className="w-4 h-4" />
                               Chi tiết
                             </button>
+                            <CopyTrackingLinkButton orderId={order.id} orderCode={order.orderCode} />
                             {isRatableOrder(order) && getRatableDriverIds(order).length > 0 && (
                               <button
                                 onClick={() => setRatingTarget(order)}
@@ -709,8 +711,10 @@ export default function OrderHistoryPage() {
 
             </div>
 
-            {isCancellableOrder(selectedOrder) && (
-              <div className="px-6 py-4 border-t border-border-strong bg-slate-50/50 flex justify-end">
+            <div className="px-6 py-4 border-t border-border-strong bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
+              {/* Doanh nghiệp tự gửi link này cho người nhận — hệ thống không tự nhắn. */}
+              <CopyTrackingLinkButton orderId={selectedOrder.id} orderCode={selectedOrder.orderCode} variant="full" />
+              {isCancellableOrder(selectedOrder) && (
                 <button
                   onClick={() => setCancelTarget(selectedOrder)}
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
@@ -718,8 +722,8 @@ export default function OrderHistoryPage() {
                   <Ban className="w-4 h-4" />
                   {hasDeliveredUnits(selectedOrder) ? 'Huỷ các kiện chưa giao' : 'Huỷ đơn hàng này'}
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}
