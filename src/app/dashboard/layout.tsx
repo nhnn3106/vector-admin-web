@@ -4,6 +4,7 @@ import { DashboardSidebar } from '@/components/layout/DashboardSidebar/Dashboard
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { WalletWidget } from '@/components/wallet/WalletWidget';
+import { AssistantWidget } from '../../components/assistant/AssistantWidget';
 
 // Hằng số ở phạm vi module: mảng mới mỗi lần render sẽ làm effect của guard chạy lại.
 const ALLOWED_ROLES = ['BUSINESS'];
@@ -31,6 +32,7 @@ export default function DashboardLayout({
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">{children}</div>
         </main>
       </div>
+      <AssistantWidget scope="BUSINESS" />
     </AuthGuard>
   );
 }
