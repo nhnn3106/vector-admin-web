@@ -16,8 +16,6 @@ import {
   WarningOctagon,
   Tag,
   Shield,
-  Sun,
-  Moon,
   CaretLeft,
   Path,
   Package,
@@ -56,25 +54,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const dispatch = useAppDispatch();
   const isSidebarOpen = useAppSelector((state) => state.app.isSidebarOpen);
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
-  const [theme, setTheme] = React.useState<'light' | 'dark'>('light');
   const [isLogoutModalOpen, setIsLogoutModalOpen] = React.useState(false);
   const [logoutApi, { isLoading: isLoggingOut }] = useLogoutApiMutation();
-
-  React.useEffect(() => {
-    // Detect system theme or previous settings
-    const savedTheme = localStorage.getItem('theme');
-    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const initialTheme = savedTheme === 'dark' || (!savedTheme && systemPrefersDark) ? 'dark' : 'light';
-    setTheme(initialTheme);
-    document.documentElement.classList.toggle('dark', initialTheme === 'dark');
-  }, []);
-
-  const toggleTheme = () => {
-    const nextTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(nextTheme);
-    localStorage.setItem('theme', nextTheme);
-    document.documentElement.classList.toggle('dark', nextTheme === 'dark');
-  };
 
   const confirmLogout = async () => {
     try {
@@ -160,16 +141,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               );
             })}
           </nav>
-
-          {/* Footer */}
-          <div className="p-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-center">
-            <button
-              onClick={toggleTheme}
-              className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors duration-200"
-            >
-              {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
-            </button>
-          </div>
         </aside>
 
         {/* Main Content Area */}
