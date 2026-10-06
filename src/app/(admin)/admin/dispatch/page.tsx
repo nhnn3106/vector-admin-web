@@ -81,6 +81,12 @@ const ZONES = [
   { id: 'HCM-WEST', name: 'Khu Tây (Tân Bình, Bình Tân, Q.6)' },
 ];
 
+// Xe đã khai báo đủ tải trọng + 3 cạnh thùng (số dương) — điều kiện để được điều phối.
+const hasDeclaredCapacity = (vehicle: Vehicle) =>
+  [vehicle.maxWeight, vehicle.boxLength, vehicle.boxWidth, vehicle.boxHeight].every(
+    (value) => Number.isFinite(Number(value)) && Number(value) > 0,
+  );
+
 // Vật thể đang kéo: cả đơn, hoặc một kiện (shipment unit) lẻ trong đơn.
 type DragPayload = { kind: 'order' | 'unit'; order: Order; unitId?: string };
 // Đích thả: một xe (tạo chuyến mới) hoặc một chuyến đang chạy (chèn add-on).
@@ -273,24 +279,23 @@ export default function DispatchBoardPage() {
 
   // Kiểm tra "vừa" xe: tải trọng, thể tích thùng, và kích thước từng kiện (xoay
   // chiều tự do) so với 3 cạnh thùng. `currentLoad` để trừ phần xe đang chở khi
-  // thả vào chuyến đang chạy. Đây là phép kiểm nhanh trên UI — dispatcher-service
-  // vẫn chặn cứng lại khi thả.
+  // thả vào chuyến đang chạy. Xe chưa khai báo đủ tải trọng/thùng thì không
+  // vừa (luồng tự động cũng bỏ qua). Đây là phép kiểm nhanh trên UI —
+  // dispatcher-service vẫn chặn cứng lại khi thả, kể cả xếp 3D nhiều kiện chung một thùng.
   const checkVehicleFit = (order: Order, vehicle: Vehicle, unitId?: string, currentLoad?: { weightKg: number; volumeCbm: number }) => {
     const demand = getOrderDemand(order, unitId);
+    const capacityDeclared = hasDeclaredCapacity(vehicle);
     const usedWeight = currentLoad?.weightKg || 0;
     const usedVolume = currentLoad?.volumeCbm || 0;
-    const maxWeightKg = vehicle.maxWeight || 0;
-    const maxVolumeCbm =
-      vehicle.boxLength && vehicle.boxWidth && vehicle.boxHeight
-        ? (vehicle.boxLength * vehicle.boxWidth * vehicle.boxHeight) / 1_000_000
-        : 0;
-    const remainingWeight = maxWeightKg - usedWeight;
-    const remainingVolume = maxVolumeCbm - usedVolume;
-    const weightOk = maxWeightKg <= 0 || demand.weightKg <= remainingWeight;
-    const volumeOk = maxVolumeCbm <= 0 || demand.volumeCbm <= remainingVolume;
-    let dimsOk = true;
-    if (vehicle.boxLength && vehicle.boxWidth && vehicle.boxHeight) {
-      const box = [vehicle.boxLength, vehicle.boxWidth, vehicle.boxHeight].sort((a, b) => a - b);
+    const maxWeightKg = capacityDeclared ? Number(vehicle.maxWeight) : 0;
+    const maxVolumeCbm = capacityDeclared
+      ? (Number(vehicle.boxLength) * Number(vehicle.boxWidth) * Number(vehicle.boxHeight)) / 1_000_000
+      : 0;
+    const weightOk = capacityDeclared && demand.weightKg <= maxWeightKg - usedWeight;
+    const volumeOk = capacityDeclared && demand.volumeCbm <= maxVolumeCbm - usedVolume;
+    let dimsOk = false;
+    if (capacityDeclared) {
+      const box = [Number(vehicle.boxLength), Number(vehicle.boxWidth), Number(vehicle.boxHeight)].sort((a, b) => a - b);
       const dims = [demand.maxDims.length, demand.maxDims.width, demand.maxDims.height].sort((a, b) => a - b);
       dimsOk = dims[0] <= box[0] && dims[1] <= box[1] && dims[2] <= box[2];
     }
@@ -298,6 +303,7 @@ export default function DispatchBoardPage() {
     const isActive = vehicle.status === 'ACTIVE';
     return {
       demand,
+      capacityDeclared,
       maxWeightKg,
       maxVolumeCbm,
       weightOk,
@@ -305,7 +311,7 @@ export default function DispatchBoardPage() {
       dimsOk,
       hasDriver,
       isActive,
-      fits: weightOk && volumeOk && dimsOk && hasDriver && isActive,
+      fits: capacityDeclared && weightOk && volumeOk && dimsOk && hasDriver && isActive,
     };
   };
 
@@ -357,6 +363,10 @@ export default function DispatchBoardPage() {
     }
     if (!fit.hasDriver) {
       toast.error(`Xe ${vehicle.plateNumber} chưa có tài xế được gán.`);
+      return;
+    }
+    if (!fit.capacityDeclared) {
+      toast.error(`Xe ${vehicle.plateNumber} chưa khai báo đủ tải trọng và kích thước thùng nên không thể điều phối.`);
       return;
     }
     if (!fit.fits) {
@@ -1008,8 +1018,8 @@ export default function DispatchBoardPage() {
                           </span>
                         </div>
                         <div className="flex justify-between text-[11px] text-slate-500">
-                          <span>Tải trọng tối đa: <strong>{v.maxWeight || 1000} kg</strong></span>
-                          <span>Thể tích thùng: <strong>{v.boxLength && v.boxWidth && v.boxHeight ? ((v.boxLength * v.boxWidth * v.boxHeight) / 1000000).toFixed(1) : '8.0'} m³</strong></span>
+                          <span>Tải trọng tối đa: <strong>{v.maxWeight ? `${v.maxWeight} kg` : 'Chưa khai báo'}</strong></span>
+                          <span>Thể tích thùng: <strong>{v.boxLength && v.boxWidth && v.boxHeight ? `${((v.boxLength * v.boxWidth * v.boxHeight) / 1000000).toFixed(1)} m³` : 'Chưa khai báo'}</strong></span>
                         </div>
                         <p className="text-[10px] text-slate-400">
                           Tài xế: <strong>{driver?.fullName || 'Chưa gán'}</strong>
@@ -1042,6 +1052,8 @@ export default function DispatchBoardPage() {
                               <p className="font-bold">⚠ Xe chưa có tài xế được gán.</p>
                             ) : !fit.isActive ? (
                               <p className="font-bold">⚠ Xe không ở trạng thái hoạt động.</p>
+                            ) : !fit.capacityDeclared ? (
+                              <p className="font-bold">⚠ Xe chưa khai báo đủ tải trọng/kích thước thùng.</p>
                             ) : showRed ? (
                               <p className="font-bold">✗ Không đủ chỗ chứa kiện hàng này.</p>
                             ) : (
