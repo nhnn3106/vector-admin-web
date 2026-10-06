@@ -34,7 +34,6 @@
     "react-hot-toast": "^2.6.0",
     "react-map-gl": "^8.1.2",
     "react-redux": "^9.3.0",
-    "read-excel-file": "^9.3.10",
     "socket.io-client": "^4.8.3",
     "sockjs-client": "^1.6.1",
     "write-excel-file": "^4.1.1"

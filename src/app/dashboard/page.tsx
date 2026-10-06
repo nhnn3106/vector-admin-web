@@ -24,7 +24,6 @@ import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isFinishedOrder, LIVE_ORDER_STATUSES } from '@/lib/order';
 import { isRatableOrder } from '../../lib/membership';
-import { BulkOrderImportModal } from '../../components/bulk-order-import/BulkOrderImportModal';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -167,7 +166,6 @@ const ActiveOrdersStrip = ({
 );
 
 export default function DashboardPage() {
-  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
   const [drivers, setDrivers] = useState<{id: string, name: string, status: string, lat: number, lng: number}[]>([]);
 
   // Base coordinates for HCMC center (Tan Binh/Phu Nhuan area)
@@ -1269,15 +1267,8 @@ export default function DashboardPage() {
           ) : (
           <>
             {/* Header */}
-            <div className="bg-[#00264d] text-white p-6 rounded-br-3xl flex items-center justify-between gap-3">
+            <div className="bg-[#00264d] text-white p-6 rounded-br-3xl">
               <h1 className="text-xl font-bold">Giao hàng xe tải</h1>
-              <button
-                type="button"
-                onClick={() => setIsBulkImportOpen(true)}
-                className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30 transition-colors hover:bg-white/20"
-              >
-                Tạo đơn hàng loạt
-              </button>
             </div>
 
             {/* Form Content */}
@@ -1887,16 +1878,6 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
-
-      {isBulkImportOpen && (
-        <BulkOrderImportModal
-          onClose={() => {
-            setIsBulkImportOpen(false);
-            // Đơn PREPAID vừa tạo đã giữ tiền ví — cập nhật số dư hiển thị.
-            if (businessUserId) void refetchWallet();
-          }}
-        />
-      )}
     </div>
   );
 }
