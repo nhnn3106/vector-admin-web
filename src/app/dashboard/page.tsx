@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import Link from 'next/link';
 import { ChevronRight, MoreVertical, Truck, Locate, Hand, MapPin, Ticket } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Map, { Source, Layer, Marker } from 'react-map-gl/mapbox';
@@ -1267,8 +1268,14 @@ export default function DashboardPage() {
           ) : (
           <>
             {/* Header */}
-            <div className="bg-[#00264d] text-white p-6 rounded-br-3xl">
+            <div className="bg-[#00264d] text-white p-6 rounded-br-3xl flex items-center justify-between gap-3">
               <h1 className="text-xl font-bold">Giao hàng xe tải</h1>
+              <Link
+                href="/dashboard/orders/import"
+                className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30 transition-colors hover:bg-white/20"
+              >
+                Tạo đơn hàng loạt
+              </Link>
             </div>
 
             {/* Form Content */}
