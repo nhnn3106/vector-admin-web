@@ -6,8 +6,7 @@ export type VehicleStatus = 'ACTIVE' | 'MAINTENANCE' | 'BROKEN';
 export type TaskType = 'PICKUP' | 'DELIVERY';
 export type TaskStatus = 'ASSIGNED' | 'EN_ROUTE' | 'ARRIVED' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
 export type VehicleBookingStatus = 'BOOKED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
-export type IncidentType = 'BREAKDOWN' | 'ACCIDENT' | 'WEATHER' | 'TRAFFIC_JAM' | 'NETWORK_ISSUE';
-export type IncidentSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type IncidentType = 'ACCIDENT' | 'NETWORK_ISSUE';
 export type IncidentStatus = 'REPORTED' | 'PROCESSING' | 'RESOLVED';
 /** Null on the row = reported directly by the driver, no confirmation window applied. */
 export type DriverConfirmationStatus = 'PENDING' | 'CONFIRMED_OK' | 'CONFIRMED_ACCIDENT';
@@ -219,7 +218,6 @@ export interface Incident {
   taskId: string | null;
   orderId: string | null;
   incidentType: IncidentType;
-  severity: IncidentSeverity;
   description: string;
   lat: number | null;
   lng: number | null;
@@ -236,7 +234,6 @@ export interface IncidentCreateRequest {
   taskId: string;
   vehicleId?: string;
   incidentType: IncidentType;
-  severity: IncidentSeverity;
   description: string;
   lat: number;
   lng: number;
@@ -244,7 +241,6 @@ export interface IncidentCreateRequest {
 }
 
 export interface IncidentUpdateDetailsRequest {
-  severity: IncidentSeverity;
   description: string;
   evidenceImages: string;
 }
