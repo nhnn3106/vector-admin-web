@@ -1,5 +1,5 @@
 import React from 'react';
-import { Package, Truck, CheckCircle, MapPin, Copy, Phone, User, Clock, ChevronLeft, Star, Ban } from 'lucide-react';
+import { Package, Truck, CheckCircle, MapPin, Copy, User, Clock, ChevronLeft, Star, Ban } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { getAssignedDriverIdsForOrder, hasDeliveredUnits, isCancellableOrder } from '@/lib/order';
@@ -21,6 +21,8 @@ import { getDriverPortraitUrl } from '../../lib/driverPortraitUrl';
 interface DriverCardInfo {
   name: string;
   plate: string;
+  /** Doanh nghiệp tự liên lạc với tài xế qua số này (không gọi qua app). */
+  phone: string | null;
   /** Link xem tạm thời ảnh chân dung; null nếu tài xế chưa có ảnh. */
   photoUrl: string | null;
 }
@@ -118,7 +120,9 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
           }
         }
 
-        return [driverId, { name, plate, photoUrl: await photoPromise }];
+        const phone = driverData.phoneNumber?.trim() || null;
+
+        return [driverId, { name, plate, phone, photoUrl: await photoPromise }];
       } catch (e) {
         console.error('Failed to fetch driver/vehicle info', e);
         return null;
@@ -356,11 +360,16 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                         <div>
                           <p className="font-bold text-slate-heading">{info?.name || 'Đang tải...'}</p>
                           <p className="text-xs text-slate-muted">{info?.plate || 'Đang tải...'}</p>
+                          {info && (
+                            <p className="mt-0.5 text-xs text-slate-muted">
+                              SĐT:{' '}
+                              <span className="select-all font-semibold text-slate-heading">
+                                {info.phone || 'Chưa có'}
+                              </span>
+                            </p>
+                          )}
                         </div>
                       </div>
-                      <button className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center hover:bg-green-200 transition-colors">
-                        <Phone size={18} />
-                      </button>
                    </div>
                  );
                })}
