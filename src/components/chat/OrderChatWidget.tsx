@@ -3,7 +3,7 @@
 import React from 'react';
 import { io, Socket } from 'socket.io-client';
 import { jwtDecode } from 'jwt-decode';
-import { MessageCircle, Send, X, WifiOff, Loader2 } from 'lucide-react';
+import { MessageCircle, Send, X, WifiOff, Loader2, Phone, PhoneMissed } from 'lucide-react';
 import { API_CONFIG } from '../../config/api';
 import { authFetch } from '../../lib/authFetch';
 
@@ -14,6 +14,9 @@ interface ChatMessage {
   senderId: string;
   senderRole: string;
   content: string;
+  /** CALL = dòng nhật ký cuộc gọi thoại, người gửi là người gọi. */
+  kind?: 'TEXT' | 'CALL';
+  call?: { status: 'COMPLETED' | 'MISSED' | 'REJECTED'; durationSec?: number };
   readBy: string[];
   createdAt: string;
 }
@@ -52,6 +55,15 @@ const senderLabel = (role: string) => {
   if (normalized === 'DRIVER') return 'Tài xế';
   if (normalized === 'SUPER_ADMIN' || normalized === 'DISPATCHER') return 'Điều phối viên';
   return 'Doanh nghiệp';
+};
+
+const formatDuration = (seconds = 0) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+
+const callLogLabel = (call: NonNullable<ChatMessage['call']>, isMine: boolean) => {
+  if (call.status === 'COMPLETED') return `${isMine ? 'Cuộc gọi đi' : 'Cuộc gọi đến'} · ${formatDuration(call.durationSec)}`;
+  if (call.status === 'REJECTED') return isMine ? 'Tài xế đã từ chối cuộc gọi' : 'Bạn đã từ chối cuộc gọi';
+  return isMine ? 'Tài xế không nghe máy' : 'Cuộc gọi nhỡ';
 };
 
 const formatTime = (iso: string) =>
@@ -262,6 +274,24 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
             ) : (
               messages.map((message) => {
                 const isMine = message.senderId === myUserId;
+                if (message.kind === 'CALL' && message.call) {
+                  const isMissed = message.call.status !== 'COMPLETED';
+                  return (
+                    <div key={message._id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+                      <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-heading">
+                        <span
+                          className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                            isMissed ? 'bg-red-50 text-red-500' : 'bg-emerald-50 text-emerald-600'
+                          }`}
+                        >
+                          {isMissed ? <PhoneMissed size={14} /> : <Phone size={14} />}
+                        </span>
+                        <span className="font-semibold">{callLogLabel(message.call, isMine)}</span>
+                        <span className="text-[10px] text-slate-400">{formatTime(message.createdAt)}</span>
+                      </div>
+                    </div>
+                  );
+                }
                 return (
                   <div key={message._id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                     <div

@@ -8,6 +8,7 @@ import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
 import { ManifestEtaTimeline } from './ManifestEtaTimeline';
 import { DriverRatingPanel } from '../rating/DriverRatingPanel';
 import { OrderChatWidget } from '../chat/OrderChatWidget';
+import { OrderCallButton } from '../call/OrderCallButton';
 import {
   DriverRating,
   fetchRatingsForOrders,
@@ -21,7 +22,7 @@ import { getDriverPortraitUrl } from '../../lib/driverPortraitUrl';
 interface DriverCardInfo {
   name: string;
   plate: string;
-  /** Doanh nghiệp tự liên lạc với tài xế qua số này (không gọi qua app). */
+  /** Số để doanh nghiệp tự gọi ngoài app, song song với nút gọi thoại trong app. */
   phone: string | null;
   /** Link xem tạm thời ảnh chân dung; null nếu tài xế chưa có ảnh. */
   photoUrl: string | null;
@@ -373,6 +374,11 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                    </div>
                  );
                })}
+               <OrderCallButton
+                 orderId={order.id}
+                 orderCode={order.orderCode}
+                 driverName={assignedDriverIds.length === 1 ? driverInfoById[assignedDriverIds[0]]?.name : null}
+               />
                <OrderChatWidget orderId={order.id} orderCode={order.orderCode} />
              </div>
           ) : (
