@@ -6,6 +6,8 @@ export interface AppNotification {
   title: string;
   body: string;
   type: string;
+  messageKey?: string;
+  messageParams?: Record<string, string | number>;
   data?: Record<string, unknown>;
   read: boolean;
   createdAt: string;

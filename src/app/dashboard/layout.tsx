@@ -16,6 +16,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
+    <LocaleProvider>
     <AuthGuard roles={ALLOWED_ROLES}>
       {/* Nghe/gọi thoại với tài xế ở mọi trang dashboard, không chỉ khi đang mở panel đơn. */}
       <CallProvider>
@@ -38,5 +39,6 @@ export default function DashboardLayout({
         <AssistantWidget scope="BUSINESS" />
       </CallProvider>
     </AuthGuard>
+    </LocaleProvider>
   );
 }
