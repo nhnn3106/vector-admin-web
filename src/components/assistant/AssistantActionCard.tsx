@@ -5,6 +5,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  ExternalLink,
+  FileImage,
   Loader2,
   MapPin,
   Merge,
@@ -22,9 +24,12 @@ import {
   downloadAssistantFile,
   formatVnd,
   getAction,
+  OrderActionView,
   patchAction,
 } from '../../lib/assistant-actions';
+import { AttachmentPreviewModal } from './AttachmentPreviewModal';
 import { LocationEditorModal } from './LocationEditorModal';
+import { WithdrawalActionCard } from './WithdrawalActionCard';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 const POLL_MS = 1_500;
@@ -69,13 +74,20 @@ interface AssistantActionCardProps {
 }
 
 /**
- * Thẻ nháp do trợ lý AI soạn. Đơn chỉ được tạo khi người dùng bấm nút trên
- * thẻ; server chuyển trạng thái nguyên tử nên bấm hai lần cũng chỉ tạo một lần.
+ * Thẻ nháp do trợ lý AI soạn (tạo đơn / rút tiền). Việc thật chỉ chạy khi
+ * người dùng bấm nút trên thẻ; server chuyển trạng thái nguyên tử nên bấm hai
+ * lần cũng chỉ làm một lần.
  */
 export function AssistantActionCard({ action, onChange }: AssistantActionCardProps) {
+  if (action.type === 'CREATE_WITHDRAWAL') return <WithdrawalActionCard action={action} onChange={onChange} />;
+  return <OrderActionCard action={action} onChange={onChange} />;
+}
+
+function OrderActionCard({ action, onChange }: { action: OrderActionView; onChange: (action: AssistantActionView) => void }) {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<Editing>(null);
+  const [reviewed, setReviewed] = React.useState(false);
   const onChangeRef = React.useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -111,10 +123,11 @@ export function AssistantActionCard({ action, onChange }: AssistantActionCardPro
   const open = action.status === 'PENDING' || action.status === 'PARTIAL';
   const badge = STATUS_BADGE[action.status];
   const isBatch = action.type === 'CREATE_ORDERS_BATCH';
+  const fromDocument = preview.source?.kind === 'DOCUMENT';
   const pendingCount = preview.orders.filter(
     (order) => order.included && order.create.status !== 'CREATED' && order.create.status !== 'NEEDS_REVIEW',
   ).length;
-  const canConfirm = open && preview.blockers.length === 0 && !busy;
+  const canConfirm = open && preview.blockers.length === 0 && !busy && (!fromDocument || reviewed);
   const proximity: [number, number] | undefined =
     preview.pickup.location.lng !== undefined && preview.pickup.location.lat !== undefined
       ? [preview.pickup.location.lng, preview.pickup.location.lat]
@@ -133,7 +146,9 @@ export function AssistantActionCard({ action, onChange }: AssistantActionCardPro
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">
           {isBatch
             ? `Nháp ${preview.totals.orders} đơn${preview.source ? ` từ ${preview.source.fileName}` : ''}`
-            : 'Nháp đơn giao hàng'}
+            : fromDocument
+              ? `Nháp đơn từ ${preview.source?.fileName}`
+              : 'Nháp đơn giao hàng'}
         </p>
         <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${badge.className}`}>
           {badge.label}
@@ -141,6 +156,7 @@ export function AssistantActionCard({ action, onChange }: AssistantActionCardPro
       </div>
 
       <div className="space-y-3 px-3.5 py-3 text-sm">
+        {fromDocument && preview.source && <DocumentSource fileId={preview.source.fileId} fileName={preview.source.fileName} />}
         <PickupRow
           pickup={preview.pickup}
           editable={open && preview.orders.every((order) => order.editable)}
@@ -198,6 +214,21 @@ export function AssistantActionCard({ action, onChange }: AssistantActionCardPro
         <ResultSection action={action} />
       </div>
 
+      {open && fromDocument && (
+        <label className="flex cursor-pointer items-start gap-2 border-t border-slate-100 px-3.5 py-2.5 text-xs text-slate-700 dark:border-slate-800 dark:text-slate-200">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={reviewed}
+            onChange={(event) => setReviewed(event.target.checked)}
+          />
+          <span>
+            <span className="font-semibold">Đã kiểm tra:</span> tôi đã đối chiếu tên, SĐT, địa chỉ, cân nặng, kích thước trên thẻ với
+            file gốc.
+          </span>
+        </label>
+      )}
+
       {open && (
         <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-950/30">
           <button
@@ -220,7 +251,7 @@ export function AssistantActionCard({ action, onChange }: AssistantActionCardPro
           <div className="flex-1" />
           <button
             type="button"
-            onClick={() => run('confirm', () => confirmAction(action.id))}
+            onClick={() => run('confirm', () => confirmAction(action.id, { reviewed: fromDocument ? reviewed : undefined }))}
             disabled={!canConfirm}
             className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
           >
@@ -260,6 +291,29 @@ export function AssistantActionCard({ action, onChange }: AssistantActionCardPro
   );
 }
 
+/** Đơn do AI đọc từ ảnh/PDF: nhắc rõ và cho mở file gốc để đối chiếu. */
+function DocumentSource({ fileId, fileName }: { fileId: string; fileName: string }) {
+  const [viewing, setViewing] = React.useState(false);
+  return (
+    <div className="rounded-xl bg-violet-50 px-3 py-2 text-xs text-violet-800 dark:bg-violet-500/10 dark:text-violet-200">
+      <p className="flex items-center gap-1.5">
+        <FileImage size={13} className="flex-shrink-0" />
+        <span className="min-w-0 flex-1">
+          AI đọc từ <span className="font-semibold">{fileName}</span> — có thể đọc nhầm chữ viết tay.
+        </span>
+        <button
+          type="button"
+          onClick={() => setViewing(true)}
+          className="flex flex-shrink-0 items-center gap-1 font-semibold hover:underline"
+        >
+          <ExternalLink size={12} /> Xem file gốc
+        </button>
+      </p>
+      {viewing && <AttachmentPreviewModal fileId={fileId} fileName={fileName} onClose={() => setViewing(false)} />}
+    </div>
+  );
+}
+
 const locationOf = (location: DraftLocation | null | undefined) =>
   location?.lng !== undefined && location.lat !== undefined
     ? { lng: location.lng, lat: location.lat, matchedAddress: location.matchedAddress }
@@ -280,7 +334,7 @@ function PickupRow({
   editable,
   onEdit,
 }: {
-  pickup: AssistantActionView['preview']['pickup'];
+  pickup: OrderActionView['preview']['pickup'];
   editable: boolean;
   onEdit: () => void;
 }) {
@@ -446,7 +500,7 @@ function BatchSection({
   onPin,
   onMerge,
 }: {
-  action: AssistantActionView;
+  action: OrderActionView;
   open: boolean;
   busy: string | null;
   onToggle: (order: DraftOrderView) => void;
@@ -581,7 +635,7 @@ function Chip({ children, tone }: { children: React.ReactNode; tone?: 'red' | 'a
   return <span className={`rounded-full px-2 py-0.5 font-medium ${toneClass}`}>{children}</span>;
 }
 
-function ResultSection({ action }: { action: AssistantActionView }) {
+function ResultSection({ action }: { action: OrderActionView }) {
   const created = action.result?.created ?? [];
   const file = action.result?.resultFile;
   const [downloadError, setDownloadError] = React.useState<string | null>(null);

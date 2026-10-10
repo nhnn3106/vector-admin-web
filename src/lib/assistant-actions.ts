@@ -81,7 +81,7 @@ export interface ActionBlocker {
   orderId?: string;
 }
 
-export interface AssistantActionView {
+export interface OrderActionView {
   id: string;
   type: 'CREATE_ORDER' | 'CREATE_ORDERS_BATCH';
   status: ActionStatus;
@@ -96,7 +96,14 @@ export interface AssistantActionView {
     kind: 'SINGLE' | 'BATCH';
     pickup: { address: string; label?: string; location: DraftLocation; origin?: 'SAVED_LABEL' | 'TYPED' | 'DEFAULT' };
     sender: { name: string; phone: string };
-    source?: { fileName: string; sheet: string; mapping?: { field: string; column: string }[] };
+    /** DOCUMENT = AI đọc từ ảnh/PDF: phải tick "đã đối chiếu" mới tạo được. */
+    source?: {
+      kind: 'TABLE' | 'DOCUMENT';
+      fileId: string;
+      fileName: string;
+      sheet?: string;
+      mapping?: { field: string; column: string }[];
+    };
     fileErrors: string[];
     notices: string[];
     orders: DraftOrderView[];
@@ -116,6 +123,29 @@ export interface AssistantActionView {
   };
 }
 
+/** Lệnh rút tiền AI soạn: người dùng gõ lại số tiền rồi bấm mới gửi. */
+export interface WithdrawalActionView {
+  id: string;
+  type: 'CREATE_WITHDRAWAL';
+  status: ActionStatus;
+  error?: string;
+  result?: { requestCode: string; amount: number; feeAmount: number; netAmount: number; status: string };
+  expiresAt: string;
+  updatedAt?: string;
+  preview: {
+    kind: 'WITHDRAWAL';
+    amount: number;
+    fee: number;
+    netAmount: number;
+    bankAccount: { bankCode: string; bankName: string; accountEnding: string; holder: string };
+    walletAvailable: number | null;
+    balanceAfter: number | null;
+    blockers: { code: string; message: string }[];
+  };
+}
+
+export type AssistantActionView = OrderActionView | WithdrawalActionView;
+
 export type ActionPatch =
   | { op: 'set_pickup_location'; lng: number; lat: number; address?: string }
   | { op: 'set_order_location'; orderId: string; lng: number; lat: number; address?: string }
@@ -126,6 +156,8 @@ export type ActionPatch =
 export interface AttachmentSummary {
   id: string;
   fileName: string;
+  kind: 'TABLE' | 'DOCUMENT';
+  mimeType: string;
   size: number;
   sheets: { name: string; rowCount: number }[];
   notices: string[];
@@ -146,7 +178,13 @@ async function actionRequest(path: string, init: RequestInit = {}): Promise<Assi
 
 export const getAction = (id: string) => actionRequest(encodeURIComponent(id));
 
-export const confirmAction = (id: string) => actionRequest(`${encodeURIComponent(id)}/confirm`, { method: 'POST' });
+/** confirmAmount: số tiền gõ lại (thẻ rút tiền); reviewed: đã đối chiếu với ảnh/PDF gốc (đơn đọc từ ảnh). */
+export const confirmAction = (id: string, input: { confirmAmount?: string; reviewed?: boolean } = {}) =>
+  actionRequest(`${encodeURIComponent(id)}/confirm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
 
 export const cancelAction = (id: string) => actionRequest(`${encodeURIComponent(id)}/cancel`, { method: 'POST' });
 
@@ -157,16 +195,54 @@ export const patchAction = (id: string, patch: ActionPatch) =>
     body: JSON.stringify(patch),
   });
 
-export const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+export const MAX_TABLE_BYTES = 2 * 1024 * 1024;
+export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
-export async function uploadAttachment(file: File): Promise<AttachmentSummary> {
-  if (file.size > MAX_ATTACHMENT_BYTES) throw new Error('File vượt quá 2 MB.');
+export const TABLE_FILE_PATTERN = /\.(xlsx|csv)$/i;
+export const IMAGE_FILE_PATTERN = /\.(png|jpe?g|webp)$/i;
+export const DOCUMENT_FILE_PATTERN = /\.(png|jpe?g|webp|pdf)$/i;
+
+/** Ảnh lớn hơn mức này được thu nhỏ ở trình duyệt trước khi tải lên (ảnh chụp điện thoại thường 3–8 MB). */
+const IMAGE_SHRINK_BYTES = 1.5 * 1024 * 1024;
+const IMAGE_MAX_EDGE = 2000;
+
+/** Thu nhỏ ảnh về cạnh dài ≤ 2000px, JPEG — vẫn đủ nét để đọc chữ viết tay. */
+async function shrinkImage(file: File): Promise<File> {
+  if (file.size <= IMAGE_SHRINK_BYTES || typeof createImageBitmap !== 'function') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
+export async function uploadAttachment(original: File): Promise<AttachmentSummary> {
+  const isDocument = DOCUMENT_FILE_PATTERN.test(original.name);
+  const file = IMAGE_FILE_PATTERN.test(original.name) ? await shrinkImage(original) : original;
+  if (!isDocument && file.size > MAX_TABLE_BYTES) throw new Error('File Excel/CSV vượt quá 2 MB.');
+  if (isDocument && file.size > MAX_DOCUMENT_BYTES) throw new Error('Ảnh/PDF vượt quá 5 MB.');
   const form = new FormData();
   form.append('file', file, file.name);
   const response = await authFetch(`${API_BASE}/attachments`, { method: 'POST', body: form });
   if (!response.ok) throw new Error(await readMessage(response, 'Không tải được file lên.'));
   const payload = await response.json();
   return payload.data as AttachmentSummary;
+}
+
+/** Byte của ảnh/PDF đã đính kèm (cần token nên không dùng thẳng URL trong <img>). */
+export async function fetchAssistantFile(id: string): Promise<Blob> {
+  const response = await authFetch(`${API_BASE}/files/${encodeURIComponent(id)}/download`);
+  if (!response.ok) throw new Error(await readMessage(response, 'Không mở được file (có thể đã hết hạn 24 giờ).'));
+  return response.blob();
 }
 
 /** Tải file trợ lý tạo ra (cần token nên không dùng thẻ <a href> trực tiếp). */

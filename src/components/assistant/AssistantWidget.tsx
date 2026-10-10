@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   Paperclip,
   FileSpreadsheet,
+  FileImage,
   Download,
   Maximize2,
   Minimize2,
@@ -20,11 +21,15 @@ import { authFetch } from '../../lib/authFetch';
 import {
   AssistantActionView,
   AttachmentSummary,
+  DOCUMENT_FILE_PATTERN,
   downloadAssistantFile,
+  TABLE_FILE_PATTERN,
   uploadAttachment,
 } from '../../lib/assistant-actions';
 import { AssistantMarkdown } from './AssistantMarkdown';
 import { AssistantActionCard } from './AssistantActionCard';
+import { AssistantReportCard, AssistantReportRef } from './AssistantReportCard';
+import { AttachmentPreviewModal } from './AttachmentPreviewModal';
 
 export type AssistantScope = 'BUSINESS' | 'ADMIN';
 
@@ -34,12 +39,14 @@ interface AssistantMessage {
   content: string;
   toolsUsed?: string[];
   createdAt?: string;
-  /** File người dùng đính kèm vào lượt hỏi. */
-  attachments?: { id: string; fileName: string }[];
+  /** File người dùng đính kèm vào lượt hỏi (DOCUMENT = ảnh/PDF). */
+  attachments?: { id: string; fileName: string; kind?: 'TABLE' | 'DOCUMENT' }[];
   /** Thẻ nháp (tạo đơn...) AI soạn trong lượt trả lời — chỉ thực hiện khi người dùng bấm nút trên thẻ. */
   actionIds?: string[];
   /** File trợ lý tạo ra để tải về. */
   files?: { id: string; fileName: string }[];
+  /** Thẻ báo cáo tài chính (bảng kê theo kỳ, có nút tải Excel). */
+  reports?: AssistantReportRef[];
   /** Tin lỗi chỉ hiển thị phía client, không lưu trên server. */
   isError?: boolean;
 }
@@ -58,8 +65,8 @@ const SUGGESTIONS: Record<AssistantScope, string[]> = {
   BUSINESS: [
     'Các đơn đang giao của tôi hiện ra sao?',
     'Tạo đơn: 2 thùng 30x40x50cm 8kg giao chị Lan 0901234567, 12 Nguyễn Trãi Q1, người nhận trả phí',
+    'Tháng này tôi tốn bao nhiêu tiền ship, COD về ví đủ chưa?',
     'Tổng hợp đơn 7 ngày qua theo ngày',
-    'Số dư ví của tôi còn bao nhiêu?',
   ],
   ADMIN: [
     'Có đơn nào đang bị trễ (DELAYED) không?',
@@ -119,6 +126,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
   const [attachments, setAttachments] = React.useState<PendingAttachment[]>([]);
   const [isExpanded, setIsExpanded] = React.useState(false);
   const [fileError, setFileError] = React.useState<string | null>(null);
+  const [previewFile, setPreviewFile] = React.useState<{ id: string; fileName: string } | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const hasRestoredRef = React.useRef(false);
   const listEndRef = React.useRef<HTMLDivElement | null>(null);
@@ -199,8 +207,8 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
     const list = Array.from(files ?? []).slice(0, 3 - attachments.length);
     for (const file of list) {
       const key = `${file.name}-${file.size}-${Date.now()}`;
-      if (!/\.(xlsx|csv)$/i.test(file.name)) {
-        setFileError('Chỉ nhận file Excel (.xlsx) hoặc CSV.');
+      if (!TABLE_FILE_PATTERN.test(file.name) && !DOCUMENT_FILE_PATTERN.test(file.name)) {
+        setFileError('Chỉ nhận Excel (.xlsx), CSV, ảnh JPG/PNG/WEBP hoặc PDF.');
         continue;
       }
       setAttachments((current) => [...current, { key, fileName: file.name, status: 'uploading' }]);
@@ -245,7 +253,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
       {
         role: 'user',
         content,
-        attachments: sentAttachments.map((item) => ({ id: item.file!.id, fileName: item.file!.fileName })),
+        attachments: sentAttachments.map((item) => ({ id: item.file!.id, fileName: item.file!.fileName, kind: item.file!.kind })),
       },
     ]);
 
@@ -449,7 +457,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                       key={message._id ?? `local-${index}`}
                       className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
-                      <div className={message.actionIds?.length ? 'w-full' : 'max-w-[85%]'}>
+                      <div className={message.actionIds?.length || message.reports?.length ? 'w-full' : 'max-w-[85%]'}>
                         {message.role === 'assistant' && !!message.toolsUsed?.length && (
                           <p className="mb-1 text-[11px] text-slate-400">Đã tra cứu: {message.toolsUsed.join(', ')}</p>
                         )}
@@ -469,14 +477,26 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                           )}
                           {!!message.attachments?.length && (
                             <div className="mt-1.5 flex flex-wrap gap-1">
-                              {message.attachments.map((file) => (
-                                <span
-                                  key={file.id}
-                                  className="inline-flex items-center gap-1 rounded-md bg-white/20 px-1.5 py-0.5 text-[11px]"
-                                >
-                                  <FileSpreadsheet size={12} /> {file.fileName}
-                                </span>
-                              ))}
+                              {message.attachments.map((file) =>
+                                file.kind === 'DOCUMENT' ? (
+                                  <button
+                                    key={file.id}
+                                    type="button"
+                                    title="Xem file gốc"
+                                    onClick={() => setPreviewFile(file)}
+                                    className="inline-flex items-center gap-1 rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] hover:bg-white/30"
+                                  >
+                                    <FileImage size={12} /> {file.fileName}
+                                  </button>
+                                ) : (
+                                  <span
+                                    key={file.id}
+                                    className="inline-flex items-center gap-1 rounded-md bg-white/20 px-1.5 py-0.5 text-[11px]"
+                                  >
+                                    <FileSpreadsheet size={12} /> {file.fileName}
+                                  </span>
+                                ),
+                              )}
                             </div>
                           )}
                         </div>
@@ -489,6 +509,9 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                           >
                             <Download size={14} /> Tải {file.fileName}
                           </button>
+                        ))}
+                        {message.reports?.map((report) => (
+                          <AssistantReportCard key={`${report.fromDate}-${report.toDate}`} report={report} />
                         ))}
                         {message.actionIds?.map((id) =>
                           actions[id] ? <AssistantActionCard key={id} action={actions[id]} onChange={updateAction} /> : null,
@@ -538,11 +561,13 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                       >
                         {item.status === 'uploading' ? (
                           <Loader2 size={12} className="animate-spin" />
+                        ) : DOCUMENT_FILE_PATTERN.test(item.fileName) ? (
+                          <FileImage size={12} />
                         ) : (
                           <FileSpreadsheet size={12} />
                         )}
                         <span className="truncate">{item.fileName}</span>
-                        {item.status === 'ready' && item.file && (
+                        {item.status === 'ready' && item.file && item.file.kind !== 'DOCUMENT' && (
                           <span className="text-slate-400">
                             · {item.file.sheets.reduce((sum, sheet) => sum + sheet.rowCount, 0)} dòng
                           </span>
@@ -565,7 +590,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp,.pdf,application/pdf"
                     multiple
                     hidden
                     onChange={(event) => void addFiles(event.target.files)}
@@ -574,8 +599,8 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={attachments.length >= 3 || isSending}
-                    aria-label="Đính kèm file Excel/CSV"
-                    title="Đính kèm file Excel/CSV (tối đa 2 MB)"
+                    aria-label="Đính kèm file"
+                    title="Đính kèm Excel/CSV (tối đa 2 MB) hoặc ảnh/PDF phiếu gửi hàng (tối đa 5 MB)"
                     className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 disabled:opacity-40 dark:hover:bg-slate-700"
                   >
                     <Paperclip size={16} />
@@ -606,6 +631,14 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
             </>
           )}
         </section>
+      )}
+
+      {previewFile && (
+        <AttachmentPreviewModal
+          fileId={previewFile.id}
+          fileName={previewFile.fileName}
+          onClose={() => setPreviewFile(null)}
+        />
       )}
 
       <button
