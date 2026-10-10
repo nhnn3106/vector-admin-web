@@ -6,6 +6,8 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { WalletWidget } from '@/components/wallet/WalletWidget';
 import { AssistantWidget } from '../../components/assistant/AssistantWidget';
 import { CallProvider } from '../../components/call/CallProvider';
+import { LocaleProvider } from '../../i18n/LocaleProvider';
+import { LocaleSwitcher } from '../../components/i18n/LocaleSwitcher';
 
 // Hằng số ở phạm vi module: mảng mới mỗi lần render sẽ làm effect của guard chạy lại.
 const ALLOWED_ROLES = ['BUSINESS'];
@@ -23,6 +25,7 @@ export default function DashboardLayout({
         {/* Toast nằm dưới cụm ví + chuông cố định ở góc phải trên, không đè lên chúng. */}
         <Toaster position="top-right" containerStyle={{ top: 80, right: 24 }} />
         <div className="fixed top-4 right-6 z-50 flex items-center gap-2">
+          <LocaleSwitcher />
           <WalletWidget />
           <div className="rounded-full bg-surface-main shadow-lg border border-border-strong/30">
             <NotificationBell />
