@@ -25,15 +25,27 @@ import {
   Gift,
   UsersThree,
   CurrencyCircleDollar,
+  ChartLineUp,
 } from '@phosphor-icons/react';
+import { jwtDecode } from 'jwt-decode';
 import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
+import { LocaleProvider } from '../../../i18n/LocaleProvider';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
 
-const navItems = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  /** Chỉ hiện với các vai trò này (bỏ trống = mọi vai trò admin). */
+  roles?: string[];
+};
+
+const navItems: NavItem[] = [
   { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
+  { href: '/admin/revenue', label: 'Doanh Thu Nền Tảng', icon: ChartLineUp, roles: ['SUPER_ADMIN'] },
   { href: '/admin/dispatch', label: 'Điều Phối Tuyến (Dispatch)', icon: Path },
   { href: '/admin/arrival-exceptions', label: 'Ngoại Lệ Vị Trí', icon: WarningOctagon },
   { href: '/admin/kyc', label: 'Kiểm Duyệt KYC', icon: Shield },
@@ -57,6 +69,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = React.useState(false);
   const [logoutApi, { isLoading: isLoggingOut }] = useLogoutApiMutation();
+  // Vai trò đọc từ token như AuthGuard — chỉ để ẩn mục menu, quyền thật do API kiểm.
+  const [roles, setRoles] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    try {
+      const token = localStorage.getItem('accessToken');
+      const claims = token ? jwtDecode<{ roles?: string[] }>(token) : null;
+      setRoles((claims?.roles ?? []).map((role) => role.replace(/^ROLE_/, '')));
+    } catch {
+      setRoles([]);
+    }
+  }, []);
+
+  const visibleNavItems = navItems.filter((item) => !item.roles || item.roles.some((role) => roles.includes(role)));
 
   const confirmLogout = async () => {
     try {
@@ -73,6 +99,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <AuthGuard roles={ADMIN_ROLES}>
+      {/* NotificationBell dùng useLocale — thiếu provider thì cả khu admin sập. */}
+      <LocaleProvider>
       <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
         {/* Sidebar */}
         <aside
@@ -108,7 +136,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           {/* Navigation */}
           <nav className={`flex-1 py-6 space-y-1.5 overflow-y-auto no-scrollbar ${isSidebarOpen ? 'px-4' : 'px-2'}`}>
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const isActive = pathname === item.href;
               const Icon = item.icon;
               return (
@@ -196,6 +224,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           onConfirm={confirmLogout}
         />
       </div>
+      </LocaleProvider>
     </AuthGuard>
   );
 }
