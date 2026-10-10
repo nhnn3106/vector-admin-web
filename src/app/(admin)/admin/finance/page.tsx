@@ -1,8 +1,6 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import toast from 'react-hot-toast';
 import { useSearchParams } from 'next/navigation';
 import {
   Wallet,
@@ -11,25 +9,16 @@ import {
   X,
   Lightning,
   CheckCircle,
-  WarningCircle,
   ArrowDown,
   ArrowUp,
   CaretRight,
   Truck,
   Percent,
-  CalendarBlank,
-  Info,
   Receipt,
 } from '@phosphor-icons/react';
 import { useGetDriversQuery } from '@/store/api/fleetApi';
-import {
-  useGetWalletByUserIdQuery,
-  useGetAdvanceHistoryByDriverIdQuery,
-  useGetTransactionsByUserIdQuery,
-  useRequestAdvanceT0Mutation,
-} from '@/store/api/paymentApi';
-import { useGetManifestsQuery } from '@/store/api/dispatchApi';
-import { DriverAdvanceT0, PaymentTransaction } from '@/types/payment';
+import { useGetWalletByUserIdQuery, useGetTransactionsByUserIdQuery } from '@/store/api/paymentApi';
+import { PaymentTransaction } from '@/types/payment';
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -98,8 +87,9 @@ const TX_CONFIG: Record<
     bg: 'bg-emerald-100 dark:bg-emerald-900/30',
     sign: '+',
   },
+  // Ứng T0 đã tắt (2026-10-10); giữ nhãn để đọc được bút toán cũ nếu có.
   ADVANCE_T0_DISBURSEMENT: {
-    label: 'Ứng tiền cước T+0',
+    label: 'Ứng tiền cước T+0 (đã ngừng)',
     icon: <Lightning size={14} />,
     color: 'text-violet-600 dark:text-violet-400',
     bg: 'bg-violet-100 dark:bg-violet-900/30',
@@ -260,45 +250,6 @@ function TxRow({ tx }: { tx: PaymentTransaction }) {
   );
 }
 
-function AdvanceRow({ adv }: { adv: DriverAdvanceT0 }) {
-  return (
-    <div className="p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-slate-800/40 text-xs space-y-2 hover:border-violet-300 dark:hover:border-violet-700 transition-all">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="w-7 h-7 rounded-lg bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 flex items-center justify-center">
-            <Lightning size={14} weight="fill" />
-          </span>
-          <div>
-            <p className="font-bold text-slate-800 dark:text-slate-200 font-mono text-[11px]">{adv.advanceCode}</p>
-            <p className="text-[10px] text-slate-400">{adv.manifestCode}</p>
-          </div>
-        </div>
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-          {adv.status}
-        </span>
-      </div>
-      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/40 text-[11px]">
-        <div>
-          <p className="text-slate-400">Cước gộp</p>
-          <p className="font-bold text-slate-700 dark:text-slate-300">{fmtVnd(adv.tripEarnings)}</p>
-        </div>
-        <div>
-          <p className="text-slate-400">Phí ({(adv.feeRate * 100).toFixed(1)}%)</p>
-          <p className="font-bold text-red-500">-{fmtVnd(adv.feeAmount)}</p>
-        </div>
-        <div>
-          <p className="text-slate-400">Thực nhận</p>
-          <p className="font-bold text-emerald-600 dark:text-emerald-400">{fmtVnd(adv.netDisbursed)}</p>
-        </div>
-      </div>
-      <p className="text-[10px] text-slate-400 flex items-center gap-1">
-        <CalendarBlank size={10} />
-        {fmtDate(adv.disbursedAt)}
-      </p>
-    </div>
-  );
-}
-
 import { Suspense } from 'react';
 
 // ── Main Page ─────────────────────────────────────────────────────────────
@@ -309,15 +260,9 @@ function FinanceContent() {
 
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(initialDriverId);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'transactions' | 'advances'>('transactions');
-  const [isAdvanceModalOpen, setIsAdvanceModalOpen] = useState(false);
-  const [selectedManifestId, setSelectedManifestId] = useState('');
-  const [tripEarnings, setTripEarnings] = useState('');
 
   // ── Data fetching ─────────────────────────────────────────────────────
   const { data: drivers = [] } = useGetDriversQuery();
-  const { data: manifests = [] } = useGetManifestsQuery();
-  const [requestAdvance, { isLoading: isAdvancing }] = useRequestAdvanceT0Mutation();
 
   // payment-service khai báo userId là String để dùng chung cho cả UUID của IAM
   // lẫn id số của dữ liệu seed, nên dùng thẳng id tài xế, không parse sang number.
@@ -327,9 +272,6 @@ function FinanceContent() {
     skip: !walletUserId,
   });
   const { data: transactions = [], isFetching: txLoading } = useGetTransactionsByUserIdQuery(walletUserId!, {
-    skip: !walletUserId,
-  });
-  const { data: advances = [], isFetching: advLoading } = useGetAdvanceHistoryByDriverIdQuery(walletUserId!, {
     skip: !walletUserId,
   });
 
@@ -346,44 +288,6 @@ function FinanceContent() {
 
   const selectedDriver = drivers.find((d) => d.id === selectedDriverId);
 
-  const totalAdvanced = useMemo(
-    () => advances.reduce((sum, a) => sum + a.netDisbursed, 0),
-    [advances],
-  );
-  const totalFeesPaid = useMemo(
-    () => advances.reduce((sum, a) => sum + a.feeAmount, 0),
-    [advances],
-  );
-
-  // Manifests not yet advanced
-  const availableManifests = useMemo(
-    () => manifests.filter((m) => !advances.some((a) => a.manifestId === m.id)),
-    [manifests, advances],
-  );
-
-  // ── Handlers ──────────────────────────────────────────────────────────
-  const handleAdvanceSubmit = async () => {
-    if (!walletUserId || !selectedManifestId || !tripEarnings) {
-      toast.error('Vui lòng điền đầy đủ thông tin ứng tiền.');
-      return;
-    }
-    try {
-      const manifest = manifests.find((m) => m.id === selectedManifestId);
-      const res = await requestAdvance({
-        driverId: walletUserId,
-        manifestId: selectedManifestId,
-        manifestCode: manifest?.manifestCode,
-        tripEarnings: parseFloat(tripEarnings),
-      }).unwrap();
-      toast.success(`Ứng tiền thành công! Tài xế nhận ${fmtVnd(res.netDisbursed)}`);
-      setIsAdvanceModalOpen(false);
-      setSelectedManifestId('');
-      setTripEarnings('');
-    } catch (err: any) {
-      toast.error(err?.data?.message || err?.message || 'Lỗi khi ứng tiền.');
-    }
-  };
-
   // ─────────────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col gap-5 h-[calc(100vh-6rem)]">
@@ -399,15 +303,9 @@ function FinanceContent() {
               Ví &amp; Thanh Toán Tài Xế
             </h1>
             <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-              Quản lý số dư ví, ứng tiền cước T+0 và quyết toán COD
+              Số dư ví và lịch sử giao dịch của tài xế
             </p>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800/60">
-            <Lightning size={12} weight="fill" className="text-amber-500" />
-            Instant T+0
-          </span>
         </div>
       </div>
 
@@ -451,10 +349,7 @@ function FinanceContent() {
                 return (
                   <div
                     key={driver.id}
-                    onClick={() => {
-                      setSelectedDriverId(driver.id);
-                      setActiveTab('transactions');
-                    }}
+                    onClick={() => setSelectedDriverId(driver.id)}
                     className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 ${
                       isSelected
                         ? 'bg-violet-50/70 dark:bg-violet-950/30 border-violet-400/80 ring-1 ring-violet-400/30 shadow-sm'
@@ -519,20 +414,6 @@ function FinanceContent() {
                   icon={<CurrencyDollar size={20} weight="duotone" className="text-emerald-600 dark:text-emerald-400" />}
                   accentClass="bg-emerald-500"
                 />
-                <StatCard
-                  title="Đã Ứng T+0"
-                  value={fmtVnd(totalAdvanced)}
-                  sub={`${advances.length} lần ứng tiền`}
-                  icon={<Lightning size={20} weight="duotone" className="text-violet-600 dark:text-violet-400" />}
-                  accentClass="bg-violet-500"
-                />
-                <StatCard
-                  title="Tổng Phí DV"
-                  value={fmtVnd(totalFeesPaid)}
-                  sub="Phí ứng tiền T+0 (1.5%)"
-                  icon={<Percent size={20} weight="duotone" className="text-rose-600 dark:text-rose-400" />}
-                  accentClass="bg-rose-500"
-                />
               </div>
 
               {/* Driver info strip */}
@@ -550,285 +431,36 @@ function FinanceContent() {
                 </div>
               </div>
 
-              {/* Tabs + Content */}
+              {/* Lịch sử giao dịch */}
               <div className="flex-1 min-h-0 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl shadow-sm flex flex-col overflow-hidden">
-                {/* Tab bar */}
-                <div className="flex items-stretch border-b border-slate-100 dark:border-slate-800/80 px-2 pt-2 gap-1 flex-shrink-0 bg-slate-50/60 dark:bg-slate-900/60">
-                  {(
-                    [
-                      { key: 'transactions', label: 'Lịch Sử GD', count: transactions.length, icon: Receipt },
-                      { key: 'advances', label: 'Ứng Tiền T+0', count: advances.length, icon: Lightning },
-                    ] as const
-                  ).map(({ key, label, count, icon: Icon }) => (
-                    <button
-                      key={key}
-                      onClick={() => setActiveTab(key)}
-                      className={`relative flex items-center gap-1.5 pb-2.5 px-3 text-xs font-semibold transition-all rounded-t-lg ${
-                        activeTab === key
-                          ? 'text-violet-600 dark:text-violet-400 bg-white dark:bg-slate-900'
-                          : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
-                      }`}
-                    >
-                      <Icon size={13} weight={activeTab === key ? 'bold' : 'regular'} />
-                      {label}
-                      {count !== null && (
-                        <span
-                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            activeTab === key
-                              ? 'bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      )}
-                      {activeTab === key && (
-                        <motion.div
-                          layoutId="financeTabUnderline"
-                          className="absolute bottom-0 left-0 right-0 h-0.5 bg-violet-600 dark:bg-violet-400 rounded-t-full"
-                        />
-                      )}
-                    </button>
-                  ))}
+                <div className="flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800/80 px-4 py-2.5 flex-shrink-0 bg-slate-50/60 dark:bg-slate-900/60 text-xs font-semibold text-violet-600 dark:text-violet-400">
+                  <Receipt size={13} weight="bold" />
+                  Lịch Sử GD
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300">
+                    {transactions.length}
+                  </span>
                 </div>
-
-                {/* Tab content */}
                 <div className="flex-1 overflow-y-auto no-scrollbar p-3">
-                  <AnimatePresence mode="wait">
-
-                    {/* ── Transactions ── */}
-                    {activeTab === 'transactions' && (
-                      <motion.div
-                        key="transactions"
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                      >
-                        {txLoading ? (
-                          <div className="py-10 text-center text-slate-400 text-xs">Đang tải lịch sử giao dịch...</div>
-                        ) : transactions.length === 0 ? (
-                          <div className="py-14 text-center text-slate-400">
-                            <Receipt size={36} className="mx-auto mb-2 opacity-30" />
-                            <p className="text-xs">Chưa có giao dịch nào.</p>
-                          </div>
-                        ) : (
-                          <div className="space-y-0.5">
-                            {transactions.map((tx) => (
-                              <TxRow key={tx.id} tx={tx} />
-                            ))}
-                          </div>
-                        )}
-                      </motion.div>
-                    )}
-
-                    {/* ── Advances ── */}
-                    {activeTab === 'advances' && (
-                      <motion.div
-                        key="advances"
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                      >
-                        {advLoading ? (
-                          <div className="py-10 text-center text-slate-400 text-xs">Đang tải lịch sử ứng tiền...</div>
-                        ) : advances.length === 0 ? (
-                          <div className="py-14 text-center text-slate-400">
-                            <Lightning size={36} className="mx-auto mb-2 opacity-30" />
-                            <p className="text-xs font-medium">Chưa có yêu cầu ứng tiền T+0 nào.</p>
-                            <button
-                              onClick={() => setIsAdvanceModalOpen(true)}
-                              className="mt-4 flex items-center gap-2 mx-auto px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white text-xs font-bold shadow-md shadow-violet-500/25 transition-all active:scale-95"
-                            >
-                              <Lightning size={14} weight="fill" />
-                              Tạo Yêu Cầu Ứng (Demo)
-                            </button>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="mb-3 p-3 rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800/60 text-xs text-violet-800 dark:text-violet-200 flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <Info size={14} className="text-violet-500" />
-                                <span>
-                                  Phí ứng tiền T+0: <strong>1.5%/lần</strong>
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                <span className="font-bold hidden sm:inline">
-                                  {advances.length} lần / Tổng phí: {fmtVnd(totalFeesPaid)}
-                                </span>
-                                <button
-                                  onClick={() => setIsAdvanceModalOpen(true)}
-                                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold shadow-sm transition-all active:scale-95"
-                                >
-                                  <Lightning size={12} weight="fill" />
-                                  Duyệt / Tạo Yêu Cầu
-                                </button>
-                              </div>
-                            </div>
-                            <div className="space-y-2">
-                              {advances.map((adv) => (
-                                <AdvanceRow key={adv.id} adv={adv} />
-                              ))}
-                            </div>
-                          </>
-                        )}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                  {txLoading ? (
+                    <div className="py-10 text-center text-slate-400 text-xs">Đang tải lịch sử giao dịch...</div>
+                  ) : transactions.length === 0 ? (
+                    <div className="py-14 text-center text-slate-400">
+                      <Receipt size={36} className="mx-auto mb-2 opacity-30" />
+                      <p className="text-xs">Chưa có giao dịch nào.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-0.5">
+                      {transactions.map((tx) => (
+                        <TxRow key={tx.id} tx={tx} />
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </>
           )}
         </div>
       </div>
-
-      {/* ── Modal: Ứng Tiền T+0 ───────────────────────────────────────── */}
-      <AnimatePresence>
-        {isAdvanceModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.94, opacity: 0, y: 10 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-0 max-w-md w-full shadow-2xl overflow-hidden"
-            >
-              {/* Header */}
-              <div className="bg-gradient-to-r from-violet-600 to-purple-600 p-5 text-white relative overflow-hidden">
-                <div className="absolute inset-0 opacity-10">
-                  {[...Array(5)].map((_, i) => (
-                    <div
-                      key={i}
-                      className="absolute w-16 h-16 rounded-full border border-white/40"
-                      style={{ top: `${(i * 20) % 100}%`, left: `${(i * 22) % 100}%` }}
-                    />
-                  ))}
-                </div>
-                <div className="relative flex items-start justify-between">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <Lightning size={16} weight="fill" className="text-amber-300" />
-                      <span className="text-xs font-bold text-violet-200 uppercase tracking-wider">
-                        Instant T+0
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-extrabold">Ứng Tiền Cước Ngay</h3>
-                    <p className="text-xs text-violet-200 mt-0.5">
-                      Tài xế: <strong>Driver #{selectedDriverId}</strong>
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setIsAdvanceModalOpen(false)}
-                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-5 space-y-4">
-                {/* Info banner */}
-                <div className="flex items-start gap-2 p-3 rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800/60 text-xs text-violet-700 dark:text-violet-300">
-                  <Info size={15} className="flex-shrink-0 mt-0.5" />
-                  <span>
-                    Tài xế sẽ nhận <strong>98.5%</strong> cước gộp ngay vào ví. Phí dịch vụ{' '}
-                    <strong>1.5%</strong> được trừ trực tiếp tại thời điểm ứng.
-                  </span>
-                </div>
-
-                {/* Select Manifest */}
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">
-                    Chọn Chuyến Hàng (Manifest) <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={selectedManifestId}
-                    onChange={(e) => setSelectedManifestId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl text-xs outline-none focus:ring-2 focus:ring-violet-500/40 text-slate-700 dark:text-slate-200"
-                  >
-                    <option value="">— Chọn chuyến hàng —</option>
-                    {availableManifests.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.manifestCode} ({m.totalOrders} đơn · {m.totalDistanceKm?.toFixed(1)} km)
-                      </option>
-                    ))}
-                  </select>
-                  {availableManifests.length === 0 && (
-                    <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
-                      <WarningCircle size={11} /> Tất cả chuyến hàng đã được ứng tiền.
-                    </p>
-                  )}
-                </div>
-
-                {/* Trip earnings input */}
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">
-                    Cước Gộp (VND) <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <CurrencyDollar size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                    <input
-                      type="number"
-                      placeholder="Ví dụ: 500000"
-                      value={tripEarnings}
-                      onChange={(e) => setTripEarnings(e.target.value)}
-                      className="w-full pl-8 pr-4 py-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl text-xs outline-none focus:ring-2 focus:ring-violet-500/40 text-slate-700 dark:text-slate-200"
-                    />
-                  </div>
-                </div>
-
-                {/* Calculation preview */}
-                {tripEarnings && parseFloat(tripEarnings) > 0 && (
-                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2 text-xs">
-                    <p className="font-bold text-slate-700 dark:text-slate-300 text-[11px] uppercase tracking-wide">
-                      Xem trước tính toán
-                    </p>
-                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                      <span>Cước gộp</span>
-                      <span className="font-semibold">{fmtVnd(parseFloat(tripEarnings))}</span>
-                    </div>
-                    <div className="flex justify-between text-red-500">
-                      <span>Phí T+0 (1.5%)</span>
-                      <span className="font-semibold">- {fmtVnd(parseFloat(tripEarnings) * 0.015)}</span>
-                    </div>
-                    <div className="flex justify-between border-t pt-2 border-slate-200 dark:border-slate-700/60 text-sm font-black text-emerald-600 dark:text-emerald-400">
-                      <span>Tài xế thực nhận</span>
-                      <span>{fmtVnd(parseFloat(tripEarnings) * 0.985)}</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className="flex items-center justify-end gap-2.5 pt-1">
-                  <button
-                    onClick={() => setIsAdvanceModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    Huỷ bỏ
-                  </button>
-                  <button
-                    onClick={handleAdvanceSubmit}
-                    disabled={isAdvancing || !selectedManifestId || !tripEarnings}
-                    className="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white text-xs font-bold shadow-md shadow-violet-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
-                  >
-                    {isAdvancing ? (
-                      <>
-                        <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        Đang xử lý...
-                      </>
-                    ) : (
-                      <>
-                        <Lightning size={14} weight="fill" />
-                        Ứng Tiền Ngay (T+0)
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

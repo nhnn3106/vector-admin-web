@@ -2,8 +2,6 @@ import { baseApi } from './baseApi';
 import {
   Wallet,
   PaymentTransaction,
-  DriverAdvanceT0,
-  DriverAdvanceRequest,
   WithdrawalRequest,
   WalletDepositQr,
   BankAccount,
@@ -46,27 +44,6 @@ export const paymentApi = baseApi.injectEndpoints({
         body: { reason },
       }),
       invalidatesTags: [{ type: 'PaymentReview', id: 'LIST' }],
-    }),
-
-    // =========================================================
-    // Ứng cước T+0
-    // =========================================================
-    getAdvanceHistoryByDriverId: builder.query<DriverAdvanceT0[], string>({
-      query: (driverId) => `/v1/wallets/advance-t0/history/${driverId}`,
-      providesTags: (result, error, driverId) => [{ type: 'DriverAdvance', id: driverId }],
-    }),
-    requestAdvanceT0: builder.mutation<DriverAdvanceT0, DriverAdvanceRequest>({
-      query: (body) => ({
-        url: '/v1/wallets/advance-t0',
-        method: 'POST',
-        body,
-      }),
-      // Ứng tiền vừa ghi sổ cái vừa cộng số dư ví, nên phải làm mới cả ba.
-      invalidatesTags: (result, error, { driverId }) => [
-        { type: 'DriverAdvance', id: driverId },
-        { type: 'Wallet', id: driverId },
-        { type: 'WalletTransaction', id: driverId },
-      ],
     }),
 
     // =========================================================
@@ -173,8 +150,6 @@ export const {
   useGetTransactionsByUserIdQuery,
   useGetPaymentReviewsQuery,
   useDismissPaymentReviewMutation,
-  useGetAdvanceHistoryByDriverIdQuery,
-  useRequestAdvanceT0Mutation,
   useGetDepositQrQuery,
   useGetPendingWithdrawalsQuery,
   useApproveWithdrawalMutation,

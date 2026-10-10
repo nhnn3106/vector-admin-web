@@ -63,29 +63,6 @@ export interface PaymentTransaction {
   updatedAt: string;
 }
 
-export interface DriverAdvanceT0 {
-  id: number;
-  advanceCode: string;
-  driverId: string;
-  manifestId: string;
-  manifestCode: string | null;
-  /** Cước gộp của chuyến trước khi trừ phí ứng nhanh. */
-  tripEarnings: number;
-  /** Tỉ lệ phí ứng nhanh, mặc định 0.015. */
-  feeRate: number;
-  feeAmount: number;
-  netDisbursed: number;
-  status: string;
-  disbursedAt: string;
-}
-
-export interface DriverAdvanceRequest {
-  driverId: string;
-  manifestId: string;
-  manifestCode?: string;
-  tripEarnings: number;
-}
-
 export type WithdrawalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface WithdrawalRequest {
