@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   // Chỉ áp dụng khi dev: cho phép mở dev server qua tunnel ngrok (Firebase Phone Auth
   // không gửi SMS tới số thật khi chạy trên localhost).
   allowedDevOrigins: ['*.ngrok-free.dev'],
+  experimental: {
+    // Proxy rewrite mặc định cắt sau 30s; trợ lý AI soạn đơn từ file (tìm toạ
+    // độ + báo giá tới 200 đơn) có thể lâu hơn thế.
+    proxyTimeout: 120_000,
+  },
   async rewrites() {
     const gatewayUrl = process.env.API_GATEWAY_URL || 'http://localhost:8080';
 
