@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -53,6 +53,8 @@ export default function WithdrawalsPage() {
   const [reject, { isLoading: isRejecting }] = useRejectWithdrawalMutation();
 
   const [rejecting, setRejecting] = useState<WithdrawalRequest | null>(null);
+  // "Đã chuyển khoản" ghi sổ không đảo ngược được (tiền rời ví hẳn) — luôn hỏi lại trước khi gửi.
+  const [confirmingApprove, setConfirmingApprove] = useState<WithdrawalRequest | null>(null);
   // Lệnh đang mở mã VietQR để kế toán quét chuyển khoản.
   const [qrFor, setQrFor] = useState<WithdrawalRequest | null>(null);
   const [reason, setReason] = useState('');
@@ -64,10 +66,20 @@ export default function WithdrawalsPage() {
     try {
       await approve(request.id).unwrap();
       toast.success(`Đã duyệt ${request.requestCode}. Chuyển ${fmtVnd(request.netAmount)}.`);
+      setConfirmingApprove(null);
     } catch (err: any) {
       toast.error(err?.data?.message || 'Không duyệt được lệnh rút.');
     }
   };
+
+  useEffect(() => {
+    if (!confirmingApprove) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isApproving) setConfirmingApprove(null);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [confirmingApprove, isApproving]);
 
   const handleReject = async () => {
     if (!rejecting) return;
@@ -195,7 +207,7 @@ export default function WithdrawalsPage() {
                     Từ chối
                   </button>
                   <button
-                    onClick={() => handleApprove(request)}
+                    onClick={() => setConfirmingApprove(request)}
                     disabled={isBusy}
                     className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition-colors"
                   >
@@ -274,10 +286,9 @@ export default function WithdrawalsPage() {
                 Quét bằng app ngân hàng để chuyển đúng số tiền và nội dung, rồi bấm &ldquo;Đã chuyển khoản&rdquo;.
               </p>
               <button
-                onClick={async () => {
-                  const request = qrFor;
+                onClick={() => {
+                  setConfirmingApprove(qrFor);
                   setQrFor(null);
-                  await handleApprove(request);
                 }}
                 disabled={isBusy}
                 className="mt-4 w-full px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition-colors"
@@ -288,6 +299,62 @@ export default function WithdrawalsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Xác nhận đã chuyển khoản — cùng kiểu hộp "Xác nhận đăng xuất?" */}
+      {confirmingApprove && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={() => {
+            if (!isApproving) setConfirmingApprove(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="approve-withdrawal-title"
+            aria-describedby="approve-withdrawal-description"
+            className="w-full max-w-sm rounded-2xl border border-white/70 bg-white p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)] dark:border-slate-700/80 dark:bg-slate-900"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-600 dark:text-emerald-400">
+              Duyệt lệnh rút
+            </p>
+            <h2 id="approve-withdrawal-title" className="mt-2 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              Xác nhận đã chuyển khoản?
+            </h2>
+            <div id="approve-withdrawal-description" className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
+              <p>
+                Bạn đã chuyển <strong className="text-emerald-600">{fmtVnd(confirmingApprove.netAmount)}</strong> tới{' '}
+                <strong>{confirmingApprove.accountHolder}</strong> ({confirmingApprove.bankName} ·{' '}
+                <span className="font-mono">{confirmingApprove.accountNumber}</span>) cho lệnh{' '}
+                <span className="font-mono">{confirmingApprove.requestCode}</span>?
+              </p>
+              <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+                Thao tác này ghi sổ {fmtVnd(confirmingApprove.amount)} rời ví và không hoàn tác được.
+              </p>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmingApprove(null)}
+                disabled={isApproving}
+                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                Huỷ
+              </button>
+              <button
+                type="button"
+                onClick={() => handleApprove(confirmingApprove)}
+                disabled={isApproving}
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isApproving ? 'Đang ghi sổ...' : 'Đã chuyển khoản'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Hộp thoại từ chối */}
       <AnimatePresence>
