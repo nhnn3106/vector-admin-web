@@ -1,13 +1,12 @@
 // Fleet Management Types
 
-export type VehicleType = 'TRUCK' | 'VAN' | 'MOTORBIKE';
+export type VehicleType = 'TRUCK' | 'VAN';
 export type DriverStatus = 'AVAILABLE' | 'BUSY' | 'OFFLINE' | 'INCIDENT';
 export type VehicleStatus = 'ACTIVE' | 'MAINTENANCE' | 'BROKEN';
 export type TaskType = 'PICKUP' | 'DELIVERY';
 export type TaskStatus = 'ASSIGNED' | 'EN_ROUTE' | 'ARRIVED' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
 export type VehicleBookingStatus = 'BOOKED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
-export type IncidentType = 'BREAKDOWN' | 'ACCIDENT' | 'WEATHER' | 'TRAFFIC_JAM' | 'NETWORK_ISSUE';
-export type IncidentSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type IncidentType = 'ACCIDENT' | 'NETWORK_ISSUE';
 export type IncidentStatus = 'REPORTED' | 'PROCESSING' | 'RESOLVED';
 /** Null on the row = reported directly by the driver, no confirmation window applied. */
 export type DriverConfirmationStatus = 'PENDING' | 'CONFIRMED_OK' | 'CONFIRMED_ACCIDENT';
@@ -209,14 +208,20 @@ export interface VehicleBookingStatusUpdateRequest {
 export interface Incident {
   id: string;
   driverId: string;
+  driverName: string | null;
+  driverPhone: string | null;
+  driverNationalId: string | null;
   vehicleId: string | null;
-  taskId: string;
+  vehiclePlateNumber: string | null;
+  vehicleBrand: string | null;
+  vehicleType: VehicleType | null;
+  taskId: string | null;
+  orderId: string | null;
   incidentType: IncidentType;
-  severity: IncidentSeverity;
   description: string;
-  lat: number;
-  lng: number;
-  evidenceImages: string;
+  lat: number | null;
+  lng: number | null;
+  evidenceImages: string | null;
   status: IncidentStatus;
   createdAt: string;
   resolvedAt: string | null;
@@ -229,7 +234,6 @@ export interface IncidentCreateRequest {
   taskId: string;
   vehicleId?: string;
   incidentType: IncidentType;
-  severity: IncidentSeverity;
   description: string;
   lat: number;
   lng: number;
@@ -237,7 +241,6 @@ export interface IncidentCreateRequest {
 }
 
 export interface IncidentUpdateDetailsRequest {
-  severity: IncidentSeverity;
   description: string;
   evidenceImages: string;
 }

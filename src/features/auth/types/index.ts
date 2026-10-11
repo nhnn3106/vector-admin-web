@@ -33,6 +33,14 @@ export interface EnterpriseProfile {
   latitude?: number;
   streetAddress: string;
   verifyStatus: VerifyStatus;
+  /** Lý do admin từ chối KYC (chỉ có khi verifyStatus = REJECTED). */
+  rejectReason?: string | null;
+}
+
+export interface EnterpriseResubmitRequest {
+  businessLicenseUrl: string;
+  companyLegalName?: string;
+  taxCode?: string;
 }
 
 export interface CurrentUser {
@@ -75,9 +83,9 @@ export interface RequestPhoneChangeRequest {
   newPhoneNumber: string;
 }
 
-export interface ConfirmPhoneChangeRequest {
-  newPhoneNumber: string;
-  otp: string;
+/** Firebase ID token lấy sau khi nhập đúng mã SMS (Firebase Phone Auth). */
+export interface FirebasePhoneTokenRequest {
+  firebaseIdToken: string;
 }
 
 export interface UpdateEnterpriseAddressRequest {
@@ -97,7 +105,10 @@ export interface ForgotPasswordRequest {
 
 export interface ResetPasswordRequest {
   username: string;
-  otp: string;
+  /** Mã gửi qua email (username là email). */
+  otp?: string;
+  /** Firebase ID token (username là số điện thoại). */
+  firebaseIdToken?: string;
   newPassword: string;
 }
 

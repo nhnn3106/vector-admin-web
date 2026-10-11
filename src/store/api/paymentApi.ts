@@ -2,8 +2,6 @@ import { baseApi } from './baseApi';
 import {
   Wallet,
   PaymentTransaction,
-  DriverAdvanceT0,
-  DriverAdvanceRequest,
   WithdrawalRequest,
   WalletDepositQr,
   BankAccount,
@@ -35,26 +33,17 @@ export const paymentApi = baseApi.injectEndpoints({
       query: (userId) => `/v1/wallets/transactions/${userId}`,
       providesTags: (result, error, userId) => [{ type: 'WalletTransaction', id: userId }],
     }),
-
-    // =========================================================
-    // Ứng cước T+0
-    // =========================================================
-    getAdvanceHistoryByDriverId: builder.query<DriverAdvanceT0[], string>({
-      query: (driverId) => `/v1/wallets/advance-t0/history/${driverId}`,
-      providesTags: (result, error, driverId) => [{ type: 'DriverAdvance', id: driverId }],
+    getPaymentReviews: builder.query<PaymentTransaction[], void>({
+      query: () => '/v1/wallets/reviews',
+      providesTags: [{ type: 'PaymentReview', id: 'LIST' }],
     }),
-    requestAdvanceT0: builder.mutation<DriverAdvanceT0, DriverAdvanceRequest>({
-      query: (body) => ({
-        url: '/v1/wallets/advance-t0',
+    dismissPaymentReview: builder.mutation<PaymentTransaction, { id: number; reason: string }>({
+      query: ({ id, reason }) => ({
+        url: `/v1/wallets/reviews/${id}/dismiss`,
         method: 'POST',
-        body,
+        body: { reason },
       }),
-      // Ứng tiền vừa ghi sổ cái vừa cộng số dư ví, nên phải làm mới cả ba.
-      invalidatesTags: (result, error, { driverId }) => [
-        { type: 'DriverAdvance', id: driverId },
-        { type: 'Wallet', id: driverId },
-        { type: 'WalletTransaction', id: driverId },
-      ],
+      invalidatesTags: [{ type: 'PaymentReview', id: 'LIST' }],
     }),
 
     // =========================================================
@@ -159,8 +148,8 @@ function withdrawalTags(result?: WithdrawalRequest) {
 export const {
   useGetWalletByUserIdQuery,
   useGetTransactionsByUserIdQuery,
-  useGetAdvanceHistoryByDriverIdQuery,
-  useRequestAdvanceT0Mutation,
+  useGetPaymentReviewsQuery,
+  useDismissPaymentReviewMutation,
   useGetDepositQrQuery,
   useGetPendingWithdrawalsQuery,
   useApproveWithdrawalMutation,

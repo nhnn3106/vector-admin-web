@@ -3,13 +3,22 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Truck, FileText, User, BarChart2, Menu, LogOut, Wallet } from 'lucide-react';
+import { FileText, User, BarChart2, Menu, LogOut, Wallet, PieChart, FileSpreadsheet, Gift } from 'lucide-react';
 import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
 import { useLogoutApiMutation } from '@/features/auth/api/authApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
+import { useLocale } from '@/i18n/LocaleProvider';
 
 const MENU_ITEMS = [
+  {
+    name: 'Voucher của tôi',
+    nameKey: 'navigation.vouchers' as const,
+    icon: Gift,
+    path: '/dashboard/vouchers',
+    color: 'text-fuchsia-500',
+    bgColor: 'bg-fuchsia-50'
+  },
   {
     name: 'Tổng quan',
     icon: BarChart2,
@@ -41,14 +50,22 @@ const MENU_ITEMS = [
   },
   {
     name: 'Báo cáo',
-    icon: BarChart2,
+    icon: PieChart,
     path: '/dashboard/reports',
     color: 'text-purple-500',
     bgColor: 'bg-purple-50'
   },
+  {
+    name: 'Bảng kê đối soát',
+    icon: FileSpreadsheet,
+    path: '/dashboard/statements',
+    color: 'text-teal-500',
+    bgColor: 'bg-teal-50'
+  },
 ];
 
 export function DashboardSidebar() {
+  const { t } = useLocale();
   const pathname = usePathname();
   const dispatch = useAppDispatch();
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
@@ -85,6 +102,7 @@ export function DashboardSidebar() {
       <nav className="flex flex-col gap-4 mt-6 w-full px-3">
         {MENU_ITEMS.map((item) => {
           const isActive = pathname === item.path || (pathname.startsWith(item.path) && item.path !== '/dashboard');
+          const itemName = 'nameKey' in item && item.nameKey ? t(item.nameKey) : item.name;
           return (
             <Link
               key={item.path}
@@ -92,7 +110,7 @@ export function DashboardSidebar() {
               className={`relative flex items-center ${isExpanded ? 'justify-start px-4 py-3' : 'justify-center aspect-square'} w-full rounded-2xl transition-all duration-200 group
                 ${isActive ? item.bgColor : 'hover:bg-gray-50'}
               `}
-              title={isExpanded ? undefined : item.name}
+              title={isExpanded ? undefined : itemName}
             >
               {isActive && (
                 <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 ${isExpanded ? 'h-8' : 'h-8'} rounded-r-full ${item.color.replace('text-', 'bg-')}`} />
@@ -101,14 +119,14 @@ export function DashboardSidebar() {
               
               {isExpanded && (
                 <span className={`ml-4 text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isActive ? 'text-slate-heading' : 'text-slate-muted group-hover:text-slate-heading'}`}>
-                  {item.name}
+                  {itemName}
                 </span>
               )}
 
               {/* Tooltip on hover */}
               {!isExpanded && (
                 <div className="absolute left-full ml-4 px-3 py-2 bg-slate-heading text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-                  {item.name}
+                  {itemName}
                 </div>
               )}
             </Link>

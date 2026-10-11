@@ -16,29 +16,48 @@ import {
   WarningOctagon,
   Tag,
   Shield,
-  Sun,
-  Moon,
   CaretLeft,
   Path,
   Package,
   Wallet,
   ArrowUp,
   UserCircle,
+  Gift,
+  UsersThree,
+  CurrencyCircleDollar,
+  ChartLineUp,
 } from '@phosphor-icons/react';
+import { jwtDecode } from 'jwt-decode';
 import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
+import { LocaleProvider } from '../../../i18n/LocaleProvider';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
 
-const navItems = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  /** Chỉ hiện với các vai trò này (bỏ trống = mọi vai trò admin). */
+  roles?: string[];
+};
+
+const navItems: NavItem[] = [
   { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
+  { href: '/admin/revenue', label: 'Doanh Thu Nền Tảng', icon: ChartLineUp, roles: ['SUPER_ADMIN'] },
   { href: '/admin/dispatch', label: 'Điều Phối Tuyến (Dispatch)', icon: Path },
+  { href: '/admin/arrival-exceptions', label: 'Ngoại Lệ Vị Trí', icon: WarningOctagon },
   { href: '/admin/kyc', label: 'Kiểm Duyệt KYC', icon: Shield },
+  { href: '/admin/users', label: 'Quản Lý Tài Khoản', icon: UsersThree },
   { href: '/admin/drivers', label: 'Tài Xế & Đội Xe', icon: Car },
   { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
-  { href: '/admin/incidents', label: 'Sự Cố Tài Sản', icon: WarningOctagon },
+  { href: '/admin/incidents', label: 'Va Chạm / Tai Nạn', icon: WarningOctagon },
   { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
+  { href: '/admin/payment-reviews', label: 'Giao Dịch Cần Soát', icon: WarningOctagon },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
+  { href: '/admin/loyalty-vouchers', label: 'Voucher Khách Hàng', icon: Gift },
+  { href: '/admin/pricing', label: 'Bảng Giá Cước', icon: CurrencyCircleDollar },
   { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
 ];
 
@@ -48,25 +67,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const dispatch = useAppDispatch();
   const isSidebarOpen = useAppSelector((state) => state.app.isSidebarOpen);
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
-  const [theme, setTheme] = React.useState<'light' | 'dark'>('light');
   const [isLogoutModalOpen, setIsLogoutModalOpen] = React.useState(false);
   const [logoutApi, { isLoading: isLoggingOut }] = useLogoutApiMutation();
+  // Vai trò đọc từ token như AuthGuard — chỉ để ẩn mục menu, quyền thật do API kiểm.
+  const [roles, setRoles] = React.useState<string[]>([]);
 
   React.useEffect(() => {
-    // Detect system theme or previous settings
-    const savedTheme = localStorage.getItem('theme');
-    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const initialTheme = savedTheme === 'dark' || (!savedTheme && systemPrefersDark) ? 'dark' : 'light';
-    setTheme(initialTheme);
-    document.documentElement.classList.toggle('dark', initialTheme === 'dark');
+    try {
+      const token = localStorage.getItem('accessToken');
+      const claims = token ? jwtDecode<{ roles?: string[] }>(token) : null;
+      setRoles((claims?.roles ?? []).map((role) => role.replace(/^ROLE_/, '')));
+    } catch {
+      setRoles([]);
+    }
   }, []);
 
-  const toggleTheme = () => {
-    const nextTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(nextTheme);
-    localStorage.setItem('theme', nextTheme);
-    document.documentElement.classList.toggle('dark', nextTheme === 'dark');
-  };
+  const visibleNavItems = navItems.filter((item) => !item.roles || item.roles.some((role) => roles.includes(role)));
 
   const confirmLogout = async () => {
     try {
@@ -83,6 +99,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <AuthGuard roles={ADMIN_ROLES}>
+      {/* NotificationBell dùng useLocale — thiếu provider thì cả khu admin sập. */}
+      <LocaleProvider>
       <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
         {/* Sidebar */}
         <aside
@@ -118,7 +136,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           {/* Navigation */}
           <nav className={`flex-1 py-6 space-y-1.5 overflow-y-auto no-scrollbar ${isSidebarOpen ? 'px-4' : 'px-2'}`}>
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const isActive = pathname === item.href;
               const Icon = item.icon;
               return (
@@ -152,16 +170,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               );
             })}
           </nav>
-
-          {/* Footer */}
-          <div className="p-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-center">
-            <button
-              onClick={toggleTheme}
-              className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors duration-200"
-            >
-              {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
-            </button>
-          </div>
         </aside>
 
         {/* Main Content Area */}
@@ -208,6 +216,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </main>
         </div>
         <Toaster position="top-right" />
+        <AssistantWidget scope="ADMIN" />
         <LogoutConfirmModal
           isOpen={isLogoutModalOpen}
           isPending={isLoggingOut}
@@ -215,6 +224,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           onConfirm={confirmLogout}
         />
       </div>
+      </LocaleProvider>
     </AuthGuard>
   );
 }

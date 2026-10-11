@@ -147,7 +147,10 @@ export default function LoginPage() {
 
               {error && (
                 <div className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-lg">
-                  Login failed. Please check your credentials.
+                  {/* 403 = tài khoản bị admin khoá: iam trả sẵn lý do bằng tiếng Việt. */}
+                  {'status' in error && error.status === 403 && (error.data as { message?: string } | undefined)?.message
+                    ? (error.data as { message: string }).message
+                    : 'Login failed. Please check your credentials.'}
                 </div>
               )}
 

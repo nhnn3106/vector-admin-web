@@ -22,9 +22,12 @@ export type TransactionType =
   | 'DRIVER_ESCROW_REFUND'
   | 'DRIVER_ESCROW_REMITTED'
   | 'COD_REMITTANCE_TO_BUSINESS'
-  | 'SHIPPING_FEE_PAYOUT';
+  | 'SHIPPING_FEE_PAYOUT'
+  | 'UNMATCHED_SEPAY_TRANSFER'
+  | 'RETURN_FEE_CHARGE'
+  | 'SHIPPING_FEE_CHARGE';
 
-export type TransactionStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
+export type TransactionStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'NEEDS_REVIEW';
 
 export interface Wallet {
   id: number;
@@ -32,8 +35,6 @@ export interface Wallet {
   balance: number;
   /** Tiền đang giữ cho các đơn chưa hoàn thành (escrow ký quỹ theo đơn). */
   holdBalance: number;
-  /** Ví ký quỹ của tài xế. */
-  depositBalance: number;
   /** Dư nợ vay ký quỹ. */
   marginLoanBalance: number;
   creditLimit: number;
@@ -62,29 +63,6 @@ export interface PaymentTransaction {
   updatedAt: string;
 }
 
-export interface DriverAdvanceT0 {
-  id: number;
-  advanceCode: string;
-  driverId: string;
-  manifestId: string;
-  manifestCode: string | null;
-  /** Cước gộp của chuyến trước khi trừ phí ứng nhanh. */
-  tripEarnings: number;
-  /** Tỉ lệ phí ứng nhanh, mặc định 0.015. */
-  feeRate: number;
-  feeAmount: number;
-  netDisbursed: number;
-  status: string;
-  disbursedAt: string;
-}
-
-export interface DriverAdvanceRequest {
-  driverId: string;
-  manifestId: string;
-  manifestCode?: string;
-  tripEarnings: number;
-}
-
 export type WithdrawalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface WithdrawalRequest {
@@ -101,6 +79,12 @@ export interface WithdrawalRequest {
   bankName: string;
   accountNumber: string;
   accountHolder: string;
+  /** BALANCE = rút tiền thường; COLLATERAL = hoàn ký quỹ (không thu phí). */
+  source?: 'BALANCE' | 'COLLATERAL';
+  /** Ảnh VietQR để quét chuyển khoản tới người rút (chỉ có trong danh sách chờ duyệt). */
+  transferQrUrl?: string | null;
+  /** Nội dung chuyển khoản gắn trong transferQrUrl. */
+  transferContent?: string | null;
   rejectReason?: string | null;
   processedBy?: string | null;
   requestedAt: string;

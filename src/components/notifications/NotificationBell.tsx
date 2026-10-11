@@ -13,6 +13,8 @@ import {
   useMarkNotificationAsReadMutation,
   type AppNotification,
 } from '@/store/api/notificationApi';
+import { useLocale } from '@/i18n/LocaleProvider';
+import { useRouter } from 'next/navigation';
 
 function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -25,6 +27,8 @@ function formatRelativeTime(iso: string): string {
 }
 
 export function NotificationBell() {
+  const { t } = useLocale();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const dispatch = useAppDispatch();
@@ -34,6 +38,11 @@ export function NotificationBell() {
   const { data: list, isFetching } = useGetNotificationsQuery({ limit: 10 }, { skip: !isOpen });
   const [markAsRead] = useMarkNotificationAsReadMutation();
   const [markAllAsRead] = useMarkAllNotificationsAsReadMutation();
+
+  const localizedTitle = (notification: AppNotification) =>
+    notification.messageKey === 'notifications.loyaltyVoucherIssued'
+      ? t('notifications.loyaltyVoucherIssuedTitle')
+      : notification.title;
 
   useNotificationSocket((notification) => {
     dispatch(baseApi.util.invalidateTags([{ type: 'Notification', id: 'LIST' }, { type: 'Notification', id: 'UNREAD_COUNT' }]));
@@ -51,6 +60,22 @@ export function NotificationBell() {
     if (!notification.read) {
       markAsRead(notification._id);
     }
+    const href = notification.data?.href;
+    if (typeof href === 'string' && href.startsWith('/dashboard/')) {
+      setIsOpen(false);
+      router.push(href);
+    }
+  };
+
+  const localizedText = (notification: AppNotification) => {
+    if (notification.messageKey === 'notifications.loyaltyVoucherIssued') {
+      const params = notification.messageParams ?? {};
+      return t('notifications.loyaltyVoucherIssued', {
+        code: params.code ?? '',
+        amount: Number(params.amount ?? 0).toLocaleString(),
+      });
+    }
+    return notification.body;
   };
 
   return (
@@ -103,9 +128,9 @@ export function NotificationBell() {
                         {!notification.read && <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />}
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
-                            {notification.title}
+                            {localizedTitle(notification)}
                           </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{notification.body}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{localizedText(notification)}</p>
                           <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                             {formatRelativeTime(notification.createdAt)}
                           </p>

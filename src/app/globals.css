@@ -30,6 +30,36 @@
   }
 }
 
+/*
+ * Admin tối theo hệ điều hành (dark: của Tailwind v4 = prefers-color-scheme).
+ * Component dùng chung với web doanh nghiệp (vd. AccountView) chỉ có màu sáng
+ * qua token, nên trong vùng .admin-themed đổi token sang bảng màu tối của admin
+ * (thẻ slate-900, viền slate-800) — web doanh nghiệp không bị ảnh hưởng.
+ */
+@media (prefers-color-scheme: dark) {
+  .admin-themed {
+    --color-surface-paper: #1e293b;
+    --color-surface-main: #0f172a;
+    --color-slate-heading: #f1f5f9;
+    --color-slate-body: #cbd5e1;
+    --color-slate-muted: #94a3b8;
+    --color-border-strong: #1e293b;
+
+    --color-slate-50: #1e293b;
+    --color-slate-100: #1e293b;
+    --color-slate-600: #cbd5e1;
+    --color-gray-100: #334155;
+    --color-blue-50: color-mix(in oklab, var(--color-blue-500) 12%, transparent);
+    --color-red-50: color-mix(in oklab, var(--color-red-500) 12%, transparent);
+    --color-red-700: #f87171;
+    --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 12%, transparent);
+    --color-emerald-600: #34d399;
+    --color-emerald-700: #34d399;
+    --color-amber-50: color-mix(in oklab, var(--color-amber-500) 12%, transparent);
+    --color-amber-600: #fbbf24;
+  }
+}
+
 /* Keep any legacy utilities if needed */
 @layer utilities {
   .text-gradient {

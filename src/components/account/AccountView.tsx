@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import type { ConfirmationResult } from 'firebase/auth';
 import toast from 'react-hot-toast';
 import { Camera, Pencil, Check, X, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -12,7 +13,9 @@ import {
   useConfirmEmailChangeMutation,
   useRequestPhoneChangeMutation,
   useConfirmPhoneChangeMutation,
+  useConfirmPhoneVerificationMutation,
 } from '@/features/auth/api/authApi';
+import { confirmPhoneCode, sendPhoneCode } from '@/lib/firebasePhoneAuth';
 import { useAppDispatch } from '@/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
 import { uploadAvatar } from '@/lib/uploadAvatar';
@@ -43,6 +46,9 @@ export function AccountView() {
   const [confirmEmailChange] = useConfirmEmailChangeMutation();
   const [requestPhoneChange] = useRequestPhoneChangeMutation();
   const [confirmPhoneChange] = useConfirmPhoneChangeMutation();
+  const [confirmPhoneVerification] = useConfirmPhoneVerificationMutation();
+  // Mã SMS do Firebase gửi; giữ phiên chờ nhập mã giữa bước gửi và bước xác nhận.
+  const phoneConfirmationRef = useRef<ConfirmationResult | null>(null);
 
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -276,8 +282,24 @@ export function AccountView() {
           type="phone"
           currentValue={profile.phoneNumber}
           verified={profile.phoneVerified}
-          onRequestChange={(newPhoneNumber) => requestPhoneChange({ newPhoneNumber }).unwrap()}
-          onConfirmChange={(newPhoneNumber, otp) => confirmPhoneChange({ newPhoneNumber, otp }).unwrap()}
+          onRequestChange={async (newPhoneNumber) => {
+            // Backend kiểm số mới chưa ai dùng trước, tránh tốn SMS cho số không hợp lệ.
+            await requestPhoneChange({ newPhoneNumber }).unwrap();
+            phoneConfirmationRef.current = await sendPhoneCode(newPhoneNumber);
+            return { status: 200, message: 'Đã gửi mã xác thực qua SMS' };
+          }}
+          onConfirmChange={async (_newPhoneNumber, otp) => {
+            const firebaseIdToken = await confirmPhoneCode(phoneConfirmationRef.current, otp);
+            return confirmPhoneChange({ firebaseIdToken }).unwrap();
+          }}
+          onRequestVerify={async () => {
+            phoneConfirmationRef.current = await sendPhoneCode(profile.phoneNumber!);
+            return { status: 200, message: 'Đã gửi mã xác thực qua SMS' };
+          }}
+          onConfirmVerify={async (otp) => {
+            const firebaseIdToken = await confirmPhoneCode(phoneConfirmationRef.current, otp);
+            return confirmPhoneVerification({ firebaseIdToken }).unwrap();
+          }}
         />
 
         {/* Membership tier (business only) */}

@@ -17,8 +17,9 @@ import type {
   RequestEmailChangeRequest,
   ConfirmEmailChangeRequest,
   RequestPhoneChangeRequest,
-  ConfirmPhoneChangeRequest,
+  FirebasePhoneTokenRequest,
   UpdateEnterpriseAddressRequest,
+  EnterpriseResubmitRequest,
 } from '../types';
 
 export const authApi = baseApi.injectEndpoints({
@@ -195,9 +196,25 @@ export const authApi = baseApi.injectEndpoints({
         body: data,
       }),
     }),
-    confirmPhoneChange: builder.mutation<AuthResponse<CurrentUser>, ConfirmPhoneChangeRequest>({
+    confirmPhoneChange: builder.mutation<AuthResponse<CurrentUser>, FirebasePhoneTokenRequest>({
       query: (data) => ({
         url: '/v1/auth/phone/confirm-change',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['User'],
+    }),
+    confirmPhoneVerification: builder.mutation<AuthResponse<CurrentUser>, FirebasePhoneTokenRequest>({
+      query: (data) => ({
+        url: '/v1/auth/phone/confirm-verify',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['User'],
+    }),
+    resubmitEnterprise: builder.mutation<AuthResponse<CurrentUser>, EnterpriseResubmitRequest>({
+      query: (data) => ({
+        url: '/v1/auth/enterprise/resubmit',
         method: 'POST',
         body: data,
       }),
@@ -231,5 +248,7 @@ export const {
   useConfirmEmailChangeMutation,
   useRequestPhoneChangeMutation,
   useConfirmPhoneChangeMutation,
+  useConfirmPhoneVerificationMutation,
   useUpdateEnterpriseAddressMutation,
+  useResubmitEnterpriseMutation,
 } = authApi;

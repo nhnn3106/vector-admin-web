@@ -233,7 +233,6 @@ export default function VehicleCategoriesPage() {
                     >
                       <option value="TRUCK">TRUCK (Xe tải)</option>
                       <option value="VAN">VAN (Xe van)</option>
-                      <option value="MOTORBIKE">MOTORBIKE (Xe máy)</option>
                     </select>
                   </div>
 
@@ -300,7 +299,7 @@ export default function VehicleCategoriesPage() {
                     onClick={() => setIsModalOpen(false)}
                     className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 text-sm font-semibold"
                   >
-                    Hủy
+                    Huỷ
                   </button>
                   <button
                     type="submit"

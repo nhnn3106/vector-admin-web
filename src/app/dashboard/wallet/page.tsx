@@ -66,13 +66,37 @@ function fmtDate(iso: string) {
  * đây và {@code (admin)/admin/finance/page.tsx} (map tương tự cho phía ví
  * tài xế).
  */
-const TX_META: Record<string, { label: string; sign: '+' | '-' }> = {
+const TX_META: Record<string, { label: string; sign: '+' | '-' | '' }> = {
   DEPOSIT: { label: 'Nạp tiền vào ví', sign: '+' },
   PAYMENT: { label: 'Giữ tiền phí ship', sign: '-' },
   REFUND: { label: 'Hoàn tiền phí ship', sign: '+' },
   COD_REMITTANCE_TO_BUSINESS: { label: 'Nhận tiền hàng thu hộ', sign: '+' },
   WITHDRAWAL: { label: 'Rút tiền', sign: '-' },
+  SHIPPING_FEE_CHARGE: { label: 'Thu cước đơn giao không thành công', sign: '-' },
+  RETURN_FEE_CHARGE: { label: 'Phí hoàn hàng', sign: '-' },
 };
+
+/**
+ * PAYMENT SUCCESS là bút toán tất toán (WalletService#releaseFunds SETTLE): chỉ
+ * chuyển tiền từ "đang giữ" sang "đã trả", số dư khả dụng không đổi vì đã bị
+ * trừ lúc giữ (PAYMENT PENDING). Hiện dấu "-" ở đây thì một đơn trả trước trông
+ * như bị trừ cước hai lần.
+ */
+function txMeta(tx: PaymentTransaction) {
+  if (tx.transactionType === 'PAYMENT' && tx.status === 'SUCCESS') {
+    return { label: 'Tất toán phí ship', sign: '' as const };
+  }
+  return TX_META[tx.transactionType] ?? { label: tx.transactionType, sign: '+' as const };
+}
+
+/**
+ * Cước thực sự đã chi: phí ship đã tất toán + cước/phí hoàn bị thu khi giao
+ * thất bại. Không tính PAYMENT PENDING (mới giữ, còn có thể được hoàn).
+ */
+function isFeeSpent(tx: PaymentTransaction) {
+  if (tx.transactionType === 'PAYMENT') return tx.status === 'SUCCESS';
+  return tx.transactionType === 'SHIPPING_FEE_CHARGE' || tx.transactionType === 'RETURN_FEE_CHARGE';
+}
 
 export default function EnterpriseWalletPage() {
   const { data: profile } = useGetMeQuery();
@@ -128,7 +152,7 @@ export default function EnterpriseWalletPage() {
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
     return transactions
-      .filter((tx) => tx.transactionType === 'PAYMENT' && new Date(tx.createdAt) >= startOfMonth)
+      .filter((tx) => isFeeSpent(tx) && new Date(tx.createdAt) >= startOfMonth)
       .reduce((sum, tx) => sum + tx.amount, 0);
   }, [transactions]);
 
@@ -163,7 +187,7 @@ export default function EnterpriseWalletPage() {
           </p>
           <p className="text-2xl font-black mt-2 text-slate-800 tabular-nums">{fmtVnd(spentThisMonth)}</p>
           <p className="text-[11px] text-slate-400 mt-2">
-            {transactions.filter((tx) => tx.transactionType === 'PAYMENT').length} lượt thanh toán
+            {transactions.filter(isFeeSpent).length} lượt thanh toán
           </p>
         </div>
       </section>
@@ -235,6 +259,7 @@ export default function EnterpriseWalletPage() {
 
               <dl className="mt-4 space-y-2 text-xs">
                 {[
+                  ['Số tiền', fmtVnd(Number(depositQr.suggestedAmount) || depositAmount)],
                   ['Ngân hàng', depositQr.bankName],
                   ['Số tài khoản', depositQr.accountNumber],
                   ['Chủ tài khoản', depositQr.accountHolder],
@@ -299,8 +324,9 @@ export default function EnterpriseWalletPage() {
 }
 
 function TransactionRow({ tx }: { tx: PaymentTransaction }) {
-  const meta = TX_META[tx.transactionType] ?? { label: tx.transactionType, sign: '+' as const };
-  const isCredit = meta.sign === '+';
+  const meta = txMeta(tx);
+  const amountColor =
+    meta.sign === '+' ? 'text-emerald-600' : meta.sign === '-' ? 'text-red-500' : 'text-slate-500';
 
   return (
     <li className="flex items-center gap-3 py-3">
@@ -311,7 +337,7 @@ function TransactionRow({ tx }: { tx: PaymentTransaction }) {
         </p>
       </div>
       <div className="text-right flex-shrink-0">
-        <p className={`text-xs font-bold tabular-nums ${isCredit ? 'text-emerald-600' : 'text-red-500'}`}>
+        <p className={`text-xs font-bold tabular-nums ${amountColor}`}>
           {meta.sign}
           {fmtVnd(tx.amount)}
         </p>

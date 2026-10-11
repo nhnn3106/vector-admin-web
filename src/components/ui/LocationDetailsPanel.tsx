@@ -105,7 +105,7 @@ export function LocationDetailsPanel({ type, onClose, onSave }: LocationDetailsP
           onClick={onClose}
           className="flex-1 py-2.5 rounded-lg font-medium text-slate-heading hover:bg-gray-50 transition-colors"
         >
-          Hủy
+          Huỷ
         </button>
         <button 
           onClick={() => onSave({})}

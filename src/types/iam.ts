@@ -6,6 +6,8 @@ export interface DriverKycResponse {
   phoneNumber?: string;
   email?: string;
   fullName: string;
+  /** Ảnh chân dung (selfie khi đăng ký). */
+  avatarUrl?: string | null;
   nationalId: string;
   nationalIdFrontUrl: string;
   nationalIdBackUrl: string;
@@ -25,6 +27,7 @@ export interface DriverKycResponse {
   vehicleInspectionExpiryDate: string | null;
   verifyStatus: VerifyStatus;
   rejectReason?: string;
+  verifiedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -42,6 +45,7 @@ export interface EnterpriseKycResponse {
   streetAddress: string;
   verifyStatus: VerifyStatus;
   rejectReason?: string;
+  verifiedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

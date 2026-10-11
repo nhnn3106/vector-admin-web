@@ -15,6 +15,12 @@
  */
 export const TERMINAL_ORDER_STATUSES = new Set<string>(['DELIVERED', 'RETURNED', 'CANCELED']);
 
+/** Mọi trạng thái còn đang chạy — dùng làm bộ lọc `statuses` khi chỉ cần đơn chưa kết thúc. */
+export const LIVE_ORDER_STATUSES = [
+  'CREATED', 'PARTIALLY_ASSIGNED', 'ASSIGNED', 'PICKING_UP', 'PARTIALLY_PICKED_UP',
+  'PICKED_UP', 'PARTIALLY_IN_TRANSIT', 'IN_TRANSIT', 'PARTIALLY_DELIVERED', 'DELAYED', 'RETURNING',
+];
+
 export function isTerminalOrderStatus(status?: string | null): boolean {
   return typeof status === 'string' && TERMINAL_ORDER_STATUSES.has(status);
 }
@@ -73,4 +79,42 @@ export function getAssignedDriverIdsForOrder(order: any): string[] {
 
 export function getAssignedDriverIds(orders: any[]): string[] {
   return [...new Set(orders.flatMap(getAssignedDriverIdsForOrder))] as string[];
+}
+
+/**
+ * Đơn còn kiện huỷ được — khớp OrderServiceImpl.cancelOrder: kiện chưa lấy thì
+ * huỷ, kiện đang trên xe thì hoàn về điểm lấy, kiện đã giao giữ nguyên. Ẩn với
+ * đơn đã kết thúc và đơn đang hoàn (RETURNING — đã huỷ rồi). Đơn giao một phần
+ * chỉ hiện khi còn kiện chưa chốt.
+ */
+const CANCELLABLE_ORDER_STATUSES = new Set([
+  'CREATED', 'PARTIALLY_ASSIGNED', 'ASSIGNED', 'PICKING_UP',
+  'PARTIALLY_PICKED_UP', 'PICKED_UP', 'PARTIALLY_IN_TRANSIT', 'IN_TRANSIT',
+  'DELAYED', 'PARTIALLY_DELIVERED',
+]);
+const FINAL_UNIT_STATUSES = new Set(['DELIVERED', 'CANCELED', 'RETURNED']);
+
+export function isCancellableOrder(order: any): boolean {
+  if (!CANCELLABLE_ORDER_STATUSES.has(order?.status)) return false;
+  if (order?.status !== 'PARTIALLY_DELIVERED') return true;
+  const units = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
+  return units.some((unit: any) => !FINAL_UNIT_STATUSES.has(unit?.status));
+}
+
+/** Đơn đã giao được ít nhất một kiện: huỷ lúc này chỉ huỷ phần kiện chưa giao. */
+export function hasDeliveredUnits(order: any): boolean {
+  const units = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
+  return units.some((unit: any) => unit?.status === 'DELIVERED');
+}
+
+/**
+ * Đơn không còn gì chạy nữa: trạng thái kết thúc, hoặc giao một phần mà mọi
+ * kiện đã chốt (phần còn lại đã huỷ/hoàn) — order-service vẫn giữ đơn đó ở
+ * PARTIALLY_DELIVERED nên chỉ xét trạng thái đơn thì nó treo mãi ở mục đang theo dõi.
+ */
+export function isFinishedOrder(order: any): boolean {
+  if (isTerminalOrderStatus(order?.status)) return true;
+  if (order?.status !== 'PARTIALLY_DELIVERED') return false;
+  const units = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
+  return units.length > 0 && units.every((unit: any) => FINAL_UNIT_STATUSES.has(unit?.status));
 }

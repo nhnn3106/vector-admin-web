@@ -43,18 +43,31 @@ import {
   WarningCircle,
   DotsSixVertical,
   Truck,
+  Lightning,
 } from '@phosphor-icons/react';
 
 import {
   useGetManifestsQuery,
   useManualAssignOrderMutation,
+  useTriggerAutoDispatchMutation,
 } from '@/store/api/dispatchApi';
 import { useGetOrdersQuery } from '@/store/api/orderApi';
 import { useGetVehiclesQuery, useGetDriversQuery } from '@/store/api/fleetApi';
 import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { useDispatchRoute } from '@/hooks/useDispatchRoute';
-import { Manifest, ManifestStop } from '@/types/dispatch';
-import { Order } from '@/types/order';
+import { Manifest, ManifestStop, StructuredFailure } from '@/types/dispatch';
+
+const FAILURE_REASON_LABELS: Record<string, string> = {
+  INVALID_PICKUP_COORDINATES: 'Tọa độ lấy hàng không hợp lệ',
+  INVALID_DELIVERY_COORDINATES: 'Tọa độ giao hàng không hợp lệ',
+  NO_DRIVER_IN_RADIUS: 'Không có tài xế phù hợp trong bán kính tìm kiếm',
+  NO_AVAILABLE_DRIVER: 'Chưa có tài xế nào trực tuyến/rảnh trong toàn hệ thống',
+  NO_FRESH_LOCATION: 'Có tài xế trực tuyến nhưng chưa gửi vị trí GPS đủ mới',
+  DEPENDENCY_UNAVAILABLE: 'Dịch vụ phụ thuộc tạm thời không khả dụng',
+  NO_CAPACITY: 'Không đủ sức chứa / không thể xếp tuyến hiện tại',
+  RETRY_EXHAUSTED: 'Đã hết số lần điều phối tự động',
+};
+import { Order, OrderItem } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
 import { ManifestEtaTimeline } from '@/components/ui/ManifestEtaTimeline';
 
@@ -67,6 +80,12 @@ const ZONES = [
   { id: 'HCM-EAST', name: 'Khu Đông (TP. Thủ Đức)' },
   { id: 'HCM-WEST', name: 'Khu Tây (Tân Bình, Bình Tân, Q.6)' },
 ];
+
+// Xe đã khai báo đủ tải trọng + 3 cạnh thùng (số dương) — điều kiện để được điều phối.
+const hasDeclaredCapacity = (vehicle: Vehicle) =>
+  [vehicle.maxWeight, vehicle.boxLength, vehicle.boxWidth, vehicle.boxHeight].every(
+    (value) => Number.isFinite(Number(value)) && Number(value) > 0,
+  );
 
 // Vật thể đang kéo: cả đơn, hoặc một kiện (shipment unit) lẻ trong đơn.
 type DragPayload = { kind: 'order' | 'unit'; order: Order; unitId?: string };
@@ -135,7 +154,7 @@ export default function DispatchBoardPage() {
   } = useGetOrdersQuery({ status: 'CREATED', size: 100 });
 
   // Đơn cần điều phối lại nhanh: DELAYED (bị kẹt/thất bại giữa chừng) và
-  // CANCELED (đã hủy nhưng có thể còn kịp gán sang chuyến khác).
+  // CANCELED (đã huỷ nhưng có thể còn kịp gán sang chuyến khác).
   const { data: delayedOrdersData, refetch: refetchDelayedOrders } = useGetOrdersQuery({
     status: 'DELAYED',
     size: 50,
@@ -150,11 +169,14 @@ export default function DispatchBoardPage() {
 
   // Mutations
   const [manualAssignOrder, { isLoading: isManualAssigning }] = useManualAssignOrderMutation();
+  const [triggerAutoDispatch, { isLoading: isAutoDispatching }] = useTriggerAutoDispatchMutation();
 
   // State
   const [activeTab, setActiveTab] = useState<'manifests' | 'orders' | 'fleet'>('orders');
   const [selectedZone, setSelectedZone] = useState<string>('HCM-ALL');
   const [selectedManifestId, setSelectedManifestId] = useState<string | null>(null);
+  const [unassignedOrdersList, setUnassignedOrdersList] = useState<string[]>([]);
+  const [dispatchFailures, setDispatchFailures] = useState<StructuredFailure[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [popupInfo, setPopupInfo] = useState<ManifestStop | null>(null);
   const [mapStyle, setMapStyle] = useState<'streets' | 'satellite'>('streets');
@@ -212,20 +234,27 @@ export default function DispatchBoardPage() {
       const item = items.find((i) => i.id === unit?.orderItemId);
       items = item ? [{ ...item, quantity: 1 }] : [];
     }
-    const weightKg = items.reduce((sum, item) => sum + (item.weightKg || 0) * (item.quantity || 1), 0);
-    const volumeCbm = items.reduce(
-      (sum, item) =>
-        sum + (((item.lengthCm || 0) * (item.widthCm || 0) * (item.heightCm || 0)) / 1_000_000) * (item.quantity || 1),
-      0,
-    );
-    const maxDims = items.reduce(
-      (max, item) => ({
-        length: Math.max(max.length, item.lengthCm || 0),
-        width: Math.max(max.width, item.widthCm || 0),
-        height: Math.max(max.height, item.heightCm || 0),
-      }),
-      { length: 0, width: 0, height: 0 },
-    );
+    // order-service trả length/width/height/weight (đọc cả tên cũ *Cm/*Kg) — trước đây
+    // chỉ đọc tên cũ nên mọi kiện bị tính 0 kg / 0 cm và UI luôn báo "vừa".
+    const dimsOf = (item: OrderItem) => ({
+      length: item.lengthCm ?? item.length ?? 0,
+      width: item.widthCm ?? item.width ?? 0,
+      height: item.heightCm ?? item.height ?? 0,
+      weight: item.weightKg ?? item.weight ?? 0,
+    });
+    const weightKg = items.reduce((sum, item) => sum + dimsOf(item).weight * (item.quantity || 1), 0);
+    const volumeCbm = items.reduce((sum, item) => {
+      const d = dimsOf(item);
+      return sum + ((d.length * d.width * d.height) / 1_000_000) * (item.quantity || 1);
+    }, 0);
+    const maxDims = items.reduce((max, item) => {
+      const d = dimsOf(item);
+      return {
+        length: Math.max(max.length, d.length),
+        width: Math.max(max.width, d.width),
+        height: Math.max(max.height, d.height),
+      };
+    }, { length: 0, width: 0, height: 0 });
     return { weightKg, volumeCbm, maxDims };
   };
 
@@ -250,24 +279,23 @@ export default function DispatchBoardPage() {
 
   // Kiểm tra "vừa" xe: tải trọng, thể tích thùng, và kích thước từng kiện (xoay
   // chiều tự do) so với 3 cạnh thùng. `currentLoad` để trừ phần xe đang chở khi
-  // thả vào chuyến đang chạy. Đây là phép kiểm nhanh trên UI — dispatcher-service
-  // vẫn chặn cứng lại khi thả.
+  // thả vào chuyến đang chạy. Xe chưa khai báo đủ tải trọng/thùng thì không
+  // vừa (luồng tự động cũng bỏ qua). Đây là phép kiểm nhanh trên UI —
+  // dispatcher-service vẫn chặn cứng lại khi thả, kể cả xếp 3D nhiều kiện chung một thùng.
   const checkVehicleFit = (order: Order, vehicle: Vehicle, unitId?: string, currentLoad?: { weightKg: number; volumeCbm: number }) => {
     const demand = getOrderDemand(order, unitId);
+    const capacityDeclared = hasDeclaredCapacity(vehicle);
     const usedWeight = currentLoad?.weightKg || 0;
     const usedVolume = currentLoad?.volumeCbm || 0;
-    const maxWeightKg = vehicle.maxWeight || 0;
-    const maxVolumeCbm =
-      vehicle.boxLength && vehicle.boxWidth && vehicle.boxHeight
-        ? (vehicle.boxLength * vehicle.boxWidth * vehicle.boxHeight) / 1_000_000
-        : 0;
-    const remainingWeight = maxWeightKg - usedWeight;
-    const remainingVolume = maxVolumeCbm - usedVolume;
-    const weightOk = maxWeightKg <= 0 || demand.weightKg <= remainingWeight;
-    const volumeOk = maxVolumeCbm <= 0 || demand.volumeCbm <= remainingVolume;
-    let dimsOk = true;
-    if (vehicle.boxLength && vehicle.boxWidth && vehicle.boxHeight) {
-      const box = [vehicle.boxLength, vehicle.boxWidth, vehicle.boxHeight].sort((a, b) => a - b);
+    const maxWeightKg = capacityDeclared ? Number(vehicle.maxWeight) : 0;
+    const maxVolumeCbm = capacityDeclared
+      ? (Number(vehicle.boxLength) * Number(vehicle.boxWidth) * Number(vehicle.boxHeight)) / 1_000_000
+      : 0;
+    const weightOk = capacityDeclared && demand.weightKg <= maxWeightKg - usedWeight;
+    const volumeOk = capacityDeclared && demand.volumeCbm <= maxVolumeCbm - usedVolume;
+    let dimsOk = false;
+    if (capacityDeclared) {
+      const box = [Number(vehicle.boxLength), Number(vehicle.boxWidth), Number(vehicle.boxHeight)].sort((a, b) => a - b);
       const dims = [demand.maxDims.length, demand.maxDims.width, demand.maxDims.height].sort((a, b) => a - b);
       dimsOk = dims[0] <= box[0] && dims[1] <= box[1] && dims[2] <= box[2];
     }
@@ -275,6 +303,7 @@ export default function DispatchBoardPage() {
     const isActive = vehicle.status === 'ACTIVE';
     return {
       demand,
+      capacityDeclared,
       maxWeightKg,
       maxVolumeCbm,
       weightOk,
@@ -282,7 +311,7 @@ export default function DispatchBoardPage() {
       dimsOk,
       hasDriver,
       isActive,
-      fits: weightOk && volumeOk && dimsOk && hasDriver && isActive,
+      fits: capacityDeclared && weightOk && volumeOk && dimsOk && hasDriver && isActive,
     };
   };
 
@@ -336,6 +365,10 @@ export default function DispatchBoardPage() {
       toast.error(`Xe ${vehicle.plateNumber} chưa có tài xế được gán.`);
       return;
     }
+    if (!fit.capacityDeclared) {
+      toast.error(`Xe ${vehicle.plateNumber} chưa khai báo đủ tải trọng và kích thước thùng nên không thể điều phối.`);
+      return;
+    }
     if (!fit.fits) {
       toast.error(`${label} không vừa xe ${vehicle.plateNumber} (vượt tải trọng hoặc kích thước thùng).`);
       return;
@@ -364,6 +397,43 @@ export default function DispatchBoardPage() {
     } catch (error: any) {
       toast.dismiss('manual-assign');
       toast.error(error?.data?.message || error?.message || 'Không chèn được vào chuyến đang chạy.');
+    }
+  };
+
+  const handleAutoDispatch = async () => {
+    try {
+      toast.loading('Hệ thống AI OR-Tools đang tính toán tối ưu tuyến...', { id: 'auto-dispatch' });
+      const result = await triggerAutoDispatch({
+        zoneId: selectedZone === 'HCM-ALL' ? undefined : selectedZone,
+        maxOrders: 50,
+      }).unwrap();
+
+      toast.dismiss('auto-dispatch');
+      const createdCount = result.manifests?.length || result.totalOrdersDispatched || 0;
+      toast.success(`Điều phối tự động hoàn tất: đã tạo ${createdCount} chuyến xe.`);
+
+      if (result.unassignedOrderIds && result.unassignedOrderIds.length > 0) {
+        setUnassignedOrdersList(result.unassignedOrderIds);
+        setDispatchFailures(result.failures || []);
+        toast(
+          `Có ${result.unassignedOrderIds.length} đơn hàng chưa thể xếp do vượt tải trọng hoặc thiếu xe.`,
+          { icon: '⚠️', duration: 6000 },
+        );
+      } else {
+        setUnassignedOrdersList([]);
+        setDispatchFailures([]);
+      }
+
+      await Promise.all([refetchOrders(), refetchManifests()]);
+
+      if (result.manifests && result.manifests.length > 0) {
+        setSelectedManifestId(result.manifests[0].id);
+        setActiveTab('manifests');
+      }
+    } catch (err: any) {
+      toast.dismiss('auto-dispatch');
+      console.error('Auto dispatch error:', err);
+      toast.error(err?.data?.message || err?.message || 'Không thể thực hiện điều phối tự động.');
     }
   };
 
@@ -574,6 +644,31 @@ export default function DispatchBoardPage() {
               <ArrowClockwise size={16} />
             </button>
           </div>
+
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={handleAutoDispatch}
+              disabled={isAutoDispatching || isOrdersLoading || pendingOrders.length === 0}
+              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all shadow-md ${
+                isAutoDispatching || pendingOrders.length === 0
+                  ? 'bg-white/10 text-white/40 cursor-not-allowed border border-white/10'
+                  : 'bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white border border-blue-400/30 active:scale-[0.98]'
+              }`}
+            >
+              {isAutoDispatching ? (
+                <>
+                  <ArrowsClockwise size={15} className="animate-spin text-white" />
+                  <span>Đang tối ưu lộ trình (AI VRP)...</span>
+                </>
+              ) : (
+                <>
+                  <Lightning size={15} weight="fill" className="text-amber-300" />
+                  <span>Điều Phối Tự Động ({pendingOrders.length} đơn)</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Compact KPI strip */}
@@ -761,6 +856,26 @@ export default function DispatchBoardPage() {
             {/* Tab 2: Orders List */}
             {activeTab === 'orders' && (
               <>
+                {unassignedOrdersList.length > 0 && (
+                  <div className="p-3 mb-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+                    <div className="flex items-center justify-between font-bold mb-1">
+                      <span className="flex items-center gap-1.5 text-amber-800">
+                        <WarningCircle size={15} weight="fill" className="text-amber-600" />
+                        Chưa thể xếp {unassignedOrdersList.length} đơn
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUnassignedOrdersList([])}
+                        className="text-[10px] text-amber-700 hover:text-amber-900 font-semibold underline"
+                      >
+                        Bỏ qua
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-amber-700 leading-relaxed">
+                      Các đơn mang nhãn đỏ không vừa kích thước/tải trọng xe khả dụng hoặc vượt thời gian ca. Có thể kéo-thả thủ công vào xe.
+                    </p>
+                  </div>
+                )}
                 {filteredOrders.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 text-xs">
                     <Package size={36} className="mx-auto mb-2 opacity-40" />
@@ -770,6 +885,8 @@ export default function DispatchBoardPage() {
                   filteredOrders.map((order) => {
                     const createdUnits = (order.shipmentUnits || []).filter((u) => u.status === 'CREATED');
                     const isExpanded = expandedOrderId === order.id;
+                    const isUnassigned = unassignedOrdersList.includes(order.id);
+                    const failure = dispatchFailures.find(f => f.orderId === order.id);
                     return (
                     <div key={order.id} className="rounded-xl border border-slate-200/70 bg-white">
                       <Draggable id={`order:${order.id}`} data={{ kind: 'order', order }} className="p-3.5 text-xs space-y-2 transition-all hover:shadow-md rounded-t-xl">
@@ -779,6 +896,14 @@ export default function DispatchBoardPage() {
                             {order.orderCode}
                           </span>
                           <div className="flex items-center gap-1.5">
+                            {isUnassigned && (
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-300 max-w-[120px] truncate"
+                                title={failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'CHƯA XẾP'}
+                              >
+                                {failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'CHƯA XẾP'}
+                              </span>
+                            )}
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                               {order.status}
                             </span>
@@ -822,7 +947,9 @@ export default function DispatchBoardPage() {
                                   <DotsSixVertical size={11} className="text-slate-300 flex-shrink-0" />
                                   <Cube size={11} className="text-blue-500 flex-shrink-0" />
                                   <span className="font-semibold text-slate-700">{unit.unitCode}</span>
-                                  <span className="text-slate-400 ml-auto">Kiện #{unit.unitNumber}</span>
+                                  <span className="text-slate-400 ml-auto truncate">
+                                    {(order.items || []).find((item) => item.id === unit.orderItemId)?.itemName || `Kiện #${unit.unitNumber}`}
+                                  </span>
                                 </Draggable>
                               ))}
                             </div>
@@ -891,8 +1018,8 @@ export default function DispatchBoardPage() {
                           </span>
                         </div>
                         <div className="flex justify-between text-[11px] text-slate-500">
-                          <span>Tải trọng tối đa: <strong>{v.maxWeight || 1000} kg</strong></span>
-                          <span>Thể tích thùng: <strong>{v.boxLength && v.boxWidth && v.boxHeight ? ((v.boxLength * v.boxWidth * v.boxHeight) / 1000000).toFixed(1) : '8.0'} m³</strong></span>
+                          <span>Tải trọng tối đa: <strong>{v.maxWeight ? `${v.maxWeight} kg` : 'Chưa khai báo'}</strong></span>
+                          <span>Thể tích thùng: <strong>{v.boxLength && v.boxWidth && v.boxHeight ? `${((v.boxLength * v.boxWidth * v.boxHeight) / 1000000).toFixed(1)} m³` : 'Chưa khai báo'}</strong></span>
                         </div>
                         <p className="text-[10px] text-slate-400">
                           Tài xế: <strong>{driver?.fullName || 'Chưa gán'}</strong>
@@ -925,6 +1052,8 @@ export default function DispatchBoardPage() {
                               <p className="font-bold">⚠ Xe chưa có tài xế được gán.</p>
                             ) : !fit.isActive ? (
                               <p className="font-bold">⚠ Xe không ở trạng thái hoạt động.</p>
+                            ) : !fit.capacityDeclared ? (
+                              <p className="font-bold">⚠ Xe chưa khai báo đủ tải trọng/kích thước thùng.</p>
                             ) : showRed ? (
                               <p className="font-bold">✗ Không đủ chỗ chứa kiện hàng này.</p>
                             ) : (
@@ -1026,7 +1155,7 @@ export default function DispatchBoardPage() {
               <div className="flex-1 overflow-y-auto p-2.5 space-y-2 no-scrollbar">
                 {redispatchOrders.length === 0 ? (
                   <p className="text-center text-[11px] text-slate-400 py-6 px-2">
-                    Không có đơn nào cần điều phối lại hoặc bị hủy.
+                    Không có đơn nào cần điều phối lại hoặc bị huỷ.
                   </p>
                 ) : (
                   redispatchOrders.map((order) => (
@@ -1050,7 +1179,7 @@ export default function DispatchBoardPage() {
                               : 'bg-orange-100 text-orange-700'
                           }`}
                         >
-                          {order.status === 'CANCELED' ? 'ĐÃ HỦY' : 'CẦN ĐIỀU PHỐI LẠI'}
+                          {order.status === 'CANCELED' ? 'ĐÃ HUỶ' : 'CẦN ĐIỀU PHỐI LẠI'}
                         </span>
                       </div>
                       <p className="truncate text-slate-500">

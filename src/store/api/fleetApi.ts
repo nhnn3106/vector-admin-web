@@ -26,7 +26,6 @@ import {
   IncidentUpdateDetailsRequest,
   IncidentStatus,
   IncidentType,
-  IncidentSeverity,
 } from '@/types/fleet';
 
 export const fleetApi = baseApi.injectEndpoints({

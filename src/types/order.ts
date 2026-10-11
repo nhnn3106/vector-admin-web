@@ -1,5 +1,6 @@
 /** Khớp enum `OrderStatus` của order-service. */
 export type OrderStatus =
+  | 'PAYMENT_PENDING'
   | 'CREATED'
   | 'PARTIALLY_ASSIGNED'
   | 'ASSIGNED'
@@ -42,11 +43,18 @@ export interface OrderContact {
 export interface OrderItem {
   id?: string;
   name: string;
+  /** Tên kiện hàng doanh nghiệp đặt — tên thật order-service trả về (OrderItemResponse.itemName). */
+  itemName?: string;
   quantity: number;
   weightKg?: number;
   lengthCm?: number;
   widthCm?: number;
   heightCm?: number;
+  /** Tên thật order-service trả về (OrderItemResponse): cm / kg. */
+  length?: number;
+  width?: number;
+  height?: number;
+  weight?: number;
   price?: number;
   /** Giá trị khai báo của kiện — cơ sở ký quỹ tài xế, và với đơn COD cũng là tiền thu hộ. */
   declaredValue?: number;
@@ -55,6 +63,12 @@ export interface OrderItem {
 export interface OrderHistory {
   id?: string;
   status: OrderStatus;
+  sourceEventId?: string | null;
+  sourceEventType?: string | null;
+  taskId?: string | null;
+  taskType?: string | null;
+  taskStatus?: string | null;
+  previousTaskStatus?: string | null;
   locationHubId?: number | null;
   driverId?: string | null;
   shipmentUnitId?: string | null;
@@ -64,6 +78,13 @@ export interface OrderHistory {
   evidenceImageUrl?: string | null;
   /** Legacy cached payloads only; the current API uses description. */
   notes?: string;
+  /**
+   * Set when the row is not a status change: DISPATCH_ATTENTION (dispatcher
+   * needs a human), DRIVER_ARRIVED (driver confirmed arrival, status unchanged),
+   * PAYMENT_ATTENTION (driver escrow could not be held). Null for normal rows
+   * and for rows written before the field existed.
+   */
+  eventType?: "DISPATCH_ATTENTION" | "DRIVER_ARRIVED" | "PAYMENT_ATTENTION" | "DELIVERY_FAILED" | string | null;
   createdAt: string;
 }
 
