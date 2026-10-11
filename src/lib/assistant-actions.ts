@@ -54,6 +54,8 @@ export interface DraftOrderView {
     height: number;
     declaredValue: number;
     isFragile: boolean;
+    /** Phần lấy theo quy cách chung người dùng nói trong chat (file thiếu cột / ô trống). */
+    defaulted?: ('itemName' | 'quantity' | 'weight' | 'dimensions')[];
   }[];
   packageCount: number;
   totalWeightKg: number;
