@@ -61,6 +61,8 @@ export interface PaymentTransaction {
   referenceCode: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Chỉ có ở dòng giữ phí ship (PAYMENT PENDING): kết cục của khoản giữ, do payment-service suy từ sổ. */
+  holdState?: 'HELD' | 'SETTLED' | 'REFUNDED' | null;
 }
 
 export type WithdrawalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
