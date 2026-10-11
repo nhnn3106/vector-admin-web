@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import type { PaymentTransaction } from '../types/payment';
+import { walletTransactionStatus } from './walletTransactionStatus';
+
+const tx = (overrides: Partial<PaymentTransaction>): PaymentTransaction => ({
+  id: 1,
+  amount: 20_000,
+  balanceBefore: null,
+  balanceAfter: null,
+  referenceId: null,
+  referenceType: 'PREPAID_ORDER_HOLD',
+  transactionType: 'PAYMENT',
+  status: 'PENDING',
+  orderId: 'order-1',
+  description: 'Prepaid hold for ORD-1',
+  referenceCode: null,
+  createdAt: '2026-10-11T15:16:45.925Z',
+  updatedAt: '2026-10-11T15:16:45.925Z',
+  ...overrides,
+});
+
+describe('walletTransactionStatus', () => {
+  it('dòng giữ phí ship hiện theo kết cục của đơn, không còn PENDING khi đơn đã xong', () => {
+    expect(walletTransactionStatus(tx({ holdState: 'SETTLED' }))).toEqual({ label: 'ĐÃ TẤT TOÁN', tone: 'success' });
+    expect(walletTransactionStatus(tx({ holdState: 'REFUNDED' }))).toEqual({ label: 'ĐÃ HOÀN', tone: 'neutral' });
+    expect(walletTransactionStatus(tx({ holdState: 'HELD' }))).toEqual({ label: 'ĐANG GIỮ', tone: 'pending' });
+  });
+
+  it('server cũ chưa có holdState thì vẫn là đang giữ', () => {
+    expect(walletTransactionStatus(tx({})).label).toBe('ĐANG GIỮ');
+  });
+
+  it('các dòng khác giữ trạng thái gốc', () => {
+    expect(walletTransactionStatus(tx({ status: 'SUCCESS' }))).toEqual({ label: 'SUCCESS', tone: 'success' });
+    expect(walletTransactionStatus(tx({ transactionType: 'WITHDRAWAL', status: 'PENDING' }))).toEqual({
+      label: 'PENDING',
+      tone: 'pending',
+    });
+    expect(walletTransactionStatus(tx({ transactionType: 'DEPOSIT', status: 'FAILED' })).tone).toBe('danger');
+  });
+});

@@ -8,6 +8,7 @@ import {
   useGetDepositQrQuery,
 } from '@/store/api/paymentApi';
 import { PaymentTransaction } from '@/types/payment';
+import { STATUS_TONE_CLASS, walletTransactionStatus } from '../../../lib/walletTransactionStatus';
 import { WithdrawSection } from './WithdrawSection';
 
 const QUICK_AMOUNTS = [200_000, 500_000, 1_000_000, 5_000_000];
@@ -325,6 +326,7 @@ export default function EnterpriseWalletPage() {
 
 function TransactionRow({ tx }: { tx: PaymentTransaction }) {
   const meta = txMeta(tx);
+  const status = walletTransactionStatus(tx);
   const amountColor =
     meta.sign === '+' ? 'text-emerald-600' : meta.sign === '-' ? 'text-red-500' : 'text-slate-500';
 
@@ -343,16 +345,8 @@ function TransactionRow({ tx }: { tx: PaymentTransaction }) {
         </p>
         <p className="text-[11px] text-slate-400">{fmtDate(tx.createdAt)}</p>
       </div>
-      <span
-        className={`px-1.5 py-0.5 rounded text-[9px] font-bold flex-shrink-0 ${
-          tx.status === 'SUCCESS'
-            ? 'bg-emerald-50 text-emerald-600'
-            : tx.status === 'FAILED'
-            ? 'bg-red-50 text-red-600'
-            : 'bg-amber-50 text-amber-600'
-        }`}
-      >
-        {tx.status}
+      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold flex-shrink-0 ${STATUS_TONE_CLASS[status.tone]}`}>
+        {status.label}
       </span>
     </li>
   );
