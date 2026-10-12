@@ -1,0 +1,39 @@
+# CI web (doanh nghiệp + admin). CD do Vercel lo: merge vào main -> Vercel tự deploy production,
+# push nhánh khác / mở PR -> Vercel tạo bản Preview. Workflow này chặn code lỗi trước khi merge:
+# PR vào main/develop và push lên main/develop phải qua test (vitest) + next build.
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths-ignore: ['**/*.md']
+  push:
+    branches: [main, develop]
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-build:
+    name: Test + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Test (vitest)
+        run: npm test
+      - name: Build
+        # Giá trị giả chỉ để build qua; giá trị thật đặt trong Vercel Environment Variables.
+        env:
+          API_GATEWAY_URL: https://example.invalid
+          NEXT_PUBLIC_API_GATEWAY_URL: https://example.invalid
+          NEXT_PUBLIC_API_BASE_URL: /api
+        run: npm run build
