@@ -30,6 +30,7 @@ import {
 import { AttachmentPreviewModal } from './AttachmentPreviewModal';
 import { LocationEditorModal } from './LocationEditorModal';
 import { WithdrawalActionCard } from './WithdrawalActionCard';
+import { packageDefaultsLabel } from '../../lib/packageDefaultsLabel';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 const POLL_MS = 1_500;
@@ -433,6 +434,11 @@ function SingleSection({
           {order.packageCount} kiện · {order.totalWeightKg} kg · {order.serviceType === 'EXPRESS' ? 'Hoả tốc' : 'Tiêu chuẩn'} ·{' '}
           {paymentLabel(order.paymentMethod)}
         </p>
+        {packageDefaultsLabel(order) && (
+          <p className="mt-1 w-fit rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
+            {packageDefaultsLabel(order)}
+          </p>
+        )}
         {order.note && <p className="mt-0.5 text-xs text-slate-500">Ghi chú: {order.note}</p>}
       </div>
 
@@ -597,6 +603,14 @@ function BatchSection({
                   </td>
                   <td className="whitespace-nowrap px-2 py-1.5">
                     {order.packageCount} · {order.paymentMethod === 'PREPAID' ? 'Ví' : 'COD'}
+                    {packageDefaultsLabel(order) && (
+                      <span
+                        title={packageDefaultsLabel(order) ?? undefined}
+                        className="mt-0.5 block w-fit rounded bg-amber-50 px-1 text-[10px] font-semibold text-amber-700"
+                      >
+                        Quy cách chung
+                      </span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
                     {formatVnd(order.create.chargedFee ?? order.quote?.shippingFee)}

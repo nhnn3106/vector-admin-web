@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  distDir: process.env.VECTOR_WEB_SURFACE
+  // Tách thư mục build để chạy admin + business song song trên một máy. Trên Vercel mỗi
+  // project build riêng và Vercel chỉ đọc .next, nên giữ mặc định.
+  distDir: process.env.VECTOR_WEB_SURFACE && !process.env.VERCEL
     ? `.next-${process.env.VECTOR_WEB_SURFACE}`
     : '.next',
   turbopack: {
