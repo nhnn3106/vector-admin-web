@@ -2,7 +2,7 @@ import React from 'react';
 import { Package, Truck, CheckCircle, MapPin, Copy, User, Clock, ChevronLeft, Star, Ban } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverIdsForOrder, hasDeliveredUnits, isCancellableOrder } from '@/lib/order';
+import { getActiveDriverIdsForOrder, getAssignedDriverIdsForOrder, hasDeliveredUnits, isAwaitingRedispatch, isCancellableOrder, isFinishedOrder } from '@/lib/order';
 import { CancelOrderDialog } from './CancelOrderDialog';
 import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
 import { ManifestEtaTimeline } from './ManifestEtaTimeline';
@@ -42,8 +42,18 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
   const [showCancelDialog, setShowCancelDialog] = React.useState(false);
   // Một đơn có thể tách nhiều kiện, mỗi kiện do một tài xế khác nhau đảm nhận
   // cùng lúc — nên đây là danh sách, không còn một driverId duy nhất.
-  const assignedDriverIds = getAssignedDriverIdsForOrder(order);
+  // Chỉ tài xế còn giữ kiện chưa chốt mới liên lạc được; đơn kết thúc thì đóng hẳn.
+  const isOrderFinished = isFinishedOrder(order);
+  const contactableDriverIds = getActiveDriverIdsForOrder(order);
+  const canContactDriver = contactableDriverIds.length > 0;
+  // Tài xế cũ đang chờ bàn giao không còn đứng tên kiện nhưng vẫn giữ hàng: vẫn hiện thẻ.
+  const assignedDriverIds = [...new Set([...getAssignedDriverIdsForOrder(order), ...contactableDriverIds])];
   const hasAssignedDriver = assignedDriverIds.length > 0;
+  const unitOwnerIds = new Set(
+    (Array.isArray(order.shipmentUnits) ? order.shipmentUnits : [])
+      .map((unit: { driverId?: string }) => unit.driverId)
+      .filter(Boolean),
+  );
   const assignedDriverIdsKey = assignedDriverIds.join('|');
   const shipmentUnitIds = Array.isArray(order.shipmentUnits)
     ? order.shipmentUnits.map((unit: { id?: string }) => unit.id).filter(Boolean) as string[]
@@ -53,11 +63,13 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
       .filter((item: { id?: string; itemName?: string }) => item.id && item.itemName)
       .map((item: { id: string; itemName: string }) => [item.id, item.itemName]),
   );
-  const { data: manifestSummaries = [] } = useGetManifestSummariesByOrderQuery(
+  const { data: manifestSummaries = [], isSuccess: manifestSummariesLoaded } = useGetManifestSummariesByOrderQuery(
     { orderId: order.id, shipmentUnitIds },
     { skip: !order?.id },
   );
   const manifestCodes = manifestSummaries.map((manifest) => manifest.manifestCode);
+  // Chưa tải xong danh sách chuyến thì coi như chưa biết, tránh nháy chữ.
+  const awaitingRedispatch = isAwaitingRedispatch(order, manifestSummariesLoaded ? manifestSummaries : undefined);
   const activeManifestSummaries = manifestSummaries.filter((manifest) =>
     ['ASSIGNED', 'IN_PROGRESS'].includes(manifest.status),
   );
@@ -196,7 +208,9 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
               <Copy size={16} className="opacity-70 group-hover:opacity-100" />
             </button>
           </div>
-          {manifestCodes.length > 0 && (
+          {awaitingRedispatch ? (
+            <p className="mt-2 text-xs font-medium text-white/80">Đang tìm tài xế mới</p>
+          ) : manifestCodes.length > 0 && (
             <p className="mt-2 text-xs font-medium text-white/80">
               Chuyến: <span className="font-mono font-semibold text-white">{manifestCodes[0]}</span>
               {manifestCodes.length > 1 && <span> · +{manifestCodes.length - 1}</span>}
@@ -228,6 +242,9 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
           </h2>
           {order.status === 'CREATED' && (
             <p className="text-sm text-slate-muted mt-2">Hệ thống đang tìm kiếm tài xế gần nhất phù hợp với đơn hàng của bạn.</p>
+          )}
+          {awaitingRedispatch && (
+            <p className="text-sm text-slate-muted mt-2">Chuyến trước không tiếp tục được. Hệ thống đang tìm tài xế mới cho đơn hàng của bạn.</p>
           )}
         </div>
 
@@ -338,12 +355,23 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                   <div className="h-2 bg-gray-200 rounded w-1/3 animate-pulse"></div>
                 </div>
              </div>
+          ) : awaitingRedispatch ? (
+             <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100 border-dashed">
+                <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center flex-shrink-0">
+                  <Clock size={18} />
+                </div>
+                <p className="text-sm text-slate-muted">Đang tìm tài xế mới</p>
+             </div>
           ) : hasAssignedDriver ? (
              <div className="space-y-2">
                {assignedDriverIds.map((driverId) => {
                  const info = driverInfoById[driverId];
+                 const isDone = !contactableDriverIds.includes(driverId);
                  return (
-                   <div key={driverId} className="flex items-center justify-between p-3 bg-blue-50/50 rounded-lg border border-blue-100">
+                   <div
+                     key={driverId}
+                     className={`flex items-center justify-between p-3 rounded-lg border ${isDone ? 'bg-slate-50 border-slate-200 opacity-75' : 'bg-blue-50/50 border-blue-100'}`}
+                   >
                       <div className="flex items-center gap-3">
                         {info?.photoUrl ? (
                           <a href={info.photoUrl} target="_blank" rel="noopener noreferrer" title="Xem ảnh tài xế">
@@ -361,7 +389,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                         <div>
                           <p className="font-bold text-slate-heading">{info?.name || 'Đang tải...'}</p>
                           <p className="text-xs text-slate-muted">{info?.plate || 'Đang tải...'}</p>
-                          {info && (
+                          {info && !isDone && (
                             <p className="mt-0.5 text-xs text-slate-muted">
                               SĐT:{' '}
                               <span className="select-all font-semibold text-slate-heading">
@@ -369,17 +397,33 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                               </span>
                             </p>
                           )}
+                          {isDone && !isOrderFinished && (
+                            <p className="mt-0.5 text-xs font-medium text-slate-500">Đã xong phần của tài xế này</p>
+                          )}
+                          {!isDone && unitOwnerIds.size > 0 && !unitOwnerIds.has(driverId) && (
+                            <p className="mt-0.5 text-xs font-medium text-amber-600">Đang giữ hàng, chờ bàn giao cho tài xế mới</p>
+                          )}
                         </div>
                       </div>
                    </div>
                  );
                })}
-               <OrderCallButton
-                 orderId={order.id}
-                 orderCode={order.orderCode}
-                 driverName={assignedDriverIds.length === 1 ? driverInfoById[assignedDriverIds[0]]?.name : null}
-               />
-               <OrderChatWidget orderId={order.id} orderCode={order.orderCode} />
+               {canContactDriver ? (
+                 <>
+                   <OrderCallButton
+                     orderId={order.id}
+                     orderCode={order.orderCode}
+                     driverName={contactableDriverIds.length === 1 ? driverInfoById[contactableDriverIds[0]]?.name : null}
+                   />
+                   <OrderChatWidget orderId={order.id} orderCode={order.orderCode} />
+                 </>
+               ) : (
+                 <p className="rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-muted">
+                   {isOrderFinished
+                     ? 'Đơn đã kết thúc — đã đóng nhắn tin và gọi với tài xế.'
+                     : 'Không còn tài xế nào đang giữ kiện của đơn để liên lạc.'}
+                 </p>
+               )}
              </div>
           ) : (
              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">

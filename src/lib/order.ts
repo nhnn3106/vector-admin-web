@@ -77,6 +77,49 @@ export function getAssignedDriverIdsForOrder(order: any): string[] {
   return legacyDriverId ? [legacyDriverId] : [];
 }
 
+const PICKUP_DONE_TASK_STATUSES = new Set(['COMPLETED', 'SUCCESS']);
+
+/**
+ * Tài xế cuối cùng đã lấy kiện lên xe (mốc PICKUP hoàn tất gần nhất của kiện).
+ * Khác `unit.driverId`: khi bàn giao sau tai nạn, order-service đổi driverId
+ * sang tài xế mới ngay lúc nhận chuyến (giữ ký quỹ), trong khi hàng vẫn nằm ở
+ * tài xế cũ cho tới khi tài xế mới báo đã lấy hàng.
+ */
+function getPhysicalHolderId(order: any, unitId: string): string | null {
+  const histories = Array.isArray(order?.histories) ? order.histories : [];
+  let latest: any = null;
+  for (const history of histories) {
+    if (history?.shipmentUnitId !== unitId || !history?.driverId) continue;
+    if (String(history.taskType).toUpperCase() !== 'PICKUP') continue;
+    if (!PICKUP_DONE_TASK_STATUSES.has(String(history.taskStatus).toUpperCase())) continue;
+    if (!latest || historyTimestamp(history) > historyTimestamp(latest)) latest = history;
+  }
+  return latest?.driverId ?? null;
+}
+
+/**
+ * Tài xế còn dính tới phần hàng chưa chốt của đơn — chỉ những người này mới
+ * được liên lạc và theo dõi trên bản đồ:
+ * - đơn đã kết thúc: không còn ai;
+ * - tài xế đã giao xong (mọi kiện của họ đã DELIVERED/CANCELED/RETURNED): bỏ;
+ * - bàn giao giữa hai tài xế: tài xế cũ còn giữ hàng cho tới khi tài xế mới
+ *   báo đã lấy hàng bàn giao, sau đó chỉ còn tài xế mới.
+ */
+export function getActiveDriverIdsForOrder(order: any): string[] {
+  if (!order || isFinishedOrder(order)) return [];
+  const units = Array.isArray(order.shipmentUnits) ? order.shipmentUnits : [];
+  if (units.length === 0) return getAssignedDriverIdsForOrder(order);
+
+  const active = new Set<string>();
+  for (const unit of units) {
+    if (FINAL_UNIT_STATUSES.has(unit?.status)) continue;
+    if (unit?.driverId) active.add(unit.driverId);
+    const holderId = unit?.id ? getPhysicalHolderId(order, unit.id) : null;
+    if (holderId) active.add(holderId);
+  }
+  return [...active];
+}
+
 export function getAssignedDriverIds(orders: any[]): string[] {
   return [...new Set(orders.flatMap(getAssignedDriverIdsForOrder))] as string[];
 }
@@ -105,6 +148,26 @@ export function isCancellableOrder(order: any): boolean {
 export function hasDeliveredUnits(order: any): boolean {
   const units = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
   return units.some((unit: any) => unit?.status === 'DELIVERED');
+}
+
+const LIVE_MANIFEST_STATUSES = new Set(['OFFERED', 'ASSIGNED', 'IN_PROGRESS']);
+const FAILED_MANIFEST_STATUSES = new Set(['REJECTED', 'CANCELED', 'ABORTED_INCIDENT']);
+
+/**
+ * Đơn DELAYED mà chuyến gần nhất đã bị từ chối/huỷ/bỏ vì sự cố và không còn
+ * chuyến nào đang chạy: tài xế cũ vẫn nằm trên kiện/lịch sử nhưng không còn
+ * chở đơn, nên phải hiện "đang tìm tài xế mới" thay vì tên và mã chuyến cũ.
+ *
+ * `manifests` là kết quả /manifests/by-order (mới nhất trước); `undefined` =
+ * chưa tải xong, coi như chưa biết để không nháy chữ.
+ */
+export function isAwaitingRedispatch(
+  order: any,
+  manifests?: { status: string }[],
+): boolean {
+  if (order?.status !== 'DELAYED' || !manifests) return false;
+  if (manifests.some((manifest) => LIVE_MANIFEST_STATUSES.has(manifest.status))) return false;
+  return manifests.length === 0 || FAILED_MANIFEST_STATUSES.has(manifests[0].status);
 }
 
 /**

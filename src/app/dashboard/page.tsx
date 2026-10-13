@@ -22,7 +22,8 @@ import { useGetWalletByUserIdQuery, useGetDepositQrQuery } from '@/store/api/pay
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isFinishedOrder, LIVE_ORDER_STATUSES } from '@/lib/order';
+import { getActiveDriverIdsForOrder, getAssignedDriverId, isAwaitingRedispatch, isFinishedOrder, LIVE_ORDER_STATUSES } from '@/lib/order';
+import { useGetManifestSummariesByOrderQuery } from '../../store/api/dispatchApi';
 import { isRatableOrder } from '../../lib/membership';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
@@ -116,6 +117,18 @@ function distanceInMeters(
   return 2 * earthRadiusMeters * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+// Chỉ đơn DELAYED mới phải tra chuyến: tài xế cũ còn nằm trên kiện dù chuyến đã bị từ chối/huỷ.
+const ActiveOrderDriverLabel = ({ order, driverName, hasDriver }: { order: any; driverName?: string; hasDriver: boolean }) => {
+  const { data: manifests, isSuccess } = useGetManifestSummariesByOrderQuery(
+    { orderId: order.id },
+    { skip: order.status !== 'DELAYED' },
+  );
+  const label = isAwaitingRedispatch(order, isSuccess ? manifests : undefined)
+    ? 'Đang tìm tài xế mới'
+    : driverName ?? (hasDriver ? 'Tài xế đã nhận đơn' : 'Đang tìm tài xế');
+  return <p className="mt-1 truncate text-xs text-slate-muted">{label}</p>;
+};
+
 const ActiveOrdersStrip = ({
   orders,
   selectedOrderId,
@@ -155,9 +168,7 @@ const ActiveOrdersStrip = ({
                 → {order.contact.receiverLabel}
               </p>
             )}
-            <p className="mt-1 truncate text-xs text-slate-muted">
-              {driver ? driver.name : driverId ? 'Tài xế đã nhận đơn' : 'Đang tìm tài xế'}
-            </p>
+            <ActiveOrderDriverLabel order={order} driverName={driver?.name} hasDriver={Boolean(driverId)} />
           </button>
         );
       })}
@@ -506,6 +517,21 @@ export default function DashboardPage() {
           const becameRatable = activeOrder?.id === refreshedOrder.id
             && isRatableOrder(refreshedOrder)
             && !isRatableOrder(activeOrder);
+          // Đơn đang xem đã kết thúc mà không còn gì để chấm (huỷ/hoàn hết) thì
+          // đóng hẳn chế độ theo dõi; đơn chấm được thì giữ panel nhưng panel tự
+          // tắt liên lạc + theo dõi tài xế (getActiveDriverIdsForOrder trả rỗng).
+          if (
+            activeOrder?.id === refreshedOrder.id
+            && isFinishedOrder(refreshedOrder)
+            && !isRatableOrder(refreshedOrder)
+          ) {
+            setActiveOrder(null);
+            setDispatchAttention(null);
+            setRouteData(null);
+            setRouteInfo(null);
+            toast(`Đơn ${refreshedOrder.orderCode} đã kết thúc — đã đóng chế độ theo dõi.`);
+            return;
+          }
           setActiveOrder((current: any) => (current?.id === refreshedOrder.id ? refreshedOrder : current));
           if (becameRatable) {
             toast.success(
@@ -527,7 +553,8 @@ export default function DashboardPage() {
   // Đơn có thể tách nhiều kiện, mỗi kiện do một tài xế khác nhau đảm nhận
   // cùng lúc, nên panel/bản đồ cần theo dõi TẤT CẢ tài xế của đơn đang xem,
   // không chỉ một người.
-  const selectedDriverIds = getAssignedDriverIdsForOrder(activeOrder);
+  // Tài xế đã xong phần của mình (hoặc đơn đã kết thúc) thì thôi theo dõi trên bản đồ.
+  const selectedDriverIds = getActiveDriverIdsForOrder(activeOrder);
   const trackedFleetLocations = useFleetLocations(selectedDriverIds);
 
   // The socket supplies live updates, while the snapshot supplies the last
@@ -1217,9 +1244,9 @@ export default function DashboardPage() {
         coordinates: routeData.coordinates.slice(0, Math.max(2, Math.floor(routeProgress)))
       }
     : null;
-  // Đơn nhiều tài xế: mỗi đơn có thể đóng góp nhiều driverId khác nhau, không
-  // chỉ một — getAssignedDriverIds đã gộp qua shipmentUnits của từng đơn.
-  const trackedDriverIds = getAssignedDriverIds(activeOrders);
+  // Đơn nhiều tài xế: mỗi đơn có thể đóng góp nhiều driverId khác nhau. Chỉ
+  // tài xế còn giữ hàng chưa chốt: ai giao xong / đã bàn giao thì thôi hiện.
+  const trackedDriverIds = [...new Set(activeOrders.flatMap(getActiveDriverIdsForOrder))];
   const handleSelectTrackedOrder = (order: any) => {
     if (order.id === activeOrder?.id) return;
 
