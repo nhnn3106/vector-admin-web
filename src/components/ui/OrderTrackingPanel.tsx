@@ -2,7 +2,7 @@ import React from 'react';
 import { Package, Truck, CheckCircle, MapPin, Copy, User, Clock, ChevronLeft, Star, Ban } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverIdsForOrder, hasDeliveredUnits, isAwaitingRedispatch, isCancellableOrder } from '@/lib/order';
+import { getActiveDriverIdsForOrder, getAssignedDriverIdsForOrder, hasDeliveredUnits, isAwaitingRedispatch, isCancellableOrder, isFinishedOrder } from '@/lib/order';
 import { CancelOrderDialog } from './CancelOrderDialog';
 import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
 import { ManifestEtaTimeline } from './ManifestEtaTimeline';
@@ -42,8 +42,18 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
   const [showCancelDialog, setShowCancelDialog] = React.useState(false);
   // Một đơn có thể tách nhiều kiện, mỗi kiện do một tài xế khác nhau đảm nhận
   // cùng lúc — nên đây là danh sách, không còn một driverId duy nhất.
-  const assignedDriverIds = getAssignedDriverIdsForOrder(order);
+  // Chỉ tài xế còn giữ kiện chưa chốt mới liên lạc được; đơn kết thúc thì đóng hẳn.
+  const isOrderFinished = isFinishedOrder(order);
+  const contactableDriverIds = getActiveDriverIdsForOrder(order);
+  const canContactDriver = contactableDriverIds.length > 0;
+  // Tài xế cũ đang chờ bàn giao không còn đứng tên kiện nhưng vẫn giữ hàng: vẫn hiện thẻ.
+  const assignedDriverIds = [...new Set([...getAssignedDriverIdsForOrder(order), ...contactableDriverIds])];
   const hasAssignedDriver = assignedDriverIds.length > 0;
+  const unitOwnerIds = new Set(
+    (Array.isArray(order.shipmentUnits) ? order.shipmentUnits : [])
+      .map((unit: { driverId?: string }) => unit.driverId)
+      .filter(Boolean),
+  );
   const assignedDriverIdsKey = assignedDriverIds.join('|');
   const shipmentUnitIds = Array.isArray(order.shipmentUnits)
     ? order.shipmentUnits.map((unit: { id?: string }) => unit.id).filter(Boolean) as string[]
@@ -356,8 +366,12 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
              <div className="space-y-2">
                {assignedDriverIds.map((driverId) => {
                  const info = driverInfoById[driverId];
+                 const isDone = !contactableDriverIds.includes(driverId);
                  return (
-                   <div key={driverId} className="flex items-center justify-between p-3 bg-blue-50/50 rounded-lg border border-blue-100">
+                   <div
+                     key={driverId}
+                     className={`flex items-center justify-between p-3 rounded-lg border ${isDone ? 'bg-slate-50 border-slate-200 opacity-75' : 'bg-blue-50/50 border-blue-100'}`}
+                   >
                       <div className="flex items-center gap-3">
                         {info?.photoUrl ? (
                           <a href={info.photoUrl} target="_blank" rel="noopener noreferrer" title="Xem ảnh tài xế">
@@ -375,7 +389,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                         <div>
                           <p className="font-bold text-slate-heading">{info?.name || 'Đang tải...'}</p>
                           <p className="text-xs text-slate-muted">{info?.plate || 'Đang tải...'}</p>
-                          {info && (
+                          {info && !isDone && (
                             <p className="mt-0.5 text-xs text-slate-muted">
                               SĐT:{' '}
                               <span className="select-all font-semibold text-slate-heading">
@@ -383,17 +397,33 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                               </span>
                             </p>
                           )}
+                          {isDone && !isOrderFinished && (
+                            <p className="mt-0.5 text-xs font-medium text-slate-500">Đã xong phần của tài xế này</p>
+                          )}
+                          {!isDone && unitOwnerIds.size > 0 && !unitOwnerIds.has(driverId) && (
+                            <p className="mt-0.5 text-xs font-medium text-amber-600">Đang giữ hàng, chờ bàn giao cho tài xế mới</p>
+                          )}
                         </div>
                       </div>
                    </div>
                  );
                })}
-               <OrderCallButton
-                 orderId={order.id}
-                 orderCode={order.orderCode}
-                 driverName={assignedDriverIds.length === 1 ? driverInfoById[assignedDriverIds[0]]?.name : null}
-               />
-               <OrderChatWidget orderId={order.id} orderCode={order.orderCode} />
+               {canContactDriver ? (
+                 <>
+                   <OrderCallButton
+                     orderId={order.id}
+                     orderCode={order.orderCode}
+                     driverName={contactableDriverIds.length === 1 ? driverInfoById[contactableDriverIds[0]]?.name : null}
+                   />
+                   <OrderChatWidget orderId={order.id} orderCode={order.orderCode} />
+                 </>
+               ) : (
+                 <p className="rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-muted">
+                   {isOrderFinished
+                     ? 'Đơn đã kết thúc — đã đóng nhắn tin và gọi với tài xế.'
+                     : 'Không còn tài xế nào đang giữ kiện của đơn để liên lạc.'}
+                 </p>
+               )}
              </div>
           ) : (
              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
