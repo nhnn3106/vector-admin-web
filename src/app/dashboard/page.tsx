@@ -22,7 +22,8 @@ import { useGetWalletByUserIdQuery, useGetDepositQrQuery } from '@/store/api/pay
 import { useRealTimeServices } from '@/hooks/useRealTimeServices';
 import { useFleetLocations } from '@/hooks/useFleetLocations';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isFinishedOrder, LIVE_ORDER_STATUSES } from '@/lib/order';
+import { getAssignedDriverId, getAssignedDriverIds, getAssignedDriverIdsForOrder, isAwaitingRedispatch, isFinishedOrder, LIVE_ORDER_STATUSES } from '@/lib/order';
+import { useGetManifestSummariesByOrderQuery } from '../../store/api/dispatchApi';
 import { isRatableOrder } from '../../lib/membership';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
@@ -116,6 +117,18 @@ function distanceInMeters(
   return 2 * earthRadiusMeters * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+// Chỉ đơn DELAYED mới phải tra chuyến: tài xế cũ còn nằm trên kiện dù chuyến đã bị từ chối/huỷ.
+const ActiveOrderDriverLabel = ({ order, driverName, hasDriver }: { order: any; driverName?: string; hasDriver: boolean }) => {
+  const { data: manifests, isSuccess } = useGetManifestSummariesByOrderQuery(
+    { orderId: order.id },
+    { skip: order.status !== 'DELAYED' },
+  );
+  const label = isAwaitingRedispatch(order, isSuccess ? manifests : undefined)
+    ? 'Đang tìm tài xế mới'
+    : driverName ?? (hasDriver ? 'Tài xế đã nhận đơn' : 'Đang tìm tài xế');
+  return <p className="mt-1 truncate text-xs text-slate-muted">{label}</p>;
+};
+
 const ActiveOrdersStrip = ({
   orders,
   selectedOrderId,
@@ -155,9 +168,7 @@ const ActiveOrdersStrip = ({
                 → {order.contact.receiverLabel}
               </p>
             )}
-            <p className="mt-1 truncate text-xs text-slate-muted">
-              {driver ? driver.name : driverId ? 'Tài xế đã nhận đơn' : 'Đang tìm tài xế'}
-            </p>
+            <ActiveOrderDriverLabel order={order} driverName={driver?.name} hasDriver={Boolean(driverId)} />
           </button>
         );
       })}

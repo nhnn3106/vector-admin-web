@@ -2,7 +2,7 @@ import React from 'react';
 import { Package, Truck, CheckCircle, MapPin, Copy, User, Clock, ChevronLeft, Star, Ban } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
-import { getAssignedDriverIdsForOrder, hasDeliveredUnits, isCancellableOrder } from '@/lib/order';
+import { getAssignedDriverIdsForOrder, hasDeliveredUnits, isAwaitingRedispatch, isCancellableOrder } from '@/lib/order';
 import { CancelOrderDialog } from './CancelOrderDialog';
 import { useGetManifestSummariesByOrderQuery } from '@/store/api/dispatchApi';
 import { ManifestEtaTimeline } from './ManifestEtaTimeline';
@@ -53,11 +53,13 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
       .filter((item: { id?: string; itemName?: string }) => item.id && item.itemName)
       .map((item: { id: string; itemName: string }) => [item.id, item.itemName]),
   );
-  const { data: manifestSummaries = [] } = useGetManifestSummariesByOrderQuery(
+  const { data: manifestSummaries = [], isSuccess: manifestSummariesLoaded } = useGetManifestSummariesByOrderQuery(
     { orderId: order.id, shipmentUnitIds },
     { skip: !order?.id },
   );
   const manifestCodes = manifestSummaries.map((manifest) => manifest.manifestCode);
+  // Chưa tải xong danh sách chuyến thì coi như chưa biết, tránh nháy chữ.
+  const awaitingRedispatch = isAwaitingRedispatch(order, manifestSummariesLoaded ? manifestSummaries : undefined);
   const activeManifestSummaries = manifestSummaries.filter((manifest) =>
     ['ASSIGNED', 'IN_PROGRESS'].includes(manifest.status),
   );
@@ -196,7 +198,9 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
               <Copy size={16} className="opacity-70 group-hover:opacity-100" />
             </button>
           </div>
-          {manifestCodes.length > 0 && (
+          {awaitingRedispatch ? (
+            <p className="mt-2 text-xs font-medium text-white/80">Đang tìm tài xế mới</p>
+          ) : manifestCodes.length > 0 && (
             <p className="mt-2 text-xs font-medium text-white/80">
               Chuyến: <span className="font-mono font-semibold text-white">{manifestCodes[0]}</span>
               {manifestCodes.length > 1 && <span> · +{manifestCodes.length - 1}</span>}
@@ -228,6 +232,9 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
           </h2>
           {order.status === 'CREATED' && (
             <p className="text-sm text-slate-muted mt-2">Hệ thống đang tìm kiếm tài xế gần nhất phù hợp với đơn hàng của bạn.</p>
+          )}
+          {awaitingRedispatch && (
+            <p className="text-sm text-slate-muted mt-2">Chuyến trước không tiếp tục được. Hệ thống đang tìm tài xế mới cho đơn hàng của bạn.</p>
           )}
         </div>
 
@@ -337,6 +344,13 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                   <div className="h-3 bg-gray-200 rounded w-1/2 animate-pulse"></div>
                   <div className="h-2 bg-gray-200 rounded w-1/3 animate-pulse"></div>
                 </div>
+             </div>
+          ) : awaitingRedispatch ? (
+             <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100 border-dashed">
+                <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center flex-shrink-0">
+                  <Clock size={18} />
+                </div>
+                <p className="text-sm text-slate-muted">Đang tìm tài xế mới</p>
              </div>
           ) : hasAssignedDriver ? (
              <div className="space-y-2">

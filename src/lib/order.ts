@@ -107,6 +107,26 @@ export function hasDeliveredUnits(order: any): boolean {
   return units.some((unit: any) => unit?.status === 'DELIVERED');
 }
 
+const LIVE_MANIFEST_STATUSES = new Set(['OFFERED', 'ASSIGNED', 'IN_PROGRESS']);
+const FAILED_MANIFEST_STATUSES = new Set(['REJECTED', 'CANCELED', 'ABORTED_INCIDENT']);
+
+/**
+ * Đơn DELAYED mà chuyến gần nhất đã bị từ chối/huỷ/bỏ vì sự cố và không còn
+ * chuyến nào đang chạy: tài xế cũ vẫn nằm trên kiện/lịch sử nhưng không còn
+ * chở đơn, nên phải hiện "đang tìm tài xế mới" thay vì tên và mã chuyến cũ.
+ *
+ * `manifests` là kết quả /manifests/by-order (mới nhất trước); `undefined` =
+ * chưa tải xong, coi như chưa biết để không nháy chữ.
+ */
+export function isAwaitingRedispatch(
+  order: any,
+  manifests?: { status: string }[],
+): boolean {
+  if (order?.status !== 'DELAYED' || !manifests) return false;
+  if (manifests.some((manifest) => LIVE_MANIFEST_STATUSES.has(manifest.status))) return false;
+  return manifests.length === 0 || FAILED_MANIFEST_STATUSES.has(manifests[0].status);
+}
+
 /**
  * Đơn không còn gì chạy nữa: trạng thái kết thúc, hoặc giao một phần mà mọi
  * kiện đã chốt (phần còn lại đã huỷ/hoàn) — order-service vẫn giữ đơn đó ở
