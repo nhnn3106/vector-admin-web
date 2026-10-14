@@ -22,7 +22,7 @@ import { PricingTabs } from '../../../../../components/pricing/PricingTabs';
  * Ưu đãi & phí theo hạng (order-service, /api/v1/tiers/fee-policy/admin): giảm
  * cước doanh nghiệp, phí nền tảng tài xế theo hạng và phí hoàn hàng. Cùng luật với
  * bảng giá cước: mặc định chỉ xem, "Sửa" → "Xác nhận sửa" → hẹn ngày áp dụng
- * ≥ hôm nay + 30 ngày, lý do bắt buộc, DN và tài xế được báo (chuông, đẩy, email).
+ * ≥ hôm nay + 30 ngày, lý do bắt buộc, DN và tài xế được báo (chuông, đẩy; email làm sau).
  * Đơn tạo trước ngày áp dụng giữ mức cũ, kể cả khi giao / hoàn sau đó.
  */
 
@@ -449,7 +449,7 @@ export default function FeePolicyAdminPage() {
           ) : (
             <>
               Đang xem mức đang áp dụng. Bấm <b>Sửa</b> để soạn thay đổi; thay đổi phải báo trước ít nhất {state.noticeDays} ngày và
-              được thông báo cho doanh nghiệp, tài xế qua chuông, thông báo đẩy và email.
+              được thông báo cho doanh nghiệp, tài xế qua chuông và thông báo đẩy.
             </>
           )}
         </span>
@@ -634,7 +634,7 @@ export default function FeePolicyAdminPage() {
           </label>
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-100 space-y-1">
             <div className="flex items-center gap-1.5 font-bold">
-              <BellRinging size={14} /> Thông báo sẽ gửi (chuông, thông báo đẩy, email)
+              <BellRinging size={14} /> Thông báo sẽ gửi (chuông, thông báo đẩy)
             </div>
             <div>
               <b>Tiêu đề:</b> Ưu đãi & phí theo hạng thay đổi từ{' '}
