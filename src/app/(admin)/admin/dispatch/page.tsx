@@ -70,6 +70,7 @@ const FAILURE_REASON_LABELS: Record<string, string> = {
 import { Order, OrderItem } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
 import { ManifestEtaTimeline } from '@/components/ui/ManifestEtaTimeline';
+import { DispatcherAgentPanel } from '@/features/agent/components/DispatcherAgentPanel';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
@@ -758,6 +759,7 @@ export default function DispatchBoardPage() {
 
         {/* Content List Area */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar">
+            <DispatcherAgentPanel />
             {/* Tab 1: Manifest List */}
             {activeTab === 'manifests' && (
               <>
