@@ -186,7 +186,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </span>
               <span className="text-slate-300 dark:text-slate-700">/</span>
               <span className="text-sm font-semibold capitalize text-slate-600 dark:text-slate-300">
-                {pathname === '/admin' ? 'Overview' : pathname.split('/').pop()?.replace(/-/g, ' ')}
+                {pathname === '/admin'
+                  ? 'Overview'
+                  : // Trang chi tiết (/admin/notifications/<id>): hiện tên mục thay vì mã id.
+                    pathname
+                      .split('/')
+                      .filter((segment) => segment && !/^[0-9a-f-]{20,}$/i.test(segment))
+                      .pop()
+                      ?.replace(/-/g, ' ')}
               </span>
             </div>
 

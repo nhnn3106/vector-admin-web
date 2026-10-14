@@ -14,21 +14,13 @@ import {
   type AppNotification,
 } from '@/store/api/notificationApi';
 import { useLocale } from '@/i18n/LocaleProvider';
-import { useRouter } from 'next/navigation';
-
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return 'Vừa xong';
-  if (minutes < 60) return `${minutes} phút trước`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} giờ trước`;
-  return `${Math.floor(hours / 24)} ngày trước`;
-}
+import { usePathname, useRouter } from 'next/navigation';
+import { formatRelativeTime, notificationSummary, notificationTitle, notificationsBasePath } from './notificationText';
 
 export function NotificationBell() {
   const { t } = useLocale();
   const router = useRouter();
+  const listPath = notificationsBasePath(usePathname());
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const dispatch = useAppDispatch();
@@ -39,10 +31,7 @@ export function NotificationBell() {
   const [markAsRead] = useMarkNotificationAsReadMutation();
   const [markAllAsRead] = useMarkAllNotificationsAsReadMutation();
 
-  const localizedTitle = (notification: AppNotification) =>
-    notification.messageKey === 'notifications.loyaltyVoucherIssued'
-      ? t('notifications.loyaltyVoucherIssuedTitle')
-      : notification.title;
+  const localizedTitle = (notification: AppNotification) => notificationTitle(notification, t);
 
   useNotificationSocket((notification) => {
     dispatch(baseApi.util.invalidateTags([{ type: 'Notification', id: 'LIST' }, { type: 'Notification', id: 'UNREAD_COUNT' }]));
@@ -56,27 +45,17 @@ export function NotificationBell() {
 
   const handleToggle = () => setIsOpen((prev) => !prev);
 
+  // Chuông chỉ có 2 dòng tóm tắt: bấm vào là mở trang chi tiết để đọc toàn văn
+  // (trang đó có nút đi tiếp tới data.href nếu thông báo kèm đường dẫn).
   const handleItemClick = (notification: AppNotification) => {
     if (!notification.read) {
       markAsRead(notification._id);
     }
-    const href = notification.data?.href;
-    if (typeof href === 'string' && href.startsWith('/dashboard/')) {
-      setIsOpen(false);
-      router.push(href);
-    }
+    setIsOpen(false);
+    router.push(`${listPath}/${notification._id}`);
   };
 
-  const localizedText = (notification: AppNotification) => {
-    if (notification.messageKey === 'notifications.loyaltyVoucherIssued') {
-      const params = notification.messageParams ?? {};
-      return t('notifications.loyaltyVoucherIssued', {
-        code: params.code ?? '',
-        amount: Number(params.amount ?? 0).toLocaleString(),
-      });
-    }
-    return notification.body;
-  };
+  const localizedText = (notification: AppNotification) => notificationSummary(notification, t);
 
   return (
     <div className="relative" ref={containerRef}>
@@ -141,6 +120,16 @@ export function NotificationBell() {
                 ))}
               </ul>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                router.push(listPath);
+              }}
+              className="sticky bottom-0 w-full border-t border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 px-4 py-2.5 text-center text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+            >
+              Xem tất cả thông báo
+            </button>
           </div>
         </>
       )}
