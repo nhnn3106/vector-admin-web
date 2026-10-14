@@ -56,7 +56,7 @@ const navItems: NavItem[] = [
   { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
   { href: '/admin/payment-reviews', label: 'Giao Dịch Cần Soát', icon: WarningOctagon },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
-  { href: '/admin/loyalty-vouchers', label: 'Voucher Khách Hàng', icon: Gift },
+  { href: '/admin/promotions', label: 'Khuyến Mãi & Voucher', icon: Gift, roles: ['SUPER_ADMIN'] },
   { href: '/admin/pricing', label: 'Bảng Giá Cước', icon: CurrencyCircleDollar },
   { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
 ];
@@ -137,7 +137,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Navigation */}
           <nav className={`flex-1 py-6 space-y-1.5 overflow-y-auto no-scrollbar ${isSidebarOpen ? 'px-4' : 'px-2'}`}>
             {visibleNavItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
               const Icon = item.icon;
               return (
                 <Link

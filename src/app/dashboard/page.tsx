@@ -25,6 +25,7 @@ import { authFetch } from '@/lib/authFetch';
 import { getActiveDriverIdsForOrder, getAssignedDriverId, isAwaitingRedispatch, isFinishedOrder, LIVE_ORDER_STATUSES } from '@/lib/order';
 import { useGetManifestSummariesByOrderQuery } from '../../store/api/dispatchApi';
 import { isRatableOrder } from '../../lib/membership';
+import { voucherDiscountText, voucherServiceMismatch } from '../../lib/loyalty-order-flow';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -37,6 +38,10 @@ export interface LoyaltyVoucher {
   historicalAverageBaseShippingFee: number;
   expiresAt: string;
   status: string;
+  campaignName?: string | null;
+  discountType?: 'PERCENT' | 'FIXED' | null;
+  discountRate?: number | null;
+  serviceTypes?: string[] | null;
 }
 
 type PricingQuote = {
@@ -321,6 +326,15 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchAvailableVouchers();
   }, [fetchAvailableVouchers]);
+
+  // Đổi loại dịch vụ mà voucher đang chọn không áp dụng được nữa thì bỏ chọn.
+  const orderServiceType = orderDetails?.serviceType === 'EXPRESS' ? 'EXPRESS' : 'STANDARD';
+  useEffect(() => {
+    const selected = availableVouchers.find((v) => v.id === selectedVoucherId);
+    if (selected && voucherServiceMismatch(selected, orderServiceType)) {
+      setSelectedVoucherId(null);
+    }
+  }, [availableVouchers, selectedVoucherId, orderServiceType]);
 
   const { data: savedAddresses, isLoading: isSavedAddressesLoading } = useGetSavedAddressesQuery(undefined, {
     skip: !userProfileData?.data?.enterpriseProfile,
@@ -1513,6 +1527,7 @@ export default function DashboardPage() {
                           <div className="space-y-2">
                             {availableVouchers.map((voucher) => {
                               const isSelected = selectedVoucherId === voucher.id;
+                              const serviceMismatch = voucherServiceMismatch(voucher, orderServiceType);
                               const expiresDateStr = voucher.expiresAt
                                 ? new Date(voucher.expiresAt).toLocaleDateString('vi-VN')
                                 : '';
@@ -1526,10 +1541,13 @@ export default function DashboardPage() {
                                   }`}
                                 >
                                   <div className="space-y-0.5">
+                                    {voucher.campaignName && (
+                                      <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-blue">{voucher.campaignName}</p>
+                                    )}
                                     <div className="flex items-center gap-2">
                                       <span className="font-bold text-slate-heading font-mono text-sm">{voucher.code}</span>
                                       <span className="rounded bg-blue-100 px-1.5 py-0.5 font-bold text-primary-blue">
-                                        −{VND_FORMATTER.format(voucher.voucherAmount)}đ
+                                        {voucherDiscountText(voucher)}
                                       </span>
                                     </div>
                                     <p className="text-slate-muted">
@@ -1539,6 +1557,9 @@ export default function DashboardPage() {
                                       <p className="text-[11px] text-slate-400">
                                         HSD: {expiresDateStr}
                                       </p>
+                                    )}
+                                    {serviceMismatch && (
+                                      <p className="text-[11px] font-medium text-amber-600">{serviceMismatch}</p>
                                     )}
                                   </div>
                                   <div>
@@ -1554,7 +1575,8 @@ export default function DashboardPage() {
                                       <button
                                         type="button"
                                         onClick={() => setSelectedVoucherId(voucher.id)}
-                                        className="rounded-md bg-primary-blue px-2.5 py-1 font-semibold text-white hover:bg-blue-700 transition-colors"
+                                        disabled={Boolean(serviceMismatch)}
+                                        className="rounded-md bg-primary-blue px-2.5 py-1 font-semibold text-white hover:bg-blue-700 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                                       >
                                         Áp dụng
                                       </button>

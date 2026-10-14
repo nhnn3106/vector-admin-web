@@ -6,6 +6,8 @@ import {
   handleCreateOrderError,
   manageSubmissionIdempotency,
   resolveVoucherSelectorState,
+  voucherDiscountText,
+  voucherServiceMismatch,
   type LoyaltyVoucher,
   type PricingQuoteData,
 } from './loyalty-order-flow';
@@ -193,5 +195,19 @@ describe('Business Loyalty Create-Order Flow', () => {
     const submission2 = manageSubmissionIdempotency(submission1, payload2, () => 'uuid-key-2');
     expect(submission2.key).toBe('uuid-key-2');
     expect(submission2.key).not.toBe(submission1.key);
+  });
+});
+
+describe('voucher chương trình khuyến mãi', () => {
+  it('hiển thị mức giảm theo kiểu voucher', () => {
+    expect(voucherDiscountText({ voucherAmount: 20000 })).toBe('−20.000đ');
+    expect(voucherDiscountText({ voucherAmount: 30000, discountType: 'PERCENT', discountRate: 0.15 }))
+      .toBe('Giảm 15%, tối đa 30.000đ');
+  });
+
+  it('báo voucher không hợp loại dịch vụ của đơn', () => {
+    expect(voucherServiceMismatch({ serviceTypes: ['STANDARD'] }, 'EXPRESS')).toBe('Chỉ áp dụng cho dịch vụ Tiêu chuẩn');
+    expect(voucherServiceMismatch({ serviceTypes: ['STANDARD'] }, 'STANDARD')).toBeNull();
+    expect(voucherServiceMismatch({ serviceTypes: null }, 'EXPRESS')).toBeNull();
   });
 });
