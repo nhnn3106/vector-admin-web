@@ -39,3 +39,7 @@ This skill establishes the standards for technology, coding practices, and libra
 - Define API slice files in `src/store/api/` or `src/services/`.
 - Avoid using `createAsyncThunk` unless there is extremely complex logic that doesn't fit with RTK Query.
 - Utilize RTK Query's auto-generated hooks (e.g., `useGetUsersQuery`, `useUpdateUserMutation`).
+
+## Dispatcher Agent operator reads (2026-10-13)
+
+Dispatch Board renders features/agent/components/DispatcherAgentPanel using store/api/agentApi.ts and hooks/useDispatcherAgent.ts. The existing authenticated RTK baseApi supplies tokens/refresh. GET /v1/agent/cases?limit=5 polls every 15 seconds, with a bounded fetch timeout and no mutation endpoint. types/agent.ts and lib/agentAdvisory.ts define and validate only an operator projection; backend C1 decision/storage contracts are unchanged. Authority-bearing payloads, proposals and invalid snapshots are unavailable, never converted into advisory. The panel has a fixed-height scroll region, loading skeleton, empty/pending/disabled/unavailable/forbidden states, stored timestamp and source manifest identity. It never falls back to DEMO or feeds drag/assignment payloads. Existing demo/card tests remain available. vitest.config.ts supplies the established @ path alias for feature tests. See D:/KLTN/project/acceptance-evidence/agent-runtime-integration-20261013.md; first real UI flow remains pending isolated activation.
