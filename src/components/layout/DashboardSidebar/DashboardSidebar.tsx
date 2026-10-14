@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { FileText, User, BarChart2, Menu, LogOut, Wallet, PieChart, FileSpreadsheet, Gift } from 'lucide-react';
+import { FileText, User, BarChart2, Menu, LogOut, Wallet, PieChart, FileSpreadsheet, Gift, Tags } from 'lucide-react';
 import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
 import { useLogoutApiMutation } from '@/features/auth/api/authApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -54,6 +54,13 @@ const MENU_ITEMS = [
     path: '/dashboard/reports',
     color: 'text-purple-500',
     bgColor: 'bg-purple-50'
+  },
+  {
+    name: 'Bảng giá cước',
+    icon: Tags,
+    path: '/dashboard/pricing',
+    color: 'text-rose-500',
+    bgColor: 'bg-rose-50'
   },
   {
     name: 'Bảng kê đối soát',

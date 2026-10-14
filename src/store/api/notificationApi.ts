@@ -5,6 +5,8 @@ export interface AppNotification {
   userId: string;
   title: string;
   body: string;
+  /** Nội dung đầy đủ nhiều dòng (vd. thông báo đổi bảng giá); không có thì dùng body. */
+  detail?: string;
   type: string;
   messageKey?: string;
   messageParams?: Record<string, string | number>;
@@ -33,6 +35,11 @@ export const notificationApi = baseApi.injectEndpoints({
       transformResponse: (response: { success?: boolean; data?: NotificationListResult }) =>
         response.data ?? { items: [], page: 1, limit: 20, total: 0 },
       providesTags: [{ type: 'Notification', id: 'LIST' }],
+    }),
+    getNotification: builder.query<AppNotification, string>({
+      query: (id) => `/v1/notifications/${id}`,
+      transformResponse: (response: { success?: boolean; data?: AppNotification }) => response.data as AppNotification,
+      providesTags: (_result, _error, id) => [{ type: 'Notification', id }],
     }),
     getUnreadNotificationCount: builder.query<{ count: number }, void>({
       query: () => '/v1/notifications/unread-count',
@@ -66,6 +73,7 @@ export const notificationApi = baseApi.injectEndpoints({
 
 export const {
   useGetNotificationsQuery,
+  useGetNotificationQuery,
   useGetUnreadNotificationCountQuery,
   useMarkNotificationAsReadMutation,
   useMarkAllNotificationsAsReadMutation,
