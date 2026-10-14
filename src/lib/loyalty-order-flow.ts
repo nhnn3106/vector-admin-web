@@ -7,7 +7,38 @@ export interface LoyaltyVoucher {
   minimumEligibleBaseShippingFee: number;
   historicalAverageBaseShippingFee: number;
   expiresAt: string;
-  status: 'AVAILABLE' | 'USED' | 'EXPIRED';
+  status: 'AVAILABLE' | 'USED' | 'EXPIRED' | 'REVOKED';
+  /** Voucher chương trình khuyến mãi (null với voucher tri ân tháng cũ). */
+  campaignName?: string | null;
+  /** PERCENT: voucherAmount là mức giảm tối đa. */
+  discountType?: 'PERCENT' | 'FIXED' | null;
+  discountRate?: number | null;
+  serviceTypes?: string[] | null;
+}
+
+const VND = new Intl.NumberFormat('vi-VN');
+const SERVICE_NAMES: Record<string, string> = { STANDARD: 'Tiêu chuẩn', EXPRESS: 'Hoả tốc' };
+
+/** "−20.000đ" hoặc "Giảm 20%, tối đa 30.000đ". */
+export function voucherDiscountText(voucher: Pick<LoyaltyVoucher, 'voucherAmount' | 'discountType' | 'discountRate'>): string {
+  if (voucher.discountType === 'PERCENT' && voucher.discountRate != null) {
+    const percent = Math.round(voucher.discountRate * 1000) / 10;
+    return `Giảm ${percent.toLocaleString('vi-VN')}%, tối đa ${VND.format(voucher.voucherAmount)}đ`;
+  }
+  return `−${VND.format(voucher.voucherAmount)}đ`;
+}
+
+/**
+ * Lý do voucher không dùng được cho loại dịch vụ của đơn (backend cũng chặn —
+ * LOYALTY_VOUCHER_SERVICE_TYPE_NOT_ALLOWED); null = dùng được.
+ */
+export function voucherServiceMismatch(
+  voucher: Pick<LoyaltyVoucher, 'serviceTypes'>,
+  serviceType: string | null | undefined,
+): string | null {
+  const allowed = voucher.serviceTypes ?? [];
+  if (!allowed.length || !serviceType || allowed.includes(serviceType)) return null;
+  return `Chỉ áp dụng cho dịch vụ ${allowed.map((s) => SERVICE_NAMES[s] ?? s).join(', ')}`;
 }
 
 export interface PricingQuoteData {
