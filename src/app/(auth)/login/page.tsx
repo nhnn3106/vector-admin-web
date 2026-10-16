@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { useLoginMutation, useSocialLoginMutation } from '@/features/auth/api/authApi';
 import { GoogleLogin } from '@react-oauth/google';
+import { jwtDecode } from 'jwt-decode';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [googleError, setGoogleError] = useState<{ message: string; notRegistered?: boolean; email?: string } | null>(null);
 
   const { isAuthenticated, isRoleSelected } = useSelector((state: RootState) => state.auth);
 
@@ -56,21 +58,55 @@ export default function LoginPage() {
   };
 
   const handleGoogleSuccess = async (credentialResponse: any) => {
-    if (credentialResponse.credential) {
-      try {
-        const result = await socialLogin({
-          token: credentialResponse.credential,
-          provider: 'GOOGLE',
-        }).unwrap();
+    setGoogleError(null);
+    if (!credentialResponse.credential) {
+      setGoogleError({ message: 'Đăng nhập Google thất bại. Vui lòng thử lại.' });
+      return;
+    }
+    try {
+      const result = await socialLogin({
+        token: credentialResponse.credential,
+        provider: 'GOOGLE',
+      }).unwrap();
 
-        if (result && (!result.status || (result.status >= 200 && result.status < 300))) {
-          router.push('/dashboard');
-          return;
-        }
-      } catch (err) {
-        console.log('Social login failed:', err);
+      if (result && (!result.status || (result.status >= 200 && result.status < 300))) {
+        router.push('/dashboard');
+        return;
+      }
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      const message = (err as { data?: { message?: string } })?.data?.message;
+      // 404: Google hợp lệ nhưng email chưa có tài khoản doanh nghiệp/admin — iam
+      // không tự tạo tài khoản nữa, nên dẫn sang trang đăng ký với email này.
+      if (status === 404) {
+        let email: string | undefined;
+        try {
+          email = jwtDecode<{ email?: string }>(credentialResponse.credential).email;
+        } catch {}
+        setGoogleError({
+          message: email
+            ? `Email ${email} chưa có tài khoản doanh nghiệp Vector.`
+            : 'Tài khoản Google này chưa có tài khoản doanh nghiệp Vector.',
+          notRegistered: true,
+          email,
+        });
+        return;
+      }
+      // 403 = tài khoản bị admin khoá: iam trả sẵn lý do bằng tiếng Việt.
+      if (status === 403 && message) {
+        setGoogleError({ message });
+        return;
       }
     }
+    setGoogleError({ message: 'Đăng nhập Google thất bại. Vui lòng thử lại.' });
+  };
+
+  const goToRegisterWithGoogleEmail = () => {
+    // Truyền qua sessionStorage thay vì query string để email không nằm trong URL/log.
+    if (googleError?.email) {
+      sessionStorage.setItem('registerEmail', googleError.email);
+    }
+    router.push('/register-business');
   };
 
   return (
@@ -174,11 +210,30 @@ export default function LoginPage() {
                   onSuccess={handleGoogleSuccess}
                   // ux_mode='redirect'
                   onError={() => {
-                    console.error('Google Login Failed');
+                    setGoogleError({ message: 'Đăng nhập Google thất bại. Vui lòng thử lại.' });
                   }}
                   useOneTap
                 />
               </div>
+
+              {isSocialLoading && (
+                <p className="mt-3 text-center text-xs text-slate-muted">Đang đăng nhập...</p>
+              )}
+
+              {googleError && (
+                <div className="mt-3 text-red-500 text-sm text-center bg-red-50 p-2 rounded-lg">
+                  {googleError.message}
+                  {googleError.notRegistered && (
+                    <button
+                      type="button"
+                      onClick={goToRegisterWithGoogleEmail}
+                      className="block mx-auto mt-1 text-primary-blue font-semibold hover:opacity-80 transition-opacity bg-transparent border-none cursor-pointer"
+                    >
+                      Đăng ký doanh nghiệp
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="mt-8 text-center text-sm text-slate-body">

@@ -28,7 +28,7 @@ import { PricingTabs } from '../../../../components/pricing/PricingTabs';
  * Đổi giá phải hẹn trước: trang mặc định chỉ xem; bấm "Sửa" mới nhập được,
  * "Xác nhận sửa" mở hộp kiểm tra (cũ → mới, ngày áp dụng ≥ hôm nay + 30 ngày,
  * lý do bắt buộc) rồi mới tạo lịch thay đổi. Doanh nghiệp và tài xế được báo
- * ngay lúc hẹn, nhắc trước 7 ngày và lúc áp dụng (chuông, đẩy, email).
+ * ngay lúc hẹn, nhắc trước 7 ngày và lúc áp dụng (chuông, đẩy; email làm sau).
  *
  * Đổi giá chỉ áp dụng cho báo giá mới: order-service lưu từng báo giá (giữ
  * 10 phút) và số tiền trên đơn, nên đơn đã chốt giá không bị đổi.
@@ -825,7 +825,7 @@ export default function PricingAdminPage() {
           <Info size={20} className="flex-shrink-0 text-slate-400" />
           <span>
             Đang xem bảng giá đang áp dụng. Bấm <b>Sửa</b> để soạn thay đổi; thay đổi phải báo trước ít nhất{' '}
-            {view.noticeDays} ngày và được thông báo cho doanh nghiệp, tài xế qua chuông, thông báo đẩy và email.
+            {view.noticeDays} ngày và được thông báo cho doanh nghiệp, tài xế qua chuông và thông báo đẩy.
           </span>
         </div>
       )}
@@ -1225,7 +1225,7 @@ export default function PricingAdminPage() {
           </label>
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-100 space-y-1">
             <div className="flex items-center gap-1.5 font-bold">
-              <BellRinging size={14} /> Thông báo sẽ gửi (chuông, thông báo đẩy, email)
+              <BellRinging size={14} /> Thông báo sẽ gửi (chuông, thông báo đẩy)
             </div>
             <div>
               <b>Tiêu đề:</b> Bảng giá cước thay đổi từ {effectiveDate ? formatDay(`${effectiveDate}T00:00:00+07:00`) : '…'}
