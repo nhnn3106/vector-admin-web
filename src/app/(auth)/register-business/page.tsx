@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -38,6 +38,16 @@ export default function RegisterBusinessPage() {
   const [latitude, setLatitude] = useState<number | null>(null);
   const [businessLicenseFile, setBusinessLicenseFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Đi từ nút "Đăng ký doanh nghiệp" sau khi đăng nhập Google bằng email chưa có
+  // tài khoản (xem login/page.tsx): điền sẵn email đó, chỉ dùng 1 lần.
+  useEffect(() => {
+    const googleEmail = sessionStorage.getItem('registerEmail');
+    if (googleEmail) {
+      setEmail(googleEmail);
+      sessionStorage.removeItem('registerEmail');
+    }
+  }, []);
 
   const validateStep1 = () => {
     const newErrors: Record<string, string> = {};
