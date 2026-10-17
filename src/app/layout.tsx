@@ -3,7 +3,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 import StoreProvider from "@/store/StoreProvider";
-import GoogleAuthProviderWrapper from "./GoogleAuthProviderWrapper";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,9 +28,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
       <body suppressHydrationWarning>
         <StoreProvider>
-          <GoogleAuthProviderWrapper>
-            {children}
-          </GoogleAuthProviderWrapper>
+          {children}
         </StoreProvider>
       </body>
     </html>
