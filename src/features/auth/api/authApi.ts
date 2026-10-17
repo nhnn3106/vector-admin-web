@@ -8,7 +8,6 @@ import type {
   TokenResponse,
   RegisterRequest,
   EnterpriseRegisterRequest,
-  SocialLoginRequest,
   RoleSelectionRequest,
   CheckExistsRequest,
   CurrentUser,
@@ -18,6 +17,7 @@ import type {
   ConfirmEmailChangeRequest,
   RequestPhoneChangeRequest,
   FirebasePhoneTokenRequest,
+  PhoneVerificationTokenResponse,
   UpdateEnterpriseAddressRequest,
   EnterpriseResubmitRequest,
 } from '../types';
@@ -83,21 +83,6 @@ export const authApi = baseApi.injectEndpoints({
         } catch (error) {}
       }
     }),
-    socialLogin: builder.mutation<AuthResponse<TokenResponse>, SocialLoginRequest>({
-      query: (data) => ({
-        url: '/v1/auth/social',
-        method: 'POST',
-        body: data,
-      }),
-      async onQueryStarted(args, { dispatch, queryFulfilled }) {
-        try {
-          const { data } = await queryFulfilled;
-          if (data.data) {
-            dispatch(setCredentials(data.data));
-          }
-        } catch (error) {}
-      }
-    }),
     register: builder.mutation<AuthResponse<TokenResponse>, RegisterRequest>({
       query: (data) => ({
         url: '/v1/auth/register',
@@ -127,6 +112,16 @@ export const authApi = baseApi.injectEndpoints({
           }
         } catch (error) {}
       }
+    }),
+    // Xác minh SĐT khi đăng ký doanh nghiệp, dùng chung endpoint với đăng ký tài xế:
+    // đổi Firebase ID token (đã nhập đúng mã SMS) lấy phoneVerificationToken (1 giờ)
+    // để gửi kèm register-enterprise.
+    verifyRegistrationPhone: builder.mutation<AuthResponse<PhoneVerificationTokenResponse>, FirebasePhoneTokenRequest>({
+      query: (data) => ({
+        url: '/v1/auth/register/phone-verify',
+        method: 'POST',
+        body: data,
+      }),
     }),
     checkUserExists: builder.mutation<AuthResponse<any>, CheckExistsRequest>({
       query: (data) => ({
@@ -236,12 +231,12 @@ export const {
   useRefreshMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
-  useSocialLoginMutation,
   useRegisterMutation,
   useRegisterEnterpriseMutation,
   useLogoutApiMutation,
   useGetMeQuery,
   useCheckUserExistsMutation,
+  useVerifyRegistrationPhoneMutation,
   useUpdateProfileMutation,
   useChangePasswordMutation,
   useRequestEmailChangeMutation,

@@ -112,12 +112,6 @@ export interface ResetPasswordRequest {
   newPassword: string;
 }
 
-export interface SocialLoginRequest {
-  token: string;
-  provider: 'GOOGLE';
-  phoneNumber?: string;
-}
-
 export interface RegisterRequest {
   email?: string;
   phoneNumber: string;
@@ -128,6 +122,8 @@ export interface RegisterRequest {
 export interface EnterpriseRegisterRequest {
   email: string;
   phoneNumber: string;
+  /** Từ POST /v1/auth/register/phone-verify (Firebase xác minh SĐT), như đăng ký tài xế. */
+  phoneVerificationToken: string;
   password: string;
   companyLegalName: string;
   taxCode: string;
@@ -135,6 +131,11 @@ export interface EnterpriseRegisterRequest {
   latitude?: number;
   streetAddress: string;
   businessLicenseUrl?: string;
+}
+
+export interface PhoneVerificationTokenResponse {
+  phoneVerificationToken: string;
+  expiresInSeconds: number;
 }
 
 export interface CheckExistsRequest {
