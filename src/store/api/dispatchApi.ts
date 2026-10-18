@@ -6,6 +6,7 @@ import {
   AutoDispatchPlanRequest,
   AutoDispatchPlanResponse,
   ManualAssignRequest,
+  AwaitingHandoff,
 } from '@/types/dispatch';
 
 export const dispatchApi = baseApi.injectEndpoints({
@@ -94,6 +95,28 @@ export const dispatchApi = baseApi.injectEndpoints({
         { type: 'Task', id: 'LIST' },
       ],
     }),
+
+    getAwaitingHandoffs: builder.query<AwaitingHandoff[], void>({
+      query: () => '/v1/dispatch/handoffs/awaiting',
+      transformResponse: (response: { success?: boolean; data?: AwaitingHandoff[] } | AwaitingHandoff[]) => {
+        if (Array.isArray(response)) return response;
+        return response.data || [];
+      },
+      providesTags: [{ type: 'Dispatch', id: 'AWAITING_HANDOFF' }],
+    }),
+
+    setHandoffLocation: builder.mutation<{ success: boolean }, { orderId: string; lat: number; lng: number }>({
+      query: ({ orderId, lat, lng }) => ({
+        url: `/v1/dispatch/orders/${encodeURIComponent(orderId)}/handoff-location`,
+        method: 'POST',
+        body: { lat, lng },
+      }),
+      invalidatesTags: [
+        { type: 'Dispatch', id: 'AWAITING_HANDOFF' },
+        { type: 'Manifest', id: 'LIST' },
+        { type: 'Order', id: 'LIST' },
+      ],
+    }),
   }),
 });
 
@@ -104,4 +127,6 @@ export const {
   useGetManifestSummariesByOrderQuery,
   useTriggerAutoDispatchMutation,
   useManualAssignOrderMutation,
+  useGetAwaitingHandoffsQuery,
+  useSetHandoffLocationMutation,
 } = dispatchApi;

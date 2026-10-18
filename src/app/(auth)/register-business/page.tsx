@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
-import { CheckCircle, Building, Mail, Phone, Lock, FileText, ArrowLeft, MapPin, ShieldCheck } from 'lucide-react';
+import { CheckCircle, Building, Phone, Lock, FileText, ArrowLeft, MapPin, ShieldCheck } from 'lucide-react';
 import type { ConfirmationResult } from 'firebase/auth';
 import {
   useRegisterEnterpriseMutation,
@@ -31,7 +31,6 @@ export default function RegisterBusinessPage() {
 
   // Step 1: Account
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -63,7 +62,6 @@ export default function RegisterBusinessPage() {
     if (!phoneNumber) newErrors.phoneNumber = 'Vui lòng nhập số điện thoại';
     else if (!/^(0|\+84)[3|5|7|8|9][0-9]{8}$/.test(phoneNumber)) newErrors.phoneNumber = 'Số điện thoại không hợp lệ';
 
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) newErrors.email = 'Email không hợp lệ';
 
     if (!password) newErrors.password = 'Vui lòng nhập mật khẩu';
     else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(password)) {
@@ -138,7 +136,7 @@ export default function RegisterBusinessPage() {
     if (step === 1) {
       if (validateStep1()) {
         try {
-          const res = await checkUserExists({ phoneNumber, email: email || undefined }).unwrap();
+          const res = await checkUserExists({ phoneNumber }).unwrap();
           if (res && res.status === 200) {
             if (isPhoneVerified) setStep(2);
             else await sendVerificationCode();
@@ -147,8 +145,6 @@ export default function RegisterBusinessPage() {
           if (error.data?.message) {
             if (error.data.message.includes('Số điện thoại')) {
               setErrors(prev => ({ ...prev, phoneNumber: error.data.message }));
-            } else if (error.data.message.includes('Email')) {
-              setErrors(prev => ({ ...prev, email: error.data.message }));
             } else {
               setErrors(prev => ({ ...prev, apiError: error.data.message }));
             }
@@ -205,7 +201,6 @@ export default function RegisterBusinessPage() {
 
       // 3. Prepare data
       const registerData = {
-        email: email.trim(),
         phoneNumber: phoneNumber.trim(),
         phoneVerificationToken: phoneVerificationToken ?? '',
         password: password,
@@ -379,21 +374,6 @@ export default function RegisterBusinessPage() {
                     ) : undefined}
                   />
                   {errors.phoneNumber && <span className="text-red-500 text-xs ml-1">{errors.phoneNumber}</span>}
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <Input
-                    type="email"
-                    placeholder="Email liên hệ (Tuỳ chọn)"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (errors.email) setErrors(prev => ({...prev, email: ''}));
-                    }}
-                    hasError={!!errors.email}
-                    leftAddon={<Mail size={18} className="text-slate-muted" />}
-                  />
-                  {errors.email && <span className="text-red-500 text-xs ml-1">{errors.email}</span>}
                 </div>
 
                 <div className="flex flex-col gap-1">
