@@ -71,6 +71,7 @@ import { Order, OrderItem } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
 import { ManifestEtaTimeline } from '@/components/ui/ManifestEtaTimeline';
 import { DispatcherAgentPanel } from '@/features/agent/components/DispatcherAgentPanel';
+import { AwaitingHandoffPanel } from '../../../../features/dispatch/components/AwaitingHandoffPanel';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
@@ -759,6 +760,7 @@ export default function DispatchBoardPage() {
 
         {/* Content List Area */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar">
+            <AwaitingHandoffPanel />
             <DispatcherAgentPanel />
             {/* Tab 1: Manifest List */}
             {activeTab === 'manifests' && (

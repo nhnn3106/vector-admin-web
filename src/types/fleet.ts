@@ -6,7 +6,14 @@ export type VehicleStatus = 'ACTIVE' | 'MAINTENANCE' | 'BROKEN';
 export type TaskType = 'PICKUP' | 'DELIVERY';
 export type TaskStatus = 'ASSIGNED' | 'EN_ROUTE' | 'ARRIVED' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
 export type VehicleBookingStatus = 'BOOKED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
-export type IncidentType = 'ACCIDENT' | 'NETWORK_ISSUE';
+export type IncidentType = 'ACCIDENT' | 'BREAKDOWN' | 'NETWORK_ISSUE';
+/** Sự cố tài xế tự báo làm xe dừng chạy (cùng luồng huỷ chuyến + bàn giao hàng). */
+export const VEHICLE_STOPPING_INCIDENT_TYPES: IncidentType[] = ['ACCIDENT', 'BREAKDOWN'];
+export const INCIDENT_TYPE_LABELS: Record<IncidentType, string> = {
+  ACCIDENT: 'Tai nạn',
+  BREAKDOWN: 'Hỏng xe',
+  NETWORK_ISSUE: 'Mất tín hiệu',
+};
 export type IncidentStatus = 'REPORTED' | 'PROCESSING' | 'RESOLVED';
 /** Null on the row = reported directly by the driver, no confirmation window applied. */
 export type DriverConfirmationStatus = 'PENDING' | 'CONFIRMED_OK' | 'CONFIRMED_ACCIDENT';
