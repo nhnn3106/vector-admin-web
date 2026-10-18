@@ -7,7 +7,12 @@ import {
   useUpdateIncidentStatusMutation,
   useLazyGetIncidentByIdQuery,
 } from '@/store/api/fleetApi';
-import { Incident, IncidentStatus } from '@/types/fleet';
+import {
+  Incident,
+  IncidentStatus,
+  INCIDENT_TYPE_LABELS,
+  VEHICLE_STOPPING_INCIDENT_TYPES,
+} from '@/types/fleet';
 import {
   WarningOctagon,
   Wrench,
@@ -59,9 +64,10 @@ function formatDateTime(value: string | null | undefined): string {
 }
 
 export default function IncidentsPage() {
-  // Giao diện chỉ xoay quanh Va chạm / Tai nạn — NETWORK_ISSUE (tự sinh khi
+  // Tai nạn và hỏng xe (cùng luồng bàn giao hàng) — NETWORK_ISSUE (tự sinh khi
   // tài xế mất tín hiệu) và các loại cũ khác không hiện ở đây.
-  const { data: incidents = [], isLoading } = useGetIncidentsQuery({ incidentType: 'ACCIDENT' });
+  const { data: allIncidents = [], isLoading } = useGetIncidentsQuery();
+  const incidents = allIncidents.filter((inc) => VEHICLE_STOPPING_INCIDENT_TYPES.includes(inc.incidentType));
   const [updateIncidentStatus] = useUpdateIncidentStatusMutation();
 
   // Lazy query for detailed inspection
@@ -92,10 +98,10 @@ export default function IncidentsPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
             <WarningOctagon size={32} className="text-rose-500" />
-            Va Chạm / Tai Nạn
+            Tai Nạn / Hỏng Xe
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Các vụ va chạm / tai nạn do tài xế báo hoặc hệ thống tự phát hiện khi tài xế mất tín hiệu quá lâu.
+            Các vụ tai nạn, hỏng xe do tài xế báo hoặc hệ thống tự phát hiện khi tài xế mất tín hiệu quá lâu.
           </p>
         </div>
       </div>
@@ -109,7 +115,7 @@ export default function IncidentsPage() {
         </div>
       ) : incidents.length === 0 ? (
         <div className="bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-12 text-center text-slate-500">
-          Chưa ghi nhận vụ va chạm / tai nạn nào.
+          Chưa ghi nhận vụ tai nạn / hỏng xe nào.
         </div>
       ) : (
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl overflow-hidden shadow-sm">
@@ -118,6 +124,7 @@ export default function IncidentsPage() {
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
                   <th className="px-6 py-4">Mã Sự Cố</th>
+                  <th className="px-6 py-4">Loại</th>
                   <th className="px-6 py-4">Tài Xế Khai Báo</th>
                   <th className="px-6 py-4">CCCD</th>
                   <th className="px-6 py-4">Biển Số Xe</th>
@@ -135,6 +142,17 @@ export default function IncidentsPage() {
                   >
                     <td className="px-6 py-4 font-mono font-bold text-slate-800 dark:text-slate-200">
                       INC-{inc.id.substring(0, 6)}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                          inc.incidentType === 'BREAKDOWN'
+                            ? 'bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400'
+                            : 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {INCIDENT_TYPE_LABELS[inc.incidentType] ?? inc.incidentType}
+                      </span>
                     </td>
                     <td className="px-6 py-4 text-slate-700 dark:text-slate-300">
                       <div className="font-semibold">{inc.driverName || 'Chưa có tên'}</div>

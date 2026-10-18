@@ -8,6 +8,7 @@ import {
   useGetDriversQuery,
   useGetIncidentsQuery,
 } from '@/store/api/fleetApi';
+import { VEHICLE_STOPPING_INCIDENT_TYPES } from '../../../types/fleet';
 import {
   Car,
   Users,
@@ -37,7 +38,8 @@ const itemVariants = {
 export default function AdminOverview() {
   const { data: vehicles = [] } = useGetVehiclesQuery();
   const { data: drivers = [] } = useGetDriversQuery();
-  const { data: incidents = [] } = useGetIncidentsQuery({ incidentType: 'ACCIDENT' });
+  const { data: allIncidents = [] } = useGetIncidentsQuery();
+  const incidents = allIncidents.filter((inc) => VEHICLE_STOPPING_INCIDENT_TYPES.includes(inc.incidentType));
 
   // Metrics calculation
   const totalVehicles = vehicles.length;

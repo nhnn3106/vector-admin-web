@@ -218,3 +218,18 @@ export interface VehicleFitResult {
     volumeCbm: number | null;
   };
 }
+
+/**
+ * Đơn có hàng đã lấy đang nằm ở chỗ tài xế gặp tai nạn / hỏng xe mà không có
+ * vị trí GPS — chờ điều phối viên nhập điểm bàn giao (dispatcher AWAITING_HANDOFF).
+ */
+export interface AwaitingHandoff {
+  orderId: string;
+  orderCode: string | null;
+  crashedDriverId: string | null;
+  manifestCode: string | null;
+  /** "Tài xế cũ: <tên> — Xe <biển số>" */
+  contactName: string | null;
+  contactPhone: string | null;
+  since: string;
+}

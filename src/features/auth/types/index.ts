@@ -120,7 +120,6 @@ export interface RegisterRequest {
 }
 
 export interface EnterpriseRegisterRequest {
-  email: string;
   phoneNumber: string;
   /** Từ POST /v1/auth/register/phone-verify (Firebase xác minh SĐT), như đăng ký tài xế. */
   phoneVerificationToken: string;
