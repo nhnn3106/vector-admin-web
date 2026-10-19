@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -366,15 +367,13 @@ function RevenueReport() {
   const hasData = !!summary && (summary.tripEntryCount > 0 || summary.withdrawalCount > 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">Doanh thu nền tảng</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            Phần cước nền tảng giữ lại sau khi trả tài xế, cộng phí rút tiền. Tính theo ngày đơn giao hoặc
-            hoàn xong (giờ Việt Nam); đơn đang giao chưa tính, đơn huỷ không tính.
-          </p>
-        </div>
+    <PageLayout
+      variant="admin"
+      title="Doanh thu nền tảng"
+      description="Phần cước nền tảng giữ lại sau khi trả tài xế, cộng phí rút tiền. Tính theo ngày đơn giao hoặc hoàn xong (giờ Việt Nam); đơn đang giao chưa tính, đơn huỷ không tính."
+      width="wide"
+      contentClassName="space-y-6"
+      actions={
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -400,7 +399,8 @@ function RevenueReport() {
             {exporting ? <SpinnerGap size={16} className="animate-spin" /> : <DownloadSimple size={16} />} Xuất Excel
           </button>
         </div>
-      </div>
+      }
+    >
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
@@ -619,7 +619,7 @@ function RevenueReport() {
           </div>
         </div>
       )}
-    </div>
+    </PageLayout>
   );
 }
 

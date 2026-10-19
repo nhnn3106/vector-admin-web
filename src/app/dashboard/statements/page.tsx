@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../components/layout/PageLayout';
 import React, { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -176,90 +177,89 @@ export default function StatementsPage() {
   const totals = statement?.orderTotals;
 
   return (
-    // pt-20: chừa chỗ cho ví + chuông cố định ở góc phải trên (DashboardLayout).
-    <div className="h-full overflow-y-auto no-scrollbar bg-surface-paper p-6 pt-20">
-      <style>{PRINT_CSS}</style>
-      <div className="mx-auto max-w-7xl space-y-5">
-        <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between print:hidden">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-heading">Bảng kê đối soát</h1>
-            <p className="mt-1 text-sm text-slate-muted">
-              Đơn đã chốt, cước phí và biến động ví trong kỳ. Không phải hoá đơn GTGT.
-            </p>
+    <PageLayout
+      variant="business"
+      title="Bảng kê đối soát"
+      description="Đơn đã chốt, cước phí và biến động ví trong kỳ. Không phải hoá đơn GTGT."
+      width="wide"
+      headerClassName="print:hidden"
+      contentClassName="space-y-6"
+      actions={
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="flex rounded-xl border border-border-strong bg-white p-1 text-sm">
+            {([['month', 'Theo tháng'], ['range', 'Khoảng ngày']] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setMode(key)}
+                aria-pressed={mode === key}
+                className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${
+                  mode === key ? 'bg-blue-600 text-white' : 'text-slate-body hover:bg-slate-50'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="flex rounded-xl border border-border-strong bg-white p-1 text-sm">
-              {([['month', 'Theo tháng'], ['range', 'Khoảng ngày']] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setMode(key)}
-                  aria-pressed={mode === key}
-                  className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${
-                    mode === key ? 'bg-blue-600 text-white' : 'text-slate-body hover:bg-slate-50'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {mode === 'month' ? (
+          {mode === 'month' ? (
+            <input
+              type="month"
+              value={month}
+              max={today.slice(0, 7)}
+              onChange={(event) => event.target.value && setMonth(event.target.value)}
+              aria-label="Tháng đối soát"
+              className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+          ) : (
+            <>
               <input
-                type="month"
-                value={month}
-                max={today.slice(0, 7)}
-                onChange={(event) => event.target.value && setMonth(event.target.value)}
-                aria-label="Tháng đối soát"
+                type="date"
+                value={rangeFrom}
+                max={rangeTo}
+                onChange={(event) => setRangeFrom(event.target.value)}
+                aria-label="Từ ngày"
                 className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
-            ) : (
-              <>
-                <input
-                  type="date"
-                  value={rangeFrom}
-                  max={rangeTo}
-                  onChange={(event) => setRangeFrom(event.target.value)}
-                  aria-label="Từ ngày"
-                  className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                />
-                <span className="pb-2 text-slate-muted">–</span>
-                <input
-                  type="date"
-                  value={rangeTo}
-                  min={rangeFrom}
-                  onChange={(event) => setRangeTo(event.target.value)}
-                  aria-label="Đến ngày"
-                  className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                />
-              </>
-            )}
-            <button
-              type="button"
-              onClick={exportXlsx}
-              disabled={!statement || isLoading || isExporting}
-              className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 disabled:opacity-50"
-            >
-              <FileSpreadsheet className="h-4 w-4" /> Xuất Excel
-            </button>
-            <button
-              type="button"
-              onClick={exportCsv}
-              disabled={!statement || isLoading}
-              className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 disabled:opacity-50"
-            >
-              <Download className="h-4 w-4" /> Xuất CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              disabled={!statement || isLoading}
-              title='Chọn "Lưu dưới dạng PDF" trong hộp thoại in'
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-            >
-              <Printer className="h-4 w-4" /> In / Lưu PDF
-            </button>
-          </div>
-        </header>
+              <span className="pb-2 text-slate-muted">–</span>
+              <input
+                type="date"
+                value={rangeTo}
+                min={rangeFrom}
+                onChange={(event) => setRangeTo(event.target.value)}
+                aria-label="Đến ngày"
+                className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </>
+          )}
+          <button
+            type="button"
+            onClick={exportXlsx}
+            disabled={!statement || isLoading || isExporting}
+            className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 disabled:opacity-50"
+          >
+            <FileSpreadsheet className="h-4 w-4" /> Xuất Excel
+          </button>
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={!statement || isLoading}
+            className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" /> Xuất CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            disabled={!statement || isLoading}
+            title='Chọn "Lưu dưới dạng PDF" trong hộp thoại in'
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            <Printer className="h-4 w-4" /> In / Lưu PDF
+          </button>
+        </div>
+      }
+    >
+      <style>{PRINT_CSS}</style>
 
         {invalidRange && (
           <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 print:hidden">
@@ -614,7 +614,6 @@ export default function StatementsPage() {
             </section>
           </article>
         ) : null}
-      </div>
-    </div>
+    </PageLayout>
   );
 }

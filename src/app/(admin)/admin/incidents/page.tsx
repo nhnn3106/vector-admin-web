@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -14,7 +15,6 @@ import {
   VEHICLE_STOPPING_INCIDENT_TYPES,
 } from '@/types/fleet';
 import {
-  WarningOctagon,
   Wrench,
   CheckCircle,
   Eye,
@@ -92,19 +92,13 @@ export default function IncidentsPage() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
-            <WarningOctagon size={32} className="text-rose-500" />
-            Tai Nạn / Hỏng Xe
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Các vụ tai nạn, hỏng xe do tài xế báo hoặc hệ thống tự phát hiện khi tài xế mất tín hiệu quá lâu.
-          </p>
-        </div>
-      </div>
+    <PageLayout
+      variant="admin"
+      title="Tai Nạn / Hỏng Xe"
+      description="Các vụ tai nạn, hỏng xe do tài xế báo hoặc hệ thống tự phát hiện khi tài xế mất tín hiệu quá lâu."
+      width="full"
+      contentClassName="space-y-8"
+    >
 
       {/* Main Data Table */}
       {isLoading ? (
@@ -390,6 +384,6 @@ export default function IncidentsPage() {
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </PageLayout>
   );
 }

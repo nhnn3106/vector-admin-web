@@ -1,6 +1,7 @@
 'use client';
 
-import { Gift, CalendarDays, ReceiptText, Target } from 'lucide-react';
+import { CalendarDays, ReceiptText, Target } from 'lucide-react';
+import { PageLayout } from '../../../components/layout/PageLayout';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale } from '../../../i18n/LocaleProvider';
 import { useGetMeQuery } from '../../../features/auth/api/authApi';
@@ -43,12 +44,7 @@ export default function VouchersPage() {
     return t('vouchers.progress.remaining', { count: p.ordersToNextVoucher });
   };
 
-  return <div className="flex-1 overflow-y-auto p-6 md:p-10">
-    <div className="mx-auto max-w-6xl">
-      <div className="mb-6 flex items-center gap-3"><Gift className="text-purple-600" />
-        <div><h1 className="text-2xl font-bold text-slate-900">{t('vouchers.title')}</h1>
-        <p className="text-sm text-slate-500">{t('vouchers.description')}</p></div>
-      </div>
+  return <PageLayout variant="business" title={t('vouchers.title')} description={t('vouchers.description')}>
 
       {progress.length > 0 && <section className="mb-8" aria-labelledby="promotion-progress-title">
         <h2 id="promotion-progress-title" className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900">
@@ -103,6 +99,5 @@ export default function VouchersPage() {
           {voucher.appliedAmount != null && <div className="flex justify-between"><dt>{t('vouchers.appliedAmount')}</dt><dd>{money.format(voucher.appliedAmount)}₫</dd></div>}
         </dl>
       </article>)}</div>
-    </div>
-  </div>;
+  </PageLayout>;
 }

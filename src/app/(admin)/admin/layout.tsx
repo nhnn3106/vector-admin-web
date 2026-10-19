@@ -14,7 +14,6 @@ import {
   GridFour,
   Car,
   WarningOctagon,
-  Tag,
   Shield,
   CaretLeft,
   Path,
@@ -31,6 +30,7 @@ import { jwtDecode } from 'jwt-decode';
 import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
+import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
 import { LocaleProvider } from '../../../i18n/LocaleProvider';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
@@ -47,14 +47,11 @@ const navItems: NavItem[] = [
   { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
   { href: '/admin/revenue', label: 'Doanh Thu Nền Tảng', icon: ChartLineUp, roles: ['SUPER_ADMIN'] },
   { href: '/admin/dispatch', label: 'Điều Phối Tuyến (Dispatch)', icon: Path },
-  { href: '/admin/arrival-exceptions', label: 'Ngoại Lệ Vị Trí', icon: WarningOctagon },
   { href: '/admin/kyc', label: 'Kiểm Duyệt KYC', icon: Shield },
   { href: '/admin/users', label: 'Quản Lý Tài Khoản', icon: UsersThree },
   { href: '/admin/drivers', label: 'Tài Xế & Đội Xe', icon: Car },
-  { href: '/admin/vehicle-categories', label: 'Danh Mục Xe', icon: Tag },
   { href: '/admin/incidents', label: 'Va Chạm / Tai Nạn', icon: WarningOctagon },
   { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
-  { href: '/admin/payment-reviews', label: 'Giao Dịch Cần Soát', icon: WarningOctagon },
   { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
   { href: '/admin/promotions', label: 'Khuyến Mãi & Voucher', icon: Gift, roles: ['SUPER_ADMIN'] },
   { href: '/admin/pricing', label: 'Bảng Giá Cước', icon: CurrencyCircleDollar },
@@ -62,6 +59,7 @@ const navItems: NavItem[] = [
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const agentMockScenario = useAgentUiMockScenario();
   const pathname = usePathname();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -198,11 +196,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
 
             <div className="flex items-center gap-4">
-              {/* Live Indicator */}
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Live Connected
-              </div>
 
               <NotificationBell />
 
@@ -223,7 +216,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </main>
         </div>
         <Toaster position="top-right" />
-        <AssistantWidget scope="ADMIN" />
+        {agentMockScenario === null && <AssistantWidget scope="ADMIN" />}
         <LogoutConfirmModal
           isOpen={isLogoutModalOpen}
           isPending={isLoggingOut}

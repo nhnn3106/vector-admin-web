@@ -1,3 +1,5 @@
+import { parseAgentReasoning } from "./agentReasoning";
+import { parseVrpSimulation } from "./agentVrpProposal";
 import type { AgentCaseView } from "@/types/agent";
 import type { DispatcherAdvisoryView } from "./dispatcher-advisory-demo";
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -72,7 +74,9 @@ export function parseAgentCases(input: unknown): AgentCaseView[] | null {
         s.executionAuthority !== false ||
         s.persistent !== false ||
         s.requiresHumanApproval !== true ||
-        s.liveInferenceGate !== "BLOCKED_LIVE_INFERENCE" ||
+        !["BLOCKED_LIVE_INFERENCE", "OPERATOR_APPROVED"].includes(
+          String(s.liveInferenceGate),
+        ) ||
         typeof s.caseRef !== "string" ||
         !/^case_[A-Za-z0-9]{1,64}$/.test(s.caseRef) ||
         typeof s.reason !== "string" ||
@@ -87,7 +91,37 @@ export function parseAgentCases(input: unknown): AgentCaseView[] | null {
         )
       )
         return null;
+      const vrpSimulation =
+        s.vrpSimulation === undefined
+          ? undefined
+          : parseVrpSimulation(s.vrpSimulation);
+      if (
+        vrpSimulation === null ||
+        vrpSimulation?.proposals.some((p) =>
+          p.evidenceRefs.some(
+            (ref) => !(s.evidenceRefs as string[]).includes(ref),
+          ),
+        )
+      )
+        return null;
+      const reasoning =
+        s.reasoning === undefined
+          ? undefined
+          : parseAgentReasoning(
+              s.reasoning,
+              s.caseRef,
+              s.evidenceRefs as string[],
+              vrpSimulation ?? undefined,
+              s.preparedAt,
+            );
+      if (
+        reasoning === null ||
+        (reasoning?.status === "SUCCEEDED" &&
+          s.liveInferenceGate !== "OPERATOR_APPROVED")
+      )
+        return null;
       decision = {
+        ...(typeof d.decisionId === "string" && uuid(d.decisionId) ? { decisionId: d.decisionId } : {}),
         durable: true,
         storedAt: d.storedAt,
         snapshot: {
@@ -98,10 +132,13 @@ export function parseAgentCases(input: unknown): AgentCaseView[] | null {
           executionAuthority: false,
           persistent: false,
           requiresHumanApproval: true,
-          liveInferenceGate: "BLOCKED_LIVE_INFERENCE",
+          liveInferenceGate: s.liveInferenceGate as
+            "BLOCKED_LIVE_INFERENCE" | "OPERATOR_APPROVED",
           reason: s.reason,
           evidenceRefs: s.evidenceRefs as string[],
           preparedAt: s.preparedAt,
+          ...(vrpSimulation ? { vrpSimulation } : {}),
+          ...(reasoning ? { reasoning } : {}),
         },
       };
     }
@@ -123,8 +160,9 @@ export function agentAdvisoryView(
     decision: item.decision.snapshot,
     sourceManifestId: item.sourceManifestId ?? undefined,
     storedAt: item.decision.storedAt,
-    reasonSummary:
-      "Nhận định đã lưu để điều phối viên xem xét. Chưa có mô phỏng được kiểm chứng hoặc quyền thực thi.",
+    reasonSummary: item.decision.snapshot.vrpSimulation
+      ? "Kết quả mô phỏng chỉ đọc; phương án cần được Dispatcher xem xét và phê duyệt."
+      : "Nhận định đã lưu để điều phối viên xem xét. Chưa có mô phỏng được kiểm chứng hoặc quyền thực thi.",
     evidenceSummary: [
       `${item.decision.snapshot.evidenceRefs.length} tham chiếu bằng chứng trong snapshot.`,
       "Cần phê duyệt của con người trước mọi thay đổi điều phối.",

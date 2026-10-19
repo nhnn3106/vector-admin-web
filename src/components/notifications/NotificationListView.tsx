@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Bell, CircleNotch } from '@phosphor-icons/react';
+import { CircleNotch } from '@phosphor-icons/react';
 import {
   useGetNotificationsQuery,
   useMarkAllNotificationsAsReadMutation,
 } from '../../store/api/notificationApi';
 import { useLocale } from '../../i18n/LocaleProvider';
 import { formatRelativeTime, notificationSummary, notificationTitle, themed } from './notificationText';
+import { PageLayout } from '../layout/PageLayout';
 
 const PAGE_SIZE = 20;
 
@@ -21,20 +22,22 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 md:p-10">
-      <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className={themed('flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-slate-100', allowDark)}>
-            <Bell className="text-blue-500" /> Thông báo
-          </h1>
-          <button
-            type="button"
-            onClick={() => markAllAsRead()}
-            className={themed('text-sm font-medium text-blue-600 hover:underline dark:text-blue-400', allowDark)}
-          >
-            Đánh dấu tất cả đã đọc
-          </button>
-        </div>
+    <PageLayout
+      variant={allowDark ? 'admin' : 'business'}
+      title="Thông báo"
+      description="Mọi thông báo của bạn, mới nhất trước."
+      width="narrow"
+      contentClassName="space-y-4"
+      actions={
+        <button
+          type="button"
+          onClick={() => markAllAsRead()}
+          className={themed('text-sm font-medium text-blue-600 hover:underline dark:text-blue-400', allowDark)}
+        >
+          Đánh dấu tất cả đã đọc
+        </button>
+      }
+    >
 
         <div className={themed('rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 overflow-hidden', allowDark)}>
           {isLoading ? (
@@ -93,7 +96,6 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
             </button>
           </div>
         )}
-      </div>
-    </div>
+    </PageLayout>
   );
 }
