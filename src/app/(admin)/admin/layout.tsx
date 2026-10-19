@@ -31,6 +31,7 @@ import { jwtDecode } from 'jwt-decode';
 import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
+import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
 import { LocaleProvider } from '../../../i18n/LocaleProvider';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
@@ -62,6 +63,7 @@ const navItems: NavItem[] = [
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const agentMockScenario = useAgentUiMockScenario();
   const pathname = usePathname();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -216,7 +218,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </main>
         </div>
         <Toaster position="top-right" />
-        <AssistantWidget scope="ADMIN" />
+        {agentMockScenario === null && <AssistantWidget scope="ADMIN" />}
         <LogoutConfirmModal
           isOpen={isLogoutModalOpen}
           isPending={isLoggingOut}

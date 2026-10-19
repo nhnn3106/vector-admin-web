@@ -71,6 +71,8 @@ import { Order, OrderItem } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
 import { ManifestEtaTimeline } from '@/components/ui/ManifestEtaTimeline';
 import { DispatcherAgentPanel } from '@/features/agent/components/DispatcherAgentPanel';
+import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
+import { agentUiMockBlocksWrite } from '@/lib/agentUiMock';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
@@ -104,7 +106,8 @@ function Draggable({
   className?: string;
   children: React.ReactNode;
 }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data });
+  const mockScenario = useAgentUiMockScenario();
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data, disabled: mockScenario !== null });
   return (
     <div
       ref={setNodeRef}
@@ -139,6 +142,7 @@ function Droppable({
 }
 
 export default function DispatchBoardPage() {
+  const agentMockReadOnly = useAgentUiMockScenario() !== null;
   const mapRef = useRef<any>(null);
 
   // Queries
@@ -325,11 +329,13 @@ export default function DispatchBoardPage() {
   };
 
   const handleDragStart = (event: DragStartEvent) => {
+    if (agentUiMockBlocksWrite('POST')) return;
     const data = event.active.data.current as DragPayload | undefined;
     if (data) setDraggedItem(data);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
+    if (agentUiMockBlocksWrite('POST')) { setDraggedItem(null); return; }
     const drag = event.active.data.current as DragPayload | undefined;
     const drop = event.over?.data.current as DropPayload | undefined;
     setDraggedItem(null);
@@ -356,6 +362,7 @@ export default function DispatchBoardPage() {
   };
 
   const handleAssignToVehicle = async (order: Order, vehicle: Vehicle, shipmentUnitIds?: string[]) => {
+    if (agentUiMockBlocksWrite('POST')) return;
     const label = dragLabel(order, shipmentUnitIds);
     const fit = checkVehicleFit(order, vehicle, shipmentUnitIds?.[0]);
     if (!fit.isActive) {
@@ -388,6 +395,7 @@ export default function DispatchBoardPage() {
   };
 
   const handleAppendToManifest = async (order: Order, manifest: Manifest, shipmentUnitIds?: string[]) => {
+    if (agentUiMockBlocksWrite('POST')) return;
     const label = dragLabel(order, shipmentUnitIds);
     try {
       toast.loading(`Đang đề xuất bổ sung ${label} vào chuyến ${manifest.manifestCode}...`, { id: 'manual-assign' });
@@ -402,6 +410,7 @@ export default function DispatchBoardPage() {
   };
 
   const handleAutoDispatch = async () => {
+    if (agentUiMockBlocksWrite('POST')) return;
     try {
       toast.loading('Hệ thống AI OR-Tools đang tính toán tối ưu tuyến...', { id: 'auto-dispatch' });
       const result = await triggerAutoDispatch({
@@ -650,7 +659,7 @@ export default function DispatchBoardPage() {
             <button
               type="button"
               onClick={handleAutoDispatch}
-              disabled={isAutoDispatching || isOrdersLoading || pendingOrders.length === 0}
+              disabled={agentMockReadOnly || isAutoDispatching || isOrdersLoading || pendingOrders.length === 0}
               className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all shadow-md ${
                 isAutoDispatching || pendingOrders.length === 0
                   ? 'bg-white/10 text-white/40 cursor-not-allowed border border-white/10'
@@ -739,6 +748,7 @@ export default function DispatchBoardPage() {
 
         {/* Search bar inside panel */}
         <div className="p-3 border-b border-border-strong/30 flex-shrink-0">
+          <a href="#dispatcher-agent" onClick={() => { document.querySelector('[data-agent-case-results]')?.scrollTo({ top: 0 }); document.getElementById('dispatcher-agent')?.scrollIntoView({ block: 'nearest' }); }} className="mb-2 block text-xs font-bold text-primary-blue underline">Dispatcher Agent · Case mới nhất / Phê duyệt</a>
           <div className="relative">
             <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-muted" />
             <input

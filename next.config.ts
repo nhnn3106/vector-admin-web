@@ -18,7 +18,12 @@ const nextConfig: NextConfig = {
     proxyTimeout: 120_000,
   },
   async rewrites() {
-    const gatewayUrl = process.env.API_GATEWAY_URL || 'http://localhost:8080';
+    // Explicit local test realm. Production and default development routing stay unchanged.
+    const isolatedAgentE2E = process.env.NODE_ENV === 'development' &&
+      process.env.AGENT_E2E_GATEWAY_URL === 'http://127.0.0.1:18080';
+    const gatewayUrl = isolatedAgentE2E
+      ? 'http://127.0.0.1:18080'
+      : process.env.API_GATEWAY_URL || 'http://localhost:8080';
 
     return [
       // IAM exposes authentication endpoints at /v1/auth/*, while the admin
