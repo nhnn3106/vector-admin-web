@@ -97,7 +97,7 @@ export default function LoginPage() {
 
               <Input
                 type="text"
-                placeholder="Phone Number or Email"
+                placeholder="Phone Number"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -130,7 +130,7 @@ export default function LoginPage() {
                   {/* 403 = tài khoản bị admin khoá: iam trả sẵn lý do bằng tiếng Việt. */}
                   {'status' in error && error.status === 403 && (error.data as { message?: string } | undefined)?.message
                     ? (error.data as { message: string }).message
-                    : 'Login failed. Please check your credentials.'}
+                    : 'Login failed. Please check your phone number and password.'}
                 </div>
               )}
 
