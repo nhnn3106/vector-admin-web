@@ -4,22 +4,31 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast';
 import {
   ArrowCounterClockwise,
+  BellRinging,
+  CalendarCheck,
   CheckCircle,
   CircleNotch,
   ClockCounterClockwise,
   CurrencyCircleDollar,
   Info,
+  PencilSimple,
   Plus,
   Trash,
   WarningOctagon,
   X,
 } from '@phosphor-icons/react';
 import { authFetch } from '../../../../lib/authFetch';
+import { PricingTabs } from '../../../../components/pricing/PricingTabs';
 
 /*
  * Bảng giá cước do ai-routing-service tính (xem BaoCao mục 4.2.1 / 7.3).
  * API: /api/v1/pricing/admin/* — chỉ SUPER_ADMIN; gateway chuyển mọi đường
  * dẫn chứa /pricing sang ai-routing-service.
+ *
+ * Đổi giá phải hẹn trước: trang mặc định chỉ xem; bấm "Sửa" mới nhập được,
+ * "Xác nhận sửa" mở hộp kiểm tra (cũ → mới, ngày áp dụng ≥ hôm nay + 30 ngày,
+ * lý do bắt buộc) rồi mới tạo lịch thay đổi. Doanh nghiệp và tài xế được báo
+ * ngay lúc hẹn, nhắc trước 7 ngày và lúc áp dụng (chuông, đẩy; email làm sau).
  *
  * Đổi giá chỉ áp dụng cho báo giá mới: order-service lưu từng báo giá (giữ
  * 10 phút) và số tiền trên đơn, nên đơn đã chốt giá không bị đổi.
@@ -54,6 +63,22 @@ type Limits = {
   maxPeakWindows: number;
 };
 
+type HistoryChange = { field: FieldKey; label: string; before: unknown; after: unknown };
+
+type Schedule = {
+  id: string;
+  action: 'UPDATE' | 'RESET';
+  before: PricingTable;
+  after: PricingTable;
+  changes: HistoryChange[];
+  effectiveAt: string;
+  status: 'SCHEDULED' | 'APPLIED' | 'CANCELED';
+  reason: string | null;
+  createdByName: string | null;
+  createdAt: string;
+  notices: Record<string, string> | null;
+};
+
 type ConfigView = {
   effective: PricingTable;
   defaults: PricingTable;
@@ -64,18 +89,28 @@ type ConfigView = {
   updatedAt: string | null;
   overrideError: string | null;
   limits: Limits;
+  pending: Schedule | null;
+  noticeDays: number;
+  reminderDays: number;
+  minimumEffectiveAt: string;
 };
-
-type HistoryChange = { field: FieldKey; label: string; before: unknown; after: unknown };
 
 type HistoryEntry = {
   id: number;
-  action: 'UPDATE' | 'RESET';
+  action: 'UPDATE' | 'RESET' | 'SCHEDULE' | 'CANCEL';
   changedBy: string;
   changedByName: string | null;
   changedAt: string;
   reason: string | null;
   changes: HistoryChange[];
+  effectiveAt?: string;
+};
+
+const HISTORY_ACTIONS: Record<HistoryEntry['action'], { label: string; className: string }> = {
+  SCHEDULE: { label: 'Hẹn thay đổi', className: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300' },
+  CANCEL: { label: 'Huỷ lịch thay đổi', className: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
+  UPDATE: { label: 'Đã áp dụng', className: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' },
+  RESET: { label: 'Đã về mặc định', className: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' },
 };
 
 type PriceBreakdown = {
@@ -149,6 +184,11 @@ const formatDecimal = (value: number) => value.toLocaleString('vi-VN', { maximum
 const toPercent = (rate: number) => Number((rate * 100).toFixed(4));
 const formatPercent = (rate: number) => `${formatDecimal(toPercent(rate))}%`;
 const formatDateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN') : '—');
+const VN_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+const formatDay = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { timeZone: VN_TIME_ZONE });
+/** "2026-11-13T00:00:00+07:00" → "2026-11-13" (ngày theo giờ VN, cho ô chọn ngày). */
+const vnDateOf = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: VN_TIME_ZONE });
+const daysUntil = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 const formatVndInput = (raw: string) => {
   const digits = raw.replace(/\D/g, '').slice(0, 12);
   return digits ? Number(digits).toLocaleString('vi-VN') : '';
@@ -369,6 +409,7 @@ function ConfirmDialog({
   children,
   confirmLabel,
   busy,
+  disabled = false,
   onCancel,
   onConfirm,
 }: {
@@ -376,6 +417,7 @@ function ConfirmDialog({
   children: React.ReactNode;
   confirmLabel: string;
   busy: boolean;
+  disabled?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -391,11 +433,11 @@ function ConfirmDialog({
         {children}
         <div className="flex justify-end gap-2 pt-2">
           <button onClick={onCancel} className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold">
-            Huỷ
+            Quay lại
           </button>
           <button
             onClick={onConfirm}
-            disabled={busy}
+            disabled={busy || disabled}
             className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
           >
             {busy && <CircleNotch size={16} className="animate-spin" />}
@@ -411,8 +453,8 @@ const LOCKED_PRICE_NOTE = (
   <div className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
     <Info size={20} className="flex-shrink-0 mt-0.5" />
     <span>
-      <b>Chỉ áp dụng cho báo giá mới, đơn đã chốt giá không đổi.</b> Đơn đã tạo giữ nguyên phí ship; báo giá đã gửi cho
-      doanh nghiệp vẫn giữ giá cũ tới khi hết hạn (10 phút).
+      <b>Áp dụng từ ngày đã hẹn, chỉ cho báo giá mới.</b> Đơn tạo trước ngày đó giữ nguyên phí ship; báo giá đã gửi
+      cho doanh nghiệp vẫn giữ giá cũ tới khi hết hạn (10 phút).
     </span>
   </div>
 );
@@ -431,8 +473,10 @@ export default function PricingAdminPage() {
   const [isPreviewing, setIsPreviewing] = useState(false);
   const previewRequest = useRef(0);
 
-  const [dialog, setDialog] = useState<'save' | 'reset' | null>(null);
+  const [mode, setMode] = useState<'view' | 'edit'>('view');
+  const [dialog, setDialog] = useState<'save' | 'reset' | 'cancel' | 'discard' | null>(null);
   const [reason, setReason] = useState('');
+  const [effectiveDate, setEffectiveDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const loadHistory = useCallback(async () => {
@@ -455,6 +499,7 @@ export default function PricingAdminPage() {
       const data = body.data as ConfigView;
       setView(data);
       setDraft(toDraft(data.effective));
+      setMode('view');
       setServerError(null);
       setLoadError(null);
       await loadHistory();
@@ -518,33 +563,75 @@ export default function PricingAdminPage() {
   }, [view, proposedKey, distanceKm, serviceType]);
 
   const validationError = localError || serverError;
-  const canSave = !!view && !!proposed && changes.length > 0 && !validationError && !isPreviewing;
+  const canSave =
+    mode === 'edit' && !!view && !!proposed && changes.length > 0 && !validationError && !isPreviewing;
 
   const closeDialog = () => {
     setDialog(null);
     setReason('');
   };
 
-  const submit = async () => {
+  const openSchedule = (kind: 'save' | 'reset') => {
     if (!view) return;
+    setEffectiveDate(vnDateOf(view.minimumEffectiveAt));
+    setReason('');
+    setDialog(kind);
+  };
+
+  const startEditing = () => {
+    if (!view) return;
+    // Có lịch đang chờ thì sửa tiếp từ bảng giá đã hẹn, không bắt nhập lại từ đầu.
+    setDraft(toDraft(view.pending?.after ?? view.effective));
+    setServerError(null);
+    setMode('edit');
+  };
+
+  const discardEditing = () => {
+    if (!view) return;
+    setDraft(toDraft(view.effective));
+    setServerError(null);
+    setMode('view');
+    closeDialog();
+  };
+
+  const refreshPending = async () => {
+    const response = await authFetch(`${API}/config`);
+    if (!response.ok) return;
+    const body = await response.json();
+    const data = body.data as ConfigView;
+    // Chỉ cập nhật phần trạng thái; không đụng bản nháp nếu admin đã bấm Sửa tiếp.
+    setView((current) => (current && current.version === data.version ? data : current));
+  };
+
+  const minimumDate = view ? vnDateOf(view.minimumEffectiveAt) : '';
+  const reasonOk = reason.trim().length > 0;
+  const dateOk = !!effectiveDate && effectiveDate >= minimumDate;
+
+  const submit = async () => {
+    if (!view || !dialog || dialog === 'discard') return;
     setIsSubmitting(true);
     try {
       const response =
-        dialog === 'save'
-          ? await authFetch(`${API}/config`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ config: proposed, expectedVersion: view.version, reason: reason.trim() || null }),
-            })
-          : await authFetch(`${API}/config/reset`, {
+        dialog === 'cancel'
+          ? await authFetch(`${API}/schedules/${view.pending?.id}/cancel`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ expectedVersion: view.version, reason: reason.trim() || null }),
+              body: JSON.stringify({ expectedVersion: view.version, reason: reason.trim() }),
+            })
+          : await authFetch(`${API}/schedules`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                ...(dialog === 'save' ? { config: proposed } : { reset: true }),
+                expectedVersion: view.version,
+                reason: reason.trim(),
+                effectiveAt: `${effectiveDate}T00:00:00+07:00`,
+              }),
             });
       if (!response.ok) {
         const error = await readError(response);
         toast.error(error.message, { duration: 6000 });
-        if (response.status === 400) setServerError(error);
+        if (response.status === 400 && dialog === 'save') setServerError(error);
         if (response.status === 409) {
           closeDialog();
           await loadConfig();
@@ -552,20 +639,20 @@ export default function PricingAdminPage() {
         return;
       }
       const body = await response.json();
-      const data = body.data as ConfigView;
+      const data = body.data.config as ConfigView;
       setView(data);
       setDraft(toDraft(data.effective));
-      if (!body.changed) {
-        toast('Bảng giá không có gì thay đổi.');
-      } else {
-        toast.success(
-          dialog === 'save'
-            ? `Đã lưu bảng giá mới (phiên bản ${data.version}). Báo giá mới áp dụng ngay.`
-            : 'Đã khôi phục bảng giá mặc định.',
-        );
-      }
+      setMode('view');
+      toast.success(
+        dialog === 'cancel'
+          ? 'Đã huỷ thay đổi đang chờ. Doanh nghiệp và tài xế sẽ nhận thông báo huỷ.'
+          : `Đã hẹn thay đổi, áp dụng từ ${formatDay(body.data.schedule.effectiveAt)}. Đang gửi thông báo cho doanh nghiệp và tài xế.`,
+        { duration: 6000 },
+      );
       closeDialog();
       await loadHistory();
+      // Thông báo do job nền phát ngay sau đó: tải lại để thẻ lịch đang chờ hiện "đã báo".
+      setTimeout(() => void refreshPending(), 4000);
     } catch {
       toast.error('Không kết nối được máy chủ.');
     } finally {
@@ -605,6 +692,7 @@ export default function PricingAdminPage() {
 
   return (
     <div className="space-y-6">
+      <PricingTabs />
       {/* Tiêu đề */}
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
         <div>
@@ -614,32 +702,45 @@ export default function PricingAdminPage() {
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 max-w-3xl">
             Phí ship = làm tròn 1.000đ của (cước mở cửa + đơn giá km × km) × hệ số dịch vụ × hệ số phụ phí, với hệ số
-            phụ phí = min(trần, 1 + phụ phí cao điểm + phụ phí mưa + phụ phí cung – cầu). Ưu đãi hạng doanh nghiệp và phí
-            nền tảng tính riêng ở bước sau, không chỉnh ở đây.
+            phụ phí = min(trần, 1 + phụ phí cao điểm + phụ phí mưa + phụ phí cung – cầu). Ưu đãi hạng doanh nghiệp, phí
+            nền tảng và phí hoàn sửa ở tab “Ưu đãi &amp; phí theo hạng”.
           </p>
         </div>
         <div className="flex gap-2 flex-shrink-0">
-          <button
-            onClick={() => setDraft(toDraft(view.effective))}
-            disabled={changes.length === 0 && !localError}
-            className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
-          >
-            Bỏ chỉnh sửa
-          </button>
-          <button
-            onClick={() => setDialog('reset')}
-            disabled={!view.overridden && !view.overrideError}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
-          >
-            <ArrowCounterClockwise size={16} /> Khôi phục mặc định
-          </button>
-          <button
-            onClick={() => setDialog('save')}
-            disabled={!canSave}
-            className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <CheckCircle size={16} weight="bold" /> Lưu bảng giá
-          </button>
+          {mode === 'view' ? (
+            <>
+              <button
+                onClick={() => openSchedule('reset')}
+                disabled={!view.overridden && !view.overrideError}
+                className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
+              >
+                <ArrowCounterClockwise size={16} /> Khôi phục mặc định
+              </button>
+              <button
+                onClick={startEditing}
+                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/10"
+              >
+                <PencilSimple size={16} weight="bold" /> Sửa
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => (changes.length > 0 ? setDialog('discard') : discardEditing())}
+                className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold"
+              >
+                Huỷ
+              </button>
+              <button
+                onClick={() => openSchedule('save')}
+                disabled={!canSave}
+                title={changes.length === 0 ? 'Chưa sửa mục nào so với bảng giá đang áp dụng' : undefined}
+                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <CheckCircle size={16} weight="bold" /> Xác nhận sửa
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -665,18 +766,82 @@ export default function PricingAdminPage() {
         <span>Phiên bản: {view.version}</span>
       </div>
 
-      {validationError && (
+      {view.pending && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-center gap-2 font-bold text-base">
+              <CalendarCheck size={22} />
+              Thay đổi đang chờ: áp dụng từ 00:00 ngày {formatDay(view.pending.effectiveAt)} (còn{' '}
+              {daysUntil(view.pending.effectiveAt)} ngày)
+            </div>
+            <button
+              onClick={() => {
+                setReason('');
+                setDialog('cancel');
+              }}
+              disabled={mode === 'edit'}
+              className="rounded-xl border border-amber-400 px-3 py-1.5 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-900/40 disabled:opacity-40"
+            >
+              Huỷ thay đổi
+            </button>
+          </div>
+          <div className="space-y-1">
+            {view.pending.changes.length === 0 && <div>Quay về bảng giá mặc định.</div>}
+            {view.pending.changes.map((change) => (
+              <div key={change.field}>
+                <span className="font-semibold">{change.label}:</span>{' '}
+                <span className="line-through opacity-70">{formatFieldValue(change.field, change.before)}</span> →{' '}
+                <b>{formatFieldValue(change.field, change.after)}</b>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs opacity-90">
+            <span>Lý do: {view.pending.reason || '—'}</span>
+            <span>
+              Người hẹn: {view.pending.createdByName || '—'} lúc {formatDateTime(view.pending.createdAt)}
+            </span>
+            <span className="flex items-center gap-1">
+              <BellRinging size={14} />
+              {view.pending.notices?.SCHEDULED
+                ? `Đã báo DN + tài xế lúc ${formatDateTime(view.pending.notices.SCHEDULED)}`
+                : 'Đang gửi thông báo…'}
+              {view.pending.notices?.REMINDER && ` · đã nhắc lúc ${formatDateTime(view.pending.notices.REMINDER)}`}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {mode === 'edit' ? (
+        <div className="flex gap-2 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+          <PencilSimple size={20} className="flex-shrink-0" />
+          <span>
+            <b>Đang sửa.</b> Chưa có gì thay đổi cho tới khi bấm “Xác nhận sửa” và xác nhận lần nữa trong hộp kiểm tra. Giá mới
+            áp dụng sớm nhất sau {view.noticeDays} ngày.
+            {view.pending && ' Xác nhận sẽ thay thế thay đổi đang chờ (có thông báo huỷ thay đổi cũ).'}
+          </span>
+        </div>
+      ) : (
+        <div className="flex gap-2 rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 p-4 text-sm text-slate-600 dark:text-slate-300">
+          <Info size={20} className="flex-shrink-0 text-slate-400" />
+          <span>
+            Đang xem bảng giá đang áp dụng. Bấm <b>Sửa</b> để soạn thay đổi; thay đổi phải báo trước ít nhất{' '}
+            {view.noticeDays} ngày và được thông báo cho doanh nghiệp, tài xế qua chuông và thông báo đẩy.
+          </span>
+        </div>
+      )}
+
+      {mode === 'edit' && validationError && (
         <div className="flex gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           <WarningOctagon size={20} className="flex-shrink-0" />
           <span>
-            <b>Chưa lưu được:</b> {validationError.message}
+            <b>Chưa xác nhận được:</b> {validationError.message}
           </span>
         </div>
       )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
-        {/* Biểu mẫu */}
-        <div className="space-y-4">
+        {/* Biểu mẫu — chỉ nhập được ở chế độ sửa */}
+        <fieldset disabled={mode === 'view'} className={`space-y-4 min-w-0 ${mode === 'view' ? 'opacity-80' : ''}`}>
           <div className="grid gap-4 md:grid-cols-2">
             <Section
               title="Cước mở cửa"
@@ -841,7 +1006,7 @@ export default function PricingAdminPage() {
               onChange={(rows) => setField('demandTiers', rows)}
             />
           </Section>
-        </div>
+        </fieldset>
 
         {/* Xem trước */}
         <div className="space-y-4">
@@ -916,7 +1081,7 @@ export default function PricingAdminPage() {
             </div>
             <p className="text-[11px] leading-relaxed text-slate-400">
               Giá trước ưu đãi hạng doanh nghiệp. “Hiện tại” là bảng giá đang áp dụng cho báo giá mới; “Sau khi đổi” là
-              bảng giá bạn đang nhập (chưa lưu).
+              bảng giá đang soạn (chưa xác nhận).
             </p>
             {LOCKED_PRICE_NOTE}
           </div>
@@ -957,13 +1122,14 @@ export default function PricingAdminPage() {
                     <td className="px-5 py-3 whitespace-nowrap">
                       <span
                         className={`rounded-full px-2 py-0.5 font-semibold ${
-                          entry.action === 'RESET'
-                            ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                            : 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
+                          (HISTORY_ACTIONS[entry.action] ?? HISTORY_ACTIONS.UPDATE).className
                         }`}
                       >
-                        {entry.action === 'RESET' ? 'Khôi phục mặc định' : 'Sửa bảng giá'}
+                        {(HISTORY_ACTIONS[entry.action] ?? HISTORY_ACTIONS.UPDATE).label}
                       </span>
+                      {entry.effectiveAt && (
+                        <div className="mt-1 text-[10px] text-slate-400">áp dụng từ {formatDay(entry.effectiveAt)}</div>
+                      )}
                     </td>
                     <td className="px-5 py-3 space-y-1">
                       {entry.changes.length === 0 && <span className="text-slate-400">Không đổi giá trị nào</span>}
@@ -984,15 +1150,20 @@ export default function PricingAdminPage() {
         )}
       </div>
 
-      {dialog && (
+      {(dialog === 'save' || dialog === 'reset') && (
         <ConfirmDialog
-          title={dialog === 'save' ? 'Lưu bảng giá mới?' : 'Khôi phục bảng giá mặc định?'}
-          confirmLabel={dialog === 'save' ? 'Lưu và áp dụng ngay' : 'Khôi phục'}
+          title={dialog === 'save' ? 'Xác nhận sửa bảng giá' : 'Xác nhận khôi phục bảng giá mặc định'}
+          confirmLabel="Xác nhận và gửi thông báo"
           busy={isSubmitting}
+          disabled={!reasonOk || !dateOk}
           onCancel={closeDialog}
           onConfirm={() => void submit()}
         >
-          {LOCKED_PRICE_NOTE}
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Kiểm tra lại từng mục. Sau khi xác nhận, bảng giá <b>không đổi ngay</b> mà được hẹn áp dụng từ ngày bạn chọn;
+            doanh nghiệp và tài xế được báo ngay, nhắc lại {view.reminderDays} ngày trước và vào ngày áp dụng.
+            {view.pending && ' Thay đổi đang chờ hiện tại sẽ bị huỷ và thay bằng thay đổi này.'}
+          </p>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 text-sm">
             {(dialog === 'save' ? changes : resetChanges).map((change) => (
               <div key={change.field} className="grid grid-cols-[10rem_1fr] gap-3 px-4 py-2">
@@ -1007,8 +1178,42 @@ export default function PricingAdminPage() {
               <p className="px-4 py-2 text-slate-500">Bảng giá hiện tại đã trùng với mặc định.</p>
             )}
           </div>
+          {dialog === 'save' && preview && (
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs space-y-1">
+              <div className="font-semibold text-slate-600 dark:text-slate-300">
+                Giá mẫu {distanceKm} km {serviceType} (trước ưu đãi hạng):
+              </div>
+              {SCENARIOS.map((scenario, index) => {
+                const row = preview[index];
+                if (!row?.proposed) return null;
+                return (
+                  <div key={scenario.label} className="flex justify-between gap-3">
+                    <span className="text-slate-500">{scenario.label}</span>
+                    <span className="font-mono">
+                      {formatVnd(row.current.shippingFee)} → <b>{formatVnd(row.proposed.shippingFee)}</b>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <label className="block text-xs font-semibold text-slate-500">
-            Lý do thay đổi (không bắt buộc, lưu vào lịch sử)
+            Ngày áp dụng (từ 00:00 giờ Việt Nam, sớm nhất {formatDay(view.minimumEffectiveAt)})
+            <input
+              type="date"
+              value={effectiveDate}
+              min={minimumDate}
+              onChange={(event) => setEffectiveDate(event.target.value)}
+              className={`mt-1 ${inputClass} max-w-[14rem] ${dateOk ? '' : 'border-rose-400'}`}
+            />
+            {!dateOk && (
+              <span className="mt-1 block text-rose-600">
+                Phải báo trước ít nhất {view.noticeDays} ngày: chọn từ {formatDay(view.minimumEffectiveAt)} trở đi.
+              </span>
+            )}
+          </label>
+          <label className="block text-xs font-semibold text-slate-500">
+            Lý do thay đổi (bắt buộc, gửi kèm thông báo cho doanh nghiệp và tài xế)
             <textarea
               value={reason}
               onChange={(event) => setReason(event.target.value)}
@@ -1018,6 +1223,63 @@ export default function PricingAdminPage() {
               placeholder="VD: Giá xăng tăng, điều chỉnh đơn giá km"
             />
           </label>
+          <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-100 space-y-1">
+            <div className="flex items-center gap-1.5 font-bold">
+              <BellRinging size={14} /> Thông báo sẽ gửi (chuông, thông báo đẩy)
+            </div>
+            <div>
+              <b>Tiêu đề:</b> Bảng giá cước thay đổi từ {effectiveDate ? formatDay(`${effectiveDate}T00:00:00+07:00`) : '…'}
+            </div>
+            <div>
+              <b>Nội dung:</b> từng mục cũ → mới ở trên{reasonOk ? `, lý do “${reason.trim()}”` : ''}, và ví dụ giá theo hạng
+              của người nhận: doanh nghiệp thấy phí ship sau giảm cước theo hạng, tài xế thấy thu nhập sau phí nền tảng theo
+              hạng.
+            </div>
+            <div>
+              <b>Người nhận:</b> mọi doanh nghiệp không bị khoá và mọi tài xế đã duyệt hồ sơ.
+            </div>
+          </div>
+          {LOCKED_PRICE_NOTE}
+        </ConfirmDialog>
+      )}
+
+      {dialog === 'cancel' && view.pending && (
+        <ConfirmDialog
+          title={`Huỷ thay đổi áp dụng từ ${formatDay(view.pending.effectiveAt)}?`}
+          confirmLabel="Huỷ thay đổi và gửi thông báo"
+          busy={isSubmitting}
+          disabled={!reasonOk}
+          onCancel={closeDialog}
+          onConfirm={() => void submit()}
+        >
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Bảng giá hiện hành giữ nguyên. Doanh nghiệp và tài xế đã được báo về thay đổi này sẽ nhận thông báo huỷ.
+          </p>
+          <label className="block text-xs font-semibold text-slate-500">
+            Lý do huỷ (bắt buộc, gửi kèm thông báo)
+            <textarea
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              maxLength={200}
+              rows={3}
+              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-transparent p-3 text-sm outline-none focus:border-blue-500"
+              placeholder="VD: Nhập nhầm đơn giá"
+            />
+          </label>
+        </ConfirmDialog>
+      )}
+
+      {dialog === 'discard' && (
+        <ConfirmDialog
+          title="Bỏ các chỉnh sửa chưa xác nhận?"
+          confirmLabel="Bỏ chỉnh sửa"
+          busy={false}
+          onCancel={closeDialog}
+          onConfirm={discardEditing}
+        >
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Bạn đã sửa {changes.length} mục. Bảng giá đang áp dụng không bị ảnh hưởng.
+          </p>
         </ConfirmDialog>
       )}
     </div>

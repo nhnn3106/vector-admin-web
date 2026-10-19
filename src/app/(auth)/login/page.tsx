@@ -8,8 +8,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@/store/store';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
-import { useLoginMutation, useSocialLoginMutation } from '@/features/auth/api/authApi';
-import { GoogleLogin } from '@react-oauth/google';
+import { useLoginMutation } from '@/features/auth/api/authApi';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,7 +36,6 @@ export default function LoginPage() {
   }, []);
 
   const [login, { isLoading, error }] = useLoginMutation();
-  const [socialLogin, { isLoading: isSocialLoading }] = useSocialLoginMutation();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,24 +50,6 @@ export default function LoginPage() {
       }
     } catch (err) {
       console.error('Login failed:', err);
-    }
-  };
-
-  const handleGoogleSuccess = async (credentialResponse: any) => {
-    if (credentialResponse.credential) {
-      try {
-        const result = await socialLogin({
-          token: credentialResponse.credential,
-          provider: 'GOOGLE',
-        }).unwrap();
-
-        if (result && (!result.status || (result.status >= 200 && result.status < 300))) {
-          router.push('/dashboard');
-          return;
-        }
-      } catch (err) {
-        console.log('Social login failed:', err);
-      }
     }
   };
 
@@ -117,7 +97,7 @@ export default function LoginPage() {
 
               <Input
                 type="text"
-                placeholder="Phone Number or Email"
+                placeholder="Phone Number"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -150,7 +130,7 @@ export default function LoginPage() {
                   {/* 403 = tài khoản bị admin khoá: iam trả sẵn lý do bằng tiếng Việt. */}
                   {'status' in error && error.status === 403 && (error.data as { message?: string } | undefined)?.message
                     ? (error.data as { message: string }).message
-                    : 'Login failed. Please check your credentials.'}
+                    : 'Login failed. Please check your phone number and password.'}
                 </div>
               )}
 
@@ -158,28 +138,6 @@ export default function LoginPage() {
                 {isLoading ? 'Logging in...' : 'Log In'}
               </Button>
             </form>
-
-            <div className="mt-6">
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-300" />
-                </div>
-                <div className="relative flex justify-center text-sm">
-                  <span className="bg-surface-main px-2 text-gray-500">Or continue with</span>
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-center">
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  // ux_mode='redirect'
-                  onError={() => {
-                    console.error('Google Login Failed');
-                  }}
-                  useOneTap
-                />
-              </div>
-            </div>
 
             <div className="mt-8 text-center text-sm text-slate-body">
               Chưa có tài khoản doanh nghiệp? <Link href="/register-business" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">Đăng ký miễn phí</Link>

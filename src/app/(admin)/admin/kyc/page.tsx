@@ -211,7 +211,7 @@ export default function KycApprovalsPage() {
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
                   <th className="px-6 py-4">Tên Doanh Nghiệp</th>
                   <th className="px-6 py-4">Mã Số Thuế</th>
-                  <th className="px-6 py-4">Email / SĐT</th>
+                  <th className="px-6 py-4">SĐT</th>
                   <th className="px-6 py-4">Trạng Thái</th>
                   <th className="px-6 py-4 text-center">Hành Động</th>
                 </tr>
@@ -252,7 +252,6 @@ export default function KycApprovalsPage() {
                         {enterprise.taxCode}
                       </td>
                       <td className="px-6 py-4 text-slate-500">
-                        <p>{enterprise.email}</p>
                         <p>{enterprise.phoneNumber}</p>
                       </td>
                       <td className="px-6 py-4">
@@ -473,8 +472,8 @@ export default function KycApprovalsPage() {
                       <p className="font-bold text-slate-800 dark:text-slate-200">{selectedDriver.fullName}</p>
                     </div>
                     <div>
-                      <p className="text-slate-500 text-xs font-semibold">SĐT / EMAIL</p>
-                      <p className="text-slate-800 dark:text-slate-200">{selectedDriver.phoneNumber} / {selectedDriver.email}</p>
+                      <p className="text-slate-500 text-xs font-semibold">SĐT</p>
+                      <p className="text-slate-800 dark:text-slate-200">{selectedDriver.phoneNumber}</p>
                     </div>
                   </div>
                   

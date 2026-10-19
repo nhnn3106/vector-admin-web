@@ -23,7 +23,8 @@ export default function ForgotPasswordPage() {
   const [resetPassword, { isLoading: isResetting }] = useResetPasswordMutation();
   const [isSendingSms, setIsSendingSms] = useState(false);
   const [isConfirmingSms, setIsConfirmingSms] = useState(false);
-  // Phone numbers are verified by Firebase (it sends the SMS); emails still get a code from iam-service.
+  // Phone numbers are verified by Firebase (it sends the SMS). Businesses and drivers no longer
+  // have an email; the email branch stays only for admin accounts with a verified email.
   const phoneConfirmationRef = useRef<ConfirmationResult | null>(null);
   const isPhone = isPhoneNumber(username);
 
@@ -102,7 +103,7 @@ export default function ForgotPasswordPage() {
             </h1>
             <p className="text-xs text-slate-body">
               {step === 'request'
-                ? 'Enter your email address or phone number to receive a verification code.'
+                ? 'Enter your phone number to receive a verification code by SMS.'
                 : step === 'reset'
                   ? 'Enter the code we sent and choose a new password.'
                   : 'Your account is ready to use again.'}
@@ -114,7 +115,7 @@ export default function ForgotPasswordPage() {
 
           {step === 'request' && (
             <form onSubmit={handleRequest} className="flex flex-col gap-4">
-              <Input type="text" placeholder="Phone number or email" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
+              <Input type="text" placeholder="Phone number" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
               <Button type="submit" fullWidth disabled={isSending || isSendingSms} className="mt-2 py-3">
                 {isSending || isSendingSms ? 'Sending code...' : 'Send verification code'}
               </Button>

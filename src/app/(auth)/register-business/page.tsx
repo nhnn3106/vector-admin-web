@@ -1,13 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
-import { CheckCircle, Building, Mail, Phone, Lock, FileText, ArrowLeft, MapPin } from 'lucide-react';
-import { useRegisterEnterpriseMutation, useCheckUserExistsMutation } from '@/features/auth/api/authApi';
+import { CheckCircle, Building, Phone, Lock, FileText, ArrowLeft, MapPin, ShieldCheck } from 'lucide-react';
+import type { ConfirmationResult } from 'firebase/auth';
+import {
+  useRegisterEnterpriseMutation,
+  useCheckUserExistsMutation,
+  useVerifyRegistrationPhoneMutation,
+} from '@/features/auth/api/authApi';
+import { confirmPhoneCode, sendPhoneCode } from '@/lib/firebasePhoneAuth';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { API_CONFIG } from '@/config/api';
 
@@ -18,15 +24,27 @@ export default function RegisterBusinessPage() {
   const router = useRouter();
   const [registerEnterprise] = useRegisterEnterpriseMutation();
   const [checkUserExists, { isLoading: isCheckingExists }] = useCheckUserExistsMutation();
+  const [verifyRegistrationPhone] = useVerifyRegistrationPhoneMutation();
 
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
 
   // Step 1: Account
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  // Xác minh SĐT qua SMS (Firebase) như đăng ký tài xế. Token chỉ hợp lệ cho đúng số
+  // đã xác minh — sửa số thì phải xác minh lại.
+  const [isEnteringCode, setIsEnteringCode] = useState(false);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [isSendingCode, setIsSendingCode] = useState(false);
+  const [isVerifyingCode, setIsVerifyingCode] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [phoneVerificationToken, setPhoneVerificationToken] = useState<string | null>(null);
+  const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
+  const phoneConfirmationRef = useRef<ConfirmationResult | null>(null);
+  const isPhoneVerified = !!phoneVerificationToken && verifiedPhone === phoneNumber.trim();
 
   // Step 2: Business
   const [companyLegalName, setCompanyLegalName] = useState('');
@@ -44,7 +62,6 @@ export default function RegisterBusinessPage() {
     if (!phoneNumber) newErrors.phoneNumber = 'Vui lòng nhập số điện thoại';
     else if (!/^(0|\+84)[3|5|7|8|9][0-9]{8}$/.test(phoneNumber)) newErrors.phoneNumber = 'Số điện thoại không hợp lệ';
 
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) newErrors.email = 'Email không hợp lệ';
 
     if (!password) newErrors.password = 'Vui lòng nhập mật khẩu';
     else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(password)) {
@@ -70,21 +87,64 @@ export default function RegisterBusinessPage() {
     return Object.keys(newErrors).length === 0;
   };
 
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
+
+  const sendVerificationCode = async () => {
+    setIsSendingCode(true);
+    setErrors({});
+    try {
+      phoneConfirmationRef.current = await sendPhoneCode(phoneNumber);
+      setVerificationCode('');
+      setIsEnteringCode(true);
+      setResendCooldown(60);
+    } catch (error: any) {
+      setErrors({ apiError: error?.data?.message || 'Không gửi được mã xác thực, vui lòng thử lại' });
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
+
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(verificationCode)) {
+      setErrors({ verificationCode: 'Vui lòng nhập đủ 6 số' });
+      return;
+    }
+    setIsVerifyingCode(true);
+    setErrors({});
+    try {
+      const firebaseIdToken = await confirmPhoneCode(phoneConfirmationRef.current, verificationCode);
+      const res = await verifyRegistrationPhone({ firebaseIdToken }).unwrap();
+      if (!res.data?.phoneVerificationToken) throw { data: { message: res.message } };
+      setPhoneVerificationToken(res.data.phoneVerificationToken);
+      setVerifiedPhone(phoneNumber.trim());
+      setIsEnteringCode(false);
+      setStep(2);
+    } catch (error: any) {
+      setErrors({ verificationCode: error?.data?.message || 'Xác minh không thành công, vui lòng thử lại' });
+    } finally {
+      setIsVerifyingCode(false);
+    }
+  };
+
   const handleNextStep = async (e: React.FormEvent) => {
     e.preventDefault();
     if (step === 1) {
       if (validateStep1()) {
         try {
-          const res = await checkUserExists({ phoneNumber, email: email || undefined }).unwrap();
+          const res = await checkUserExists({ phoneNumber }).unwrap();
           if (res && res.status === 200) {
-            setStep(2);
+            if (isPhoneVerified) setStep(2);
+            else await sendVerificationCode();
           }
         } catch (error: any) {
           if (error.data?.message) {
             if (error.data.message.includes('Số điện thoại')) {
               setErrors(prev => ({ ...prev, phoneNumber: error.data.message }));
-            } else if (error.data.message.includes('Email')) {
-              setErrors(prev => ({ ...prev, email: error.data.message }));
             } else {
               setErrors(prev => ({ ...prev, apiError: error.data.message }));
             }
@@ -141,8 +201,8 @@ export default function RegisterBusinessPage() {
 
       // 3. Prepare data
       const registerData = {
-        email: email.trim(),
         phoneNumber: phoneNumber.trim(),
+        phoneVerificationToken: phoneVerificationToken ?? '',
         password: password,
         companyLegalName: companyLegalName.trim(),
         taxCode: taxCode.trim(),
@@ -161,7 +221,16 @@ export default function RegisterBusinessPage() {
     } catch (error: any) {
       console.error(error);
       setIsLoading(false);
-      setErrors({ apiError: error?.data?.message || error.message || 'Có lỗi xảy ra, vui lòng thử lại' });
+      const message: string = error?.data?.message || error.message || 'Có lỗi xảy ra, vui lòng thử lại';
+      // Token xác minh hết hạn (1 giờ) hoặc không khớp số: quay lại bước 1 xác minh lại.
+      if (message.includes('chưa được xác minh')) {
+        setPhoneVerificationToken(null);
+        setVerifiedPhone(null);
+        setStep(1);
+        setErrors({ phoneNumber: message });
+        return;
+      }
+      setErrors({ apiError: message });
     }
   };
 
@@ -216,7 +285,11 @@ export default function RegisterBusinessPage() {
               <>
                 <h1 className="text-xl font-bold text-slate-heading mt-2">Đăng ký Doanh nghiệp</h1>
                 <p className="text-slate-body text-xs text-center">
-                  {step === 1 ? 'Bước 1: Thông tin tài khoản đăng nhập' : 'Bước 2: Hồ sơ doanh nghiệp'}
+                  {step === 2
+                    ? 'Bước 2: Hồ sơ doanh nghiệp'
+                    : isEnteringCode
+                      ? 'Bước 1: Xác minh số điện thoại'
+                      : 'Bước 1: Thông tin tài khoản đăng nhập'}
                 </p>
                 {/* Step indicators */}
                 <div className="flex items-center gap-2 mt-2">
@@ -228,7 +301,60 @@ export default function RegisterBusinessPage() {
           </div>
 
           <div className="overflow-y-auto flex-1 no-scrollbar">
-            {step === 1 && (
+            {step === 1 && isEnteringCode && (
+              <form onSubmit={handleVerifyCode} className="flex flex-col gap-4 animate-[fadeIn_0.3s_ease-out] px-1 pb-1">
+                <p className="text-sm text-slate-body text-center">
+                  Mã xác thực 6 số đã được gửi qua SMS tới <strong className="text-slate-heading">{phoneNumber}</strong>.
+                </p>
+                <div className="flex flex-col gap-1">
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="Nhập mã xác thực *"
+                    value={verificationCode}
+                    onChange={(e) => {
+                      setVerificationCode(e.target.value.replace(/\D/g, ''));
+                      if (errors.verificationCode) setErrors(prev => ({...prev, verificationCode: ''}));
+                    }}
+                    hasError={!!errors.verificationCode}
+                    leftAddon={<ShieldCheck size={18} className="text-slate-muted" />}
+                  />
+                  {errors.verificationCode && <span className="text-red-500 text-xs ml-1">{errors.verificationCode}</span>}
+                </div>
+
+                {errors.apiError && (
+                  <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm text-center">
+                    {errors.apiError}
+                  </div>
+                )}
+
+                <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isVerifyingCode}>
+                  {isVerifyingCode ? 'Đang xác minh...' : 'Xác minh và tiếp tục'}
+                </Button>
+
+                <div className="flex items-center justify-between text-sm">
+                  <button
+                    type="button"
+                    onClick={() => { setIsEnteringCode(false); setErrors({}); }}
+                    className="bg-transparent border-none cursor-pointer text-slate-muted hover:text-primary-blue transition-colors"
+                  >
+                    Đổi số điện thoại
+                  </button>
+                  <button
+                    type="button"
+                    onClick={sendVerificationCode}
+                    disabled={resendCooldown > 0 || isSendingCode}
+                    className="bg-transparent border-none cursor-pointer text-primary-blue font-medium disabled:text-slate-muted disabled:cursor-default"
+                  >
+                    {isSendingCode ? 'Đang gửi...' : resendCooldown > 0 ? `Gửi lại mã (${resendCooldown}s)` : 'Gửi lại mã'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {step === 1 && !isEnteringCode && (
               <form onSubmit={handleNextStep} className="flex flex-col gap-4 animate-[fadeIn_0.3s_ease-out] px-1 pb-1">
                 <div className="flex flex-col gap-1">
                   <Input
@@ -241,23 +367,13 @@ export default function RegisterBusinessPage() {
                     }}
                     hasError={!!errors.phoneNumber}
                     leftAddon={<Phone size={18} className="text-slate-muted" />}
+                    rightAddon={isPhoneVerified ? (
+                      <span className="flex items-center gap-1 text-xs font-medium text-green-600">
+                        <ShieldCheck size={14} /> Đã xác minh
+                      </span>
+                    ) : undefined}
                   />
                   {errors.phoneNumber && <span className="text-red-500 text-xs ml-1">{errors.phoneNumber}</span>}
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <Input
-                    type="email"
-                    placeholder="Email liên hệ (Tuỳ chọn)"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (errors.email) setErrors(prev => ({...prev, email: ''}));
-                    }}
-                    hasError={!!errors.email}
-                    leftAddon={<Mail size={18} className="text-slate-muted" />}
-                  />
-                  {errors.email && <span className="text-red-500 text-xs ml-1">{errors.email}</span>}
                 </div>
 
                 <div className="flex flex-col gap-1">
@@ -289,10 +405,10 @@ export default function RegisterBusinessPage() {
                     {errors.apiError}
                   </div>
                 )}
-                <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isCheckingExists}>
-                  {isCheckingExists ? 'Đang kiểm tra...' : (
+                <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isCheckingExists || isSendingCode}>
+                  {isCheckingExists ? 'Đang kiểm tra...' : isSendingCode ? 'Đang gửi mã xác thực...' : isPhoneVerified ? (
                     <>Tiếp tục <span className="ml-2">→</span></>
-                  )}
+                  ) : 'Gửi mã xác thực SMS'}
                 </Button>
               </form>
             )}

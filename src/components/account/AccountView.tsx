@@ -271,13 +271,16 @@ export function AccountView() {
 
       {/* Right column: contact info + enterprise */}
       <div className="flex flex-col gap-6">
-        <ContactChangeCard
-          type="email"
-          currentValue={profile.email}
-          verified={profile.emailVerified}
-          onRequestChange={(newEmail) => requestEmailChange({ newEmail }).unwrap()}
-          onConfirmChange={(newEmail, otp) => confirmEmailChange({ newEmail, otp }).unwrap()}
-        />
+        {/* Tài xế và doanh nghiệp không dùng email (2026-10-17); chỉ admin còn đăng nhập bằng email. */}
+        {!profile.roles.includes('BUSINESS') && (
+          <ContactChangeCard
+            type="email"
+            currentValue={profile.email}
+            verified={profile.emailVerified}
+            onRequestChange={(newEmail) => requestEmailChange({ newEmail }).unwrap()}
+            onConfirmChange={(newEmail, otp) => confirmEmailChange({ newEmail, otp }).unwrap()}
+          />
+        )}
         <ContactChangeCard
           type="phone"
           currentValue={profile.phoneNumber}
