@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -9,7 +10,6 @@ import {
   CheckCircle,
   CircleNotch,
   ClockCounterClockwise,
-  CurrencyCircleDollar,
   Info,
   PencilSimple,
   Plus,
@@ -691,21 +691,13 @@ export default function PricingAdminPage() {
   const resetChanges = diffTables(view.effective, view.defaults);
 
   return (
-    <div className="space-y-6">
-      <PricingTabs />
-      {/* Tiêu đề */}
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
-            <CurrencyCircleDollar size={30} className="text-blue-500" />
-            Bảng Giá Cước
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 max-w-3xl">
-            Phí ship = làm tròn 1.000đ của (cước mở cửa + đơn giá km × km) × hệ số dịch vụ × hệ số phụ phí, với hệ số
-            phụ phí = min(trần, 1 + phụ phí cao điểm + phụ phí mưa + phụ phí cung – cầu). Ưu đãi hạng doanh nghiệp, phí
-            nền tảng và phí hoàn sửa ở tab “Ưu đãi &amp; phí theo hạng”.
-          </p>
-        </div>
+    <PageLayout
+      variant="admin"
+      title="Bảng Giá Cước"
+      description="Phí ship = làm tròn 1.000đ của (cước mở cửa + đơn giá km × km) × hệ số dịch vụ × hệ số phụ phí, với hệ số phụ phí = min(trần, 1 + phụ phí cao điểm + phụ phí mưa + phụ phí cung – cầu). Ưu đãi hạng doanh nghiệp, phí nền tảng và phí hoàn sửa ở tab “Ưu đãi & phí theo hạng”."
+      width="wide"
+      contentClassName="space-y-6"
+      actions={
         <div className="flex gap-2 flex-shrink-0">
           {mode === 'view' ? (
             <>
@@ -742,7 +734,9 @@ export default function PricingAdminPage() {
             </>
           )}
         </div>
-      </div>
+      }
+    >
+      <PricingTabs />
 
       {/* Trạng thái */}
       {view.overrideError && (
@@ -1282,6 +1276,6 @@ export default function PricingAdminPage() {
           </p>
         </ConfirmDialog>
       )}
-    </div>
+    </PageLayout>
   );
 }

@@ -1,9 +1,10 @@
 'use client';
 
+import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { ArrowClockwise, Gift, Plus } from '@phosphor-icons/react';
+import { ArrowClockwise, Plus } from '@phosphor-icons/react';
 import { AuthGuard } from '../../../../components/auth/AuthGuard';
 import PromotionFormModal from '../../../../components/promotions/PromotionFormModal';
 import {
@@ -45,17 +46,13 @@ function PromotionsContent() {
   }, [load]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-6">
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
-            <Gift className="h-8 w-8 text-pink-500" />
-            Khuyến mãi &amp; Voucher
-          </h1>
-          <p className="mt-1 text-slate-500 dark:text-slate-400">
-            Tạo chương trình phát voucher cho doanh nghiệp theo số đơn hoàn thành, hạng thành viên hoặc phát hàng loạt.
-          </p>
-        </div>
+    <PageLayout
+      variant="admin"
+      title="Khuyến mãi & Voucher"
+      description="Tạo chương trình phát voucher cho doanh nghiệp theo số đơn hoàn thành, hạng thành viên hoặc phát hàng loạt."
+      width="wide"
+      contentClassName="space-y-6"
+      actions={
         <div className="flex gap-2">
           <button type="button" onClick={load} aria-label="Làm mới"
             className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -66,7 +63,8 @@ function PromotionsContent() {
             <Plus size={16} /> Tạo chương trình
           </button>
         </div>
-      </div>
+      }
+    >
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lọc theo trạng thái">
         {FILTERS.map((item) => (
@@ -144,7 +142,7 @@ function PromotionsContent() {
           }}
         />
       )}
-    </div>
+    </PageLayout>
   );
 }
 

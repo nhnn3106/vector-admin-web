@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -280,25 +281,19 @@ export default function AdminUsersPage() {
   const driverOnTrip = fleetDriver?.status === 'BUSY';
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
-            <UsersThree size={32} className="text-blue-500" />
-            Quản Lý Tài Khoản
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Tra cứu doanh nghiệp, tài xế và tài khoản nội bộ; khoá tài khoản vi phạm (đăng xuất ngay khỏi mọi thiết bị) hoặc mở khoá lại.
-          </p>
+    <PageLayout
+      variant="admin"
+      title="Quản Lý Tài Khoản"
+      description="Tra cứu doanh nghiệp, tài xế và tài khoản nội bộ; khoá tài khoản vi phạm (đăng xuất ngay khỏi mọi thiết bị) hoặc mở khoá lại."
+      width="full"
+      contentClassName="space-y-6"
+      actions={data && (
+        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Kết quả</p>
+          <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">{data.totalElements} tài khoản</p>
         </div>
-        {data && (
-          <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Kết quả</p>
-            <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">{data.totalElements} tài khoản</p>
-          </div>
-        )}
-      </div>
+      )}
+    >
 
       {/* Tabs */}
       <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-4 overflow-x-auto">
@@ -839,7 +834,7 @@ export default function AdminUsersPage() {
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </PageLayout>
   );
 }
 

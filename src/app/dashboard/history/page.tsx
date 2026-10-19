@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../components/layout/PageLayout';
 import React, { useEffect, useState } from 'react';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
 import { Search, Filter, Eye, Clock, Truck, CheckCircle, XCircle, FileText, MapPin, Package, DollarSign, X, Ban, Star } from 'lucide-react';
@@ -268,48 +269,44 @@ export default function OrderHistoryPage() {
   };
 
   return (
-    // pt-20: chừa chỗ cho ví + chuông cố định ở góc phải trên (DashboardLayout),
-    // nếu không chúng che mất nút Lọc.
-    <div className="h-full bg-surface-background p-6 pt-20 overflow-y-auto no-scrollbar w-full">
-      <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-heading">Lịch sử đơn hàng</h1>
-            <p className="text-slate-muted mt-1">Theo dõi tất cả đơn hàng vận chuyển của doanh nghiệp</p>
+    // pt-20 của PageLayout chừa chỗ cho ví + chuông cố định ở góc phải trên.
+    <PageLayout
+      variant="business"
+      title="Lịch sử đơn hàng"
+      description="Theo dõi tất cả đơn hàng vận chuyển của doanh nghiệp"
+      contentClassName="space-y-6"
+      actions={
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-muted" />
+            <input
+              type="search"
+              value={keywordInput}
+              onChange={(event) => setKeywordInput(event.target.value)}
+              placeholder="Mã đơn, người nhận, SĐT, địa chỉ..."
+              aria-label="Tìm đơn hàng"
+              className="pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all w-full md:w-72"
+            />
           </div>
-          
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-muted" />
-              <input
-                type="search"
-                value={keywordInput}
-                onChange={(event) => setKeywordInput(event.target.value)}
-                placeholder="Mã đơn, người nhận, SĐT, địa chỉ..."
-                aria-label="Tìm đơn hàng"
-                className="pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all w-full md:w-72"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowFilters((value) => !value)}
-              aria-expanded={showFilters}
-              className={`flex items-center gap-2 px-4 py-2 border rounded-xl transition-colors text-sm font-medium ${
-                showFilters || activeFilterCount > 0
-                  ? 'border-primary-500 bg-primary-50 text-primary-700'
-                  : 'border-border-strong text-slate-heading hover:bg-slate-50'
-              }`}
-            >
-              <Filter className="w-4 h-4" />
-              Lọc
-              {activeFilterCount > 0 && (
-                <span className="rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white">{activeFilterCount}</span>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowFilters((value) => !value)}
+            aria-expanded={showFilters}
+            className={`flex items-center gap-2 px-4 py-2 border rounded-xl transition-colors text-sm font-medium ${
+              showFilters || activeFilterCount > 0
+                ? 'border-primary-500 bg-primary-50 text-primary-700'
+                : 'border-border-strong text-slate-heading hover:bg-slate-50'
+            }`}
+          >
+            <Filter className="w-4 h-4" />
+            Lọc
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white">{activeFilterCount}</span>
+            )}
+          </button>
         </div>
+      }
+    >
 
         {showFilters && (
           <div className="bg-surface-main rounded-2xl border border-border-strong/50 shadow-sm p-4 flex flex-col gap-4 lg:flex-row lg:items-end">
@@ -582,7 +579,6 @@ export default function OrderHistoryPage() {
             </div>
           )}
         </div>
-      </div>
 
       {/* Details Modal Overlay */}
       {selectedOrder && (
@@ -782,6 +778,6 @@ export default function OrderHistoryPage() {
           onCancelled={handleOrderCancelled}
         />
       )}
-    </div>
+    </PageLayout>
   );
 }

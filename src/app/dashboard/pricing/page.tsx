@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarClock, Loader2, Tags, TriangleAlert } from 'lucide-react';
+import { CalendarClock, Loader2, TriangleAlert } from 'lucide-react';
+import { PageLayout } from '../../../components/layout/PageLayout';
 import { authFetch } from '../../../lib/authFetch';
 import { EnterpriseTier, fetchMyEnterpriseTier, formatPercent } from '../../../lib/membership';
 
@@ -138,17 +139,12 @@ export default function BusinessPricingPage() {
   const changedFields = new Set(pricing?.upcoming?.changes.map((change) => change.field) ?? []);
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 md:p-10">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex items-center gap-3">
-          <Tags className="text-rose-500" />
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Bảng giá cước</h1>
-            <p className="text-sm text-slate-500">
-              Giá đang áp dụng và các thay đổi sắp tới. Mọi thay đổi được báo trước ít nhất {pricing?.noticeDays ?? 30} ngày.
-            </p>
-          </div>
-        </div>
+    <PageLayout
+      variant="business"
+      title="Bảng giá cước"
+      description={`Giá đang áp dụng và các thay đổi sắp tới. Mọi thay đổi được báo trước ít nhất ${pricing?.noticeDays ?? 30} ngày.`}
+      contentClassName="space-y-6"
+    >
 
         {error && (
           <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
@@ -297,7 +293,6 @@ export default function BusinessPricingPage() {
             </p>
           </section>
         )}
-      </div>
-    </div>
+    </PageLayout>
   );
 }

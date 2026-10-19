@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../../../components/layout/PageLayout';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -11,7 +12,6 @@ import {
   ClockCounterClockwise,
   Info,
   PencilSimple,
-  Percent,
   WarningOctagon,
   X,
 } from '@phosphor-icons/react';
@@ -346,20 +346,13 @@ export default function FeePolicyAdminPage() {
   const canSave = mode === 'edit' && !!proposed && changes.length > 0 && !localError;
 
   return (
-    <div className="space-y-6">
-      <PricingTabs />
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
-            <Percent size={30} className="text-blue-500" />
-            Ưu Đãi & Phí Theo Hạng
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 max-w-3xl">
-            Doanh nghiệp được giảm cước theo hạng; tài xế được trả trên cước gốc trừ phí nền tảng theo hạng; đơn giao thất bại
-            vì không có người nhận thì doanh nghiệp trả thêm phí hoàn (tỉ lệ trên cước) cho tài xế. Mỗi đơn tính theo mức hiệu
-            lực lúc đặt đơn.
-          </p>
-        </div>
+    <PageLayout
+      variant="admin"
+      title="Ưu Đãi & Phí Theo Hạng"
+      description="Doanh nghiệp được giảm cước theo hạng; tài xế được trả trên cước gốc trừ phí nền tảng theo hạng; đơn giao thất bại vì không có người nhận thì doanh nghiệp trả thêm phí hoàn (tỉ lệ trên cước) cho tài xế. Mỗi đơn tính theo mức hiệu lực lúc đặt đơn."
+      width="wide"
+      contentClassName="space-y-6"
+      actions={
         <div className="flex gap-2 flex-shrink-0">
           {mode === 'view' ? (
             <>
@@ -395,7 +388,9 @@ export default function FeePolicyAdminPage() {
             </>
           )}
         </div>
-      </div>
+      }
+    >
+      <PricingTabs />
 
       {state.pending && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100 space-y-3">
@@ -684,7 +679,7 @@ export default function FeePolicyAdminPage() {
           </p>
         </Dialog>
       )}
-    </div>
+    </PageLayout>
   );
 }
 

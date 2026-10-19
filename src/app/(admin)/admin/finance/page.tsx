@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '../../../../components/layout/PageLayout';
 import React, { useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -292,22 +293,12 @@ function FinanceContent() {
   return (
     <div className="flex flex-col gap-5 h-[calc(100vh-6rem)]">
 
-      {/* ── Header ────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-md shadow-violet-500/30">
-            <Wallet size={20} weight="bold" className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 leading-tight">
-              Ví &amp; Thanh Toán Tài Xế
-            </h1>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-              Số dư ví và lịch sử giao dịch của tài xế
-            </p>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        variant="admin"
+        title="Ví & Thanh Toán Tài Xế"
+        description="Số dư ví và lịch sử giao dịch của tài xế"
+        className="mb-0 flex-shrink-0"
+      />
 
       {/* ── Main Layout ───────────────────────────────────────────────── */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
