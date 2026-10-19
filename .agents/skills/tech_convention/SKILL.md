@@ -43,3 +43,22 @@ This skill establishes the standards for technology, coding practices, and libra
 ## Dispatcher Agent operator reads (2026-10-13)
 
 Dispatch Board renders features/agent/components/DispatcherAgentPanel using store/api/agentApi.ts and hooks/useDispatcherAgent.ts. The existing authenticated RTK baseApi supplies tokens/refresh. GET /v1/agent/cases?limit=5 polls every 15 seconds, with a bounded fetch timeout and no mutation endpoint. types/agent.ts and lib/agentAdvisory.ts define and validate only an operator projection; backend C1 decision/storage contracts are unchanged. Authority-bearing payloads, proposals and invalid snapshots are unavailable, never converted into advisory. The panel has a fixed-height scroll region, loading skeleton, empty/pending/disabled/unavailable/forbidden states, stored timestamp and source manifest identity. It never falls back to DEMO or feeds drag/assignment payloads. Existing demo/card tests remain available. vitest.config.ts supplies the established @ path alias for feature tests. See D:/KLTN/project/acceptance-evidence/agent-runtime-integration-20261013.md; first real UI flow remains pending isolated activation.
+## Human Approval UI (2026-10-18)
+
+AgentVrpProposals renders AgentProposalApproval only for real persisted Decision IDs;
+UI MOCK never mounts mutation controls. Existing authenticated RTK Query supplies
+POST/GET on /v1/dispatch/agent-proposals/:proposalId/approval. The UI uses the approved
+reference-only DTO, confirmation that APPROVE creates OFFERED (not ASSIGNED), an
+optional rejection reason, TTL/current-state gates, loading/errors, actor-scoped
+receipt readback and current offer status. Server RBAC/revalidation remains the
+security boundary. sessionStorage retains each action's UUID and original payload
+across remount/reload/timeouts; readback precedes retries and follows POST. Corrupt
+storage or invalid response references fail closed. No frontend-inferred success.
+
+Development-only AGENT_E2E_GATEWAY_URL=http://127.0.0.1:18080 selects isolated Gateway
+rewrites. NEXT_PUBLIC_AGENT_E2E_REALM=agent-e2e labels the UI and selects matching
+socket origin. Both are ignored in production, default routing is unchanged, and
+local values live in ignored .env.local. Gateway test bootstrap rejects non-E2E
+business routes; only auth-session endpoints share local IAM. A visible link above
+the Dispatch search scrolls to #dispatcher-agent. This is real backend testing,
+not agentUiMock. Browser interaction evidence is reported separately from tests.

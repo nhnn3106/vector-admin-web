@@ -3,6 +3,7 @@ import { setCredentials, logout } from '@/features/auth/store/authSlice';
 import type { RootState } from '../store';
 import type { AuthResponse, TokenResponse } from '@/features/auth/types';
 import { API_CONFIG } from '@/config/api';
+import { agentUiMockBlocksWrite } from '@/lib/agentUiMock';
 
 const baseQuery = fetchBaseQuery({ 
   baseUrl: API_CONFIG.apiBaseUrl,
@@ -30,6 +31,9 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
   api,
   extraOptions
 ) => {
+  if (agentUiMockBlocksWrite(typeof args === 'string' ? 'GET' : args.method ?? 'GET')) {
+    return { error: { status: 'CUSTOM_ERROR', error: 'UI_MOCK_READ_ONLY', data: { message: 'Business writes are disabled during Agent UI mock testing.' } } };
+  }
   let result = await baseQuery(args, api, extraOptions);
 
   if (result.error && result.error.status === 401) {
