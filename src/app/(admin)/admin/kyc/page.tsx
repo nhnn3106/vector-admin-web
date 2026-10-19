@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -8,7 +9,7 @@ import {
   useVerifyKycDriverMutation,
   useVerifyKycEnterpriseMutation,
 } from '@/store/api/iamApi';
-import { ShieldCheck, Check, X, Eye, User, Buildings, IdentificationCard, Truck, ArrowSquareOut } from '@phosphor-icons/react';
+import { Check, X, Eye, User, Buildings, IdentificationCard, Truck, ArrowSquareOut } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import type { VerifyStatus } from '../../../../types/iam';
 
@@ -144,19 +145,13 @@ export default function KycApprovalsPage() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-3">
-            <ShieldCheck size={32} className="text-blue-500" />
-            Kiểm Duyệt KYC (Onboarding & Approvals)
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Xác minh hồ sơ pháp lý doanh nghiệp và hồ sơ tài xế (danh tính + xe tự khai) trong một lượt duyệt.
-          </p>
-        </div>
-      </div>
+    <PageLayout
+      variant="admin"
+      title="Kiểm Duyệt KYC"
+      description="Xác minh hồ sơ pháp lý doanh nghiệp và hồ sơ tài xế (danh tính + xe tự khai) trong một lượt duyệt."
+      width="full"
+      contentClassName="space-y-8"
+    >
 
       {/* Tabs */}
       <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-4 overflow-x-auto">
@@ -591,6 +586,6 @@ export default function KycApprovalsPage() {
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </PageLayout>
   );
 }

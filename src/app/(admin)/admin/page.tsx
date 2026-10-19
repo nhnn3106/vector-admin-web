@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '../../../components/layout/PageLayout';
 import React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -64,13 +65,13 @@ export default function AdminOverview() {
       className="space-y-8"
     >
       {/* Header Banner */}
-      <motion.div variants={itemVariants} className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
-          Tổng Quan Nguồn Lực & Tài Sản (Fleet Asset Dashboard)
-        </h1>
-        <p className="text-slate-500 dark:text-slate-400 text-sm max-w-[75ch]">
-          Hệ thống theo dõi sức khỏe đội xe, trạng thái khả dụng của tài xế, thẩm định hồ sơ đăng ký KYC mới và xử lý sự cố phương tiện.
-        </p>
+      <motion.div variants={itemVariants}>
+        <PageHeader
+          variant="admin"
+          title="Tổng Quan Nguồn Lực & Tài Sản"
+          description="Hệ thống theo dõi sức khỏe đội xe, trạng thái khả dụng của tài xế, thẩm định hồ sơ đăng ký KYC mới và xử lý sự cố phương tiện."
+          className="mb-0"
+        />
       </motion.div>
 
       {/* Resource KPI Metrics */}

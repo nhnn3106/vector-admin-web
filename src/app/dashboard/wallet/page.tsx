@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../components/layout/PageLayout';
 import React, { useMemo, useState } from 'react';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
 import {
@@ -162,13 +163,11 @@ export default function EnterpriseWalletPage() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar p-6 lg:p-8">
-      <header className="mb-6">
-        <h1 className="text-xl font-bold text-slate-800">Ví Doanh Nghiệp</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Nạp tiền trước để đơn được điều phối ngay khi tạo, không phải chờ đối soát.
-        </p>
-      </header>
+    <PageLayout
+      variant="business"
+      title="Ví Doanh Nghiệp"
+      description="Nạp tiền trước để đơn được điều phối ngay khi tạo, không phải chờ đối soát."
+    >
 
       {/* Số dư */}
       <section className="grid gap-4 sm:grid-cols-2 mb-8">
@@ -320,7 +319,7 @@ export default function EnterpriseWalletPage() {
           )}
         </section>
       </div>
-    </div>
+    </PageLayout>
   );
 }
 

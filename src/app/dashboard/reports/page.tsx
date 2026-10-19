@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../components/layout/PageLayout';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
@@ -281,73 +282,72 @@ export default function ReportsPage() {
   const invalidRange = fromDate > toDate;
 
   return (
-    // pt-20: chừa chỗ cho ví + chuông cố định ở góc phải trên (DashboardLayout).
-    <div className="h-full overflow-y-auto no-scrollbar bg-surface-background p-6 pt-20">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-heading">Báo cáo</h1>
-            <p className="mt-1 text-slate-muted">Hiệu quả giao hàng và chi phí vận chuyển của doanh nghiệp</p>
+    <PageLayout
+      variant="business"
+      title="Báo cáo"
+      description="Hiệu quả giao hàng và chi phí vận chuyển của doanh nghiệp"
+      contentClassName="space-y-6"
+      actions={
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="flex rounded-xl border border-border-strong bg-white p-1">
+            {PRESETS.map((preset) => (
+              <button
+                key={preset.days}
+                type="button"
+                onClick={() => {
+                  setFromDate(daysAgo(preset.days - 1));
+                  setToDate(toIsoDate(new Date()));
+                }}
+                aria-pressed={activePreset === preset.days}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  activePreset === preset.days ? 'bg-primary-600 text-white' : 'text-slate-body hover:bg-slate-50'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
           </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="flex rounded-xl border border-border-strong bg-white p-1">
-              {PRESETS.map((preset) => (
-                <button
-                  key={preset.days}
-                  type="button"
-                  onClick={() => {
-                    setFromDate(daysAgo(preset.days - 1));
-                    setToDate(toIsoDate(new Date()));
-                  }}
-                  aria-pressed={activePreset === preset.days}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                    activePreset === preset.days ? 'bg-primary-600 text-white' : 'text-slate-body hover:bg-slate-50'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-            <input
-              type="date"
-              value={fromDate}
-              max={toDate}
-              onChange={(event) => setFromDate(event.target.value)}
-              aria-label="Từ ngày"
-              className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-            />
-            <span className="pb-2 text-slate-muted">–</span>
-            <input
-              type="date"
-              value={toDate}
-              min={fromDate}
-              max={toIsoDate(new Date())}
-              onChange={(event) => setToDate(event.target.value)}
-              aria-label="Đến ngày"
-              className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-            />
-            <button
-              type="button"
-              onClick={exportCsv}
-              disabled={!stats || isLoading}
-              className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-4 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 disabled:opacity-50"
-            >
-              <Download className="h-4 w-4" />
-              Xuất CSV
-            </button>
-            {/* Bảng kê đối soát cùng khoảng ngày: đơn theo ngày chốt + đối soát ví, xuất Excel/PDF. */}
-            <Link
-              href={`/dashboard/statements?${new URLSearchParams({ from: fromDate, to: toDate }).toString()}`}
-              aria-disabled={invalidRange}
-              className={`inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-4 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 ${
-                invalidRange ? 'pointer-events-none opacity-50' : ''
-              }`}
-            >
-              <FileText className="h-4 w-4" />
-              Bảng kê đối soát
-            </Link>
-          </div>
-        </header>
+          <input
+            type="date"
+            value={fromDate}
+            max={toDate}
+            onChange={(event) => setFromDate(event.target.value)}
+            aria-label="Từ ngày"
+            className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+          />
+          <span className="pb-2 text-slate-muted">–</span>
+          <input
+            type="date"
+            value={toDate}
+            min={fromDate}
+            max={toIsoDate(new Date())}
+            onChange={(event) => setToDate(event.target.value)}
+            aria-label="Đến ngày"
+            className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+          />
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={!stats || isLoading}
+            className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-4 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            Xuất CSV
+          </button>
+          {/* Bảng kê đối soát cùng khoảng ngày: đơn theo ngày chốt + đối soát ví, xuất Excel/PDF. */}
+          <Link
+            href={`/dashboard/statements?${new URLSearchParams({ from: fromDate, to: toDate }).toString()}`}
+            aria-disabled={invalidRange}
+            className={`inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-4 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 ${
+              invalidRange ? 'pointer-events-none opacity-50' : ''
+            }`}
+          >
+            <FileText className="h-4 w-4" />
+            Bảng kê đối soát
+          </Link>
+        </div>
+      }
+    >
 
         {invalidRange && (
           <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Ngày bắt đầu phải trước ngày kết thúc.</p>
@@ -539,7 +539,6 @@ export default function ReportsPage() {
             </div>
           </div>
         ) : null}
-      </div>
-    </div>
+    </PageLayout>
   );
 }

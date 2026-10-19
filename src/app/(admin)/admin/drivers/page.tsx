@@ -1,22 +1,17 @@
 'use client';
 
+import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   useGetDriversQuery,
-  useCreateDriverMutation,
-  useUpdateDriverMutation,
   useUpdateDriverStatusMutation,
   useLazyGetDriverByIdQuery,
   useGetVehiclesQuery,
-  useCreateVehicleMutation,
-  useUpdateVehicleMutation,
 } from '@/store/api/fleetApi';
-import { Driver, DriverStatus, Vehicle, VehicleType } from '@/types/fleet';
+import { DriverStatus } from '@/types/fleet';
 import {
-  Plus,
-  PencilSimple,
   X,
   SteeringWheel,
   Eye,
@@ -32,11 +27,7 @@ export default function DriversPage() {
   const router = useRouter();
   const { data: drivers = [], isLoading } = useGetDriversQuery();
   const { data: vehicles = [] } = useGetVehiclesQuery();
-  const [createDriver, { isLoading: isCreatingDriver }] = useCreateDriverMutation();
-  const [updateDriver, { isLoading: isUpdatingDriver }] = useUpdateDriverMutation();
   const [updateDriverStatus] = useUpdateDriverStatusMutation();
-  const [createVehicle, { isLoading: isCreatingVehicle }] = useCreateVehicleMutation();
-  const [updateVehicle, { isLoading: isUpdatingVehicle }] = useUpdateVehicleMutation();
 
   // Hạng tài xế (xét mỗi tuần bên order-service) — tải theo lô cho cả bảng.
   const [tiersByDriverId, setTiersByDriverId] = useState<Record<string, DriverTier>>({});
@@ -54,8 +45,6 @@ export default function DriversPage() {
     };
   }, [driverIdsKey]);
 
-  const isSavingDriver = isCreatingDriver || isUpdatingDriver;
-  const isSavingVehicle = isCreatingVehicle || isUpdatingVehicle;
 
   // Lazy Query for the combined detail view
   const [fetchDriverDetail, { data: selectedDriver, isFetching: isFetchingDetail }] =
@@ -64,99 +53,12 @@ export default function DriversPage() {
     ? vehicles.find((v) => v.id === selectedDriver.currentVehicleId) ?? null
     : null;
 
-  // Modal state
-  const [isDriverModalOpen, setIsDriverModalOpen] = useState(false);
-  const [isVehicleModalOpen, setIsVehicleModalOpen] = useState(false);
+  // Trang chỉ xem: không tạo/sửa tài xế hay xe từ đây (tài xế tự đăng ký và khai xe trên app).
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
-  const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
-
-  // Driver form state
-  const [userId, setUserId] = useState('');
-  const [licenseNumber, setLicenseNumber] = useState('');
-
-  // Vehicle form state
-  const [plateNumber, setPlateNumber] = useState('');
-  const [vehicleType, setVehicleType] = useState<VehicleType>('TRUCK');
-  const [maxWeight, setMaxWeight] = useState(1500);
-  const [boxLength, setBoxLength] = useState(420);
-  const [boxWidth, setBoxWidth] = useState(200);
-  const [boxHeight, setBoxHeight] = useState(220);
-
-  const openCreateDriverModal = () => {
-    setEditingDriver(null);
-    setUserId('');
-    setLicenseNumber('');
-    setIsDriverModalOpen(true);
-  };
-
-  const openEditDriverModal = (driver: Driver, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setEditingDriver(driver);
-    setUserId(driver.userId);
-    setLicenseNumber(driver.licenseNumber);
-    setIsDriverModalOpen(true);
-  };
-
-  const openCreateVehicleModal = () => {
-    setEditingVehicle(null);
-    setPlateNumber('');
-    setVehicleType('TRUCK');
-    setMaxWeight(1500);
-    setBoxLength(420);
-    setBoxWidth(200);
-    setBoxHeight(220);
-    setIsVehicleModalOpen(true);
-  };
-
-  const openEditVehicleModal = (vehicle: Vehicle, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setEditingVehicle(vehicle);
-    setPlateNumber(vehicle.plateNumber);
-    setVehicleType(vehicle.vehicleType ?? 'TRUCK');
-    setMaxWeight(vehicle.maxWeight ?? 1500);
-    setBoxLength(vehicle.boxLength ?? 420);
-    setBoxWidth(vehicle.boxWidth ?? 200);
-    setBoxHeight(vehicle.boxHeight ?? 220);
-    setIsVehicleModalOpen(true);
-  };
 
   const handleRowClick = (driverId: string) => {
     setIsDetailModalOpen(true);
     fetchDriverDetail(driverId);
-  };
-
-  const handleDriverSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      if (editingDriver) {
-        await updateDriver({ id: editingDriver.id, body: { licenseNumber } }).unwrap();
-        toast.success('Cập nhật bằng lái thành công!');
-      } else {
-        await createDriver({ userId, licenseNumber }).unwrap();
-        toast.success('Đăng ký tài xế mới thành công!');
-      }
-      setIsDriverModalOpen(false);
-    } catch (err: any) {
-      toast.error(err?.data?.message || 'Thao tác thất bại. Mã người dùng (User ID) phải là duy nhất.');
-    }
-  };
-
-  const handleVehicleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const payload = { plateNumber, vehicleType, maxWeight, boxLength, boxWidth, boxHeight };
-    try {
-      if (editingVehicle) {
-        await updateVehicle({ id: editingVehicle.id, body: payload }).unwrap();
-        toast.success('Cập nhật xe thành công!');
-      } else {
-        await createVehicle(payload).unwrap();
-        toast.success('Đăng ký xe mới thành công!');
-      }
-      setIsVehicleModalOpen(false);
-    } catch (err: any) {
-      toast.error(err?.data?.message || 'Thao tác thất bại. Vui lòng kiểm tra lại thông tin.');
-    }
   };
 
   const handleSetStatus = async (id: string, newStatus: DriverStatus, e?: React.MouseEvent) => {
@@ -170,34 +72,13 @@ export default function DriversPage() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
-            Quản Lý Tài Xế & Đội Xe
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Mỗi tài xế freelancer gắn với đúng một xe — xem cả hai trong cùng một dòng, không cần chuyển trang.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={openCreateVehicleModal}
-            className="flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-700 dark:text-slate-200 font-semibold text-sm rounded-xl px-5 py-3 transition-all select-none"
-          >
-            <Car size={16} weight="bold" />
-            Đăng Ký Xe Mới
-          </button>
-          <button
-            onClick={openCreateDriverModal}
-            className="flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl px-5 py-3 shadow-md shadow-blue-500/10 transition-all select-none"
-          >
-            <Plus size={16} weight="bold" />
-            Thêm Tài Xế Mới
-          </button>
-        </div>
-      </div>
+    <PageLayout
+      variant="admin"
+      title="Quản Lý Tài Xế & Đội Xe"
+      description="Mỗi tài xế freelancer gắn với đúng một xe — xem cả hai trong cùng một dòng, không cần chuyển trang."
+      width="full"
+      contentClassName="space-y-8"
+    >
 
       {/* Main Data Grid / Table */}
       {isLoading ? (
@@ -346,22 +227,6 @@ export default function DriversPage() {
                               title="Kích hoạt sẵn sàng"
                             >
                               Mở Khóa
-                            </button>
-                          )}
-                          <button
-                            onClick={(e) => openEditDriverModal(driver, e)}
-                            className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                            title="Sửa bằng lái"
-                          >
-                            <PencilSimple size={16} />
-                          </button>
-                          {vehicle && (
-                            <button
-                              onClick={(e) => openEditVehicleModal(vehicle, e)}
-                              className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                              title="Sửa thông số xe"
-                            >
-                              <Car size={16} />
                             </button>
                           )}
                           <button
@@ -589,230 +454,6 @@ export default function DriversPage() {
         )}
       </AnimatePresence>
 
-      {/* Create/Edit Driver Modal */}
-      <AnimatePresence>
-        {isDriverModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsDriverModalOpen(false)}
-              className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
-            />
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-                  {editingDriver ? 'Cập Nhật Hồ Sơ Tài Xế' : 'Thêm Tài Xế Mới'}
-                </h3>
-                <button
-                  onClick={() => setIsDriverModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-250"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <form onSubmit={handleDriverSubmit} className="space-y-5">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                    Mã Người Dùng IAM (User UUID)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    disabled={!!editingDriver}
-                    value={userId}
-                    onChange={(e) => setUserId(e.target.value)}
-                    placeholder="VD: 550e8400-e29b-41d4-a716-446655440000"
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono disabled:opacity-50"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                    Số Bằng Lái Xe Tải
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={licenseNumber}
-                    onChange={(e) => setLicenseNumber(e.target.value)}
-                    placeholder="VD: DL-98342749"
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
-                  />
-                </div>
-
-                <div className="pt-4 flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsDriverModalOpen(false)}
-                    className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 text-sm font-semibold"
-                  >
-                    Huỷ
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSavingDriver}
-                    className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md shadow-blue-500/10 transition-all select-none"
-                  >
-                    {isSavingDriver && <CircleNotch size={16} className="animate-spin" />}
-                    {editingDriver ? 'Lưu Thay Đổi' : 'Tạo Tài Xế'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Create/Edit Vehicle Modal */}
-      <AnimatePresence>
-        {isVehicleModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsVehicleModalOpen(false)}
-              className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
-            />
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-                  {editingVehicle ? 'Sửa Thông Số Xe' : 'Đăng Ký Xe Mới'}
-                </h3>
-                <button
-                  onClick={() => setIsVehicleModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-250 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <form onSubmit={handleVehicleSubmit} className="space-y-5">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                    Biển Số Xe
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={plateNumber}
-                    onChange={(e) => setPlateNumber(e.target.value)}
-                    placeholder="VD: 51F-123.45"
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Loại Xe
-                    </label>
-                    <select
-                      value={vehicleType}
-                      onChange={(e) => setVehicleType(e.target.value as VehicleType)}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors"
-                    >
-                      <option value="TRUCK">TRUCK</option>
-                      <option value="VAN">VAN</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Tải Trọng Tối Đa (kg)
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min={1}
-                      value={maxWeight}
-                      onChange={(e) => setMaxWeight(Number(e.target.value))}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Dài (cm)
-                    </label>
-                    <input
-                      type="number"
-                      step="1"
-                      min={1}
-                      required
-                      value={boxLength}
-                      onChange={(e) => setBoxLength(Number(e.target.value))}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Rộng (cm)
-                    </label>
-                    <input
-                      type="number"
-                      step="1"
-                      min={1}
-                      required
-                      value={boxWidth}
-                      onChange={(e) => setBoxWidth(Number(e.target.value))}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      Cao (cm)
-                    </label>
-                    <input
-                      type="number"
-                      step="1"
-                      min={1}
-                      required
-                      value={boxHeight}
-                      onChange={(e) => setBoxHeight(Number(e.target.value))}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-blue-500 transition-colors font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-4 flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsVehicleModalOpen(false)}
-                    className="px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold select-none transition-colors"
-                  >
-                    Huỷ
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSavingVehicle}
-                    className="flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md shadow-blue-500/10 transition-all select-none"
-                  >
-                    {isSavingVehicle && <CircleNotch size={16} className="animate-spin" />}
-                    {editingVehicle ? 'Lưu Thay Đổi' : 'Đăng Ký Xe'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-    </div>
+    </PageLayout>
   );
 }

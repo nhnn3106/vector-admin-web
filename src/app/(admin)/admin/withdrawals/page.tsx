@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -98,16 +99,13 @@ export default function WithdrawalsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-black text-slate-800 dark:text-slate-100">Duyệt Lệnh Rút Tiền</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Tiền đã bị giữ khỏi số dư khả dụng (hoặc ký quỹ) từ lúc gửi lệnh. Quét mã QR để chuyển khoản,
-            rồi bấm duyệt; từ chối sẽ trả lại nguyên vẹn.
-          </p>
-        </div>
+    <PageLayout
+      variant="admin"
+      title="Duyệt Lệnh Rút Tiền"
+      description="Tiền đã bị giữ khỏi số dư khả dụng (hoặc ký quỹ) từ lúc gửi lệnh. Quét mã QR để chuyển khoản, rồi bấm duyệt; từ chối sẽ trả lại nguyên vẹn."
+      width="wide"
+      contentClassName="flex flex-col gap-5"
+      actions={
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
           <span className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
             <Clock size={18} weight="bold" />
@@ -120,7 +118,8 @@ export default function WithdrawalsPage() {
             </p>
           </div>
         </div>
-      </div>
+      }
+    >
 
       {/* Danh sách */}
       {isFetching && requests.length === 0 ? (
@@ -425,6 +424,6 @@ export default function WithdrawalsPage() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PageLayout>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLayout } from '../../../../../components/layout/PageLayout';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -148,22 +149,23 @@ function PromotionDetail() {
   const buttonClass = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-60';
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-6">
-      <Link href="/admin/promotions" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
-        <ArrowLeft size={14} /> Danh sách khuyến mãi
-      </Link>
-
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold">{campaign.name}</h1>
-            <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[campaign.status]}`}>
-              {STATUS_LABELS[campaign.status]}
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-slate-500">{TRIGGER_LABELS[campaign.triggerType]}</p>
-          {campaign.description && <p className="mt-2 max-w-2xl text-sm text-slate-700 dark:text-slate-300">{campaign.description}</p>}
-        </div>
+    <PageLayout
+      variant="admin"
+      title={campaign.name}
+      description={TRIGGER_LABELS[campaign.triggerType]}
+      width="wide"
+      contentClassName="space-y-6"
+      eyebrow={
+        <Link href="/admin/promotions" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
+          <ArrowLeft size={14} /> Danh sách khuyến mãi
+        </Link>
+      }
+      badge={
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[campaign.status]}`}>
+          {STATUS_LABELS[campaign.status]}
+        </span>
+      }
+      actions={
         <div className="flex flex-wrap gap-2">
           {actions.edit && (
             <button type="button" disabled={busy} onClick={() => setEditing(true)}
@@ -206,7 +208,9 @@ function PromotionDetail() {
             </button>
           )}
         </div>
-      </div>
+      }
+    >
+      {campaign.description && <p className="mt-2 max-w-2xl text-sm text-slate-700 dark:text-slate-300">{campaign.description}</p>}
 
       {preview && (
         <div className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:bg-blue-500/10 dark:text-blue-200" aria-live="polite">
@@ -304,7 +308,7 @@ function PromotionDetail() {
         <PromotionFormModal campaign={campaign} onClose={() => setEditing(false)}
           onSaved={(saved) => { setEditing(false); setCampaign(saved); }} />
       ))}
-    </div>
+    </PageLayout>
   );
 }
 
