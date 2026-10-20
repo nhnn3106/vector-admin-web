@@ -50,7 +50,6 @@ function PromotionsContent() {
       variant="admin"
       title="Khuyến mãi & Voucher"
       description="Tạo chương trình phát voucher cho doanh nghiệp theo số đơn hoàn thành, hạng thành viên hoặc phát hàng loạt."
-      width="wide"
       contentClassName="space-y-6"
       actions={
         <div className="flex gap-2">

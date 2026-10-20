@@ -13,12 +13,10 @@ import {
   useMarkNotificationAsReadMutation,
   type AppNotification,
 } from '@/store/api/notificationApi';
-import { useLocale } from '@/i18n/LocaleProvider';
 import { usePathname, useRouter } from 'next/navigation';
 import { formatRelativeTime, notificationSummary, notificationTitle, notificationsBasePath } from './notificationText';
 
 export function NotificationBell() {
-  const { t } = useLocale();
   const router = useRouter();
   const listPath = notificationsBasePath(usePathname());
   const [isOpen, setIsOpen] = useState(false);
@@ -31,7 +29,7 @@ export function NotificationBell() {
   const [markAsRead] = useMarkNotificationAsReadMutation();
   const [markAllAsRead] = useMarkAllNotificationsAsReadMutation();
 
-  const localizedTitle = (notification: AppNotification) => notificationTitle(notification, t);
+  const localizedTitle = (notification: AppNotification) => notificationTitle(notification);
 
   useNotificationSocket((notification) => {
     dispatch(baseApi.util.invalidateTags([{ type: 'Notification', id: 'LIST' }, { type: 'Notification', id: 'UNREAD_COUNT' }]));
@@ -40,7 +38,24 @@ export function NotificationBell() {
     if (notification.type === 'WALLET_TRANSACTION') {
       dispatch(baseApi.util.invalidateTags([{ type: 'Wallet' }, { type: 'WalletTransaction' }]));
     }
-    toast(notification.title, { icon: '🔔', duration: 5000 });
+    // Bấm vào toast = mở toàn văn thông báo, như bấm trong chuông.
+    toast(
+      (shown) => (
+        <button
+          type="button"
+          onClick={() => {
+            toast.dismiss(shown.id);
+            if (!notification.read) markAsRead(notification._id);
+            router.push(`${listPath}/${notification._id}`);
+          }}
+          className="text-left"
+        >
+          <span className="block font-semibold">{notificationTitle(notification)}</span>
+          <span className="block text-xs text-slate-500">Bấm để xem chi tiết</span>
+        </button>
+      ),
+      { icon: '🔔', duration: 6000 },
+    );
   });
 
   const handleToggle = () => setIsOpen((prev) => !prev);
@@ -55,7 +70,7 @@ export function NotificationBell() {
     router.push(`${listPath}/${notification._id}`);
   };
 
-  const localizedText = (notification: AppNotification) => notificationSummary(notification, t);
+  const localizedText = (notification: AppNotification) => notificationSummary(notification);
 
   return (
     <div className="relative" ref={containerRef}>

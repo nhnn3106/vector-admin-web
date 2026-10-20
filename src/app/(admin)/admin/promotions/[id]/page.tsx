@@ -153,7 +153,6 @@ function PromotionDetail() {
       variant="admin"
       title={campaign.name}
       description={TRIGGER_LABELS[campaign.triggerType]}
-      width="wide"
       contentClassName="space-y-6"
       eyebrow={
         <Link href="/admin/promotions" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">

@@ -371,7 +371,6 @@ function RevenueReport() {
       variant="admin"
       title="Doanh thu nền tảng"
       description="Phần cước nền tảng giữ lại sau khi trả tài xế, cộng phí rút tiền. Tính theo ngày đơn giao hoặc hoàn xong (giờ Việt Nam); đơn đang giao chưa tính, đơn huỷ không tính."
-      width="wide"
       contentClassName="space-y-6"
       actions={
         <div className="flex flex-wrap gap-2">

@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { toggleSidebar } from '@/store/slices/appSlice';
+import { setSidebarOpen, toggleSidebar } from '@/store/slices/appSlice';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
 import { useLogoutApiMutation } from '@/features/auth/api/authApi';
@@ -31,7 +31,6 @@ import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
 import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
-import { LocaleProvider } from '../../../i18n/LocaleProvider';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
 
@@ -80,6 +79,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, []);
 
+  // Màn hẹp (mobile) mở trang với sidebar thu gọn, nếu không sidebar 16rem chiếm gần hết bề rộng.
+  React.useEffect(() => {
+    // Chỉ chạy lúc vào khu admin; sau đó người dùng tự bật/tắt.
+    if (window.matchMedia('(max-width: 767px)').matches) dispatch(setSidebarOpen(false));
+  }, [dispatch]);
+
   const visibleNavItems = navItems.filter((item) => !item.roles || item.roles.some((role) => roles.includes(role)));
 
   const confirmLogout = async () => {
@@ -97,8 +102,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <AuthGuard roles={ADMIN_ROLES}>
-      {/* NotificationBell dùng useLocale — thiếu provider thì cả khu admin sập. */}
-      <LocaleProvider>
       <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
         {/* Sidebar */}
         <aside
@@ -172,18 +175,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Main Content Area */}
         <div
-          className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${
+          className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 ${
             isSidebarOpen ? 'pl-64' : 'pl-20'
           }`}
         >
           {/* Top Navbar */}
-          <header className="h-16 border-b border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md flex items-center justify-between px-8 sticky top-0 z-30">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+          <header className="h-16 border-b border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md flex items-center justify-between gap-3 px-4 md:px-8 sticky top-0 z-30">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="hidden sm:inline text-sm font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                 Admin Portal
               </span>
-              <span className="text-slate-300 dark:text-slate-700">/</span>
-              <span className="text-sm font-semibold capitalize text-slate-600 dark:text-slate-300">
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">/</span>
+              <span className="truncate text-sm font-semibold capitalize text-slate-600 dark:text-slate-300">
                 {pathname === '/admin'
                   ? 'Overview'
                   : // Trang chi tiết (/admin/notifications/<id>): hiện tên mục thay vì mã id.
@@ -195,7 +198,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </span>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex shrink-0 items-center gap-2 md:gap-4">
 
               <NotificationBell />
 
@@ -211,7 +214,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </header>
 
           {/* Content Wrapper */}
-          <main className="flex-1 p-8 max-w-[1600px] w-full mx-auto animate-[fadeIn_0.3s_ease-out]">
+          <main className="flex-1 min-w-0 w-full p-4 md:p-8 animate-[fadeIn_0.3s_ease-out]">
             {children}
           </main>
         </div>
@@ -224,7 +227,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           onConfirm={confirmLogout}
         />
       </div>
-      </LocaleProvider>
     </AuthGuard>
   );
 }

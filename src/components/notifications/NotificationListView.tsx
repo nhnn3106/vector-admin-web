@@ -7,7 +7,6 @@ import {
   useGetNotificationsQuery,
   useMarkAllNotificationsAsReadMutation,
 } from '../../store/api/notificationApi';
-import { useLocale } from '../../i18n/LocaleProvider';
 import { formatRelativeTime, notificationSummary, notificationTitle, themed } from './notificationText';
 import { PageLayout } from '../layout/PageLayout';
 
@@ -15,7 +14,6 @@ const PAGE_SIZE = 20;
 
 /** Mọi thông báo của người đang đăng nhập, mới nhất trước; bấm một dòng để đọc toàn văn. */
 export function NotificationListView({ basePath, allowDark = false }: { basePath: string; allowDark?: boolean }) {
-  const { t } = useLocale();
   const [page, setPage] = useState(1);
   const { data, isLoading, isFetching } = useGetNotificationsQuery({ page, limit: PAGE_SIZE });
   const [markAllAsRead] = useMarkAllNotificationsAsReadMutation();
@@ -26,7 +24,6 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
       variant={allowDark ? 'admin' : 'business'}
       title="Thông báo"
       description="Mọi thông báo của bạn, mới nhất trước."
-      width="narrow"
       contentClassName="space-y-4"
       actions={
         <button
@@ -60,9 +57,9 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
                       className={`mt-2 h-2 w-2 flex-shrink-0 rounded-full ${notification.read ? 'bg-transparent' : 'bg-blue-500'}`}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className={themed('font-semibold text-slate-800 dark:text-slate-100', allowDark)}>{notificationTitle(notification, t)}</p>
+                      <p className={themed('font-semibold text-slate-800 dark:text-slate-100', allowDark)}>{notificationTitle(notification)}</p>
                       <p className={themed('mt-0.5 line-clamp-2 text-sm text-slate-500 dark:text-slate-400', allowDark)}>
-                        {notificationSummary(notification, t)}
+                        {notificationSummary(notification)}
                       </p>
                       <p className="mt-1 text-xs text-slate-400">{formatRelativeTime(notification.createdAt)}</p>
                     </div>
