@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Eye, Lightning, Pause, PencilSimple, Play, Prohibit, StopCircle, Trash } from '@phosphor-icons/react';
 import { AuthGuard } from '../../../../../components/auth/AuthGuard';
+import { ConfirmModal, type ConfirmTone } from '../../../../../components/ui/ConfirmModal';
 import MonthlyLoyaltyFormModal from '../../../../../components/promotions/MonthlyLoyaltyFormModal';
 import PromotionFormModal from '../../../../../components/promotions/PromotionFormModal';
 import {
@@ -38,6 +39,16 @@ import {
 
 const errorText = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
+type ConfirmRequest = {
+  title: string;
+  description: React.ReactNode;
+  confirmLabel: string;
+  pendingLabel: string;
+  tone: ConfirmTone;
+  icon: React.ReactNode;
+  task: () => Promise<void>;
+};
+
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
@@ -62,6 +73,7 @@ function PromotionDetail() {
   const [preview, setPreview] = useState<PromotionPreview | null>(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -86,8 +98,16 @@ function PromotionDetail() {
     }
   };
 
-  const changeStatus = (action: PromotionAction, confirmText?: string) => run(async () => {
-    if (confirmText && !window.confirm(confirmText)) return;
+  const confirmAndRun = () => {
+    if (!confirmRequest) return;
+    const { task } = confirmRequest;
+    run(async () => {
+      await task();
+      setConfirmRequest(null);
+    });
+  };
+
+  const changeStatus = async (action: PromotionAction) => {
     try {
       await changePromotionStatus(id, action);
       toast.success(action === 'activate' ? 'Đã kích hoạt chương trình.' : action === 'pause' ? 'Đã tạm dừng.' : 'Đã kết thúc chương trình.');
@@ -96,10 +116,9 @@ function PromotionDetail() {
     } catch (error) {
       toast.error(errorText(error, 'Không đổi được trạng thái.'));
     }
-  });
+  };
 
-  const grant = () => run(async () => {
-    if (!window.confirm('Phát ngay một voucher cho mỗi doanh nghiệp đủ điều kiện?')) return;
+  const grant = async () => {
     try {
       const result = await grantPromotion(id);
       toast.success(`Đã phát ${result.issued} voucher cho ${result.eligibleEnterprises} doanh nghiệp đủ điều kiện.`);
@@ -108,10 +127,9 @@ function PromotionDetail() {
     } catch (error) {
       toast.error(errorText(error, 'Không phát được voucher.'));
     }
-  });
+  };
 
-  const remove = () => run(async () => {
-    if (!window.confirm('Xoá bản nháp này?')) return;
+  const remove = async () => {
     try {
       await deletePromotion(id);
       toast.success('Đã xoá bản nháp.');
@@ -119,7 +137,7 @@ function PromotionDetail() {
     } catch (error) {
       toast.error(errorText(error, 'Không xoá được chương trình.'));
     }
-  });
+  };
 
   const showPreview = () => run(async () => {
     try {
@@ -129,8 +147,7 @@ function PromotionDetail() {
     }
   });
 
-  const revoke = (voucher: PromotionVoucher) => run(async () => {
-    if (!window.confirm(`Thu hồi voucher ${voucher.code}? Doanh nghiệp sẽ không dùng được nữa.`)) return;
+  const revoke = async (voucher: PromotionVoucher) => {
     try {
       await revokePromotionVoucher(voucher.id);
       toast.success('Đã thu hồi voucher.');
@@ -138,7 +155,7 @@ function PromotionDetail() {
     } catch (error) {
       toast.error(errorText(error, 'Không thu hồi được voucher.'));
     }
-  });
+  };
 
   if (!campaign) {
     return <div className="p-6 text-slate-500">Đang tải dữ liệu…</div>;
@@ -180,29 +197,76 @@ function PromotionDetail() {
           )}
           {actions.activate && (
             <button type="button" disabled={busy} className={`${buttonClass} bg-emerald-600 text-white hover:bg-emerald-700`}
-              onClick={() => changeStatus('activate', campaign.status === 'DRAFT' && campaign.triggerType === 'ORDER_MILESTONE'
-                ? 'Kích hoạt chương trình? Doanh nghiệp đã đạt mốc sẽ nhận voucher ngay.' : undefined)}>
+              onClick={() => setConfirmRequest({
+                title: campaign.status === 'PAUSED' ? 'Kích hoạt lại chương trình?' : 'Kích hoạt chương trình?',
+                description: campaign.triggerType === 'ORDER_MILESTONE' && campaign.status === 'DRAFT'
+                  ? 'Doanh nghiệp đã đạt mốc đơn hàng sẽ nhận voucher ngay khi kích hoạt.'
+                  : `Chương trình sẽ ${campaign.status === 'PAUSED' ? 'tiếp tục' : 'bắt đầu'} phát voucher cho doanh nghiệp đủ điều kiện.`,
+                confirmLabel: 'Kích hoạt',
+                pendingLabel: 'Đang kích hoạt…',
+                tone: 'success',
+                icon: <Play size={22} weight="fill" />,
+                task: () => changeStatus('activate'),
+              })}>
               <Play size={16} /> Kích hoạt
             </button>
           )}
           {actions.grant && (
-            <button type="button" disabled={busy} onClick={grant} className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}>
+            <button type="button" disabled={busy} className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}
+              onClick={() => setConfirmRequest({
+                title: 'Phát voucher ngay?',
+                description: preview
+                  ? <>Mỗi doanh nghiệp đủ điều kiện nhận một voucher — hiện có <strong>{preview.eligibleEnterprises}</strong> doanh nghiệp,
+                      chi phí tối đa ước tính <strong>{formatVnd(preview.estimatedMaxCost)}</strong>.</>
+                  : 'Mỗi doanh nghiệp đủ điều kiện sẽ nhận một voucher. Bấm "Xem trước" để biết số lượng và chi phí ước tính.',
+                confirmLabel: 'Phát ngay',
+                pendingLabel: 'Đang phát…',
+                tone: 'primary',
+                icon: <Lightning size={22} weight="fill" />,
+                task: grant,
+              })}>
               <Lightning size={16} /> Phát ngay
             </button>
           )}
           {actions.pause && (
-            <button type="button" disabled={busy} onClick={() => changeStatus('pause')} className={`${buttonClass} bg-amber-500 text-white hover:bg-amber-600`}>
+            <button type="button" disabled={busy} className={`${buttonClass} bg-amber-500 text-white hover:bg-amber-600`}
+              onClick={() => setConfirmRequest({
+                title: 'Tạm dừng chương trình?',
+                description: 'Không phát thêm voucher cho tới khi kích hoạt lại. Voucher đã phát vẫn dùng được tới hạn.',
+                confirmLabel: 'Tạm dừng',
+                pendingLabel: 'Đang tạm dừng…',
+                tone: 'warning',
+                icon: <Pause size={22} weight="fill" />,
+                task: () => changeStatus('pause'),
+              })}>
               <Pause size={16} /> Tạm dừng
             </button>
           )}
           {actions.end && (
             <button type="button" disabled={busy} className={`${buttonClass} bg-rose-600 text-white hover:bg-rose-700`}
-              onClick={() => changeStatus('end', 'Kết thúc chương trình? Không phát thêm voucher nữa; voucher đã phát vẫn dùng được tới hạn.')}>
+              onClick={() => setConfirmRequest({
+                title: 'Kết thúc chương trình?',
+                description: 'Không phát thêm voucher nữa và không thể kích hoạt lại. Voucher đã phát vẫn dùng được tới hạn.',
+                confirmLabel: 'Kết thúc',
+                pendingLabel: 'Đang kết thúc…',
+                tone: 'danger',
+                icon: <StopCircle size={22} weight="fill" />,
+                task: () => changeStatus('end'),
+              })}>
               <StopCircle size={16} /> Kết thúc
             </button>
           )}
           {actions.remove && (
-            <button type="button" disabled={busy} onClick={remove} className={`${buttonClass} text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10`}>
+            <button type="button" disabled={busy} className={`${buttonClass} text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10`}
+              onClick={() => setConfirmRequest({
+                title: 'Xoá bản nháp?',
+                description: <>Bản nháp <strong>{campaign.name}</strong> sẽ bị xoá vĩnh viễn.</>,
+                confirmLabel: 'Xoá nháp',
+                pendingLabel: 'Đang xoá…',
+                tone: 'danger',
+                icon: <Trash size={22} weight="fill" />,
+                task: remove,
+              })}>
               <Trash size={16} /> Xoá nháp
             </button>
           )}
@@ -286,7 +350,16 @@ function PromotionDetail() {
                     </td>
                     <td className="px-5 py-3 text-right">
                       {status === 'AVAILABLE' && (
-                        <button type="button" disabled={busy} onClick={() => revoke(v)}
+                        <button type="button" disabled={busy}
+                          onClick={() => setConfirmRequest({
+                            title: 'Thu hồi voucher?',
+                            description: <>Voucher <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{v.code}</span> ({voucherDiscount(v)}) sẽ bị thu hồi — doanh nghiệp không dùng được nữa.</>,
+                            confirmLabel: 'Thu hồi',
+                            pendingLabel: 'Đang thu hồi…',
+                            tone: 'danger',
+                            icon: <Prohibit size={22} weight="bold" />,
+                            task: () => revoke(v),
+                          })}
                           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60 dark:hover:bg-rose-500/10">
                           <Prohibit size={14} /> Thu hồi
                         </button>
@@ -299,6 +372,19 @@ function PromotionDetail() {
           </table>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmRequest !== null}
+        title={confirmRequest?.title ?? ''}
+        description={confirmRequest?.description}
+        confirmLabel={confirmRequest?.confirmLabel ?? ''}
+        pendingLabel={confirmRequest?.pendingLabel}
+        tone={confirmRequest?.tone}
+        icon={confirmRequest?.icon}
+        isPending={busy}
+        onClose={() => setConfirmRequest(null)}
+        onConfirm={confirmAndRun}
+      />
 
       {editing && (monthly ? (
         <MonthlyLoyaltyFormModal campaign={campaign} onClose={() => setEditing(false)}
