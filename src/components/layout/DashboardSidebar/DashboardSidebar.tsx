@@ -101,8 +101,8 @@ export function DashboardSidebar() {
       >
         {isExpanded && (
           <span className="flex items-center gap-2">
-            <Image src="/images/logo-mark.png" alt="Vector" width={32} height={32} priority className="w-8 h-8 flex-shrink-0 select-none" />
-            <span className="font-bold text-primary text-lg">Vector</span>
+            <Image src="/images/logo-mark.png" alt="Vector" width={19} height={13} priority unoptimized className="w-[19px] h-[13px] flex-shrink-0 select-none" />
+            <span className="font-bold text-primary text-lg leading-none">Vector</span>
           </span>
         )}
         <Menu className="text-slate-heading w-6 h-6" />
