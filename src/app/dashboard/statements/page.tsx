@@ -181,7 +181,6 @@ export default function StatementsPage() {
       variant="business"
       title="Bảng kê đối soát"
       description="Đơn đã chốt, cước phí và biến động ví trong kỳ. Không phải hoá đơn GTGT."
-      width="wide"
       headerClassName="print:hidden"
       contentClassName="space-y-6"
       actions={

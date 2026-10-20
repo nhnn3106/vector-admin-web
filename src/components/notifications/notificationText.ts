@@ -21,6 +21,34 @@ export function notificationSummary(notification: AppNotification, t: Translate)
   return notification.body;
 }
 
+/** Mục trên /dashboard/pricing: bảng giá cước, ưu đãi & phí theo hạng. */
+export const PRICING_SECTION_IDS = { PRICING: 'bang-gia', FEE_POLICY: 'uu-dai-hang' } as const;
+
+type NotificationLink = Pick<AppNotification, 'type' | 'data'>;
+
+/**
+ * Trang để xem tiếp nội dung của thông báo, hoặc null nếu không có. Thông báo đổi
+ * bảng giá luôn dẫn tới đúng mục trên trang bảng giá của doanh nghiệp, kể cả thông
+ * báo cũ chỉ lưu href "/dashboard/pricing" không kèm mục.
+ */
+export function notificationTarget(notification: NotificationLink): string | null {
+  const data = notification.data ?? {};
+  if (notification.type === 'PRICING_CHANGE' || data.kind === 'PRICING_CHANGE') {
+    const section = data.scope === 'FEE_POLICY' ? PRICING_SECTION_IDS.FEE_POLICY : PRICING_SECTION_IDS.PRICING;
+    return `/dashboard/pricing#${section}`;
+  }
+  const href = typeof data.href === 'string' ? data.href : null;
+  return href && (href.startsWith('/dashboard/') || href.startsWith('/admin/')) ? href : null;
+}
+
+/** Chữ trên nút đi tới trang của thông báo. */
+export function notificationTargetLabel(notification: NotificationLink): string {
+  if (notification.type === 'PRICING_CHANGE' || notification.data?.kind === 'PRICING_CHANGE') {
+    return notification.data?.scope === 'FEE_POLICY' ? 'Xem ưu đãi & phí theo hạng' : 'Xem bảng giá cước';
+  }
+  return 'Mở';
+}
+
 export function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const minutes = Math.floor(diffMs / 60_000);

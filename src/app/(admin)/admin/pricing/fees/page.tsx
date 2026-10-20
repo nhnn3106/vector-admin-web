@@ -350,7 +350,6 @@ export default function FeePolicyAdminPage() {
       variant="admin"
       title="Ưu Đãi & Phí Theo Hạng"
       description="Doanh nghiệp được giảm cước theo hạng; tài xế được trả trên cước gốc trừ phí nền tảng theo hạng; đơn giao thất bại vì không có người nhận thì doanh nghiệp trả thêm phí hoàn (tỉ lệ trên cước) cho tài xế. Mỗi đơn tính theo mức hiệu lực lúc đặt đơn."
-      width="wide"
       contentClassName="space-y-6"
       actions={
         <div className="flex gap-2 flex-shrink-0">

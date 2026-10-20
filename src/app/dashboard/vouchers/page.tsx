@@ -49,7 +49,7 @@ export default function VouchersPage() {
       {progress.length > 0 && <section className="mb-8" aria-labelledby="promotion-progress-title">
         <h2 id="promotion-progress-title" className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900">
           <Target size={18} className="text-purple-600" />{t('vouchers.progress.title')}</h2>
-        <div className="grid gap-4 md:grid-cols-2">{progress.map((p) => {
+        <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">{progress.map((p) => {
           // Thanh tiến độ tới voucher kế tiếp (lặp lại thì tính trong lượt hiện tại).
           const target = p.requiredOrders * (Math.min(p.vouchersReceived, p.maxVouchers - 1) + 1);
           const ratio = p.ordersToNextVoucher == null ? 1 : Math.min(1, p.completedOrders / target);
@@ -83,7 +83,8 @@ export default function VouchersPage() {
       {isLoading && <p className="text-slate-500">{t('vouchers.loading')}</p>}
       {isError && <p role="alert" className="text-red-600">{t('vouchers.loadError')}</p>}
       {!isLoading && !isError && data.length === 0 && <div className="rounded-2xl border bg-white p-10 text-center text-slate-500">{t('vouchers.empty')}</div>}
-      <div className="grid gap-4 md:grid-cols-2">{data.map((voucher) => <article key={voucher.id} className="rounded-2xl border bg-white p-5 shadow-sm">
+      {/* Lưới tự chia cột theo bề rộng khung: 1 cột trên mobile, nhiều cột trên màn rộng. */}
+      <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]">{data.map((voucher) => <article key={voucher.id} className="rounded-2xl border bg-white p-5 shadow-sm">
         <div className="flex items-start justify-between gap-3"><div>
           {voucher.campaignName && <p className="text-xs font-semibold uppercase tracking-wide text-purple-600">{voucher.campaignName}</p>}
           <p className="font-mono font-bold text-slate-900">{voucher.code}</p>

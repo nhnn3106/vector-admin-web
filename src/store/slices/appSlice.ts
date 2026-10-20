@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 export interface AppState {
   isSidebarOpen: boolean;
@@ -15,9 +15,12 @@ export const appSlice = createSlice({
     toggleSidebar: (state) => {
       state.isSidebarOpen = !state.isSidebarOpen;
     },
+    setSidebarOpen: (state, action: PayloadAction<boolean>) => {
+      state.isSidebarOpen = action.payload;
+    },
   },
 });
 
-export const { toggleSidebar } = appSlice.actions;
+export const { toggleSidebar, setSidebarOpen } = appSlice.actions;
 
 export default appSlice.reducer;

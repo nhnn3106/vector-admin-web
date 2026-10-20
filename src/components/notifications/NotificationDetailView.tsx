@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowSquareOut, Bell, CircleNotch, WarningOctagon } from '@phosphor-icons/react';
 import { useGetNotificationQuery, useMarkNotificationAsReadMutation } from '../../store/api/notificationApi';
 import { useLocale } from '../../i18n/LocaleProvider';
-import { notificationSummary, notificationTitle, themed } from './notificationText';
+import { notificationSummary, notificationTarget, notificationTargetLabel, notificationTitle, themed } from './notificationText';
 
 /**
  * Toàn văn một thông báo. Chuông chỉ hiện 2 dòng tóm tắt; thông báo dài (vd. đổi
@@ -33,7 +33,7 @@ export function NotificationDetailView({
     }
   }, [notification, markAsRead]);
 
-  const href = typeof notification?.data?.href === 'string' ? (notification.data.href as string) : null;
+  const href = notification ? notificationTarget(notification) : null;
   const text = notification?.detail || (notification ? notificationSummary(notification, t) : '');
 
   return (
@@ -71,12 +71,12 @@ export function NotificationDetailView({
             <div className={themed('whitespace-pre-line break-words text-sm leading-relaxed text-slate-700 dark:text-slate-200', allowDark)}>
               {text}
             </div>
-            {href && (href.startsWith('/dashboard/') || href.startsWith('/admin/')) && (
+            {href && (
               <Link
                 href={href}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-blue-500 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600"
               >
-                <ArrowSquareOut size={16} /> {notification.type === 'PRICING_CHANGE' ? 'Xem bảng giá cước' : 'Mở'}
+                <ArrowSquareOut size={16} /> {notificationTargetLabel(notification)}
               </Link>
             )}
           </article>

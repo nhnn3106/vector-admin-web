@@ -76,7 +76,6 @@ export default function DriversPage() {
       variant="admin"
       title="Quản Lý Tài Xế & Đội Xe"
       description="Mỗi tài xế freelancer gắn với đúng một xe — xem cả hai trong cùng một dòng, không cần chuyển trang."
-      width="full"
       contentClassName="space-y-8"
     >
 

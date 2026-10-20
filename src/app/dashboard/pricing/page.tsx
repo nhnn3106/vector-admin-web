@@ -5,6 +5,7 @@ import { CalendarClock, Loader2, TriangleAlert } from 'lucide-react';
 import { PageLayout } from '../../../components/layout/PageLayout';
 import { authFetch } from '../../../lib/authFetch';
 import { EnterpriseTier, fetchMyEnterpriseTier, formatPercent } from '../../../lib/membership';
+import { PRICING_SECTION_IDS } from '../../../components/notifications/notificationText';
 
 /*
  * Bảng giá cước cho doanh nghiệp: giá đang áp dụng + thay đổi sắp áp dụng (đã
@@ -100,11 +101,17 @@ function formatValue(field: keyof PricingTable, value: unknown): string {
 /** Giảm cước theo hạng, làm tròn 100đ — giống order-service (TierPolicy.discountAmount). */
 const afterDiscount = (amount: number, rate: number) => amount - Math.round((amount * rate) / 100) * 100;
 
+const SECTION_IDS: string[] = Object.values(PRICING_SECTION_IDS);
+/** Mục đang được tô sáng: viền nổi trong vài giây sau khi mở từ thông báo. */
+const highlightClass = (active: boolean) =>
+  `scroll-mt-6 rounded-2xl transition-shadow duration-500 ${active ? 'ring-4 ring-amber-300 ring-offset-2' : ''}`;
+
 export default function BusinessPricingPage() {
   const [pricing, setPricing] = useState<PublicPricing | null>(null);
   const [tier, setTier] = useState<EnterpriseTier | null>(null);
   const [fees, setFees] = useState<FeePolicyView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,6 +142,30 @@ export default function BusinessPricingPage() {
     };
   }, []);
 
+  // Mở từ thông báo đổi giá (/dashboard/pricing#bang-gia | #uu-dai-hang): dữ liệu tải
+  // sau khi trình duyệt đã xử lý #, nên tự cuộn tới mục khi mục đó đã hiện ra.
+  const pricingLoaded = pricing !== null;
+  const feesLoaded = fees !== null;
+  useEffect(() => {
+    if (!pricingLoaded) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const focusSection = () => {
+      const id = window.location.hash.slice(1);
+      const element = SECTION_IDS.includes(id) ? document.getElementById(id) : null;
+      if (!element) return;
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setHighlighted(id);
+      clearTimeout(timer);
+      timer = setTimeout(() => setHighlighted(null), 3000);
+    };
+    focusSection();
+    window.addEventListener('hashchange', focusSection);
+    return () => {
+      window.removeEventListener('hashchange', focusSection);
+      clearTimeout(timer);
+    };
+  }, [pricingLoaded, feesLoaded]);
+
   const discountRate = tier?.discountRate ?? 0;
   const changedFields = new Set(pricing?.upcoming?.changes.map((change) => change.field) ?? []);
 
@@ -157,6 +188,7 @@ export default function BusinessPricingPage() {
           </div>
         )}
 
+        <div id={PRICING_SECTION_IDS.PRICING} className={`space-y-6 ${highlightClass(highlighted === PRICING_SECTION_IDS.PRICING)}`}>
         {pricing?.upcoming && (
           <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 space-y-2">
             <h2 className="flex items-center gap-2 text-base font-bold">
@@ -231,9 +263,13 @@ export default function BusinessPricingPage() {
             </section>
           </>
         )}
+        </div>
 
         {fees && (
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <section
+            id={PRICING_SECTION_IDS.FEE_POLICY}
+            className={`overflow-hidden border border-slate-200 bg-white ${highlightClass(highlighted === PRICING_SECTION_IDS.FEE_POLICY)}`}
+          >
             <div className="px-5 py-4 border-b border-slate-100">
               <h2 className="font-bold text-slate-800">Ưu đãi theo hạng & phí hoàn hàng</h2>
               {fees.upcoming && (

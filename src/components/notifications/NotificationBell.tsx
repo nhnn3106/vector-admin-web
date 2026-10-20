@@ -40,7 +40,24 @@ export function NotificationBell() {
     if (notification.type === 'WALLET_TRANSACTION') {
       dispatch(baseApi.util.invalidateTags([{ type: 'Wallet' }, { type: 'WalletTransaction' }]));
     }
-    toast(notification.title, { icon: '🔔', duration: 5000 });
+    // Bấm vào toast = mở toàn văn thông báo, như bấm trong chuông.
+    toast(
+      (shown) => (
+        <button
+          type="button"
+          onClick={() => {
+            toast.dismiss(shown.id);
+            if (!notification.read) markAsRead(notification._id);
+            router.push(`${listPath}/${notification._id}`);
+          }}
+          className="text-left"
+        >
+          <span className="block font-semibold">{notificationTitle(notification, t)}</span>
+          <span className="block text-xs text-slate-500">Bấm để xem chi tiết</span>
+        </button>
+      ),
+      { icon: '🔔', duration: 6000 },
+    );
   });
 
   const handleToggle = () => setIsOpen((prev) => !prev);

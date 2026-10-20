@@ -149,7 +149,6 @@ export default function KycApprovalsPage() {
       variant="admin"
       title="Kiểm Duyệt KYC"
       description="Xác minh hồ sơ pháp lý doanh nghiệp và hồ sơ tài xế (danh tính + xe tự khai) trong một lượt duyệt."
-      width="full"
       contentClassName="space-y-8"
     >
 

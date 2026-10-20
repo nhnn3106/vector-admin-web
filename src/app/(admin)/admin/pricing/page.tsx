@@ -695,7 +695,6 @@ export default function PricingAdminPage() {
       variant="admin"
       title="Bảng Giá Cước"
       description="Phí ship = làm tròn 1.000đ của (cước mở cửa + đơn giá km × km) × hệ số dịch vụ × hệ số phụ phí, với hệ số phụ phí = min(trần, 1 + phụ phí cao điểm + phụ phí mưa + phụ phí cung – cầu). Ưu đãi hạng doanh nghiệp, phí nền tảng và phí hoàn sửa ở tab “Ưu đãi & phí theo hạng”."
-      width="wide"
       contentClassName="space-y-6"
       actions={
         <div className="flex gap-2 flex-shrink-0">

@@ -285,7 +285,6 @@ export default function AdminUsersPage() {
       variant="admin"
       title="Quản Lý Tài Khoản"
       description="Tra cứu doanh nghiệp, tài xế và tài khoản nội bộ; khoá tài khoản vi phạm (đăng xuất ngay khỏi mọi thiết bị) hoặc mở khoá lại."
-      width="full"
       contentClassName="space-y-6"
       actions={data && (
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
