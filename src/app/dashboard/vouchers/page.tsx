@@ -3,7 +3,7 @@
 import { CalendarDays, ReceiptText, Target } from 'lucide-react';
 import { PageLayout } from '../../../components/layout/PageLayout';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useLocale } from '../../../i18n/LocaleProvider';
+import { t, type MessageKey } from '../../../lib/messages';
 import { useGetMeQuery } from '../../../features/auth/api/authApi';
 import {
   LoyaltyVoucher,
@@ -18,18 +18,17 @@ const statuses: LoyaltyVoucherStatus[] = ['ALL', 'AVAILABLE', 'USED', 'EXPIRED']
 export default function VouchersPage() {
   const router = useRouter();
   const params = useSearchParams();
-  const { locale, t } = useLocale();
   const raw = params.get('status')?.toUpperCase() as LoyaltyVoucherStatus;
   const status = statuses.includes(raw) ? raw : 'ALL';
   const { data = [], isLoading, isError } = useGetLoyaltyVouchersQuery({ status });
   const { data: me } = useGetMeQuery();
   const enterpriseId: string | undefined = me?.data?.enterpriseProfile?.id;
   const { data: progress = [] } = useGetPromotionProgressQuery({ enterpriseId: enterpriseId ?? '' }, { skip: !enterpriseId });
-  const money = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US');
-  const date = (value: string) => new Date(value).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US');
-  const tabKey = (value: LoyaltyVoucherStatus) => `vouchers.tabs.${value.toLowerCase()}` as Parameters<typeof t>[0];
-  const statusKey = (value: string) => `vouchers.status.${value.toLowerCase()}` as Parameters<typeof t>[0];
-  const serviceKey = (value: string) => `vouchers.service.${value.toLowerCase()}` as Parameters<typeof t>[0];
+  const money = new Intl.NumberFormat('vi-VN');
+  const date = (value: string) => new Date(value).toLocaleString('vi-VN');
+  const tabKey = (value: LoyaltyVoucherStatus) => `vouchers.tabs.${value.toLowerCase()}` as MessageKey;
+  const statusKey = (value: string) => `vouchers.status.${value.toLowerCase()}` as MessageKey;
+  const serviceKey = (value: string) => `vouchers.service.${value.toLowerCase()}` as MessageKey;
   const percent = (rate: number) => Math.round(rate * 1000) / 10;
 
   const discount = (v: Pick<LoyaltyVoucher, 'discountType' | 'discountRate' | 'voucherAmount'>) =>
