@@ -1,7 +1,7 @@
 /**
  * Chương trình khuyến mãi do admin tạo (order-service
  * `/api/v1/enterprise-loyalty/admin/promotions`, xem PLAN_KhuyenMai_Admin.md).
- * Ghi chỉ SUPER_ADMIN; đọc thêm DISPATCHER.
+ * Chỉ SUPER_ADMIN đọc và ghi.
  */
 import { authFetch } from './authFetch';
 

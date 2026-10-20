@@ -5,10 +5,10 @@
 import { authFetch } from './authFetch';
 import type { DriverKycResponse, EnterpriseKycResponse, PageResponse, VerifyStatus } from '../types/iam';
 
-export type AccountType = 'BUSINESS' | 'DRIVER' | 'ADMIN' | 'DISPATCHER' | 'UNASSIGNED';
+export type AccountType = 'BUSINESS' | 'DRIVER' | 'ADMIN' | 'UNASSIGNED';
 /** LOCKED = admin khoá; TEMP_LOCKED = tự khoá 15 phút do sai mật khẩu 5 lần. */
 export type AccountStatus = 'ACTIVE' | 'LOCKED' | 'TEMP_LOCKED';
-export type RoleFilter = 'BUSINESS' | 'DRIVER' | 'SUPER_ADMIN' | 'DISPATCHER';
+export type RoleFilter = 'BUSINESS' | 'DRIVER' | 'SUPER_ADMIN';
 
 export interface AdminUserSummary {
   id: string;

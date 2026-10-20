@@ -31,12 +31,7 @@ export function AgentProposalApproval({
   const actor = me.data?.data;
   const allowed =
     actor?.roles.some((role) =>
-      [
-        "DISPATCHER",
-        "SUPER_ADMIN",
-        "ROLE_DISPATCHER",
-        "ROLE_SUPER_ADMIN",
-      ].includes(role),
+      ["SUPER_ADMIN", "ROLE_SUPER_ADMIN"].includes(role),
     ) ?? false;
   const refs = {
     proposalId: proposal.proposalId,
