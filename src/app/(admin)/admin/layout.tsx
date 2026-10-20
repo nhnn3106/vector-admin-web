@@ -113,12 +113,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Header */}
           <div className="relative h-16 flex items-center justify-center border-b border-slate-200/60 dark:border-slate-800/60">
             <div
-              className={`absolute left-6 flex items-center gap-3 overflow-hidden transition-all duration-300 ease-in-out ${
+              className={`absolute left-6 flex items-center gap-2 overflow-hidden transition-all duration-300 ease-in-out ${
                 isSidebarOpen ? 'max-w-48 opacity-100' : 'max-w-0 opacity-0 -translate-x-2 pointer-events-none'
               }`}
             >
-              <Image src="/images/logo-mark.png" alt="Vector Fleet" width={32} height={32} priority className="w-8 h-8 flex-shrink-0 select-none" />
-              <span className="font-bold text-base tracking-tight whitespace-nowrap bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent">
+              <Image src="/images/logo-mark.png" alt="Vector Fleet" width={19} height={13} priority unoptimized className="w-[19px] h-[13px] flex-shrink-0 select-none" />
+              <span className="font-bold text-lg leading-none tracking-tight whitespace-nowrap bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent">
                 Vector Fleet
               </span>
             </div>
