@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setSidebarOpen, toggleSidebar } from '@/store/slices/appSlice';
@@ -116,9 +117,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 isSidebarOpen ? 'max-w-48 opacity-100' : 'max-w-0 opacity-0 -translate-x-2 pointer-events-none'
               }`}
             >
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 text-white font-extrabold text-lg select-none">
-                V
-              </div>
+              <Image src="/images/logo-mark.png" alt="Vector Fleet" width={32} height={32} priority className="w-8 h-8 flex-shrink-0 select-none" />
               <span className="font-bold text-base tracking-tight whitespace-nowrap bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent">
                 Vector Fleet
               </span>

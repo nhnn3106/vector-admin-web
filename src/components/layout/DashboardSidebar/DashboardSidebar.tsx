@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { FileText, User, BarChart2, Menu, LogOut, Wallet, PieChart, FileSpreadsheet, Gift, Tags } from 'lucide-react';
 import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
@@ -98,7 +99,12 @@ export function DashboardSidebar() {
         className={`h-16 w-full flex items-center ${isExpanded ? 'justify-between px-6' : 'justify-center'} border-b border-border-strong/30 cursor-pointer hover:bg-gray-50 transition-colors`}
         onClick={() => setIsExpanded(!isExpanded)}
       >
-        {isExpanded && <span className="font-bold text-primary text-lg">Vector</span>}
+        {isExpanded && (
+          <span className="flex items-center gap-2">
+            <Image src="/images/logo-mark.png" alt="Vector" width={32} height={32} priority className="w-8 h-8 flex-shrink-0 select-none" />
+            <span className="font-bold text-primary text-lg">Vector</span>
+          </span>
+        )}
         <Menu className="text-slate-heading w-6 h-6" />
       </div>
 
