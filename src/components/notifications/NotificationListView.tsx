@@ -26,7 +26,6 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
       variant={allowDark ? 'admin' : 'business'}
       title="Thông báo"
       description="Mọi thông báo của bạn, mới nhất trước."
-      width="narrow"
       contentClassName="space-y-4"
       actions={
         <button

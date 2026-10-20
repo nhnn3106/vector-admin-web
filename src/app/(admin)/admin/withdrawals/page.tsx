@@ -103,7 +103,6 @@ export default function WithdrawalsPage() {
       variant="admin"
       title="Duyệt Lệnh Rút Tiền"
       description="Tiền đã bị giữ khỏi số dư khả dụng (hoặc ký quỹ) từ lúc gửi lệnh. Quét mã QR để chuyển khoản, rồi bấm duyệt; từ chối sẽ trả lại nguyên vẹn."
-      width="wide"
       contentClassName="flex flex-col gap-5"
       actions={
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">

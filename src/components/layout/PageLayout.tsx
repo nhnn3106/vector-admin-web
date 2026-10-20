@@ -6,20 +6,15 @@ import React from 'react';
  * nút thao tác (nếu có) bên phải. Trang đặc biệt (bản đồ đặt đơn /dashboard,
  * điều phối /admin/dispatch) tự dựng bố cục riêng, không dùng khung này.
  *
+ * Khung luôn chiếm hết bề rộng vùng nội dung (không max-width); phần tử con tự co giãn
+ * theo khung (lưới auto-fill, bảng w-full) thay vì đặt bề rộng cố định.
+ *
  * - `business`: chỉ giao diện sáng (không lớp `dark:`, vì Tailwind đổi theo chế độ
  *   tối của máy), tự cuộn, chừa khoảng trên cho cụm EN / ví / chuông cố định ở góc phải.
  * - `admin`: theo chế độ tối của máy; layout admin đã cuộn và có padding nên ở đây
  *   chỉ căn chiều rộng.
  */
 export type PageVariant = 'business' | 'admin';
-export type PageWidth = 'narrow' | 'default' | 'wide' | 'full';
-
-const WIDTH_CLASS: Record<PageWidth, string> = {
-  narrow: 'max-w-3xl',
-  default: 'max-w-6xl',
-  wide: 'max-w-7xl',
-  full: 'max-w-none',
-};
 
 interface PageHeaderProps {
   variant: PageVariant;
@@ -56,7 +51,6 @@ export function PageHeader({ variant, title, description, actions, badge, eyebro
 }
 
 interface PageLayoutProps extends PageHeaderProps {
-  width?: PageWidth;
   /** Lớp thêm cho tiêu đề, vd. `print:hidden` ở bảng kê. */
   headerClassName?: string;
   /** Lớp thêm cho vùng nội dung, vd. `space-y-6`. */
@@ -66,18 +60,17 @@ interface PageLayoutProps extends PageHeaderProps {
 
 export function PageLayout({
   variant,
-  width = 'default',
   headerClassName,
   contentClassName = '',
   children,
   ...header
 }: PageLayoutProps) {
   const body = (
-    <div className={`mx-auto w-full ${WIDTH_CLASS[width]}`}>
+    <div className="w-full min-w-0">
       <PageHeader variant={variant} className={headerClassName} {...header} />
       <div className={contentClassName}>{children}</div>
     </div>
   );
   if (variant === 'admin') return body;
-  return <div className="flex-1 overflow-y-auto px-6 pb-10 pt-20 md:px-10 print:overflow-visible print:p-0">{body}</div>;
+  return <div className="flex-1 overflow-y-auto px-4 pb-10 pt-20 sm:px-6 lg:px-10 print:overflow-visible print:p-0">{body}</div>;
 }

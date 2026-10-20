@@ -96,7 +96,6 @@ export default function IncidentsPage() {
       variant="admin"
       title="Tai Nạn / Hỏng Xe"
       description="Các vụ tai nạn, hỏng xe do tài xế báo hoặc hệ thống tự phát hiện khi tài xế mất tín hiệu quá lâu."
-      width="full"
       contentClassName="space-y-8"
     >
 
