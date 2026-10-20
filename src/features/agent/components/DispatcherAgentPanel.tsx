@@ -46,7 +46,7 @@ export const DispatcherAgentResults = ({
           {code === "AGENT_DISABLED"
             ? "Agent đang tắt. Chưa có kết quả runtime để hiển thị."
             : code === "AGENT_FORBIDDEN"
-              ? "Cần tài khoản SUPER_ADMIN hoặc DISPATCHER để đọc kết quả Agent."
+              ? "Cần tài khoản SUPER_ADMIN để đọc kết quả Agent."
               : "Kết quả Agent tạm thời không khả dụng."}
         </p>
       </section>

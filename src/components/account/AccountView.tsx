@@ -34,7 +34,6 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
 const ROLE_LABELS: Record<string, string> = {
   BUSINESS: 'Doanh nghiệp',
   SUPER_ADMIN: 'Quản trị viên',
-  DISPATCHER: 'Điều phối viên',
   DRIVER: 'Tài xế',
 };
 

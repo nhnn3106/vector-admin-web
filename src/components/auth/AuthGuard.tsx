@@ -66,7 +66,7 @@ export function AuthGuard({
 
     // Sai khu vực chứ không phải chưa đăng nhập: đưa về nơi họ có quyền vào.
     setState('denied');
-    if (granted.includes('SUPER_ADMIN') || granted.includes('DISPATCHER')) {
+    if (granted.includes('SUPER_ADMIN')) {
       window.location.href = '/admin';
     } else if (granted.includes('BUSINESS')) {
       window.location.href = '/dashboard';

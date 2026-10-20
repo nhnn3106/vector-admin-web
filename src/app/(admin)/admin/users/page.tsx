@@ -51,7 +51,7 @@ const TABS: { key: TabKey; label: string; roles?: RoleFilter[]; icon: React.Elem
   { key: 'ALL', label: 'Tất cả', icon: UsersThree },
   { key: 'BUSINESS', label: 'Doanh nghiệp', roles: ['BUSINESS'], icon: Buildings },
   { key: 'DRIVER', label: 'Tài xế', roles: ['DRIVER'], icon: Truck },
-  { key: 'STAFF', label: 'Nội bộ', roles: ['SUPER_ADMIN', 'DISPATCHER'], icon: ShieldCheck },
+  { key: 'STAFF', label: 'Nội bộ', roles: ['SUPER_ADMIN'], icon: ShieldCheck },
 ];
 
 const ACCOUNT_STATUS_META: Record<AccountStatus, { label: string; className: string }> = {
@@ -70,7 +70,6 @@ const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   BUSINESS: 'Doanh nghiệp',
   DRIVER: 'Tài xế',
   ADMIN: 'Quản trị viên',
-  DISPATCHER: 'Điều phối viên',
   UNASSIGNED: 'Chưa chọn vai trò',
 };
 

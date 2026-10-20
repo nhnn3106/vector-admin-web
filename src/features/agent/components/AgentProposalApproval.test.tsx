@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AgentProposalApproval } from "./AgentProposalApproval";
 import type { AgentVrpProposal } from "@/types/agent";
 const state = vi.hoisted(() => ({
-  roles: ["DISPATCHER"],
+  roles: ["SUPER_ADMIN"],
   data: null as unknown,
   error: undefined as unknown,
   fetching: false,
@@ -38,7 +38,7 @@ const view = (p = proposal(), current = true) =>
   );
 describe("human approval presentation", () => {
   beforeEach(() => {
-    state.roles = ["DISPATCHER"];
+    state.roles = ["SUPER_ADMIN"];
     state.data = null;
     state.error = undefined;
     state.fetching = false;

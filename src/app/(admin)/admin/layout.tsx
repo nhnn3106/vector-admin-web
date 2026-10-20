@@ -33,7 +33,7 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
 import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
+const ADMIN_ROLES = ['SUPER_ADMIN'];
 
 type NavItem = {
   href: string;
