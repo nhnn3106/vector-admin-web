@@ -13,12 +13,10 @@ import {
   useMarkNotificationAsReadMutation,
   type AppNotification,
 } from '@/store/api/notificationApi';
-import { useLocale } from '@/i18n/LocaleProvider';
 import { usePathname, useRouter } from 'next/navigation';
 import { formatRelativeTime, notificationSummary, notificationTitle, notificationsBasePath } from './notificationText';
 
 export function NotificationBell() {
-  const { t } = useLocale();
   const router = useRouter();
   const listPath = notificationsBasePath(usePathname());
   const [isOpen, setIsOpen] = useState(false);
@@ -31,7 +29,7 @@ export function NotificationBell() {
   const [markAsRead] = useMarkNotificationAsReadMutation();
   const [markAllAsRead] = useMarkAllNotificationsAsReadMutation();
 
-  const localizedTitle = (notification: AppNotification) => notificationTitle(notification, t);
+  const localizedTitle = (notification: AppNotification) => notificationTitle(notification);
 
   useNotificationSocket((notification) => {
     dispatch(baseApi.util.invalidateTags([{ type: 'Notification', id: 'LIST' }, { type: 'Notification', id: 'UNREAD_COUNT' }]));
@@ -52,7 +50,7 @@ export function NotificationBell() {
           }}
           className="text-left"
         >
-          <span className="block font-semibold">{notificationTitle(notification, t)}</span>
+          <span className="block font-semibold">{notificationTitle(notification)}</span>
           <span className="block text-xs text-slate-500">Bấm để xem chi tiết</span>
         </button>
       ),
@@ -72,7 +70,7 @@ export function NotificationBell() {
     router.push(`${listPath}/${notification._id}`);
   };
 
-  const localizedText = (notification: AppNotification) => notificationSummary(notification, t);
+  const localizedText = (notification: AppNotification) => notificationSummary(notification);
 
   return (
     <div className="relative" ref={containerRef}>

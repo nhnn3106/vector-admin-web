@@ -8,12 +8,10 @@ import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutCon
 import { useLogoutApiMutation } from '@/features/auth/api/authApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
-import { useLocale } from '@/i18n/LocaleProvider';
 
 const MENU_ITEMS = [
   {
     name: 'Voucher của tôi',
-    nameKey: 'navigation.vouchers' as const,
     icon: Gift,
     path: '/dashboard/vouchers',
     color: 'text-fuchsia-500',
@@ -72,7 +70,6 @@ const MENU_ITEMS = [
 ];
 
 export function DashboardSidebar() {
-  const { t } = useLocale();
   const pathname = usePathname();
   const dispatch = useAppDispatch();
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
@@ -109,7 +106,7 @@ export function DashboardSidebar() {
       <nav className="flex flex-col gap-4 mt-6 w-full px-3">
         {MENU_ITEMS.map((item) => {
           const isActive = pathname === item.path || (pathname.startsWith(item.path) && item.path !== '/dashboard');
-          const itemName = 'nameKey' in item && item.nameKey ? t(item.nameKey) : item.name;
+          const itemName = item.name;
           return (
             <Link
               key={item.path}
@@ -119,9 +116,6 @@ export function DashboardSidebar() {
               `}
               title={isExpanded ? undefined : itemName}
             >
-              {isActive && (
-                <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 ${isExpanded ? 'h-8' : 'h-8'} rounded-r-full ${item.color.replace('text-', 'bg-')}`} />
-              )}
               <item.icon className={`w-6 h-6 flex-shrink-0 ${isActive ? item.color : 'text-slate-muted group-hover:text-slate-heading'}`} />
               
               {isExpanded && (

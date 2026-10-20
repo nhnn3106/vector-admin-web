@@ -31,7 +31,6 @@ import { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
 import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
-import { LocaleProvider } from '../../../i18n/LocaleProvider';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'DISPATCHER'];
 
@@ -103,8 +102,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <AuthGuard roles={ADMIN_ROLES}>
-      {/* NotificationBell dùng useLocale — thiếu provider thì cả khu admin sập. */}
-      <LocaleProvider>
       <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
         {/* Sidebar */}
         <aside
@@ -230,7 +227,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           onConfirm={confirmLogout}
         />
       </div>
-      </LocaleProvider>
     </AuthGuard>
   );
 }

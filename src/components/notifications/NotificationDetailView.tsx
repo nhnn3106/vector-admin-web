@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowSquareOut, Bell, CircleNotch, WarningOctagon } from '@phosphor-icons/react';
 import { useGetNotificationQuery, useMarkNotificationAsReadMutation } from '../../store/api/notificationApi';
-import { useLocale } from '../../i18n/LocaleProvider';
 import { notificationSummary, notificationTarget, notificationTargetLabel, notificationTitle, themed } from './notificationText';
 
 /**
@@ -22,7 +21,6 @@ export function NotificationDetailView({
   /** Khu admin có giao diện tối; khu doanh nghiệp thì không. */
   allowDark?: boolean;
 }) {
-  const { t } = useLocale();
   const router = useRouter();
   const { data: notification, isLoading, isError } = useGetNotificationQuery(id, { skip: !id });
   const [markAsRead] = useMarkNotificationAsReadMutation();
@@ -34,7 +32,7 @@ export function NotificationDetailView({
   }, [notification, markAsRead]);
 
   const href = notification ? notificationTarget(notification) : null;
-  const text = notification?.detail || (notification ? notificationSummary(notification, t) : '');
+  const text = notification?.detail || (notification ? notificationSummary(notification) : '');
 
   return (
     <div className="flex-1 overflow-y-auto p-6 md:p-10">
@@ -63,7 +61,7 @@ export function NotificationDetailView({
               </span>
               <div className="min-w-0">
                 <h1 className={themed('text-xl font-bold text-slate-900 dark:text-slate-100', allowDark)}>
-                  {notificationTitle(notification, t)}
+                  {notificationTitle(notification)}
                 </h1>
                 <p className="mt-1 text-xs text-slate-400">{new Date(notification.createdAt).toLocaleString('vi-VN')}</p>
               </div>

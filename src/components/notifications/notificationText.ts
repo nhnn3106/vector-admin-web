@@ -1,16 +1,14 @@
 import type { AppNotification } from '../../store/api/notificationApi';
-import type { useLocale } from '../../i18n/LocaleProvider';
+import { t } from '../../lib/messages';
 
-type Translate = ReturnType<typeof useLocale>['t'];
-
-/** Tiêu đề/nội dung theo ngôn ngữ đang chọn (một số loại thông báo lưu khoá dịch thay vì chữ). */
-export function notificationTitle(notification: AppNotification, t: Translate): string {
+/** Tiêu đề/nội dung hiển thị (một số loại thông báo lưu khoá thay vì chữ). */
+export function notificationTitle(notification: AppNotification): string {
   return notification.messageKey === 'notifications.loyaltyVoucherIssued'
     ? t('notifications.loyaltyVoucherIssuedTitle')
     : notification.title;
 }
 
-export function notificationSummary(notification: AppNotification, t: Translate): string {
+export function notificationSummary(notification: AppNotification): string {
   if (notification.messageKey === 'notifications.loyaltyVoucherIssued') {
     const params = notification.messageParams ?? {};
     return t('notifications.loyaltyVoucherIssued', {
