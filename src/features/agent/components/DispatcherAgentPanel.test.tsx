@@ -43,6 +43,13 @@ const item = () => ({
   },
 });
 describe("read-only API advisory presentation", () => {
+  it('keeps the board summary compact without raw case or run metadata', () => {
+    const cases = parseAgentCases({ data: [item()] });
+    const html = renderToStaticMarkup(<DispatcherAgentResults cases={cases} loading={false} unavailable={false} code="AGENT_READY" onReview={() => undefined} context={{ manifests: [{ id, manifestCode: 'MNF-TEST', stops: [{ orderId: id, orderCode: 'ORD-TEST', stopType: 'PICKUP', address: 'Pickup' }] }] }} />);
+    expect(html).toContain('Đơn ORD-TEST');
+    expect(html).toContain('Xem đề xuất');
+    for (const raw of [id, 'case_test', 'SIMULATION_MISSING', 'STORED', 'h-80']) expect(html).not.toContain(raw);
+  });
   it("renders a validated stored advisory with source identity and timestamp without execution controls", () => {
     const cases = parseAgentCases({ data: [item()] });
     expect(cases).not.toBeNull();
@@ -54,8 +61,10 @@ describe("read-only API advisory presentation", () => {
         code="AGENT_READY"
       />,
     );
-    for (const text of ["STORED", "case_test", "SIMULATION_MISSING", now, id])
-      expect(html).toContain(text);
+    for (const text of ["STORED", "case_test", "SIMULATION_MISSING", now, id, 'REDISPATCH_EXHAUSTED', 'SUCCEEDED', 'evidence_test'])
+      expect(html).not.toContain(text);
+    expect(html).toContain('Vì sao có đề xuất này?');
+    expect(html).toContain('Chưa có kết quả tính tuyến thay thế');
     expect(html).not.toContain("DEMO");
     expect(html).not.toMatch(/<(button|a|input|form)\b/);
   });
@@ -154,6 +163,6 @@ describe("read-only API advisory presentation", () => {
           code=""
         />,
       ),
-    ).toContain("QUEUED");
+    ).toContain("Đang kiểm tra tài xế và tuyến đường.");
   });
 });

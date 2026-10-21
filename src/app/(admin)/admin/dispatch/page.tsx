@@ -749,7 +749,7 @@ export default function DispatchBoardPage() {
 
         {/* Search bar inside panel */}
         <div className="p-3 border-b border-border-strong/30 flex-shrink-0">
-          <a href="#dispatcher-agent" onClick={() => { document.querySelector('[data-agent-case-results]')?.scrollTo({ top: 0 }); document.getElementById('dispatcher-agent')?.scrollIntoView({ block: 'nearest' }); }} className="mb-2 block text-xs font-bold text-primary-blue underline">Dispatcher Agent · Case mới nhất / Phê duyệt</a>
+          <a href="#dispatcher-agent" onClick={() => { document.getElementById('dispatcher-agent')?.scrollIntoView({ block: 'nearest' }); }} className="mb-2 block text-xs font-semibold text-primary-blue">Xem đề xuất tài xế thay thế</a>
           <div className="relative">
             <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-muted" />
             <input
@@ -771,7 +771,7 @@ export default function DispatchBoardPage() {
         {/* Content List Area */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar">
             <AwaitingHandoffPanel />
-            <DispatcherAgentPanel />
+            <DispatcherAgentPanel context={{ drivers, vehicles, manifests, orders: [...pendingOrders, ...(delayedOrdersData?.content ?? []), ...(canceledOrdersData?.content ?? [])] }} />
             {/* Tab 1: Manifest List */}
             {activeTab === 'manifests' && (
               <>

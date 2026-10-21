@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { ArrowClockwise } from '@phosphor-icons/react';
 import { useGetMeQuery } from "@/features/auth/api/authApi";
 import {
   useGetAgentApprovalQuery,
@@ -16,16 +17,21 @@ import {
   type PendingApproval,
 } from "@/lib/agentApproval";
 import type { AgentVrpProposal } from "@/types/agent";
+import { agentDisplayTime, agentOfferStatus, type AgentDisplayContext } from "@/lib/agentPresentation";
 
 /** Human authorization only. Agent snapshots remain immutable and advisory-only. */
 export function AgentProposalApproval({
   proposal,
   decisionId,
   current,
+  driverName = 'tài xế đã chọn',
+  context,
 }: {
   proposal: AgentVrpProposal;
   decisionId: string;
   current: boolean;
+  driverName?: string;
+  context?: AgentDisplayContext;
 }) {
   const me = useGetMeQuery();
   const actor = me.data?.data;
@@ -64,7 +70,7 @@ export function AgentProposalApproval({
       setPending(readPendingApproval(sessionStorage, storageName));
     } catch {
       setMessage(
-        "Không đọc được Idempotency-Key. Không gửi yêu cầu mới; kiểm tra receipt.",
+        "Không thể khôi phục thao tác trước. Hãy kiểm tra lại trạng thái trước khi tiếp tục.",
       );
       setStale(true);
     }
@@ -74,6 +80,7 @@ export function AgentProposalApproval({
     return () => clearInterval(timer);
   }, []);
   const receipt = readback.currentData?.receipt;
+  const manifestCode = context?.manifests?.find((manifest) => manifest.id === receipt?.manifestId)?.manifestCode;
   const expired = now >= Date.parse(proposal.expiresAt);
   const blocked =
     !allowed ||
@@ -85,12 +92,12 @@ export function AgentProposalApproval({
     readback.isFetching ||
     readback.isError ||
     !readback.isSuccess;
-  const lockReason = expired ? "Proposal đã hết TTL; cần proposal mới."
-    : stale ? "Yêu cầu bị từ chối do trạng thái đã thay đổi; cần proposal mới."
-    : !current ? "Case không còn mở."
-    : busy ? "Đang gửi / kiểm tra receipt."
-    : readback.isError ? "Chưa đọc được receipt; không gửi yêu cầu mới."
-    : readback.isFetching || !readback.isSuccess ? "Đang kiểm tra receipt."
+  const lockReason = expired ? "Đề xuất đã hết hạn. Cần phương án mới."
+    : stale ? "Thông tin chuyến đã thay đổi. Cần phương án mới."
+    : !current ? "Yêu cầu này đã đóng."
+    : busy ? "Đang xử lý…"
+    : readback.isError ? "Chưa kiểm tra được trạng thái. Vui lòng thử lại."
+    : readback.isFetching || !readback.isSuccess ? "Đang kiểm tra trạng thái…"
     : undefined;
   async function submit(action: ApprovalAction) {
     if (inFlight.current || blocked || !actor) return;
@@ -156,49 +163,35 @@ export function AgentProposalApproval({
     }
   }
   if (!allowed) return null;
+  const refreshButton = <button aria-label="Cập nhật trạng thái" title="Cập nhật trạng thái" disabled={busy || readback.isFetching} onClick={() => readback.refetch()} className="inline-flex rounded-lg p-1 text-slate-muted hover:text-primary-blue disabled:opacity-40"><ArrowClockwise size={16} /></button>;
   return (
     <section
       aria-label="Human approval"
       aria-busy={busy}
       className="space-y-2 border-t border-border-strong pt-3"
     >
-      <p>Human Approval · Agent không có quyền tự thực thi.</p>
-      {busy && <p role="status">Đang gửi / kiểm tra kết quả đã lưu…</p>}
-      {!receipt && lockReason && <p role="status">{lockReason}</p>}
-      {!receipt && !expired && <p>Còn {Math.max(0, Math.ceil((Date.parse(proposal.expiresAt) - now) / 1000))} giây TTL. Backend vẫn kiểm tra GPS và trạng thái hiện tại.</p>}
+      {!receipt && lockReason && !readback.isError && <p role="status" className="text-xs text-slate-muted">{lockReason}</p>}
+      {!receipt && !expired && !lockReason && <p className="text-xs text-slate-muted">Có thể chọn trong {Math.max(0, Math.ceil((Date.parse(proposal.expiresAt) - now) / 1000))} giây tới.</p>}
       {receipt ? (
-        <div role="status" className="space-y-1 break-all">
-          <p className="font-bold">
+        <div role="status" className="space-y-1">
+          <div className="flex items-center justify-between gap-2"><p className="font-semibold">
             {receipt.status === "OFFERED"
-              ? "Đã phê duyệt · OFFERED (chưa phải ASSIGNED)"
-              : "Đã từ chối · REJECTED"}
-          </p>
-          <p>Receipt: {receipt.receiptId}</p>
-          {receipt.manifestId && (
-            <p>
-              Manifest: {receipt.manifestId} · Trạng thái hiện tại:{" "}
-              {readback.currentData?.offerStatus}
-            </p>
-          )}
-          <p>
-            Đã lưu:{" "}
-            <time dateTime={receipt.createdAt}>{receipt.createdAt}</time>
-          </p>
-          {readback.currentData?.offerUpdatedAt && (
-            <p>Cập nhật offer: {readback.currentData.offerUpdatedAt}</p>
-          )}
+              ? "Đã gửi lời mời"
+              : "Đã bỏ qua phương án"}
+          </p>{refreshButton}</div>
+          {receipt.manifestId && <p className="text-xs">{agentOfferStatus(readback.currentData?.offerStatus)}</p>}
+          <p className="text-xs text-slate-muted"><time dateTime={receipt.createdAt}>{agentDisplayTime(receipt.createdAt)}</time></p>
+          <details className="pt-1 text-xs text-slate-muted">
+            <summary className="cursor-pointer">Lịch sử xử lý</summary>
+            <div className="mt-2 space-y-1">
+              <p>{receipt.status === 'OFFERED' ? `Đã gửi lời mời nhận chuyến cho ${driverName}.` : `Điều phối viên đã bỏ qua phương án của ${driverName}.`}</p>
+              {manifestCode && <p>Chuyến: {manifestCode}</p>}
+              {readback.currentData?.offerUpdatedAt && <p>Trạng thái chuyến cập nhật lúc {agentDisplayTime(readback.currentData.offerUpdatedAt)}.</p>}
+            </div>
+          </details>
         </div>
       ) : (
         <>
-          {expired && (
-            <p role="status">
-              Proposal đã hết TTL. Cần proposal mới trước khi phê duyệt.
-            </p>
-          )}
-          {!current && (
-            <p role="status">Case không còn mở. Không thể phê duyệt.</p>
-          )}
-          {readback.isLoading && <p role="status">Đang đọc receipt…</p>}
           {readback.isError && (
             <p role="alert">
               {approvalErrorMessage(
@@ -210,17 +203,17 @@ export function AgentProposalApproval({
           )}
           {pending ? (
             <>
-              <p>
-                {stale ? "Yêu cầu không được chấp nhận; cần proposal mới."
-                  : `Yêu cầu ${pending.request.action} chưa xác định kết quả. Retry giữ nguyên key.`}
-              </p>
+              {!busy && <p>
+                {stale ? "Chưa thể xử lý vì thông tin chuyến đã thay đổi."
+                  : "Chưa xác nhận được kết quả thao tác trước."}
+              </p>}
               <button
                 disabled={blocked}
                 title={lockReason}
                 onClick={() => submit(pending.request.action)}
                 className="rounded border border-border-strong px-3 py-2 disabled:opacity-40"
               >
-                Kiểm tra và thử lại
+                Kiểm tra lại
               </button>
             </>
           ) : (
@@ -231,7 +224,7 @@ export function AgentProposalApproval({
                 onClick={() => setConfirm("APPROVE")}
                 className="rounded bg-primary-blue px-3 py-2 text-white disabled:opacity-40"
               >
-                Phê duyệt
+                Gửi lời mời
               </button>
               <button
                 disabled={blocked}
@@ -251,8 +244,8 @@ export function AgentProposalApproval({
             >
               <p>
                 {confirm === "APPROVE"
-                  ? "Gửi đề nghị nhận chuyến cho tài xế. Kết quả là OFFERED, chưa phải ASSIGNED."
-                  : "Từ chối phương án này; không tạo manifest."}
+                  ? `Gửi lời mời nhận chuyến cho ${driverName}? Chuyến chỉ được giao khi tài xế đồng ý.`
+                  : "Bỏ qua phương án này? Không gửi lời mời cho tài xế."}
               </p>
               {confirm === "REJECT" && (
                 <label className="block">
@@ -280,13 +273,7 @@ export function AgentProposalApproval({
         </>
       )}
       {message && !receipt && <p role="alert">{message}</p>}
-      <button
-        disabled={busy || readback.isFetching}
-        onClick={() => readback.refetch()}
-        className="underline disabled:opacity-40"
-      >
-        Đọc lại receipt
-      </button>
+      {!receipt && refreshButton}
     </section>
   );
 }

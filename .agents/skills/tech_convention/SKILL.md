@@ -5,6 +5,26 @@ description: "Technology, architecture, and code convention guidelines for the V
 
 # Tech Conventions & Best Practices
 
+## Dispatcher Agent operator presentation (2026-10-21)
+
+The board shows a compact business summary; review opens a native modal dialog
+with focus containment and Escape dismissal. Resolve driver names, plates, order
+codes and addresses from already-loaded board data via `agentPresentation.ts`;
+never invent labels or fetch one endpoint per proposal. Only business labels,
+estimated duration/distance and operator actions are visible by default. Even
+expanded operator details must use business names/codes and Vietnamese labels;
+never render UUIDs, fingerprints, raw enums, evidence references or receipts.
+Internal references remain unchanged in API data for validation and traceability.
+Unknown reason codes use a neutral Vietnamese fallback, never the raw code.
+Processing history resolves the trip code from existing board metadata and
+timestamps use Asia/Ho_Chi_Minh explicitly. Verified checks describe the snapshot
+at analysis time, not a claim about the current eligibility of an expired offer.
+The shared route is shown once; each proposal retains its exact stop sequence in
+route details. Disabled LLM configuration is not displayed in the operator view.
+Approval RBAC, TTL, immutable references, persisted idempotency and authoritative
+readback remain unchanged. The action label is "Gửi lời mời"; approval alone is not
+driver acceptance, and the current offer state is described in Vietnamese.
+
 This skill establishes the standards for technology, coding practices, and libraries used in the **Vector Admin Web** project to ensure consistency.
 
 ## 1. Primary Tech Stack

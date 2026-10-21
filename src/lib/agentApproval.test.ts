@@ -23,7 +23,7 @@ const receipt = () => ({
 });
 describe("persisted human approval client boundary", () => {
   it("explains only an allowlisted stale GPS code without echoing server messages", () => {
-    expect(approvalErrorMessage(409, "NO_FRESH_LOCATION")).toContain("GPS");
+    expect(approvalErrorMessage(409, "NO_FRESH_LOCATION")).toContain("Vị trí tài xế");
     expect(approvalErrorMessage(409, "raw-private-server-message")).not.toContain("raw-private");
   });
   it("retains the original key and normalized body across remount/reload and changed draft", () => {
