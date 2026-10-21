@@ -51,15 +51,35 @@ const fixture = (): AgentVrpSimulation => ({
   ],
 });
 describe("read-only Agent proposal view", () => {
-  it("renders route, units, evidence and estimates without execution controls or improvement claims", () => {
+  it('shows business names and translated checks with no raw identifiers even in details', () => {
+    const context = {
+      drivers: [{ id: id(1), fullName: 'Vector Driver 01' }],
+      vehicles: [{ id: id(2), plateNumber: '51D-DEMO-01' }],
+      orders: [{ id: id(3), orderCode: 'ORD-TEST', contact: { senderAddress: 'Bưu điện Sài Gòn', receiverAddress: '268 Lý Thường Kiệt' } }],
+    };
+    const html = renderToStaticMarkup(<AgentVrpProposals simulation={fixture()} context={context} />);
+    const visible = html.replace(/<details\b[^>]*>[\s\S]*?<\/details>/g, '');
+    expect(visible).toContain('Vector Driver 01');
+    expect(visible).toContain('51D-DEMO-01');
+    expect(visible).toContain('Bưu điện Sài Gòn');
+    expect(visible).toContain('268 Lý Thường Kiệt');
+    for (const raw of [id(1), id(2), id(3), id(4), 'PACKING_FIT', 'evidence_sim']) {
+      expect(visible).not.toContain(raw);
+      expect(html).not.toContain(raw);
+    }
+    expect(html).not.toMatch(/<details[^>]*\sopen(?:=|\s|>)/);
+  });
+  it("renders route and translated checks without execution controls or improvement claims", () => {
     const html = renderToStaticMarkup(
       <AgentVrpProposals simulation={fixture()} />,
     );
     expect(html).toContain("12");
     expect(html).toContain("40");
-    expect(html).toContain(id(4));
-    expect(html).toContain("PACKING_FIT");
-    expect(html).toContain("evidence_sim");
+    expect(html).toContain('Kiện 1');
+    expect(html).toContain('Các kiện hàng xếp vừa khoang xe');
+    expect(html).not.toContain(id(4));
+    expect(html).not.toContain('PACKING_FIT');
+    expect(html).not.toContain('evidence_sim');
     expect(html).not.toContain("<button");
     expect(html).not.toContain("%");
   });

@@ -120,6 +120,26 @@ export function getActiveDriverIdsForOrder(order: any): string[] {
   return [...active];
 }
 
+export interface OrderDriverParticipant {
+  driverId: string;
+  isActive: boolean;
+}
+
+/** Historical participation alone does not prove that a driver handed over cargo. */
+export function getOrderDriverParticipants(order: any): OrderDriverParticipant[] {
+  const active = new Set(getActiveDriverIdsForOrder(order));
+  const histories = Array.isArray(order?.histories) ? order.histories : [];
+  const driverIds = new Set([
+    ...active,
+    ...getAssignedDriverIdsForOrder(order),
+    order?.driverId,
+    ...histories.map((history: { driverId?: string | null }) => history.driverId),
+  ]);
+  return [...driverIds]
+    .filter((driverId): driverId is string => typeof driverId === 'string' && driverId.length > 0)
+    .map((driverId) => ({ driverId, isActive: active.has(driverId) }));
+}
+
 export function getAssignedDriverIds(orders: any[]): string[] {
   return [...new Set(orders.flatMap(getAssignedDriverIdsForOrder))] as string[];
 }

@@ -55,7 +55,9 @@ describe("Agent reasoning operator projection", () => {
     );
     expect(html).toContain("Phương án 1");
     expect(html).toContain("This alternative");
-    expect(html).toContain("evidence_one");
+    expect(html).not.toContain("evidence_one");
+    expect(html).not.toContain("VERIFIED_CONSTRAINTS");
+    expect(html).toContain('Đáp ứng các điều kiện điều phối đã kiểm tra');
     expect(html).not.toContain("<button");
     expect(html).not.toContain("<form");
     expect(
@@ -81,7 +83,8 @@ describe("Agent reasoning operator projection", () => {
         simulation={simulation}
       />,
     );
-    expect(html).toContain("MODEL_TIMEOUT");
+    expect(html).not.toContain("MODEL_TIMEOUT");
+    expect(html).toContain('trong thời gian chờ');
     expect(html).toContain("giữ nguyên");
     expect(JSON.stringify(simulation)).toBe(before);
   });
@@ -109,8 +112,8 @@ describe("Agent reasoning operator projection", () => {
       ).toBeNull();
     },
   );
-  it("makes disabled reasoning explicit", () =>
+  it("does not add configuration noise when reasoning is disabled", () =>
     expect(
       renderToStaticMarkup(<AgentReasoning simulation={simulation} />),
-    ).toContain("chưa được bật"));
+    ).toBe(""));
 });

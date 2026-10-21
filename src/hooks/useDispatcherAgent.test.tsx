@@ -9,7 +9,10 @@ import {
 } from "@/lib/agentUiMock";
 import { parseAgentCases } from "@/lib/agentAdvisory";
 import { useDispatcherAgent } from "./useDispatcherAgent";
-import { DispatcherAgentPanel } from "@/features/agent/components/DispatcherAgentPanel";
+import {
+  DispatcherAgentPanel,
+  DispatcherAgentResults,
+} from "@/features/agent/components/DispatcherAgentPanel";
 
 const state = vi.hoisted(() => ({
   scenario: null as string | null | undefined,
@@ -171,10 +174,23 @@ describe("local development Agent UI mock", () => {
       ["disabled", "forbidden", "unavailable", "invalid"].includes(scenario),
     );
     if (scenario === "advisory") {
-      expect(html).toContain(
-        "This alternative respects the verified constraints.",
+      const explanation = "This alternative respects the verified constraints.";
+      expect(html).toContain("Đã phân tích 1 phương án thay thế.");
+      expect(html).toContain("Xem đề xuất");
+      expect(html).not.toContain(explanation);
+      expect(html).not.toContain("evidence_sim");
+      expect(result.cases?.[0].decision?.snapshot.evidenceRefs).toContain(
+        "evidence_sim",
       );
-      expect(html).toContain("evidence_sim");
+
+      // Render the detail view used by the review dialog; static markup cannot open it.
+      const details = renderToStaticMarkup(
+        <DispatcherAgentResults {...result} approvalEnabled={false} />,
+      );
+      expect(details).toContain(explanation);
+      expect(details).toContain('aria-label="Agent VRP proposals"');
+      expect(details).not.toContain("evidence_sim");
+      expect(details).not.toMatch(/<(button|a|input|form)\b/);
     }
   });
   it("preserves the real query options and auth error mapping when mock is off", () => {

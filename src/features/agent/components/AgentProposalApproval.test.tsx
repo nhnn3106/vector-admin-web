@@ -44,7 +44,7 @@ describe("human approval presentation", () => {
     state.fetching = false;
   });
   it("shows human actions for an eligible role after authoritative readback", () => {
-    expect(view()).toContain("Phê duyệt");
+    expect(view()).toContain("Gửi lời mời");
     expect(view()).toContain("Từ chối");
     expect(view()).not.toContain("disabled=");
   });
@@ -66,7 +66,7 @@ describe("human approval presentation", () => {
     },
   );
   it("does not infer success without a receipt", () => {
-    expect(view()).not.toContain("Đã phê duyệt");
+    expect(view()).not.toContain("Đã gửi lời mời");
   });
   it("renders stored outcome independently of expired TTL and current offer state", () => {
     state.data = {
@@ -80,10 +80,16 @@ describe("human approval presentation", () => {
       offerUpdatedAt: "2026-10-18T00:01:00Z",
     };
     const html = view(proposal("2020-01-01T00:00:00Z"));
-    expect(html).toContain("stored-receipt");
-    expect(html).toContain("stored-manifest");
-    expect(html).toContain("EXPIRED");
-    expect(html).not.toContain(">Phê duyệt<");
+    expect(html).not.toContain("stored-receipt");
+    expect(html).not.toContain("stored-manifest");
+    expect(html).not.toContain("EXPIRED");
+    expect(html).not.toContain("OFFERED");
+    expect(html).toContain('Lịch sử xử lý');
+    const visible = html.replace(/<details\b[^>]*>[\s\S]*?<\/details>/g, '');
+    expect(visible).toContain('Lời mời không còn hiệu lực.');
+    expect(visible).not.toContain('stored-receipt');
+    expect(visible).not.toContain('stored-manifest');
+    expect(html).not.toContain(">Gửi lời mời<");
   });
   it("renders persisted rejection with no manifest", () => {
     state.data = {
@@ -97,7 +103,20 @@ describe("human approval presentation", () => {
       offerUpdatedAt: null,
     };
     const html = view();
-    expect(html).toContain("REJECTED");
+    expect(html).toContain("Đã bỏ qua phương án");
+    expect(html).not.toContain("REJECTED");
     expect(html).not.toContain("Manifest:");
+  });
+  it('resolves the created trip to its human code in history', () => {
+    state.data = {
+      receipt: { status: 'OFFERED', receiptId: 'internal-receipt', manifestId: 'internal-trip', createdAt: '2026-10-18T00:00:00Z' },
+      offerStatus: 'OFFERED',
+    };
+    const html = renderToStaticMarkup(<AgentProposalApproval proposal={proposal()} decisionId="decision" current driverName="Nguyen Van An" context={{ manifests: [{ id: 'internal-trip', manifestCode: 'MNF-TEST' }] }} />);
+    expect(html).toContain('Chuyến: MNF-TEST');
+    expect(html).toContain('Nguyen Van An');
+    expect(html).toContain('Đang chờ tài xế nhận chuyến.');
+    expect(html).not.toContain('internal-trip');
+    expect(html).not.toContain('internal-receipt');
   });
 });

@@ -124,14 +124,14 @@ export function retainApproval(
 }
 export function approvalErrorMessage(status: unknown, code?: unknown) {
   if (status === 409 && code === "NO_FRESH_LOCATION")
-    return "GPS tài xế đã cũ (quá 60 giây). Chưa tạo offer; cần GPS mới và proposal mới.";
+    return "Vị trí tài xế chưa được cập nhật. Chưa gửi lời mời; cần kiểm tra lại vị trí và đề xuất mới.";
   if (status === 401) return "Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.";
-  if (status === 403) return "Bạn không có quyền phê duyệt proposal này.";
+  if (status === 403) return "Bạn không có quyền xử lý đề xuất này.";
   if (status === 409)
-    return "Proposal đã cũ, hết hạn hoặc đã được quyết định. Dữ liệu đã được tải lại; cần proposal mới, không tự chọn phương án khác.";
+    return "Đề xuất đã hết hạn hoặc thông tin chuyến đã thay đổi. Cần phương án mới.";
   if (status === 503)
-    return "Dịch vụ phê duyệt tạm thời không khả dụng. Kiểm tra receipt trước khi thử lại.";
+    return "Tạm thời chưa thể xử lý. Hãy cập nhật trạng thái trước khi thử lại.";
   if (status === 400 || status === 404)
-    return "Tham chiếu proposal không hợp lệ hoặc không còn truy cập được.";
-  return "Chưa xác định kết quả do lỗi mạng/response. Kiểm tra receipt; thử lại dùng cùng Idempotency-Key.";
+    return "Đề xuất này không còn khả dụng. Vui lòng tải lại danh sách.";
+  return "Chưa xác nhận được kết quả do lỗi kết nối. Bấm Kiểm tra lại trước khi thao tác tiếp.";
 }

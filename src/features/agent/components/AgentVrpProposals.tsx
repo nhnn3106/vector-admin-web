@@ -1,103 +1,90 @@
 import { AgentReasoning } from "./AgentReasoning";
 import { AgentProposalApproval } from "./AgentProposalApproval";
 import type { AgentVrpSimulation, AgentReasoningResult } from "@/types/agent";
+import { agentCheckLabels, agentDisplayTime, agentProposalLabels, type AgentDisplayContext } from "@/lib/agentPresentation";
 
 export function AgentVrpProposals({
   simulation,
   reasoning,
   approval,
+  context,
 }: {
   simulation: AgentVrpSimulation;
   reasoning?: AgentReasoningResult;
   approval?: { decisionId: string; current: boolean };
+  context?: AgentDisplayContext;
 }) {
+  const first = simulation.proposals[0];
+  const sharedRoute = first && simulation.proposals.every((proposal) => proposal.parentOrderId === first.parentOrderId)
+    ? agentProposalLabels(first, context) : null;
   return (
     <section
       aria-label="Agent VRP proposals"
-      className="mt-2 space-y-3 rounded-xl border border-border-strong bg-surface-paper p-3 text-xs text-slate-body"
+      className="space-y-4 text-sm text-slate-body"
     >
-      <h3 className="font-bold text-slate-heading">
-        Phương án VRP · Kết quả tư vấn đã lưu
-      </h3>
-      <p>Sự cố: đã hết lượt mời nhận chuyến (RETRY_EXHAUSTED).</p>
-      <p>
-        Snapshot:{" "}
-        <time dateTime={simulation.snapshotAt}>{simulation.snapshotAt}</time>
-      </p>
       {simulation.status !== "FEASIBLE" && (
         <p role="status">
           {simulation.status === "UNAVAILABLE"
-            ? "Dịch vụ mô phỏng không khả dụng; chưa thể kết luận khả thi."
+            ? "Chưa thể tính tuyến thay thế. Vui lòng thử lại sau."
             : simulation.status === "INCOMPLETE"
-              ? "Thiếu dữ liệu đáng tin cậy để mô phỏng."
+              ? "Chưa đủ thông tin để đề xuất tài xế."
               : "Không tìm được phương án hợp lệ trong các ứng viên đã kiểm tra."}
         </p>
       )}
-      {simulation.reasonCodes.length > 0 && (
-        <p className="break-words font-mono">
-          {simulation.reasonCodes.join(" · ")}
-        </p>
-      )}
       <AgentReasoning reasoning={reasoning} simulation={simulation} />
-      {simulation.proposals.map((p) => (
+      {sharedRoute && <div className="space-y-1 border-l-2 border-border-strong pl-3 text-xs leading-5">
+        <p><span className="font-medium text-slate-heading">Lấy: </span>{sharedRoute.pickup}</p>
+        <p><span className="font-medium text-slate-heading">Giao: </span>{sharedRoute.delivery}</p>
+      </div>}
+      {simulation.proposals.map((p, index) => {
+        const labels = agentProposalLabels(p, context);
+        const recommended = reasoning?.status === 'SUCCEEDED'
+          && reasoning.recommendation.recommendedOptionRef === `option_${p.proposalId.slice(0, 24)}`;
+        return (
         <article
           key={p.proposalId}
-          className="space-y-2 rounded-lg border border-border-strong p-3"
+          className="space-y-3 rounded-xl border border-border-strong bg-surface-paper p-4 sm:p-5"
           aria-label="Advisory route proposal"
         >
-          <p className="font-semibold">
-            ADVISORY · Tài xế/xe thay thế đã qua kiểm tra
-          </p>
-          <dl className="space-y-1 break-all">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <dt>Tài xế</dt>
-              <dd>{p.driverId}</dd>
+              <p className="text-xs text-slate-muted">Phương án {index + 1}{recommended ? ' · Được gợi ý' : ''}</p>
+              <h3 className="mt-1 font-semibold text-slate-heading">{labels.driver}</h3>
+              <p className="mt-1 text-xs text-slate-body">{labels.vehicle} · {p.shipmentUnitIds.length} kiện</p>
             </div>
-            <div>
-              <dt>Xe</dt>
-              <dd>{p.vehicleId}</dd>
-            </div>
-            <div>
-              <dt>Đơn cha</dt>
-              <dd>{p.parentOrderId}</dd>
-            </div>
-          </dl>
-          <p>
-            {p.distanceKm} km · Tổng thời gian dự kiến {p.estimatedMinutes} phút
-          </p>
-          <p>
-            Quãng đường từ OSRM; thời gian do Routing ước tính, chưa có baseline
-            để so sánh.
-          </p>
-          <p>
-            Hết hạn snapshot: <time dateTime={p.expiresAt}>{p.expiresAt}</time>.
-            Cần kiểm tra lại trạng thái trước khi phê duyệt.
-          </p>
-          <ol className="list-decimal space-y-1 pl-4">
-            {p.stops.map((s) => (
-              <li key={s.sequence} className="break-all">
-                {s.type === "PICKUP" ? "Lấy kiện" : "Giao kiện"}{" "}
-                {s.shipmentUnitId} ·{" "}
-                {s.etaMin === null
-                  ? "Chưa có ETA từng điểm"
-                  : `ETA dự kiến ${s.etaMin} phút`}
-              </li>
-            ))}
-          </ol>
+            <p className="text-right text-sm font-medium text-slate-heading">
+              Khoảng {Math.ceil(p.estimatedMinutes)} phút
+              <span className="mt-1 block text-xs font-normal text-slate-muted">{p.distanceKm.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} km toàn tuyến</span>
+            </p>
+          </div>
+          {!sharedRoute && <div className="space-y-1 border-l-2 border-border-strong pl-3 text-xs leading-5">
+            <p><span className="font-medium text-slate-heading">Lấy: </span>{labels.pickup}</p>
+            <p><span className="font-medium text-slate-heading">Giao: </span>{labels.delivery}</p>
+          </div>}
           <details>
-            <summary>Ràng buộc đã kiểm chứng</summary>
-            <ul className="mt-2 list-disc pl-4">
-              {p.verifiedConstraints.map((c) => (
-                <li key={c}>{c}</li>
+            <summary className="cursor-pointer text-xs text-primary-blue">Xem lộ trình · {p.stops.length} điểm dừng</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs">
+              {p.stops.map((stop) => (
+                <li key={stop.sequence}>
+                  {stop.type === 'PICKUP' ? 'Lấy' : 'Giao'} {labels.unitLabel(stop.shipmentUnitId)}
+                  {stop.etaMin === null ? ' · Chưa có giờ dự kiến' : ` · sau khoảng ${Math.ceil(stop.etaMin)} phút`}
+                </li>
               ))}
-            </ul>
+            </ol>
           </details>
-          <p className="break-all font-mono">
-            Evidence: {p.evidenceRefs.join(" · ")}
-          </p>
-          {approval && <AgentProposalApproval proposal={p} {...approval} />}
+          <details className="text-xs text-slate-muted">
+            <summary className="cursor-pointer">Điều kiện đã kiểm tra</summary>
+            <p className="mt-2">Kiểm tra lúc {agentDisplayTime(p.snapshotAt)} · Có thể chọn đến {agentDisplayTime(p.expiresAt)}.</p>
+            <ul className="mt-2 list-disc space-y-1 pl-4">
+              {agentCheckLabels(p.verifiedConstraints).map((label) => <li key={label}>{label}</li>)}
+            </ul>
+            <p className="mt-2">Thời gian dự kiến gồm di chuyển và xử lý hàng; chưa có số liệu so sánh với tuyến cũ.</p>
+          </details>
+          {approval && <AgentProposalApproval proposal={p} driverName={labels.driver} context={context} {...approval} />}
         </article>
-      ))}
+        );
+      })}
+      {simulation.reasonCodes.length > 0 && <details className="text-xs text-slate-muted"><summary className="cursor-pointer">Các lưu ý khi tìm tài xế</summary><ul className="mt-2 list-disc space-y-1 pl-4">{agentCheckLabels(simulation.reasonCodes).map((label) => <li key={label}>{label}</li>)}</ul></details>}
     </section>
   );
 }
