@@ -42,3 +42,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local E2E run evidence and reports
+/docs/e2e-*-evidence-*/
+/docs/MANUAL_E2E_*.md
