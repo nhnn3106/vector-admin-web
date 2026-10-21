@@ -1,7 +1,64 @@
 import { describe, expect, it } from 'vitest';
-import { getActiveDriverIdsForOrder, isAwaitingRedispatch } from './order';
+import { getActiveDriverIdsForOrder, getOrderDriverParticipants, isAwaitingRedispatch } from './order';
 
 const delayed = { status: 'DELAYED' };
+
+describe('getOrderDriverParticipants', () => {
+  it('keeps a current unit driver active when the parent driver is absent', () => {
+    expect(getOrderDriverParticipants({
+      status: 'IN_TRANSIT',
+      driverId: null,
+      shipmentUnits: [{ id: 'u1', status: 'IN_TRANSIT', driverId: 'A' }],
+      histories: [{ driverId: 'A', createdAt: '2026-10-20T15:37:00Z' }],
+    })).toEqual([{ driverId: 'A', isActive: true }]);
+  });
+
+  it('shows both current drivers and preserves completed participation as history', () => {
+    expect(getOrderDriverParticipants({
+      status: 'PARTIALLY_DELIVERED',
+      shipmentUnits: [
+        { id: 'u1', status: 'DELIVERED', driverId: 'A' },
+        { id: 'u2', status: 'IN_TRANSIT', driverId: 'B' },
+        { id: 'u3', status: 'PICKING_UP', driverId: 'C' },
+      ],
+      histories: [{ driverId: 'A' }, { driverId: 'B' }, { driverId: 'C' }],
+    })).toEqual([
+      { driverId: 'B', isActive: true },
+      { driverId: 'C', isActive: true },
+      { driverId: 'A', isActive: false },
+    ]);
+  });
+
+  it('keeps the physical holder active until the replacement completes pickup', () => {
+    const order = {
+      status: 'IN_TRANSIT',
+      shipmentUnits: [{ id: 'u1', status: 'IN_TRANSIT', driverId: 'NEW' }],
+      histories: [{
+        shipmentUnitId: 'u1', driverId: 'OLD', taskType: 'PICKUP',
+        taskStatus: 'COMPLETED', createdAt: '2026-10-20T14:00:00Z',
+      }],
+    };
+    expect(getOrderDriverParticipants(order)).toEqual([
+      { driverId: 'NEW', isActive: true }, { driverId: 'OLD', isActive: true },
+    ]);
+    expect(getOrderDriverParticipants({
+      ...order,
+      histories: [{ ...order.histories[0], driverId: 'NEW', createdAt: '2026-10-20T15:00:00Z' }, ...order.histories],
+    })).toEqual([
+      { driverId: 'NEW', isActive: true }, { driverId: 'OLD', isActive: false },
+    ]);
+  });
+
+  it('retains terminal and legacy drivers without inventing a handoff', () => {
+    expect(getOrderDriverParticipants({
+      status: 'DELIVERED', driverId: 'A', histories: [{ driverId: 'A' }],
+    })).toEqual([{ driverId: 'A', isActive: false }]);
+    expect(getOrderDriverParticipants({
+      status: 'IN_TRANSIT', histories: [{ driverId: 'A' }],
+    })).toEqual([{ driverId: 'A', isActive: true }]);
+    expect(getOrderDriverParticipants(null)).toEqual([]);
+  });
+});
 
 describe('isAwaitingRedispatch', () => {
   it('chuyến mới nhất bị từ chối, không còn chuyến chạy → đang tìm tài xế mới', () => {

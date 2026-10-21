@@ -10,7 +10,7 @@ import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { DriverRatingPanel } from '../../../components/rating/DriverRatingPanel';
 import { CancelOrderDialog } from '../../../components/ui/CancelOrderDialog';
-import { hasDeliveredUnits, isCancellableOrder } from '../../../lib/order';
+import { getOrderDriverParticipants, hasDeliveredUnits, isCancellableOrder } from '../../../lib/order';
 import { StarRating } from '../../../components/rating/StarRating';
 import { CopyTrackingLinkButton } from '../../../components/tracking/CopyTrackingLinkButton';
 import {
@@ -418,18 +418,7 @@ export default function OrderHistoryPage() {
                   orders.map((order) => {
                     const statusConfig = STATUS_CONFIG[order.status] || { bg: 'bg-gray-100', text: 'text-gray-700', icon: Clock, label: order.status };
                     const StatusIcon = statusConfig.icon;
-                    // order.driverId là tài xế ĐANG giữ đơn hiện tại; các id khác trong
-                    // histories là tài xế trước đó đã bàn giao (thường do tai nạn — xem
-                    // FleetEventListener#handleAccidentConfirmed) — phải tách hai nhóm
-                    // này ra, nếu không doanh nghiệp thấy nhiều tên tài xế lẫn lộn không
-                    // rõ ai đang phụ trách đơn.
-                    const historyDriverIds = [...new Set(
-                      (order.histories || []).map((history: any) => history.driverId).filter(Boolean),
-                    )] as string[];
-                    const previousDriverIds = historyDriverIds.filter((id) => id !== order.driverId);
-                    const assignedDriverIds = order.driverId
-                      ? [order.driverId, ...previousDriverIds]
-                      : previousDriverIds;
+                    const driverParticipants = getOrderDriverParticipants(order);
                     
                     return (
                       <tr key={order.id} className="hover:bg-slate-50/50 transition-colors group">
@@ -484,21 +473,20 @@ export default function OrderHistoryPage() {
                           })()}
                         </td>
                         <td className="px-6 py-4">
-                          {assignedDriverIds.length ? (
+                          {driverParticipants.length ? (
                             <div className="flex flex-wrap gap-1.5">
-                              {assignedDriverIds.map((driverId) => {
-                                const isPrevious = driverId !== order.driverId;
+                              {driverParticipants.map(({ driverId, isActive }) => {
                                 return (
                                   <span
                                     key={driverId}
                                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                      isPrevious ? 'bg-slate-100 text-slate-500' : 'bg-cyan-50 text-cyan-700'
+                                      isActive ? 'bg-cyan-50 text-cyan-700' : 'bg-slate-100 text-slate-500'
                                     }`}
-                                    title={isPrevious ? `${driverId} — đã bàn giao đơn, không còn phụ trách` : driverId}
+                                    title={isActive ? `${driverId} — đang phụ trách đơn` : `${driverId} — tài xế trong lịch sử đơn hàng`}
                                   >
                                     <Truck className="h-3.5 w-3.5" />
                                     {driverNamesById[driverId] || `Tài xế ${driverId.slice(0, 8)}`}
-                                    {isPrevious ? ' (đã bàn giao)' : ''}
+                                    {isActive ? '' : ' (lịch sử)'}
                                   </span>
                                 );
                               })}

@@ -19,7 +19,8 @@ export type IncidentStatus = 'REPORTED' | 'PROCESSING' | 'RESOLVED';
 export type DriverConfirmationStatus = 'PENDING' | 'CONFIRMED_OK' | 'CONFIRMED_ACCIDENT';
 
 // -------------------------------------------------------------
-// Vehicle Category
+// Vehicle Category: maxWeight is kg; boxLength/boxWidth/boxHeight are cm.
+// Convert cubic centimetres to m³ by dividing their product by 1_000_000.
 // -------------------------------------------------------------
 export interface VehicleCategory {
   id: string;
