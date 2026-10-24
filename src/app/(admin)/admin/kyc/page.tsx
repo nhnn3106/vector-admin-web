@@ -12,6 +12,7 @@ import {
 import { Check, X, Eye, User, Buildings, IdentificationCard, Truck, ArrowSquareOut } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import type { VerifyStatus } from '../../../../types/iam';
+import { documentExpiryStatus, type DocumentExpiryStatus } from '../../../../lib/documentExpiry';
 
 const STATUS_META: Record<VerifyStatus, { label: string; filterLabel: string; className: string }> = {
   PENDING: { label: '● CHỜ DUYỆT', filterLabel: 'Chờ duyệt', className: 'bg-amber-500/10 border-amber-500/20 text-amber-500' },
@@ -24,6 +25,26 @@ const StatusBadge = ({ status }: { status: VerifyStatus }) => (
     {STATUS_META[status].label}
   </span>
 );
+
+const EXPIRY_TONE_CLASS: Record<DocumentExpiryStatus['tone'], string> = {
+  expired: 'bg-rose-500/10 border-rose-500/20 text-rose-600',
+  soon: 'bg-amber-500/10 border-amber-500/20 text-amber-600',
+  ok: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600',
+  missing: 'bg-slate-500/10 border-slate-500/20 text-slate-500',
+};
+
+/** Hạn GPLX / đăng kiểm kèm nhãn đã hết hạn / sắp hết hạn để admin không duyệt nhầm. */
+const ExpiryValue = ({ value }: { value: string | null | undefined }) => {
+  const status = documentExpiryStatus(value);
+  return (
+    <p className="font-mono text-slate-800 dark:text-slate-200 flex items-center gap-2 flex-wrap">
+      {value || '—'}
+      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border font-sans ${EXPIRY_TONE_CLASS[status.tone]}`}>
+        {status.label}
+      </span>
+    </p>
+  );
+};
 
 /** Kết quả duyệt trước đó (người/lúc duyệt, lý do từ chối) cho hồ sơ không còn chờ duyệt. */
 const ReviewInfo = ({ status, verifiedAt, rejectReason }: { status: VerifyStatus; verifiedAt?: string | null; rejectReason?: string | null }) => {
@@ -482,10 +503,21 @@ export default function KycApprovalsPage() {
                     </div>
                   </div>
 
+                  <div>
+                    <p className="text-slate-500 text-xs font-semibold">HẠN GPLX</p>
+                    <ExpiryValue value={selectedDriver.licenseExpiryDate} />
+                  </div>
+
                   {/* Chân dung đặt cạnh GPLX để đối chiếu khuôn mặt với ảnh trên bằng lái. */}
                   <div className="grid grid-cols-2 gap-4 mt-4">
                     <KycDocumentImage label="ẢNH CHÂN DUNG" fileUrl={selectedDriver.avatarUrl} />
                     <KycDocumentImage label="ẢNH GPLX (MẶT TRƯỚC)" fileUrl={selectedDriver.licenseFrontUrl} />
+                  </div>
+
+                  {/* Ảnh CCCD để đối chiếu số CCCD tài xế tự khai. */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <KycDocumentImage label="ẢNH CCCD (MẶT TRƯỚC)" fileUrl={selectedDriver.nationalIdFrontUrl} />
+                    <KycDocumentImage label="ẢNH CCCD (MẶT SAU)" fileUrl={selectedDriver.nationalIdBackUrl} />
                   </div>
 
                   {/* SELF-DECLARED VEHICLE */}
@@ -527,7 +559,7 @@ export default function KycApprovalsPage() {
                         </div>
                         <div>
                           <p className="text-slate-500 text-xs font-semibold">HẠN ĐĂNG KIỂM</p>
-                          <p className="font-mono text-slate-800 dark:text-slate-200">{selectedDriver.vehicleInspectionExpiryDate || '—'}</p>
+                          <ExpiryValue value={selectedDriver.vehicleInspectionExpiryDate} />
                         </div>
                         <KycDocumentImage label="ẢNH GIẤY ĐĂNG KIỂM" fileUrl={selectedDriver.vehicleImageUrl} />
                       </div>

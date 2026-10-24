@@ -15,6 +15,8 @@ export interface DriverKycResponse {
   licenseClass: string;
   licenseFrontUrl: string;
   licenseBackUrl: string;
+  /** Hạn GPLX dd/MM/yyyy hoặc "Không thời hạn"; null với hồ sơ cũ chưa khai. */
+  licenseExpiryDate?: string | null;
   /** Self-declared vehicle (giấy đăng kiểm), joined 1:1 from DriverVehicleDocument. Null when the driver hasn't submitted a vehicle yet. */
   vehicleImageUrl: string | null;
   vehiclePlateNumber: string | null;
