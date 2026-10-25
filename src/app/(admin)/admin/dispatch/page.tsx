@@ -76,6 +76,7 @@ import { DispatcherAgentPanel } from '@/features/agent/components/DispatcherAgen
 import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
 import { agentUiMockBlocksWrite } from '@/lib/agentUiMock';
 import { AwaitingHandoffPanel } from '../../../../features/dispatch/components/AwaitingHandoffPanel';
+import { RejectionWarningPanel } from '../../../../features/dispatch/components/RejectionWarningPanel';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
@@ -786,6 +787,11 @@ export default function DispatchBoardPage() {
         {/* Content List Area */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar">
             <AwaitingHandoffPanel />
+            <RejectionWarningPanel
+              orderCodes={Object.fromEntries(
+                [...pendingOrders, ...(delayedOrdersData?.content ?? [])].map((order) => [order.id, order.orderCode]),
+              )}
+            />
             <DispatcherAgentPanel context={{ drivers, vehicles, manifests, orders: [...pendingOrders, ...(delayedOrdersData?.content ?? []), ...(canceledOrdersData?.content ?? [])] }} />
             {/* Tab 1: Manifest List */}
             {activeTab === 'manifests' && (
