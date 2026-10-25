@@ -5,6 +5,18 @@ description: "Technology, architecture, and code convention guidelines for the V
 
 # Tech Conventions & Best Practices
 
+## Manual dispatch pending offers (2026-10-21)
+
+`ManualAssignResponse` discriminates `manifest` (OFFERED) and `addon-offer`
+(PENDING). The board validates the returned destination/state before showing
+success, explains that the driver must accept, and refreshes authoritative data.
+An immediate ref guard blocks duplicate manual submissions while RTK Query
+tracks loading. Errors explain insufficient available balance, stale snapshots,
+partial routing and dependency failures in Vietnamese. Money, route and status
+snapshots remain server-owned; never send wallet values in manual requests.
+Empty/omitted units mean remaining CREATED units (legacy: item quantities).
+Result/error unit tests cover client interpretation; no browser/driver E2E claim.
+
 ## Dispatcher Agent operator presentation (2026-10-21)
 
 The board shows a compact business summary; review opens a native modal dialog

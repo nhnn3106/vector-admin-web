@@ -6,6 +6,7 @@ import {
   AutoDispatchPlanRequest,
   AutoDispatchPlanResponse,
   ManualAssignRequest,
+  ManualAssignResponse,
   AwaitingHandoff,
 } from '@/types/dispatch';
 
@@ -81,7 +82,7 @@ export const dispatchApi = baseApi.injectEndpoints({
       ],
     }),
 
-    manualAssignOrder: builder.mutation<{ success: boolean; data: Manifest }, ManualAssignRequest>({
+    manualAssignOrder: builder.mutation<ManualAssignResponse, ManualAssignRequest>({
       query: (body) => ({
         url: '/v1/dispatch/manual-assign',
         method: 'POST',
