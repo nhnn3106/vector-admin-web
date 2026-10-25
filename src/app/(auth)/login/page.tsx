@@ -32,6 +32,13 @@ export default function LoginPage() {
     if (notice === 'session-revoked') {
       setAuthNotice('Tài khoản vừa được đăng nhập ở một thiết bị khác nên phiên này đã kết thúc.');
       sessionStorage.removeItem('authNotice');
+    } else if (notice === 'wrong-surface') {
+      setAuthNotice(
+        process.env.NEXT_PUBLIC_VECTOR_WEB_SURFACE === 'admin'
+          ? 'Tài khoản doanh nghiệp không dùng được cổng quản trị. Vui lòng đăng nhập ở cổng doanh nghiệp.'
+          : 'Tài khoản quản trị không dùng được cổng doanh nghiệp. Vui lòng đăng nhập ở cổng quản trị.',
+      );
+      sessionStorage.removeItem('authNotice');
     }
   }, []);
 
