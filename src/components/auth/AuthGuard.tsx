@@ -66,14 +66,19 @@ export function AuthGuard({
 
     // Sai khu vực chứ không phải chưa đăng nhập: đưa về nơi họ có quyền vào.
     setState('denied');
-    if (granted.includes('SUPER_ADMIN')) {
+    const surface = process.env.NEXT_PUBLIC_VECTOR_WEB_SURFACE;
+    if (granted.includes('SUPER_ADMIN') && surface !== 'business') {
       window.location.href = '/admin';
-    } else if (granted.includes('BUSINESS')) {
+    } else if (granted.includes('BUSINESS') && surface !== 'admin') {
       window.location.href = '/dashboard';
     } else {
-      // Clear token to prevent infinite redirect loop on /login
+      // Khu vực của tài khoản không có trên cổng này (proxy.ts sẽ đẩy ngược lại) hoặc
+      // không có vai trò phù hợp: xoá phiên để /login không tự chuyển tiếp, tránh vòng lặp.
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
+      if (granted.includes('SUPER_ADMIN') || granted.includes('BUSINESS')) {
+        sessionStorage.setItem('authNotice', 'wrong-surface');
+      }
       window.location.href = '/login';
     }
   }, [roles]);

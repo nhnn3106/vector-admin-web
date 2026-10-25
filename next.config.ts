@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   distDir: process.env.VECTOR_WEB_SURFACE && !process.env.VERCEL
     ? `.next-${process.env.VECTOR_WEB_SURFACE}`
     : '.next',
+  // AuthGuard cần biết đang chạy cổng nào để không đẩy người dùng sang khu vực mà
+  // proxy.ts của cổng này lại đẩy ngược về (vòng lặp /admin ⇄ /dashboard).
+  env: {
+    NEXT_PUBLIC_VECTOR_WEB_SURFACE: process.env.VECTOR_WEB_SURFACE ?? '',
+  },
   turbopack: {
     root: process.cwd(),
   },

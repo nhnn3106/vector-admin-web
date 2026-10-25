@@ -184,11 +184,26 @@ export interface ManualAssignRequest {
   orderId: string;
   vehicleId?: string;
   targetManifestId?: string;
-  /** Override tài xế của xe (chỉ khi thả lên xe). */
+  /** Must match the vehicle's current Fleet pairing; only valid for vehicle targets. */
   driverId?: string;
-  /** Tập kiện được chọn; bỏ trống = cả đơn (tương thích ngược). */
+  /** Omitted or empty = remaining CREATED units; legacy orders use item quantities. */
   shipmentUnitIds?: string[];
 }
+
+export interface ManualAddonOffer {
+  id: string;
+  manifestId: string;
+  driverId: string;
+  vehicleId: string;
+  status: 'PENDING';
+  baseManifestVersion: number;
+  newOrderIds: string[];
+  expiresAt: string;
+}
+
+export type ManualAssignResponse =
+  | { success: true; kind: 'manifest'; data: Manifest }
+  | { success: true; kind: 'addon-offer'; data: ManualAddonOffer };
 
 /** An item that can be dragged from the dispatch queues. */
 export interface DispatchDragItem {
