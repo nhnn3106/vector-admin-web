@@ -7,14 +7,19 @@ import type { Socket } from 'socket.io-client';
  * vector-driver-app) — sửa bên nào thì sửa luôn bên kia.
  */
 
-export type CallParty = 'BUSINESS' | 'DRIVER';
+export type CallParty = 'BUSINESS' | 'DRIVER' | 'ADMIN';
 export type CallPhase = 'idle' | 'outgoing' | 'incoming' | 'connecting' | 'active' | 'ended';
 
 export interface CallState {
   phase: CallPhase;
   callId: string | null;
+  /** Cuộc gọi theo đơn (doanh nghiệp ↔ tài xế) — có đúng một trong orderId / incidentId. */
   orderId: string | null;
   orderCode: string | null;
+  /** Cuộc gọi theo sự cố (tài xế ↔ quản trị viên). */
+  incidentId: string | null;
+  /** "INC-xxxxxx". */
+  incidentCode: string | null;
   direction: 'outgoing' | 'incoming' | null;
   /** Tên bên kia nếu biết (tài xế gọi tới thì là tên tài xế). */
   peerName: string | null;
@@ -33,6 +38,8 @@ type Signal =
   | { type: 'candidate'; candidate: { candidate: string; sdpMid: string | null; sdpMLineIndex: number | null } };
 
 type CallErrorAck = { error: string; message?: string };
+
+type CallTarget = Pick<CallState, 'orderId' | 'orderCode' | 'incidentId' | 'incidentCode'>;
 
 /* Kiểu tối thiểu để chạy được cả với WebRTC của trình duyệt lẫn react-native-webrtc. */
 export interface MediaTrackLike {
@@ -73,6 +80,8 @@ const IDLE: CallState = {
   callId: null,
   orderId: null,
   orderCode: null,
+  incidentId: null,
+  incidentCode: null,
   direction: null,
   peerName: null,
   connectedAt: null,
@@ -147,7 +156,17 @@ export class CallClient {
     return this.state.phase !== 'idle' && this.state.phase !== 'ended';
   }
 
+  /** Gọi bên kia của đơn (doanh nghiệp gọi tài xế hoặc ngược lại). */
   async start(orderId: string, orderCode?: string | null, peerName?: string | null): Promise<void> {
+    await this.startTo({ orderId, orderCode: orderCode ?? null, incidentId: null, incidentCode: null }, peerName);
+  }
+
+  /** Gọi bên kia của sự cố (admin gọi tài xế, hoặc tài xế gọi mọi admin đang online). */
+  async startIncident(incidentId: string, incidentCode?: string | null, peerName?: string | null): Promise<void> {
+    await this.startTo({ orderId: null, orderCode: null, incidentId, incidentCode: incidentCode ?? null }, peerName);
+  }
+
+  private async startTo(target: CallTarget, peerName?: string | null): Promise<void> {
     if (this.isBusy()) return;
     if (!this.socket.connected) {
       this.finish('Chưa kết nối được máy chủ cuộc gọi. Thử lại sau.');
@@ -155,13 +174,13 @@ export class CallClient {
     }
     this.set({
       ...IDLE,
+      ...target,
       phase: 'outgoing',
-      orderId,
-      orderCode: orderCode ?? null,
       direction: 'outgoing',
       peerName: peerName ?? null,
       speakerOn: this.media.speaker?.initial ?? false,
     });
+    const sameTarget = () => this.state.orderId === target.orderId && this.state.incidentId === target.incidentId;
 
     let microphone: MediaStreamLike;
     try {
@@ -171,7 +190,7 @@ export class CallClient {
       return;
     }
     // Đã bấm huỷ trong lúc trình duyệt/hệ điều hành hỏi quyền micro.
-    if (this.state.phase !== 'outgoing' || this.state.orderId !== orderId) {
+    if (this.state.phase !== 'outgoing' || !sameTarget()) {
       microphone.getTracks().forEach((track) => track.stop());
       return;
     }
@@ -181,9 +200,9 @@ export class CallClient {
       .timeout(ACK_TIMEOUT_MS)
       .emit(
         'call_invite',
-        { orderId },
+        target.incidentId ? { incidentId: target.incidentId } : { orderId: target.orderId },
         (timeoutError: Error | null, ack: { callId: string; iceServers: IceServer[]; calleeName?: string } | CallErrorAck) => {
-          const stillCalling = this.state.phase === 'outgoing' && this.state.orderId === orderId && !this.state.callId;
+          const stillCalling = this.state.phase === 'outgoing' && sameTarget() && !this.state.callId;
           if (!stillCalling) {
             // Huỷ trước khi máy chủ kịp trả callId: máy bên kia đã đổ chuông, phải cúp hộ.
             if (!timeoutError && ack && !('error' in ack)) this.socket.emit('call_hangup', { callId: ack.callId });
@@ -268,8 +287,10 @@ export class CallClient {
 
   private onIncoming = (payload: {
     callId: string;
-    orderId: string;
+    orderId?: string;
     orderCode?: string;
+    incidentId?: string;
+    incidentCode?: string;
     callerParty: CallParty;
     callerName?: string;
     iceServers: IceServer[];
@@ -284,8 +305,10 @@ export class CallClient {
       ...IDLE,
       phase: 'incoming',
       callId: payload.callId,
-      orderId: payload.orderId,
+      orderId: payload.orderId ?? null,
       orderCode: payload.orderCode ?? null,
+      incidentId: payload.incidentId ?? null,
+      incidentCode: payload.incidentCode ?? null,
       direction: 'incoming',
       peerName: payload.callerName ?? null,
       speakerOn: this.media.speaker?.initial ?? false,

@@ -28,10 +28,11 @@ import {
   ChartLineUp,
 } from '@phosphor-icons/react';
 import { jwtDecode } from 'jwt-decode';
-import { Toaster } from 'react-hot-toast';
+import toast, { Toaster } from 'react-hot-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
 import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
+import { CallProvider, useCall } from '../../../components/call/CallProvider';
 
 const ADMIN_ROLES = ['SUPER_ADMIN'];
 
@@ -57,6 +58,44 @@ const navItems: NavItem[] = [
   { href: '/admin/pricing', label: 'Bảng Giá Cước', icon: CurrencyCircleDollar },
   { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
 ];
+
+/**
+ * Tài xế nhắn trong hội thoại sự cố khi admin đang ở trang khác: báo bằng toast
+ * để admin mở trang sự cố. Ở trang sự cố đã có chấm "tin mới" trên từng dòng.
+ */
+function IncidentMessageToasts() {
+  const call = useCall();
+  const pathname = usePathname();
+  const router = useRouter();
+  const pathnameRef = React.useRef(pathname);
+  pathnameRef.current = pathname;
+
+  React.useEffect(() => {
+    if (!call) return;
+    return call.subscribeIncidentMessages(({ incidentId, message }) => {
+      if (pathnameRef.current?.startsWith('/admin/incidents')) return;
+      const text = message.kind === 'CALL' ? 'Tài xế vừa gọi tới' : message.content;
+      toast(
+        (item) => (
+          <button
+            type="button"
+            className="text-left text-xs"
+            onClick={() => {
+              toast.dismiss(item.id);
+              router.push('/admin/incidents');
+            }}
+          >
+            <span className="block font-bold">Tài xế nhắn về sự cố INC-{incidentId.substring(0, 6)}</span>
+            <span className="line-clamp-2">{text}</span>
+          </button>
+        ),
+        { id: `incident-message-${incidentId}`, duration: 8_000 },
+      );
+    });
+  }, [call, router]);
+
+  return null;
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const agentMockScenario = useAgentUiMockScenario();
@@ -103,6 +142,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <AuthGuard roles={ADMIN_ROLES}>
+      {/* Nghe máy khi tài xế của sự cố gọi tới ở mọi trang admin. */}
+      <CallProvider>
+      <IncidentMessageToasts />
       <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
         {/* Sidebar */}
         <aside
@@ -226,6 +268,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           onConfirm={confirmLogout}
         />
       </div>
+      </CallProvider>
     </AuthGuard>
   );
 }
