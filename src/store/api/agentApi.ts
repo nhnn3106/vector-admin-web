@@ -1,3 +1,5 @@
+import { parseCascadingDiagnosis } from "@/lib/rejectionWarning";
+import type { CascadingDiagnosis } from "@/types/rejectionWarning";
 import { baseApi } from "./baseApi";
 import { parseAgentCases } from "@/lib/agentAdvisory";
 import {
@@ -51,6 +53,15 @@ export const agentApi = baseApi.injectEndpoints({
         return data;
       },
     }),
+    getCascadingDiagnosis: builder.query<CascadingDiagnosis, string>({
+      query: (warningId) => ({
+        url: `/v1/agent/cases/by-episode/cascading-rejection:${encodeURIComponent(warningId.toLowerCase())}`,
+        method: "GET",
+        timeout: 5000,
+      }),
+      transformResponse: (response: unknown, _meta, warningId) =>
+        parseCascadingDiagnosis(response, warningId.toLowerCase()),
+    }),
     getAgentCases: builder.query<ReturnType<typeof parseAgentCases>, void>({
       query: () => ({
         url: "/v1/agent/cases?limit=5",
@@ -63,6 +74,7 @@ export const agentApi = baseApi.injectEndpoints({
 });
 export const {
   useGetAgentCasesQuery,
+  useGetCascadingDiagnosisQuery,
   useGetAgentApprovalQuery,
   useDecideAgentProposalMutation,
 } = agentApi;

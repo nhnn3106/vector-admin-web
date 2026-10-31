@@ -1,5 +1,7 @@
 'use client';
 
+import { assertManualOfferResponse, manualDispatchErrorMessage } from '@/lib/manualDispatch';
+
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   DndContext,
@@ -74,6 +76,7 @@ import { DispatcherAgentPanel } from '@/features/agent/components/DispatcherAgen
 import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
 import { agentUiMockBlocksWrite } from '@/lib/agentUiMock';
 import { AwaitingHandoffPanel } from '../../../../features/dispatch/components/AwaitingHandoffPanel';
+import { RejectionWarningPanel } from '../../../../features/dispatch/components/RejectionWarningPanel';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
@@ -175,6 +178,7 @@ export default function DispatchBoardPage() {
 
   // Mutations
   const [manualAssignOrder, { isLoading: isManualAssigning }] = useManualAssignOrderMutation();
+  const manualSubmitInFlight = useRef(false);
   const [triggerAutoDispatch, { isLoading: isAutoDispatching }] = useTriggerAutoDispatchMutation();
 
   // State
@@ -341,7 +345,7 @@ export default function DispatchBoardPage() {
     const drop = event.over?.data.current as DropPayload | undefined;
     setDraggedItem(null);
     if (!drag || !drop) return;
-    if (isManualAssigning) {
+    if (isManualAssigning || manualSubmitInFlight.current) {
       toast('Một thao tác điều phối đang được xử lý. Vui lòng chờ hoàn tất.');
       return;
     }
@@ -383,30 +387,42 @@ export default function DispatchBoardPage() {
       return;
     }
 
+    if (manualSubmitInFlight.current) return;
+    manualSubmitInFlight.current = true;
     try {
       toast.loading(`Đang điều phối ${label} vào xe ${vehicle.plateNumber}...`, { id: 'manual-assign' });
-      await manualAssignOrder({ orderId: order.id, vehicleId: vehicle.id, shipmentUnitIds }).unwrap();
+      const request = { orderId: order.id, vehicleId: vehicle.id, shipmentUnitIds };
+      const result = await manualAssignOrder(request).unwrap();
+      assertManualOfferResponse(result, request);
       toast.dismiss('manual-assign');
-      toast.success(`Đã điều phối ${label} vào xe ${vehicle.plateNumber}!`);
+      toast.success(`Đã gửi lời mời cho ${label} tới tài xế xe ${vehicle.plateNumber}. Chờ tài xế nhận.`);
       refetchAllDispatch();
     } catch (error: any) {
       toast.dismiss('manual-assign');
-      toast.error(error?.data?.message || error?.message || 'Điều phối thất bại.');
+      toast.error(manualDispatchErrorMessage(error));
+    } finally {
+      manualSubmitInFlight.current = false;
     }
   };
 
   const handleAppendToManifest = async (order: Order, manifest: Manifest, shipmentUnitIds?: string[]) => {
     if (agentUiMockBlocksWrite('POST')) return;
     const label = dragLabel(order, shipmentUnitIds);
+    if (manualSubmitInFlight.current) return;
+    manualSubmitInFlight.current = true;
     try {
       toast.loading(`Đang đề xuất bổ sung ${label} vào chuyến ${manifest.manifestCode}...`, { id: 'manual-assign' });
-      await manualAssignOrder({ orderId: order.id, targetManifestId: manifest.id, shipmentUnitIds }).unwrap();
+      const request = { orderId: order.id, targetManifestId: manifest.id, shipmentUnitIds };
+      const result = await manualAssignOrder(request).unwrap();
+      assertManualOfferResponse(result, request);
       toast.dismiss('manual-assign');
       toast.success(`Đã gửi đề xuất bổ sung ${label} tới tài xế của chuyến ${manifest.manifestCode}. Chờ tài xế nhận.`);
       refetchAllDispatch();
     } catch (error: any) {
       toast.dismiss('manual-assign');
-      toast.error(error?.data?.message || error?.message || 'Không chèn được vào chuyến đang chạy.');
+      toast.error(manualDispatchErrorMessage(error));
+    } finally {
+      manualSubmitInFlight.current = false;
     }
   };
 
@@ -771,6 +787,11 @@ export default function DispatchBoardPage() {
         {/* Content List Area */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar">
             <AwaitingHandoffPanel />
+            <RejectionWarningPanel
+              orderCodes={Object.fromEntries(
+                [...pendingOrders, ...(delayedOrdersData?.content ?? [])].map((order) => [order.id, order.orderCode]),
+              )}
+            />
             <DispatcherAgentPanel context={{ drivers, vehicles, manifests, orders: [...pendingOrders, ...(delayedOrdersData?.content ?? []), ...(canceledOrdersData?.content ?? [])] }} />
             {/* Tab 1: Manifest List */}
             {activeTab === 'manifests' && (

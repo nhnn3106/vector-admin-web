@@ -1,3 +1,5 @@
+import { parseRejectionWarnings } from '@/lib/rejectionWarning';
+import type { RejectionWarning } from '@/types/rejectionWarning';
 import { baseApi } from './baseApi';
 import {
   Manifest,
@@ -6,6 +8,7 @@ import {
   AutoDispatchPlanRequest,
   AutoDispatchPlanResponse,
   ManualAssignRequest,
+  ManualAssignResponse,
   AwaitingHandoff,
 } from '@/types/dispatch';
 
@@ -81,7 +84,7 @@ export const dispatchApi = baseApi.injectEndpoints({
       ],
     }),
 
-    manualAssignOrder: builder.mutation<{ success: boolean; data: Manifest }, ManualAssignRequest>({
+    manualAssignOrder: builder.mutation<ManualAssignResponse, ManualAssignRequest>({
       query: (body) => ({
         url: '/v1/dispatch/manual-assign',
         method: 'POST',
@@ -103,6 +106,17 @@ export const dispatchApi = baseApi.injectEndpoints({
         return response.data || [];
       },
       providesTags: [{ type: 'Dispatch', id: 'AWAITING_HANDOFF' }],
+    }),
+
+    // Polling only: no socket event exists for warnings. Malformed data throws so the
+    // panel keeps the previous result and labels it as possibly outdated.
+    getRejectionWarnings: builder.query<RejectionWarning[], { limit?: number; parentOrderId?: string } | void>({
+      query: (args) => ({
+        url: '/v1/dispatch/rejection-warnings',
+        params: { limit: args?.limit ?? 20, ...(args?.parentOrderId ? { parentOrderId: args.parentOrderId } : {}) },
+        timeout: 5000,
+      }),
+      transformResponse: (response: unknown) => parseRejectionWarnings(response),
     }),
 
     setHandoffLocation: builder.mutation<{ success: boolean }, { orderId: string; lat: number; lng: number }>({
@@ -128,5 +142,6 @@ export const {
   useTriggerAutoDispatchMutation,
   useManualAssignOrderMutation,
   useGetAwaitingHandoffsQuery,
+  useGetRejectionWarningsQuery,
   useSetHandoffLocationMutation,
 } = dispatchApi;
