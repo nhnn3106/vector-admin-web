@@ -7,15 +7,25 @@ import { API_CONFIG } from '../../config/api';
 import { CallClient, CallState } from '../../lib/call/callClient';
 import { createBrowserCallMedia } from '../../lib/call/browserCallMedia';
 
+/** Tài xế nhắn/gọi trong hội thoại sự cố — chỉ admin nhận (phòng support_admins của chat-service). */
+export interface IncidentMessageEvent {
+  incidentId: string;
+  message: { _id: string; senderId: string; senderRole: string; content: string; kind?: 'TEXT' | 'CALL'; createdAt: string };
+}
+
 interface CallContextValue {
   state: CallState;
   /** Gọi thoại cho (các) tài xế của đơn; peerName chỉ để hiện trong khung gọi. */
   startCall: (orderId: string, orderCode?: string | null, peerName?: string | null) => void;
+  /** Admin gọi tài xế của sự cố. */
+  startIncidentCall: (incidentId: string, incidentCode?: string | null, peerName?: string | null) => void;
+  /** Nghe tin tài xế gửi trong mọi hội thoại sự cố (trả hàm huỷ đăng ký). */
+  subscribeIncidentMessages: (listener: (event: IncidentMessageEvent) => void) => () => void;
 }
 
 const CallContext = React.createContext<CallContextValue | null>(null);
 
-/** null khi trang không nằm trong CallProvider (vd. trang admin) — khi đó ẩn nút gọi. */
+/** null khi trang không nằm trong CallProvider (vd. trang đăng nhập) — khi đó ẩn nút gọi. */
 export const useCall = () => React.useContext(CallContext);
 
 const readToken = () => (typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null);
@@ -25,6 +35,8 @@ const IDLE_STATE: CallState = {
   callId: null,
   orderId: null,
   orderCode: null,
+  incidentId: null,
+  incidentCode: null,
   direction: null,
   peerName: null,
   connectedAt: null,
@@ -34,11 +46,12 @@ const IDLE_STATE: CallState = {
 };
 
 /**
- * Giữ một socket chat-service suốt phiên của doanh nghiệp để nghe máy khi tài
- * xế gọi tới ở bất kỳ trang nào trong /dashboard, và hiện khung cuộc gọi nổi.
+ * Giữ một socket chat-service suốt phiên để nghe máy khi tài xế gọi tới ở bất
+ * kỳ trang nào (doanh nghiệp: /dashboard, admin: /admin), và hiện khung cuộc gọi nổi.
  */
 export function CallProvider({ children }: { children: React.ReactNode }) {
   const [client, setClient] = React.useState<CallClient | null>(null);
+  const incidentListeners = React.useRef(new Set<(event: IncidentMessageEvent) => void>());
 
   React.useEffect(() => {
     if (!readToken()) return;
@@ -49,6 +62,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     });
     const callClient = new CallClient(socket, createBrowserCallMedia());
     setClient(callClient);
+    const listeners = incidentListeners.current;
+    socket.on('incident_message', (event: IncidentMessageEvent) => listeners.forEach((listener) => listener(event)));
 
     // Chrome đóng cứng WebSocket khi trang vào bfcache; provider không unmount nên tự nối lại.
     const handlePageShow = (event: PageTransitionEvent) => {
@@ -77,7 +92,25 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     [client],
   );
 
-  const value = React.useMemo(() => ({ state, startCall }), [state, startCall]);
+  const startIncidentCall = React.useCallback(
+    (incidentId: string, incidentCode?: string | null, peerName?: string | null) => {
+      void client?.startIncident(incidentId, incidentCode, peerName);
+    },
+    [client],
+  );
+
+  const subscribeIncidentMessages = React.useCallback((listener: (event: IncidentMessageEvent) => void) => {
+    const listeners = incidentListeners.current;
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
+
+  const value = React.useMemo(
+    () => ({ state, startCall, startIncidentCall, subscribeIncidentMessages }),
+    [state, startCall, startIncidentCall, subscribeIncidentMessages],
+  );
 
   return (
     <CallContext.Provider value={value}>
@@ -141,6 +174,7 @@ function CallOverlay({ client, state }: { client: CallClient; state: CallState }
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold">{peer}</p>
           {state.orderCode && <p className="truncate text-xs text-white/70">Đơn {state.orderCode}</p>}
+          {state.incidentCode && <p className="truncate text-xs text-white/70">Sự cố {state.incidentCode}</p>}
           <p className="mt-0.5 text-xs font-semibold text-emerald-300" aria-live="polite">
             {status}
           </p>

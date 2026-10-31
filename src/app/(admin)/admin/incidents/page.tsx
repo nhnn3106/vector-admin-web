@@ -24,6 +24,10 @@ import {
   MapPin,
 } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
+import { Phone } from 'lucide-react';
+import { useCall } from '../../../../components/call/CallProvider';
+import { IncidentChatPanel } from '../../../../components/chat/IncidentChatPanel';
+import { authFetch } from '../../../../lib/authFetch';
 
 const VEHICLE_TYPE_LABELS: Record<string, string> = {
   VAN: 'Xe van',
@@ -63,12 +67,57 @@ function formatDateTime(value: string | null | undefined): string {
   return value ? new Date(value).toLocaleString('vi-VN') : '—';
 }
 
+/**
+ * Số tin tài xế gửi mà admin này chưa đọc, theo sự cố. Tải lúc mở trang và mỗi
+ * khi tài xế nhắn/gọi (sự kiện incident_message qua CallProvider).
+ */
+function useIncidentUnread() {
+  const call = useCall();
+  const [unread, setUnread] = useState<Record<string, number>>({});
+
+  const reload = React.useCallback(async () => {
+    try {
+      const response = await authFetch('/api/v1/chat/incidents/unread');
+      if (!response.ok) return;
+      const payload = await response.json();
+      setUnread(payload?.data ?? {});
+    } catch {
+      // Không tải được thì chỉ thiếu chấm "tin mới", trang vẫn dùng được.
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  React.useEffect(() => {
+    if (!call) return;
+    return call.subscribeIncidentMessages(({ incidentId }) =>
+      setUnread((current) => ({ ...current, [incidentId]: (current[incidentId] ?? 0) + 1 })),
+    );
+  }, [call]);
+
+  const markRead = React.useCallback((incidentId: string) => {
+    setUnread((current) => {
+      if (!current[incidentId]) return current;
+      const next = { ...current };
+      delete next[incidentId];
+      return next;
+    });
+  }, []);
+
+  return { unread, markRead };
+}
+
 export default function IncidentsPage() {
   // Tai nạn và hỏng xe (cùng luồng bàn giao hàng) — NETWORK_ISSUE (tự sinh khi
   // tài xế mất tín hiệu) và các loại cũ khác không hiện ở đây.
   const { data: allIncidents = [], isLoading } = useGetIncidentsQuery();
   const incidents = allIncidents.filter((inc) => VEHICLE_STOPPING_INCIDENT_TYPES.includes(inc.incidentType));
   const [updateIncidentStatus] = useUpdateIncidentStatusMutation();
+  const call = useCall();
+  const { unread, markRead } = useIncidentUnread();
+  const isInCall = !!call && call.state.phase !== 'idle' && call.state.phase !== 'ended';
 
   // Lazy query for detailed inspection
   const [fetchIncidentDetail, { data: selectedIncident, isFetching: isFetchingDetail }] =
@@ -134,7 +183,17 @@ export default function IncidentsPage() {
                     className="hover:bg-slate-50/70 dark:hover:bg-slate-950/40 transition-colors cursor-pointer"
                   >
                     <td className="px-6 py-4 font-mono font-bold text-slate-800 dark:text-slate-200">
-                      INC-{inc.id.substring(0, 6)}
+                      <span className="inline-flex items-center gap-2">
+                        INC-{inc.id.substring(0, 6)}
+                        {!!unread[inc.id] && (
+                          <span
+                            className="rounded-full bg-blue-500 px-1.5 py-0.5 font-sans text-[9px] font-bold text-white"
+                            title="Tài xế có tin nhắn mới"
+                          >
+                            {unread[inc.id]} tin mới
+                          </span>
+                        )}
+                      </span>
                     </td>
                     <td className="px-6 py-4">
                       <span
@@ -238,7 +297,7 @@ export default function IncidentsPage() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl z-10 space-y-5"
+              className="relative w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-xl z-10 space-y-5"
             >
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
@@ -258,6 +317,7 @@ export default function IncidentsPage() {
                   Đang tải chi tiết...
                 </div>
               ) : selectedIncident ? (
+                <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="space-y-4 text-xs max-h-[70vh] overflow-y-auto pr-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
@@ -287,6 +347,23 @@ export default function IncidentsPage() {
                       <p className="font-mono text-slate-600 dark:text-slate-400">
                         CCCD: {selectedIncident.driverNationalId || 'Chưa đồng bộ'}
                       </p>
+                      {call && selectedIncident.status !== 'RESOLVED' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            call.startIncidentCall(
+                              selectedIncident.id,
+                              `INC-${selectedIncident.id.substring(0, 6)}`,
+                              selectedIncident.driverName,
+                            )
+                          }
+                          disabled={isInCall}
+                          className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-600 disabled:opacity-50"
+                        >
+                          <Phone size={13} />
+                          {isInCall && call.state.incidentId === selectedIncident.id ? 'Đang trong cuộc gọi' : 'Gọi tài xế'}
+                        </button>
+                      )}
                     </div>
 
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
@@ -377,6 +454,15 @@ export default function IncidentsPage() {
                       </div>
                     </div>
                   )}
+                </div>
+                <div className="h-[min(520px,70vh)]">
+                  <IncidentChatPanel
+                    incidentId={selectedIncident.id}
+                    driverName={selectedIncident.driverName}
+                    closed={selectedIncident.status === 'RESOLVED'}
+                    onRead={() => markRead(selectedIncident.id)}
+                  />
+                </div>
                 </div>
               ) : null}
             </motion.div>
