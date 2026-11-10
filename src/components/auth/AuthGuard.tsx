@@ -78,6 +78,12 @@ export function AuthGuard({
       localStorage.removeItem('refreshToken');
       if (granted.includes('SUPER_ADMIN') || granted.includes('BUSINESS')) {
         sessionStorage.setItem('authNotice', 'wrong-surface');
+      } else if (granted.includes('DRIVER')) {
+        // Tài xế không có khu vực nào trên web: phải báo rõ, nếu không người dùng
+        // tưởng nút đăng nhập bị hỏng vì cứ quay lại /login.
+        sessionStorage.setItem('authNotice', 'driver-account');
+      } else {
+        sessionStorage.setItem('authNotice', 'no-access');
       }
       window.location.href = '/login';
     }

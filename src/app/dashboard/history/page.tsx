@@ -10,6 +10,7 @@ import { OrderProgressDetails } from '@/components/ui/OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { DriverRatingPanel } from '../../../components/rating/DriverRatingPanel';
 import { CancelOrderDialog } from '../../../components/ui/CancelOrderDialog';
+import { PendingPaymentPanel } from '../../../components/ui/PendingPaymentPanel';
 import { getOrderDriverParticipants, hasDeliveredUnits, isCancellableOrder } from '../../../lib/order';
 import { StarRating } from '../../../components/rating/StarRating';
 import { CopyTrackingLinkButton } from '../../../components/tracking/CopyTrackingLinkButton';
@@ -260,6 +261,11 @@ export default function OrderHistoryPage() {
       stars: Math.round(rated.reduce((sum, rating) => sum + rating.stars, 0) / rated.length),
       complete: rated.length === driverIds.length,
     };
+  };
+
+  const handlePendingPaymentUpdated = (updated: any) => {
+    setOrders((prev) => prev.map((o) => (o.id === updated.id ? { ...o, ...updated } : o)));
+    setSelectedOrder((prev: any) => (prev?.id === updated.id ? { ...prev, ...updated } : prev));
   };
 
   const handleOrderCancelled = (updated: any) => {
@@ -514,6 +520,15 @@ export default function OrderHistoryPage() {
                                 Đánh giá
                               </button>
                             )}
+                            {order.status === 'PAYMENT_PENDING' && (
+                              <button
+                                onClick={() => openOrderDetails(order)}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-800 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
+                              >
+                                <DollarSign className="w-4 h-4" />
+                                Thanh toán
+                              </button>
+                            )}
                             {isCancellableOrder(order) && (
                               <button
                                 onClick={() => setCancelTarget(order)}
@@ -666,6 +681,10 @@ export default function OrderHistoryPage() {
                     ))}
                   </div>
                 </div>
+
+                {selectedOrder.status === 'PAYMENT_PENDING' && (
+                  <PendingPaymentPanel order={selectedOrder} onUpdated={handlePendingPaymentUpdated} />
+                )}
 
                 {/* Cost Info */}
                 <div className="bg-slate-50 rounded-2xl p-5 border border-border-strong/50">
