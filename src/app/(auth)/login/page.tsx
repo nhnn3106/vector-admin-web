@@ -39,6 +39,12 @@ export default function LoginPage() {
           : 'Tài khoản quản trị không dùng được cổng doanh nghiệp. Vui lòng đăng nhập ở cổng quản trị.',
       );
       sessionStorage.removeItem('authNotice');
+    } else if (notice === 'driver-account') {
+      setAuthNotice('Tài khoản tài xế không dùng được trang web. Vui lòng đăng nhập trên ứng dụng Vector dành cho tài xế.');
+      sessionStorage.removeItem('authNotice');
+    } else if (notice === 'no-access') {
+      setAuthNotice('Tài khoản này không có quyền truy cập trang web.');
+      sessionStorage.removeItem('authNotice');
     }
   }, []);
 
