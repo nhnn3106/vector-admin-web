@@ -47,7 +47,7 @@ export function PendingPaymentPanel({ order, onUpdated }: PendingPaymentPanelPro
   };
 
   return (
-    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5">
       <h3 className="mb-1 flex items-center gap-2 font-semibold text-amber-900">
         <CreditCard className="h-5 w-5" /> Chưa thanh toán được cước
       </h3>
@@ -100,7 +100,7 @@ export function PendingPaymentPanel({ order, onUpdated }: PendingPaymentPanelPro
             </button>
             <Link
               href="/dashboard/wallet"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-amber-800 hover:bg-slate-50 border border-slate-200"
             >
               <Wallet className="h-4 w-4" /> Nạp tiền
             </Link>
@@ -114,7 +114,7 @@ export function PendingPaymentPanel({ order, onUpdated }: PendingPaymentPanelPro
             <button
               onClick={() => setConfirming('cancel')}
               disabled={busy !== null}
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-slate-50 border border-slate-200"
             >
               <Ban className="h-4 w-4" /> Huỷ đơn
             </button>

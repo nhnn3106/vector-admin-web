@@ -80,7 +80,7 @@ export function MapAddressPicker({ center, onPick, height = 220 }: MapAddressPic
           Đang xác định địa chỉ...
         </div>
       )}
-      <p className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] bg-white/90 px-2 py-0.5 rounded-full text-slate-muted pointer-events-none shadow-sm">
+      <p className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-xs bg-white/90 px-2 py-0.5 rounded-full text-slate-muted pointer-events-none shadow-sm">
         Nhấp vào bản đồ để chọn vị trí
       </p>
     </div>

@@ -350,11 +350,11 @@ export default function ReportsPage() {
     >
 
         {invalidRange && (
-          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Ngày bắt đầu phải trước ngày kết thúc.</p>
+          <p className="rounded-xl bg-white px-4 py-3 text-sm text-amber-800 border border-slate-200">Ngày bắt đầu phải trước ngày kết thúc.</p>
         )}
 
         {error && !isLoading && (
-          <div className="flex items-center justify-between rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm text-red-700 border border-slate-200" role="alert">
             <span>{error}</span>
             <button
               type="button"
@@ -531,7 +531,7 @@ export default function ReportsPage() {
                     ))}
                   </ul>
                 )}
-                <p className="mt-4 text-[11px] leading-4 text-slate-muted">
+                <p className="mt-4 text-xs leading-4 text-slate-muted">
                   Quận xác định theo toạ độ điểm giao đã chọn trên bản đồ.
                   Nguồn: geoBoundaries (CC BY 3.0 IGO), OCHA ROAP / Chính phủ Việt Nam.
                 </p>

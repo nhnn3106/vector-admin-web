@@ -37,11 +37,11 @@ const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 const POLL_MS = 1_500;
 
 const STATUS_BADGE: Record<AssistantActionView['status'], { label: string; className: string }> = {
-  PENDING: { label: 'Chờ bạn xác nhận', className: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  EXECUTING: { label: 'Đang tạo đơn', className: 'bg-blue-50 text-blue-700 ring-blue-200' },
-  PARTIAL: { label: 'Đã tạo một phần', className: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  DONE: { label: 'Đã tạo xong', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  FAILED: { label: 'Không thành công', className: 'bg-red-50 text-red-700 ring-red-200' },
+  PENDING: { label: 'Chờ bạn xác nhận', className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  EXECUTING: { label: 'Đang tạo đơn', className: 'bg-white text-blue-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-blue-400' },
+  PARTIAL: { label: 'Đã tạo một phần', className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  DONE: { label: 'Đã tạo xong', className: 'bg-white text-emerald-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400' },
+  FAILED: { label: 'Không thành công', className: 'bg-white text-red-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400' },
   CANCELED: { label: 'Đã bỏ', className: 'bg-slate-100 text-slate-500 ring-slate-200' },
   EXPIRED: { label: 'Hết hạn', className: 'bg-slate-100 text-slate-500 ring-slate-200' },
 };
@@ -194,7 +194,7 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
         )}
 
         {open && preview.blockers.length > 0 && (
-          <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          <div className="rounded-xl bg-white px-3 py-2 text-xs text-amber-800 dark:bg-slate-900 dark:text-amber-200 border border-slate-200 dark:border-slate-700">
             <p className="mb-1 flex items-center gap-1.5 font-semibold">
               <AlertTriangle size={13} /> Cần xử lý trước khi tạo
             </p>
@@ -208,7 +208,7 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
         )}
 
         {(action.error || error) && (
-          <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
+          <p className="rounded-xl bg-white px-3 py-2 text-xs text-red-700 dark:bg-slate-900 dark:text-red-300 border border-slate-200 dark:border-slate-700">
             {error ?? action.error}
           </p>
         )}
@@ -297,7 +297,7 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
 function DocumentSource({ fileId, fileName }: { fileId: string; fileName: string }) {
   const [viewing, setViewing] = React.useState(false);
   return (
-    <div className="rounded-xl bg-violet-50 px-3 py-2 text-xs text-violet-800 dark:bg-violet-500/10 dark:text-violet-200">
+    <div className="rounded-xl bg-white px-3 py-2 text-xs text-violet-800 dark:bg-slate-900 dark:text-violet-200 border border-slate-200 dark:border-slate-700">
       <p className="flex items-center gap-1.5">
         <FileImage size={13} className="flex-shrink-0" />
         <span className="min-w-0 flex-1">
@@ -343,14 +343,14 @@ function PickupRow({
   const needsPin = pickup.location.status !== 'OK';
   return (
     <div className="flex items-start gap-2">
-      <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
+      <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-blue-700 dark:bg-slate-900 dark:text-blue-400">
         A
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-slate-500">
           Lấy hàng{pickup.label ? ` · ${pickup.label}` : ''}
           {pickup.origin === 'DEFAULT' && (
-            <span className="ml-1 rounded bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-700">địa chỉ mặc định</span>
+            <span className="ml-1 rounded bg-white px-1 py-px text-[11px] font-semibold text-amber-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400">địa chỉ mặc định</span>
           )}
         </p>
         <p className="line-clamp-2 text-[13px]">{pickup.address || pickup.location.message || 'Chưa có địa chỉ lấy hàng'}</p>
@@ -370,7 +370,7 @@ function PinButton({ onClick, highlight }: { onClick: () => void; highlight?: bo
       onClick={onClick}
       className={`flex flex-shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${
         highlight
-          ? 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+          ? 'bg-white text-amber-800 hover:bg-slate-50 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400'
           : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
       }`}
     >
@@ -396,7 +396,7 @@ function SingleSection({
   return (
     <>
       <div className="flex items-start gap-2">
-        <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-orange-100 text-[10px] font-bold text-orange-700">
+        <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-orange-700 dark:bg-slate-900 dark:text-orange-400">
           B
         </span>
         <div className="min-w-0 flex-1">
@@ -408,7 +408,7 @@ function SingleSection({
           <p className="line-clamp-2 text-[13px]">{order.receiverAddress}</p>
           {(needsPin || order.location?.source === 'GEOCODE') && <LocationBadge location={order.location} />}
           {order.location?.status === 'NEEDS_CONFIRM' && order.location.matchedAddress && (
-            <p className="text-[11px] text-slate-400">Bản đồ khớp: {order.location.matchedAddress}</p>
+            <p className="text-xs text-slate-400">Bản đồ khớp: {order.location.matchedAddress}</p>
           )}
         </div>
         {open && order.editable && <PinButton onClick={onPin} highlight={needsPin} />}
@@ -436,7 +436,7 @@ function SingleSection({
           {paymentLabel(order.paymentMethod)}
         </p>
         {packageDefaultsLabel(order) && (
-          <p className="mt-1 w-fit rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
+          <p className="mt-1 w-fit rounded bg-white px-1.5 py-0.5 text-xs font-semibold text-amber-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400">
             {packageDefaultsLabel(order)}
           </p>
         )}
@@ -455,7 +455,7 @@ function SingleSection({
             )}
             <Line label="Phí ship" value={formatVnd(quote.shippingFee)} strong />
             {order.codAmount > 0 && <Line label="Người nhận trả tiền hàng (COD)" value={formatVnd(order.codAmount)} />}
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-slate-400">
               {quote.distanceKm !== undefined ? `${quote.distanceKm.toFixed(1)} km` : ''}
               {open &&
                 `${quote.distanceKm !== undefined ? ' · ' : ''}Giữ giá đến ${new Date(quote.quoteExpiresAt).toLocaleTimeString('vi-VN', {
@@ -536,7 +536,7 @@ function BatchSection({
         </details>
       )}
       {preview.fileErrors.length > 0 && (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{preview.fileErrors.join(' ')}</p>
+        <p className="rounded-xl bg-white px-3 py-2 text-xs text-red-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400">{preview.fileErrors.join(' ')}</p>
       )}
       <div className="flex flex-wrap gap-1.5 text-[11px]">
         <Chip>{totals.included}/{totals.orders} đơn được chọn</Chip>
@@ -552,7 +552,7 @@ function BatchSection({
       </div>
 
       {open && mergeGroups.length > 0 && (
-        <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:bg-blue-500/10 dark:text-blue-200">
+        <div className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs text-blue-800 dark:bg-slate-900 dark:text-blue-200 border border-slate-200 dark:border-slate-700">
           <Merge size={14} className="flex-shrink-0" />
           <p className="flex-1">
             {mergeGroups.length} nhóm đơn cùng người nhận (VD: {mergeGroups[0].receiverName}) có thể gộp thành đơn nhiều kiện để tiết
@@ -600,15 +600,15 @@ function BatchSection({
                   <td className="whitespace-nowrap px-2 py-1.5 tabular-nums text-slate-500">{order.lines.join(', ')}</td>
                   <td className="px-2 py-1.5">
                     <p className="font-medium">{order.receiverName || '—'}</p>
-                    <p className="line-clamp-1 text-[11px] text-slate-400">{order.receiverAddress}</p>
-                    {detail && <p className="text-[11px] text-slate-500">{detail}</p>}
+                    <p className="line-clamp-1 text-xs text-slate-400">{order.receiverAddress}</p>
+                    {detail && <p className="text-xs text-slate-500">{detail}</p>}
                   </td>
                   <td className="whitespace-nowrap px-2 py-1.5">
                     {order.packageCount} · {order.paymentMethod === 'PREPAID' ? 'Ví' : 'COD'}
                     {packageDefaultsLabel(order) && (
                       <span
                         title={packageDefaultsLabel(order) ?? undefined}
-                        className="mt-0.5 block w-fit rounded bg-amber-50 px-1 text-[10px] font-semibold text-amber-700"
+                        className="mt-0.5 block w-fit rounded bg-white px-1 text-[11px] font-semibold text-amber-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400"
                       >
                         Quy cách chung
                       </span>
@@ -642,11 +642,11 @@ function BatchSection({
 function Chip({ children, tone }: { children: React.ReactNode; tone?: 'red' | 'amber' | 'green' }) {
   const toneClass =
     tone === 'red'
-      ? 'bg-red-50 text-red-700'
+      ? 'bg-white text-red-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400'
       : tone === 'amber'
-        ? 'bg-amber-50 text-amber-700'
+        ? 'bg-white text-amber-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400'
         : tone === 'green'
-          ? 'bg-emerald-50 text-emerald-700'
+          ? 'bg-white text-emerald-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400'
           : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
   return <span className={`rounded-full px-2 py-0.5 font-medium ${toneClass}`}>{children}</span>;
 }
@@ -666,7 +666,7 @@ function ResultSection({ action }: { action: OrderActionView }) {
     return null;
   }
   return (
-    <div className="space-y-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+    <div className="space-y-1.5 rounded-xl bg-white px-3 py-2 text-xs text-emerald-800 dark:bg-slate-900 dark:text-emerald-200 border border-slate-200 dark:border-slate-700">
       {created.length > 0 && (
         <p className="flex items-start gap-1.5">
           <CheckCircle2 size={13} className="mt-0.5 flex-shrink-0" />

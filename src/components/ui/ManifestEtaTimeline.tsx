@@ -87,7 +87,7 @@ export function ManifestEtaTimeline({
     return (
       <div
         role="status"
-        className={`flex items-start gap-3 border border-amber-200 bg-amber-50 text-amber-900 ${
+        className={`flex items-start gap-3 border border-slate-200 bg-white text-amber-900 ${
           compact ? 'rounded-lg px-3 py-2.5' : 'rounded-xl p-4'
         }`}
       >
@@ -133,7 +133,7 @@ export function ManifestEtaTimeline({
           />
           <div>
             <h3 className="text-sm font-bold text-slate-800">{title}</h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Cập nhật {formatDateTime(data.etaCalculatedAt)}
               {isFetching ? ' · Đang làm mới' : ''}
             </p>
@@ -141,32 +141,32 @@ export function ManifestEtaTimeline({
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {hasEstimatedStops && (
-            <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-blue-700">
               Ước tính
             </span>
           )}
           {data.etaSource === 'CURRENT_GPS' && (
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-emerald-700">
               GPS hiện tại
             </span>
           )}
           {data.etaSource === 'ROUTE_PLAN' && (
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-600">
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-600">
               Theo tuyến
             </span>
           )}
           {data.etaSource === 'FALLBACK' && (
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700">
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-amber-700">
               Nguồn dự phòng
             </span>
           )}
           {data.etaStale && (
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700">
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-amber-700">
               Dữ liệu cũ
             </span>
           )}
           {data.routingProvider === 'HAVERSINE' && (
-            <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">
+            <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-600">
               Tuyến dự phòng
             </span>
           )}

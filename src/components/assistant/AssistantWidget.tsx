@@ -413,7 +413,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                         onClick={() => void deleteConversation(item.id)}
                         aria-label={`Xoá cuộc trò chuyện ${item.title}`}
                         title="Xoá"
-                        className="mr-2 rounded-lg p-1.5 text-slate-400 opacity-0 hover:bg-red-50 hover:text-red-500 focus:opacity-100 group-hover:opacity-100 dark:hover:bg-red-500/10"
+                        className="mr-2 rounded-lg p-1.5 text-slate-400 opacity-0 hover:bg-slate-50 hover:text-red-500 focus:opacity-100 group-hover:opacity-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -459,14 +459,14 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                     >
                       <div className={message.actionIds?.length || message.reports?.length ? 'w-full' : 'max-w-[85%]'}>
                         {message.role === 'assistant' && !!message.toolsUsed?.length && (
-                          <p className="mb-1 text-[11px] text-slate-400">Đã tra cứu: {message.toolsUsed.join(', ')}</p>
+                          <p className="mb-1 text-xs text-slate-400">Đã tra cứu: {message.toolsUsed.join(', ')}</p>
                         )}
                         <div
                           className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                             message.role === 'user'
                               ? 'rounded-br-md bg-blue-600 text-white whitespace-pre-wrap'
                               : message.isError
-                                ? 'rounded-bl-md border border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300'
+                                ? 'rounded-bl-md border border-slate-200 bg-white text-red-700 dark:border-slate-700 dark:bg-slate-900 dark:text-red-300'
                                 : 'rounded-bl-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
                           }`}
                         >
@@ -505,7 +505,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                             key={file.id}
                             type="button"
                             onClick={() => download(file)}
-                            className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300"
+                            className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300"
                           >
                             <Download size={14} /> Tải {file.fileName}
                           </button>
@@ -555,7 +555,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                         title={item.error}
                         className={`inline-flex max-w-full items-center gap-1 rounded-lg px-2 py-1 text-xs ${
                           item.status === 'error'
-                            ? 'bg-red-50 text-red-700'
+                            ? 'bg-white text-red-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400'
                             : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
                         }`}
                       >
@@ -624,7 +624,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                     {isSending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                   </button>
                 </div>
-                <p className="mt-1.5 text-center text-[11px] text-slate-400">
+                <p className="mt-1.5 text-center text-xs text-slate-400">
                   AI có thể nhầm lẫn — hãy kiểm tra lại số liệu quan trọng.
                 </p>
               </form>

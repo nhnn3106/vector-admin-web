@@ -49,10 +49,10 @@ function toneOf(status: string): Tone {
 }
 
 const TONE_STYLES: Record<Tone, { badge: string; icon: React.ElementType }> = {
-  progress: { badge: 'bg-primary-blue/10 text-primary-blue', icon: Truck },
-  success: { badge: 'bg-primary-green/15 text-emerald-700', icon: CheckCircle2 },
-  warning: { badge: 'bg-amber-100 text-amber-700', icon: AlertTriangle },
-  danger: { badge: 'bg-red-100 text-red-700', icon: XCircle },
+  progress: { badge: 'bg-white text-blue-700 border border-slate-200', icon: Truck },
+  success: { badge: 'bg-white text-emerald-700 border border-slate-200', icon: CheckCircle2 },
+  warning: { badge: 'bg-white text-amber-700 border border-slate-200', icon: AlertTriangle },
+  danger: { badge: 'bg-white text-red-700 border border-slate-200', icon: XCircle },
 };
 
 type ViewState =
@@ -227,7 +227,7 @@ function TrackingDetails({
 
       {/* Tiền cần chuẩn bị */}
       {cod && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-amber-800">
             <HandCoins className="h-5 w-5" />
             {data.status === 'DELIVERED' ? 'Đã thanh toán khi nhận hàng' : 'Thanh toán khi nhận hàng'}
@@ -255,7 +255,7 @@ function TrackingDetails({
           <ul className="mt-3 space-y-3">
             {data.drivers.map((driver, index) => (
               <li key={`${driver.plateNumber ?? ''}-${index}`} className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-blue/10 text-primary-blue">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-primary-blue">
                   <Truck className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">

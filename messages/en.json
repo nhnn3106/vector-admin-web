@@ -279,5 +279,47 @@
       "resendIn": "Resend code ({seconds}s)",
       "resend": "Resend code"
     }
+  },
+  "vouchers": {
+    "title": "My vouchers",
+    "description": "Track reward vouchers, their expiry and the orders they were applied to.",
+    "tabs": {
+      "all": "All",
+      "available": "Unused",
+      "used": "Used",
+      "expired": "Expired"
+    },
+    "status": {
+      "available": "Unused",
+      "used": "Used",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "superseded": "Replaced"
+    },
+    "minimumOrder": "Minimum base fare",
+    "expiresAt": "Expires",
+    "usedAt": "Used at",
+    "usedForOrder": "Used on order",
+    "appliedAmount": "Discount applied",
+    "empty": "No vouchers in this group.",
+    "discountUpTo": "{rate}% off, up to {amount}đ",
+    "discountFixed": "{amount}đ off",
+    "services": "Applies to",
+    "service": {
+      "standard": "Standard",
+      "express": "Express"
+    },
+    "progress": {
+      "title": "Running programs",
+      "count": "Completed {completed}/{required} orders",
+      "remaining": "{count} more orders to earn a voucher",
+      "ready": "Milestone reached, your voucher will arrive in a few minutes",
+      "done": "You have received every voucher in this program",
+      "soldOut": "This program has run out of vouchers",
+      "received": "Received {received}/{max} vouchers",
+      "endsAt": "Ends {date}"
+    },
+    "loading": "Loading vouchers...",
+    "loadError": "Could not load your vouchers."
   }
 }

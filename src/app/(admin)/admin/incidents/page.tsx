@@ -143,7 +143,7 @@ export default function IncidentsPage() {
   return (
     <PageLayout
       variant="admin"
-      title="Tai Nạn / Hỏng Xe"
+      title="Tai nạn / hỏng xe"
       description="Các vụ tai nạn, hỏng xe do tài xế báo hoặc hệ thống tự phát hiện khi tài xế mất tín hiệu quá lâu."
       contentClassName="space-y-8"
     >
@@ -165,14 +165,14 @@ export default function IncidentsPage() {
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
-                  <th className="px-6 py-4">Mã Sự Cố</th>
+                  <th className="px-6 py-4">Mã sự cố</th>
                   <th className="px-6 py-4">Loại</th>
-                  <th className="px-6 py-4">Tài Xế Khai Báo</th>
+                  <th className="px-6 py-4">Tài xế khai báo</th>
                   <th className="px-6 py-4">CCCD</th>
-                  <th className="px-6 py-4">Biển Số Xe</th>
-                  <th className="px-6 py-4">Nguồn Ghi Nhận</th>
-                  <th className="px-6 py-4">Trạng Thái Xử Lý</th>
-                  <th className="px-6 py-4 text-right">Thao Tác Admin</th>
+                  <th className="px-6 py-4">Biển số xe</th>
+                  <th className="px-6 py-4">Nguồn ghi nhận</th>
+                  <th className="px-6 py-4">Trạng thái xử lý</th>
+                  <th className="px-6 py-4 text-right">Thao tác Admin</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -187,7 +187,7 @@ export default function IncidentsPage() {
                         INC-{inc.id.substring(0, 6)}
                         {!!unread[inc.id] && (
                           <span
-                            className="rounded-full bg-blue-500 px-1.5 py-0.5 font-sans text-[9px] font-bold text-white"
+                            className="rounded-full bg-blue-500 px-1.5 py-0.5 font-sans text-[11px] font-bold text-white"
                             title="Tài xế có tin nhắn mới"
                           >
                             {unread[inc.id]} tin mới
@@ -197,10 +197,10 @@ export default function IncidentsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${
                           inc.incidentType === 'BREAKDOWN'
-                            ? 'bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400'
-                            : 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
+                            ? 'bg-white border border-slate-200 text-amber-700 dark:text-amber-400 dark:bg-slate-900 dark:border-slate-700'
+                            : 'bg-white border border-slate-200 text-rose-700 dark:text-rose-400 dark:bg-slate-900 dark:border-slate-700'
                         }`}
                       >
                         {INCIDENT_TYPE_LABELS[inc.incidentType] ?? inc.incidentType}
@@ -209,7 +209,7 @@ export default function IncidentsPage() {
                     <td className="px-6 py-4 text-slate-700 dark:text-slate-300">
                       <div className="font-semibold">{inc.driverName || 'Chưa có tên'}</div>
                       {inc.driverPhone && (
-                        <div className="font-mono text-[10px] text-slate-400 mt-0.5">{inc.driverPhone}</div>
+                        <div className="font-mono text-[11px] text-slate-400 mt-0.5">{inc.driverPhone}</div>
                       )}
                     </td>
                     <td className="px-6 py-4 font-mono text-slate-700 dark:text-slate-300">
@@ -222,7 +222,7 @@ export default function IncidentsPage() {
                             {inc.vehiclePlateNumber}
                           </span>
                           {inc.vehicleType && (
-                            <div className="font-sans text-[10px] text-slate-400 mt-1">
+                            <div className="font-sans text-[11px] text-slate-400 mt-1">
                               {VEHICLE_TYPE_LABELS[inc.vehicleType] ?? inc.vehicleType}
                             </div>
                           )}
@@ -236,15 +236,15 @@ export default function IncidentsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
                           inc.status === 'RESOLVED'
-                            ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                            ? 'bg-white border border-slate-200 text-emerald-700 dark:text-emerald-400 dark:bg-slate-900 dark:border-slate-700'
                             : inc.status === 'PROCESSING'
-                            ? 'bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400'
-                            : 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
+                            ? 'bg-white border border-slate-200 text-blue-700 dark:text-blue-400 dark:bg-slate-900 dark:border-slate-700'
+                            : 'bg-white border border-slate-200 text-rose-700 dark:text-rose-400 dark:bg-slate-900 dark:border-slate-700'
                         }`}
                       >
-                        ● {inc.status}
+                        {inc.status}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -252,17 +252,17 @@ export default function IncidentsPage() {
                         {inc.status === 'REPORTED' && (
                           <button
                             onClick={(e) => handleStatusUpdate(inc.id, 'PROCESSING', e)}
-                            className="px-2.5 py-1 rounded-lg bg-blue-500 text-white font-semibold text-[10px]"
+                            className="px-2.5 py-1 rounded-lg bg-blue-500 text-white font-semibold text-[11px]"
                           >
-                            Tiếp Nhận
+                            Tiếp nhận
                           </button>
                         )}
                         {inc.status === 'PROCESSING' && (
                           <button
                             onClick={(e) => handleStatusUpdate(inc.id, 'RESOLVED', e)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-semibold text-[10px]"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-semibold text-[11px]"
                           >
-                            Xác Nhận Xử Lý Xong
+                            Xác nhận xử lý xong
                           </button>
                         )}
                         <button
@@ -302,7 +302,7 @@ export default function IncidentsPage() {
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                   <ShieldWarning size={24} className="text-rose-500" />
-                  Chi Tiết Va Chạm / Tai Nạn
+                  Chi tiết va chạm / tai nạn
                 </h3>
                 <button
                   onClick={() => setIsDetailOpen(false)}
@@ -323,13 +323,13 @@ export default function IncidentsPage() {
                     <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
                       INC-{selectedIncident.id.substring(0, 6)}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-[11px]">
                       {selectedIncident.status}
                     </span>
                   </div>
 
-                  <div className="bg-rose-50 dark:bg-rose-950/30 p-4 rounded-xl border border-rose-200/50 space-y-1">
-                    <span className="text-rose-500 font-semibold uppercase text-[10px]">MÔ TẢ VỤ VIỆC:</span>
+                  <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 space-y-1">
+                    <span className="text-rose-500 font-semibold text-[11px]">Mô tả vụ việc:</span>
                     <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm whitespace-pre-line">
                       {selectedIncident.description}
                     </p>
@@ -337,7 +337,7 @@ export default function IncidentsPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
-                      <span className="text-slate-400 font-semibold">TÀI XẾ KHAI BÁO:</span>
+                      <span className="text-slate-400 font-semibold">Tài xế khai báo:</span>
                       <p className="font-bold text-slate-800 dark:text-slate-200">
                         {selectedIncident.driverName || 'Chưa có tên'}
                       </p>
@@ -367,7 +367,7 @@ export default function IncidentsPage() {
                     </div>
 
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
-                      <span className="text-slate-400 font-semibold">PHƯƠNG TIỆN:</span>
+                      <span className="text-slate-400 font-semibold">Phương tiện:</span>
                       {selectedIncident.vehiclePlateNumber ? (
                         <>
                           <p className="font-mono font-bold text-slate-800 dark:text-slate-200">
@@ -402,7 +402,7 @@ export default function IncidentsPage() {
                     </div>
 
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
-                      <span className="text-slate-400 font-semibold">ĐƠN HÀNG LIÊN QUAN:</span>
+                      <span className="text-slate-400 font-semibold">Đơn hàng liên quan:</span>
                       <p className="font-mono text-slate-700 dark:text-slate-300 break-all">
                         {selectedIncident.orderId || 'Không gắn với đơn nào'}
                       </p>
@@ -427,7 +427,7 @@ export default function IncidentsPage() {
 
                   {selectedIncident.driverConfirmationStatus && (
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
-                      <span className="text-slate-400 font-semibold">XÁC NHẬN AN TOÀN CỦA TÀI XẾ:</span>
+                      <span className="text-slate-400 font-semibold">Xác nhận an toàn của tài xế:</span>
                       <p className="text-slate-700 dark:text-slate-300">
                         {CONFIRMATION_LABELS[selectedIncident.driverConfirmationStatus]}
                       </p>
@@ -439,7 +439,7 @@ export default function IncidentsPage() {
 
                   {parseEvidenceImages(selectedIncident.evidenceImages).length > 0 && (
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-2">
-                      <span className="text-slate-400 font-semibold">HÌNH ẢNH BẰNG CHỨNG:</span>
+                      <span className="text-slate-400 font-semibold">Hình ảnh bằng chứng:</span>
                       <div className="grid grid-cols-2 gap-2">
                         {parseEvidenceImages(selectedIncident.evidenceImages).map((url) => (
                           <a key={url} href={url} target="_blank" rel="noopener noreferrer">

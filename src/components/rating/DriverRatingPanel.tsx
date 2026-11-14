@@ -78,7 +78,7 @@ function DriverRatingRow({
     <div className="rounded-xl border border-border-strong/60 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-cyan-700">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-cyan-700">
             <Truck className="h-4 w-4" />
           </span>
           <span className="truncate text-sm font-semibold text-slate-heading">{driverName}</span>

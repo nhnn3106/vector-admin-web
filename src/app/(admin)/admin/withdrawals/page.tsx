@@ -101,16 +101,16 @@ export default function WithdrawalsPage() {
   return (
     <PageLayout
       variant="admin"
-      title="Duyệt Lệnh Rút Tiền"
+      title="Duyệt lệnh rút tiền"
       description="Tiền đã bị giữ khỏi số dư khả dụng (hoặc ký quỹ) từ lúc gửi lệnh. Quét mã QR để chuyển khoản, rồi bấm duyệt; từ chối sẽ trả lại nguyên vẹn."
       contentClassName="flex flex-col gap-5"
       actions={
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
-          <span className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <span className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 flex items-center justify-center">
             <Clock size={18} weight="bold" />
           </span>
           <div>
-            <p className="text-[10px] font-semibold text-slate-500">Đang chờ duyệt</p>
+            <p className="text-xs font-semibold text-slate-500">Đang chờ duyệt</p>
             <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">
               {fmtVnd(totalPending)}
               <span className="ml-2 text-xs font-semibold text-slate-400">{requests.length} lệnh</span>
@@ -125,7 +125,7 @@ export default function WithdrawalsPage() {
         <div className="py-24 text-center text-sm text-slate-400">Đang tải lệnh rút…</div>
       ) : requests.length === 0 ? (
         <div className="py-24 flex flex-col items-center gap-3 text-center">
-          <span className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center">
+          <span className="w-14 h-14 rounded-2xl bg-white dark:bg-slate-900 text-emerald-700 flex items-center justify-center dark:text-emerald-400">
             <CheckCircle size={26} weight="duotone" />
           </span>
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Không còn lệnh nào chờ duyệt</p>
@@ -140,7 +140,7 @@ export default function WithdrawalsPage() {
                 key={request.id}
                 className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center gap-4"
               >
-                <span className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-500 flex items-center justify-center flex-shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 text-red-700 flex items-center justify-center flex-shrink-0 dark:text-red-400">
                   <ArrowUp size={18} weight="bold" />
                 </span>
 
@@ -148,12 +148,12 @@ export default function WithdrawalsPage() {
                   <p className="text-sm font-bold text-slate-800 dark:text-slate-100 font-mono flex items-center gap-2">
                     {request.requestCode}
                     {request.source === 'COLLATERAL' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 dark:bg-violet-950/40 px-2 py-0.5 text-[10px] font-bold text-violet-600 dark:text-violet-300 font-sans">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-violet-700 dark:text-violet-300 font-sans border border-slate-200 dark:border-slate-700">
                         <ShieldCheck size={11} weight="bold" /> Hoàn ký quỹ
                       </span>
                     )}
                   </p>
-                  <p className="text-[11px] text-slate-400 font-mono truncate">Ví: {request.userId}</p>
+                  <p className="text-xs text-slate-400 font-mono truncate">Ví: {request.userId}</p>
                 </div>
 
                 <div className="min-w-[200px] flex items-center gap-2">
@@ -162,7 +162,7 @@ export default function WithdrawalsPage() {
                     <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
                       {request.bankName}
                     </p>
-                    <p className="text-[11px] text-slate-400 font-mono truncate">
+                    <p className="text-xs text-slate-400 font-mono truncate">
                       {request.accountNumber} · {request.accountHolder}
                     </p>
                   </div>
@@ -172,7 +172,7 @@ export default function WithdrawalsPage() {
                   <p className="text-sm font-black text-slate-800 dark:text-slate-100 tabular-nums">
                     {fmtVnd(request.netAmount)}
                   </p>
-                  <p className="text-[11px] text-slate-400 tabular-nums">
+                  <p className="text-xs text-slate-400 tabular-nums">
                     Trừ ví {fmtVnd(request.amount)} · phí {fmtVnd(request.feeAmount)}
                   </p>
                 </div>
@@ -185,14 +185,14 @@ export default function WithdrawalsPage() {
                   >
                     {waiting.label}
                   </p>
-                  <p className="text-[11px] text-slate-400">{fmtDate(request.requestedAt)}</p>
+                  <p className="text-xs text-slate-400">{fmtDate(request.requestedAt)}</p>
                 </div>
 
                 <div className="flex items-center gap-2 ml-auto">
                   {request.transferQrUrl && (
                     <button
                       onClick={() => setQrFor(request)}
-                      className="px-3 py-2 rounded-xl text-xs font-bold text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors flex items-center gap-1.5"
+                      className="px-3 py-2 rounded-xl text-xs font-bold text-blue-700 dark:text-blue-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5"
                     >
                       <QrCode size={14} weight="bold" /> Mã QR
                     </button>
@@ -218,7 +218,7 @@ export default function WithdrawalsPage() {
         </div>
       )}
 
-      <p className="flex items-start gap-2 text-[11px] text-slate-400 max-w-2xl">
+      <p className="flex items-start gap-2 text-xs text-slate-400 max-w-2xl">
         <Receipt size={14} className="flex-shrink-0 mt-0.5" />
         Bấm &ldquo;Đã chuyển khoản&rdquo; sau khi thực sự chuyển tiền tại ngân hàng. Hệ thống chỉ ghi sổ,
         không tự động chuyển tiền.
@@ -244,7 +244,7 @@ export default function WithdrawalsPage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-black text-slate-800 dark:text-slate-100">Quét để chuyển khoản</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     {qrFor.requestCode} · {qrFor.source === 'COLLATERAL' ? 'Hoàn ký quỹ' : 'Rút tiền'}
                   </p>
                 </div>
@@ -280,7 +280,7 @@ export default function WithdrawalsPage() {
                     </div>
                   ))}
               </dl>
-              <p className="mt-3 text-[11px] text-slate-400">
+              <p className="mt-3 text-xs text-slate-400">
                 Quét bằng app ngân hàng để chuyển đúng số tiền và nội dung, rồi bấm &ldquo;Đã chuyển khoản&rdquo;.
               </p>
               <button
@@ -373,14 +373,14 @@ export default function WithdrawalsPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center">
+                  <span className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 text-amber-700 flex items-center justify-center dark:text-amber-400">
                     <WarningCircle size={18} weight="bold" />
                   </span>
                   <div>
                     <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
                       Từ chối {rejecting.requestCode}
                     </h2>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-xs text-slate-400">
                       {fmtVnd(rejecting.amount)} sẽ được trả lại số dư khả dụng.
                     </p>
                   </div>

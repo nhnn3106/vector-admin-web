@@ -279,5 +279,47 @@
       "resendIn": "Gửi lại mã ({seconds}s)",
       "resend": "Gửi lại mã"
     }
+  },
+  "vouchers": {
+    "title": "Voucher của tôi",
+    "description": "Theo dõi voucher thưởng, hạn sử dụng và đơn hàng đã áp dụng.",
+    "tabs": {
+      "all": "Tất cả",
+      "available": "Chưa dùng",
+      "used": "Đã dùng",
+      "expired": "Hết hạn"
+    },
+    "status": {
+      "available": "Chưa dùng",
+      "used": "Đã dùng",
+      "expired": "Hết hạn",
+      "revoked": "Đã thu hồi",
+      "superseded": "Đã thay thế"
+    },
+    "minimumOrder": "Cước gốc tối thiểu",
+    "expiresAt": "Hết hạn",
+    "usedAt": "Đã dùng lúc",
+    "usedForOrder": "Đơn đã dùng",
+    "appliedAmount": "Đã giảm",
+    "empty": "Không có voucher trong nhóm này.",
+    "discountUpTo": "Giảm {rate}%, tối đa {amount}đ",
+    "discountFixed": "Giảm {amount}đ",
+    "services": "Áp dụng cho",
+    "service": {
+      "standard": "Tiêu chuẩn",
+      "express": "Hoả tốc"
+    },
+    "progress": {
+      "title": "Chương trình đang diễn ra",
+      "count": "Đã hoàn thành {completed}/{required} đơn",
+      "remaining": "Còn {count} đơn nữa để nhận voucher",
+      "ready": "Đã đạt mốc, voucher sẽ được phát trong ít phút",
+      "done": "Bạn đã nhận đủ voucher của chương trình",
+      "soldOut": "Chương trình đã hết suất",
+      "received": "Đã nhận {received}/{max} voucher",
+      "endsAt": "Kết thúc {date}"
+    },
+    "loading": "Đang tải voucher...",
+    "loadError": "Không thể tải danh sách voucher."
   }
 }

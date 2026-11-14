@@ -157,7 +157,7 @@ export function ContactChangeCard({
           <button
             type="button"
             onClick={() => setMode('edit')}
-            className="flex-shrink-0 p-2 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-blue-50 transition-colors"
+            className="flex-shrink-0 p-2 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-slate-100 transition-colors"
             title={t(`${type}.change`)}
           >
             <Pencil size={16} />
@@ -167,7 +167,7 @@ export function ContactChangeCard({
           <button
             type="button"
             onClick={reset}
-            className="flex-shrink-0 p-2 rounded-lg text-slate-muted hover:text-red-500 hover:bg-red-50 transition-colors"
+            className="flex-shrink-0 p-2 rounded-lg text-slate-muted hover:text-red-500 hover:bg-slate-50 transition-colors border border-slate-200"
             title={t('cancel')}
           >
             <X size={16} />

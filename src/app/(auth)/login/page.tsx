@@ -108,7 +108,7 @@ export default function LoginPage() {
 
           <div className="overflow-y-auto flex-1 no-scrollbar px-1 pb-1">
             {authNotice && (
-              <div className="text-amber-700 text-sm text-center bg-amber-50 p-2 rounded-lg mb-4">
+              <div className="text-amber-700 text-sm text-center bg-white p-2 rounded-lg mb-4 border border-slate-200">
                 {authNotice}
               </div>
             )}
@@ -145,7 +145,7 @@ export default function LoginPage() {
               </div>
 
               {error && (
-                <div className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-lg">
+                <div className="text-red-700 text-sm text-center bg-white p-2 rounded-lg border border-slate-200">
                   {/* 403 = tài khoản bị admin khoá: iam trả sẵn lý do bằng tiếng Việt. */}
                   {'status' in error && error.status === 403 && (error.data as { message?: string } | undefined)?.message
                     ? (error.data as { message: string }).message
@@ -162,7 +162,7 @@ export default function LoginPage() {
               {t('noAccount')} <Link href="/register-business" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">{t('registerFree')}</Link>
             </div>
 
-            <div className="mt-6 text-center text-[10px] text-slate-muted font-medium">
+            <div className="mt-6 text-center text-[11px] text-slate-muted font-medium">
               {t('legal')}
             </div>
           </div>

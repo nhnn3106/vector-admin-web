@@ -85,7 +85,7 @@ export function ConfirmModal({
           {icon && <div className={`mt-0.5 flex-shrink-0 ${EYEBROW[tone]}`}>{icon}</div>}
           <div className="min-w-0 flex-1">
             {eyebrow && (
-              <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${EYEBROW[tone]}`}>{eyebrow}</p>
+              <p className={`text-xs font-semibold tracking-[0.16em] ${EYEBROW[tone]}`}>{eyebrow}</p>
             )}
             <h2 id={titleId} className={`${eyebrow ? 'mt-2' : ''} text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100`}>
               {title}

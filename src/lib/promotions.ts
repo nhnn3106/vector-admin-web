@@ -208,7 +208,7 @@ export async function revokePromotionVoucher(voucherId: string): Promise<void> {
 // ── Nhãn hiển thị ───────────────────────────────────────────────────────────
 
 const VND = new Intl.NumberFormat('vi-VN');
-export const formatVnd = (value: number | null | undefined) => `${VND.format(Math.round(value ?? 0))}₫`;
+export const formatVnd = (value: number | null | undefined) => `${VND.format(Math.round(value ?? 0))}đ`;
 export const formatRate = (rate: number | null | undefined) =>
   `${((rate ?? 0) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
 
@@ -219,11 +219,13 @@ export const STATUS_LABELS: Record<PromotionStatus, string> = {
   ENDED: 'Đã kết thúc',
 };
 
+// Badge trạng thái: nền trung tính, màu chỉ ở chữ (không dùng nền nhạt cùng màu chữ).
+const BADGE_BASE = 'border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900';
 export const STATUS_STYLES: Record<PromotionStatus, string> = {
-  DRAFT: 'bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300',
-  ACTIVE: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
-  PAUSED: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-  ENDED: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+  DRAFT: `${BADGE_BASE} text-slate-600 dark:text-slate-300`,
+  ACTIVE: `${BADGE_BASE} text-green-700 dark:text-green-400`,
+  PAUSED: `${BADGE_BASE} text-amber-700 dark:text-amber-400`,
+  ENDED: `${BADGE_BASE} text-slate-500 dark:text-slate-400`,
 };
 
 export const TRIGGER_LABELS: Record<PromotionTrigger, string> = {
@@ -259,7 +261,7 @@ export const VOUCHER_STATUS_LABELS: Record<string, string> = {
   SUPERSEDED: 'Đã thay thế',
 };
 
-/** "Giảm 20%, tối đa 30.000₫" / "Giảm 25.000₫". */
+/** "Giảm 20%, tối đa 30.000đ" / "Giảm 25.000đ". */
 export function discountSummary(c: Pick<PromotionCampaign, 'discountType' | 'discountValue' | 'maxDiscountAmount' | 'triggerType' | 'loyaltyMilestones'>): string {
   if (c.triggerType === 'MONTHLY_LOYALTY') {
     const rates = c.loyaltyMilestones.map((m) => formatRate(m.rate)).join(' / ');
