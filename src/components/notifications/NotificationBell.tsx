@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useTranslations } from 'next-intl';
 import { Bell } from '@phosphor-icons/react';
 import { useNotificationSocket } from '@/hooks/useNotificationSocket';
 import { baseApi } from '@/store/api/baseApi';
@@ -18,6 +19,7 @@ import { formatRelativeTime, notificationSummary, notificationTitle, notificatio
 
 export function NotificationBell() {
   const router = useRouter();
+  const t = useTranslations('common.notifications');
   const listPath = notificationsBasePath(usePathname());
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -51,7 +53,7 @@ export function NotificationBell() {
           className="text-left"
         >
           <span className="block font-semibold">{notificationTitle(notification)}</span>
-          <span className="block text-xs text-slate-500">Bấm để xem chi tiết</span>
+          <span className="block text-xs text-slate-500">{t('tapForDetails')}</span>
         </button>
       ),
       { icon: '🔔', duration: 6000 },
@@ -78,7 +80,7 @@ export function NotificationBell() {
         type="button"
         onClick={handleToggle}
         className="relative w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-        aria-label="Thông báo"
+        aria-label={t('title')}
       >
         <Bell size={20} weight={unread?.count ? 'fill' : 'regular'} />
         {!!unread?.count && (
@@ -93,20 +95,20 @@ export function NotificationBell() {
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
           <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto no-scrollbar rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 shadow-lg z-50">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/60 dark:border-slate-800/60">
-              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Thông báo</span>
+              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{t('title')}</span>
               <button
                 type="button"
                 onClick={() => markAllAsRead()}
                 className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
               >
-                Đánh dấu tất cả đã đọc
+                {t('markAllRead')}
               </button>
             </div>
 
             {isFetching && !list ? (
-              <div className="px-4 py-6 text-center text-sm text-slate-400">Đang tải...</div>
+              <div className="px-4 py-6 text-center text-sm text-slate-400">{t('loading')}</div>
             ) : !list?.items.length ? (
-              <div className="px-4 py-6 text-center text-sm text-slate-400">Chưa có thông báo nào.</div>
+              <div className="px-4 py-6 text-center text-sm text-slate-400">{t('empty')}</div>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800 ">
                 {list.items.map((notification) => (
@@ -143,7 +145,7 @@ export function NotificationBell() {
               }}
               className="sticky bottom-0 w-full border-t border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 px-4 py-2.5 text-center text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
             >
-              Xem tất cả thông báo
+              {t('viewAll')}
             </button>
           </div>
         </>
