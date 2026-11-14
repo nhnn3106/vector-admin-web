@@ -647,7 +647,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
         aria-label={isOpen ? 'Đóng trợ lý AI' : 'Mở trợ lý AI'}
         aria-expanded={isOpen}
         title="Trợ lý AI"
-        className="fixed bottom-6 right-4 sm:right-6 z-[60] flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30 transition-transform hover:scale-105 active:scale-95"
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[60] flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30 transition-transform hover:scale-105 active:scale-95"
       >
         {isOpen ? <X size={24} /> : <Sparkles size={24} />}
       </button>
