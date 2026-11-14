@@ -16,12 +16,15 @@ import {
 import { confirmPhoneCode, sendPhoneCode } from '@/lib/firebasePhoneAuth';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { API_CONFIG } from '@/config/api';
+import { useTranslations } from 'next-intl';
+import { LocaleSwitcher } from '@/components/i18n/LocaleSwitcher';
 
 /** Khớp với ALLOWED_REGISTRATION_CONTENT_TYPES của storage-service — chỉ PDF để admin duyệt được. */
 const ALLOWED_LICENSE_TYPES = ['application/pdf'];
 
 export default function RegisterBusinessPage() {
   const router = useRouter();
+  const t = useTranslations('auth.register');
   const [registerEnterprise] = useRegisterEnterpriseMutation();
   const [checkUserExists, { isLoading: isCheckingExists }] = useCheckUserExistsMutation();
   const [verifyRegistrationPhone] = useVerifyRegistrationPhoneMutation();
@@ -59,13 +62,13 @@ export default function RegisterBusinessPage() {
 
   const validateStep1 = () => {
     const newErrors: Record<string, string> = {};
-    if (!phoneNumber) newErrors.phoneNumber = 'Vui lòng nhập số điện thoại';
-    else if (!/^(0|\+84)[3|5|7|8|9][0-9]{8}$/.test(phoneNumber)) newErrors.phoneNumber = 'Số điện thoại không hợp lệ';
+    if (!phoneNumber) newErrors.phoneNumber = t('error.phoneRequired');
+    else if (!/^(0|\+84)[3|5|7|8|9][0-9]{8}$/.test(phoneNumber)) newErrors.phoneNumber = t('error.phoneInvalid');
 
 
-    if (!password) newErrors.password = 'Vui lòng nhập mật khẩu';
+    if (!password) newErrors.password = t('error.passwordRequired');
     else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(password)) {
-      newErrors.password = 'Mật khẩu phải từ 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt';
+      newErrors.password = t('error.passwordRule');
     }
 
     setErrors(newErrors);
@@ -74,14 +77,14 @@ export default function RegisterBusinessPage() {
 
   const validateStep2 = () => {
     const newErrors: Record<string, string> = {};
-    if (!companyLegalName) newErrors.companyLegalName = 'Vui lòng nhập tên pháp lý';
-    if (!taxCode) newErrors.taxCode = 'Vui lòng nhập mã số thuế';
-    else if (!/^\d{10}(-\d{3})?$/.test(taxCode)) newErrors.taxCode = 'Mã số thuế không hợp lệ (10 số, có thể kèm -xxx cho chi nhánh)';
+    if (!companyLegalName) newErrors.companyLegalName = t('error.legalNameRequired');
+    if (!taxCode) newErrors.taxCode = t('error.taxCodeRequired');
+    else if (!/^\d{10}(-\d{3})?$/.test(taxCode)) newErrors.taxCode = t('error.taxCodeInvalid');
     
-    if (!streetAddress || longitude === null || latitude === null) newErrors.streetAddress = 'Vui lòng chọn Địa chỉ từ gợi ý';
+    if (!streetAddress || longitude === null || latitude === null) newErrors.streetAddress = t('error.addressRequired');
 
-    if (!businessLicenseFile) newErrors.businessLicenseFile = 'Vui lòng nộp giấy phép kinh doanh (PDF)';
-    else if (!ALLOWED_LICENSE_TYPES.includes(businessLicenseFile.type)) newErrors.businessLicenseFile = 'Giấy phép kinh doanh phải là file PDF';
+    if (!businessLicenseFile) newErrors.businessLicenseFile = t('error.licenseRequired');
+    else if (!ALLOWED_LICENSE_TYPES.includes(businessLicenseFile.type)) newErrors.businessLicenseFile = t('error.licensePdf');
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -102,7 +105,7 @@ export default function RegisterBusinessPage() {
       setIsEnteringCode(true);
       setResendCooldown(60);
     } catch (error: any) {
-      setErrors({ apiError: error?.data?.message || 'Không gửi được mã xác thực, vui lòng thử lại' });
+      setErrors({ apiError: error?.data?.message || t('error.sendCodeFailed') });
     } finally {
       setIsSendingCode(false);
     }
@@ -111,7 +114,7 @@ export default function RegisterBusinessPage() {
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(verificationCode)) {
-      setErrors({ verificationCode: 'Vui lòng nhập đủ 6 số' });
+      setErrors({ verificationCode: t('error.codeLength') });
       return;
     }
     setIsVerifyingCode(true);
@@ -125,7 +128,7 @@ export default function RegisterBusinessPage() {
       setIsEnteringCode(false);
       setStep(2);
     } catch (error: any) {
-      setErrors({ verificationCode: error?.data?.message || 'Xác minh không thành công, vui lòng thử lại' });
+      setErrors({ verificationCode: error?.data?.message || t('error.verifyFailed') });
     } finally {
       setIsVerifyingCode(false);
     }
@@ -149,7 +152,7 @@ export default function RegisterBusinessPage() {
               setErrors(prev => ({ ...prev, apiError: error.data.message }));
             }
           } else {
-            setErrors(prev => ({ ...prev, apiError: 'Đã có lỗi xảy ra khi kiểm tra tài khoản' }));
+            setErrors(prev => ({ ...prev, apiError: t('error.checkFailed') }));
           }
         }
       }
@@ -166,7 +169,7 @@ export default function RegisterBusinessPage() {
         // Storage chỉ ký URL cho PDF. Chặn ngay ở đây để người dùng thấy lý do,
         // thay vì nhận 400 trống không từ backend.
         if (!ALLOWED_LICENSE_TYPES.includes(businessLicenseFile.type)) {
-          throw new Error('Giấy phép kinh doanh phải là file PDF.');
+          throw new Error(t('error.licensePdf'));
         }
 
         // 1. Xin Presigned URL từ Backend
@@ -221,7 +224,7 @@ export default function RegisterBusinessPage() {
     } catch (error: any) {
       console.error(error);
       setIsLoading(false);
-      const message: string = error?.data?.message || error.message || 'Có lỗi xảy ra, vui lòng thử lại';
+      const message: string = error?.data?.message || error.message || t('error.generic');
       // Token xác minh hết hạn (1 giờ) hoặc không khớp số: quay lại bước 1 xác minh lại.
       if (message.includes('chưa được xác minh')) {
         setPhoneVerificationToken(null);
@@ -240,7 +243,7 @@ export default function RegisterBusinessPage() {
       <div className="hidden md:block flex-1 relative bg-gray-50">
         <Image
           src="/images/login_banner_no_text_v2.png"
-          alt="Register Banner"
+          alt=""
           fill
           sizes="(max-width: 768px) 100vw, 50vw"
           className="object-cover"
@@ -250,15 +253,16 @@ export default function RegisterBusinessPage() {
 
         {/* Overlaid Information */}
         <div className="absolute bottom-12 left-12 right-12 bg-white/80 backdrop-blur-md p-6 rounded-2xl shadow-xl">
-          <h2 className="text-xl font-bold text-slate-heading mb-2">Đối tác Doanh nghiệp</h2>
+          <h2 className="text-xl font-bold text-slate-heading mb-2">{t('banner.title')}</h2>
           <p className="text-slate-body text-sm">
-            Gia nhập mạng lưới vận tải Vector Admin để tối ưu hoá chi phí logistics, quản lý đơn hàng thông minh và mở rộng quy mô kinh doanh của bạn.
+            {t('banner.body')}
           </p>
         </div>
       </div>
 
       {/* Right Form Area */}
-      <div className="flex-1 min-w-0 flex flex-col justify-center items-center p-4">
+      <div className="relative flex-1 min-w-0 flex flex-col justify-center items-center p-4">
+        <LocaleSwitcher tone="light" className="absolute right-4 top-4" />
         <div className="w-full max-w-[480px] px-6 sm:px-10 py-8 bg-surface-main rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-border-strong/30 relative flex flex-col max-h-full">
 
           {/* Back button (if step 2) */}
@@ -268,7 +272,7 @@ export default function RegisterBusinessPage() {
               type="button"
               className="absolute top-6 left-6 flex items-center text-slate-muted hover:text-primary-blue transition-colors text-sm font-medium"
             >
-              <ArrowLeft size={16} className="mr-1" /> Quay lại
+              <ArrowLeft size={16} className="mr-1" /> {t('back')}
             </button>
           )}
 
@@ -283,13 +287,13 @@ export default function RegisterBusinessPage() {
             />
             {step < 3 && (
               <>
-                <h1 className="text-xl font-bold text-slate-heading mt-2">Đăng ký Doanh nghiệp</h1>
+                <h1 className="text-xl font-bold text-slate-heading mt-2">{t('title')}</h1>
                 <p className="text-slate-body text-xs text-center">
                   {step === 2
-                    ? 'Bước 2: Hồ sơ doanh nghiệp'
+                    ? t('step.business')
                     : isEnteringCode
-                      ? 'Bước 1: Xác minh số điện thoại'
-                      : 'Bước 1: Thông tin tài khoản đăng nhập'}
+                      ? t('step.verifyPhone')
+                      : t('step.account')}
                 </p>
                 {/* Step indicators */}
                 <div className="flex items-center gap-2 mt-2">
@@ -304,7 +308,7 @@ export default function RegisterBusinessPage() {
             {step === 1 && isEnteringCode && (
               <form onSubmit={handleVerifyCode} className="flex flex-col gap-4 animate-[fadeIn_0.3s_ease-out] px-1 pb-1">
                 <p className="text-sm text-slate-body text-center">
-                  Mã xác thực 6 số đã được gửi qua SMS tới <strong className="text-slate-heading">{phoneNumber}</strong>.
+                  {t.rich('codeSentTo', { phone: phoneNumber, strong: (chunks) => <strong className="text-slate-heading">{chunks}</strong> })}
                 </p>
                 <div className="flex flex-col gap-1">
                   <Input
@@ -312,7 +316,7 @@ export default function RegisterBusinessPage() {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={6}
-                    placeholder="Nhập mã xác thực *"
+                    placeholder={t('codePlaceholder')}
                     value={verificationCode}
                     onChange={(e) => {
                       setVerificationCode(e.target.value.replace(/\D/g, ''));
@@ -331,7 +335,7 @@ export default function RegisterBusinessPage() {
                 )}
 
                 <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isVerifyingCode}>
-                  {isVerifyingCode ? 'Đang xác minh...' : 'Xác minh và tiếp tục'}
+                  {isVerifyingCode ? t('verifying') : t('verifyAndContinue')}
                 </Button>
 
                 <div className="flex items-center justify-between text-sm">
@@ -340,7 +344,7 @@ export default function RegisterBusinessPage() {
                     onClick={() => { setIsEnteringCode(false); setErrors({}); }}
                     className="bg-transparent border-none cursor-pointer text-slate-muted hover:text-primary-blue transition-colors"
                   >
-                    Đổi số điện thoại
+                    {t('changePhone')}
                   </button>
                   <button
                     type="button"
@@ -348,7 +352,7 @@ export default function RegisterBusinessPage() {
                     disabled={resendCooldown > 0 || isSendingCode}
                     className="bg-transparent border-none cursor-pointer text-primary-blue font-medium disabled:text-slate-muted disabled:cursor-default"
                   >
-                    {isSendingCode ? 'Đang gửi...' : resendCooldown > 0 ? `Gửi lại mã (${resendCooldown}s)` : 'Gửi lại mã'}
+                    {isSendingCode ? t('sending') : resendCooldown > 0 ? t('resendIn', { seconds: resendCooldown }) : t('resend')}
                   </button>
                 </div>
               </form>
@@ -359,7 +363,7 @@ export default function RegisterBusinessPage() {
                 <div className="flex flex-col gap-1">
                   <Input
                     type="tel"
-                    placeholder="Số điện thoại đăng nhập *"
+                    placeholder={t('phonePlaceholder')}
                     value={phoneNumber}
                     onChange={(e) => {
                       setPhoneNumber(e.target.value);
@@ -369,7 +373,7 @@ export default function RegisterBusinessPage() {
                     leftAddon={<Phone size={18} className="text-slate-muted" />}
                     rightAddon={isPhoneVerified ? (
                       <span className="flex items-center gap-1 text-xs font-medium text-green-600">
-                        <ShieldCheck size={14} /> Đã xác minh
+                        <ShieldCheck size={14} /> {t('verified')}
                       </span>
                     ) : undefined}
                   />
@@ -379,7 +383,7 @@ export default function RegisterBusinessPage() {
                 <div className="flex flex-col gap-1">
                   <Input
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="Mật khẩu *"
+                    placeholder={t('passwordPlaceholder')}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -393,7 +397,7 @@ export default function RegisterBusinessPage() {
                         onClick={() => setShowPassword(!showPassword)}
                         className="bg-transparent border-none cursor-pointer text-slate-muted hover:text-slate-heading transition-colors text-sm font-medium"
                       >
-                        {showPassword ? 'Ẩn' : 'Hiện'}
+                        {showPassword ? t('hidePassword') : t('showPassword')}
                       </button>
                     }
                   />
@@ -406,9 +410,9 @@ export default function RegisterBusinessPage() {
                   </div>
                 )}
                 <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isCheckingExists || isSendingCode}>
-                  {isCheckingExists ? 'Đang kiểm tra...' : isSendingCode ? 'Đang gửi mã xác thực...' : isPhoneVerified ? (
-                    <>Tiếp tục <span className="ml-2">→</span></>
-                  ) : 'Gửi mã xác thực SMS'}
+                  {isCheckingExists ? t('checking') : isSendingCode ? t('sendingCode') : isPhoneVerified ? (
+                    <>{t('continue')} <span className="ml-2">→</span></>
+                  ) : t('sendCode')}
                 </Button>
               </form>
             )}
@@ -418,7 +422,7 @@ export default function RegisterBusinessPage() {
                 <div className="flex flex-col gap-1">
                   <Input
                     type="text"
-                    placeholder="Tên pháp lý công ty *"
+                    placeholder={t('legalNamePlaceholder')}
                     value={companyLegalName}
                     onChange={(e) => {
                       setCompanyLegalName(e.target.value);
@@ -433,7 +437,7 @@ export default function RegisterBusinessPage() {
                 <div className="flex flex-col gap-1">
                   <Input
                     type="text"
-                    placeholder="Mã số thuế *"
+                    placeholder={t('taxCodePlaceholder')}
                     value={taxCode}
                     onChange={(e) => {
                       setTaxCode(e.target.value);
@@ -452,7 +456,7 @@ export default function RegisterBusinessPage() {
                     </div>
                     <LocationInput
                       id="enterprise-location"
-                      placeholder="Tìm kiếm địa chỉ doanh nghiệp... *"
+                      placeholder={t('addressPlaceholder')}
                       dotColorClass="bg-primary-blue"
                       dotBgClass="bg-blue-100"
                       hoverTextClass="hover:text-primary-blue"
@@ -486,7 +490,7 @@ export default function RegisterBusinessPage() {
                       {businessLicenseFile ? (
                         <span className="text-primary-blue font-medium truncate max-w-[200px]">{businessLicenseFile.name}</span>
                       ) : (
-                        <span className="text-slate-muted">Tải lên Giấy phép kinh doanh (PDF) *</span>
+                        <span className="text-slate-muted">{t('licensePlaceholder')}</span>
                       )}
                       <input
                         type="file"
@@ -500,7 +504,7 @@ export default function RegisterBusinessPage() {
                         }}
                       />
                       <span className="bg-gray-100 px-3 py-1 rounded text-xs font-medium text-slate-600 border border-gray-200">
-                        Chọn file
+                        {t('chooseFile')}
                       </span>
                     </label>
                   </div>
@@ -516,11 +520,14 @@ export default function RegisterBusinessPage() {
                 )}
 
                 <div className="text-[11px] text-slate-muted mt-1">
-                  Bằng việc nhấn Đăng ký, bạn đồng ý với <a href="#" className="text-primary-blue hover:underline">Điều khoản dịch vụ</a> và <a href="#" className="text-primary-blue hover:underline">Chính sách bảo mật</a> của chúng tôi.
+                  {t.rich('consent', {
+                    terms: (chunks) => <a href="#" className="text-primary-blue hover:underline">{chunks}</a>,
+                    privacy: (chunks) => <a href="#" className="text-primary-blue hover:underline">{chunks}</a>,
+                  })}
                 </div>
 
                 <Button type="submit" variant="primary" fullWidth className="mt-1 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isLoading}>
-                  {isLoading ? 'Đang xử lý...' : 'Hoàn tất đăng ký'}
+                  {isLoading ? t('submitting') : t('submit')}
                 </Button>
               </form>
             )}
@@ -530,20 +537,26 @@ export default function RegisterBusinessPage() {
                 <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mb-4">
                   <CheckCircle size={32} className="text-green-500" />
                 </div>
-                <h2 className="text-xl font-bold text-slate-heading mb-2">Đăng ký thành công!</h2>
+                <h2 className="text-xl font-bold text-slate-heading mb-2">{t('success.title')}</h2>
                 <p className="text-slate-body text-sm mb-6 px-2 leading-relaxed">
-                  Hồ sơ doanh nghiệp <strong className="text-slate-heading">{companyLegalName}</strong> đã được gửi.<br /><br />Đội ngũ của Vector Admin sẽ xét duyệt và liên hệ qua SĐT <strong className="text-primary-blue">{phoneNumber}</strong> trong thời gian sớm nhất.
+                  {t.rich('success.body', {
+                    company: companyLegalName,
+                    phone: phoneNumber,
+                    name: (chunks) => <strong className="text-slate-heading">{chunks}</strong>,
+                    contact: (chunks) => <strong className="text-primary-blue">{chunks}</strong>,
+                    br: () => <br />,
+                  })}
                 </p>
 
                 <Button onClick={() => router.push('/dashboard')} variant="primary" fullWidth className="py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all">
-                  Đi tới Dashboard
+                  {t('success.goToDashboard')}
                 </Button>
               </div>
             )}
 
             {step < 3 && (
               <div className="mt-6 text-center text-sm text-slate-body">
-                Đã có tài khoản? <Link href="/login" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">Đăng nhập ngay</Link>
+                {t('haveAccount')} <Link href="/login" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">{t('signInNow')}</Link>
               </div>
             )}
           </div>
