@@ -204,7 +204,7 @@ export function AccountView() {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-heading truncate">{profile.displayName || 'Chưa đặt tên'}</h2>
+                <h2 className="text-lg font-bold text-slate-heading break-words">{profile.displayName || 'Chưa đặt tên'}</h2>
                 <button
                   type="button"
                   onClick={startEditName}

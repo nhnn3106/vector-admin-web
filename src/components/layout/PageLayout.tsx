@@ -72,5 +72,5 @@ export function PageLayout({
     </div>
   );
   if (variant === 'admin') return body;
-  return <div className="flex-1 overflow-y-auto px-4 pb-10 pt-20 sm:px-6 lg:px-10 print:overflow-visible print:p-0">{body}</div>;
+  return <div className="flex-1 overflow-y-auto px-4 pb-24 pt-20 sm:px-6 md:pb-10 lg:px-10 print:overflow-visible print:p-0">{body}</div>;
 }

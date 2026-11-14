@@ -125,6 +125,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (window.matchMedia('(max-width: 767px)').matches) dispatch(setSidebarOpen(false));
   }, [dispatch]);
 
+  // Mobile: sidebar là ngăn kéo đè lên nội dung, chọn mục xong thì đóng lại.
+  const closeSidebarOnMobile = () => {
+    if (window.matchMedia('(max-width: 767px)').matches) dispatch(setSidebarOpen(false));
+  };
+
   const visibleNavItems = navItems.filter((item) => !item.roles || item.roles.some((role) => roles.includes(role)));
 
   const confirmLogout = async () => {
@@ -146,10 +151,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <CallProvider>
       <IncidentMessageToasts />
       <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
-        {/* Sidebar */}
+        {/* Mobile: lớp phủ phía sau ngăn kéo, chạm để đóng. */}
+        {isSidebarOpen && (
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 z-40 bg-slate-900/40 md:hidden"
+            onClick={() => dispatch(setSidebarOpen(false))}
+          />
+        )}
+
+        {/* Sidebar: mobile trượt ra/vào (ẩn hẳn khi đóng), từ md trở lên thu gọn còn cột icon. */}
         <aside
-          className={`fixed top-0 bottom-0 left-0 z-40 flex flex-col border-r border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md transition-all duration-300 ${
-            isSidebarOpen ? 'w-64' : 'w-20'
+          className={`fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200/60 dark:border-slate-800/60 bg-white/95 md:bg-white/80 dark:bg-slate-900/95 md:dark:bg-slate-900/80 backdrop-blur-md transition-all duration-300 md:translate-x-0 ${
+            isSidebarOpen ? 'translate-x-0 md:w-64' : '-translate-x-full md:w-20'
           }`}
         >
           {/* Header */}
@@ -185,6 +199,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={closeSidebarOnMobile}
                   className={`flex items-center py-3 rounded-xl transition-all duration-200 select-none group relative ${
                     isSidebarOpen ? 'gap-4 px-4' : 'justify-center px-0'
                   } ${
@@ -217,12 +232,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Main Content Area */}
         <div
           className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 ${
-            isSidebarOpen ? 'pl-64' : 'pl-20'
+            isSidebarOpen ? 'md:pl-64' : 'md:pl-20'
           }`}
         >
           {/* Top Navbar */}
           <header className="h-16 border-b border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md flex items-center justify-between gap-3 px-4 md:px-8 sticky top-0 z-30">
             <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => dispatch(setSidebarOpen(true))}
+                aria-label="Mở thanh điều hướng"
+                className="-ml-2 rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 md:hidden"
+              >
+                <List size={22} />
+              </button>
               <span className="hidden sm:inline text-sm font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                 Admin Portal
               </span>
@@ -255,7 +278,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </header>
 
           {/* Content Wrapper */}
-          <main className="flex-1 min-w-0 w-full p-4 md:p-8 animate-[fadeIn_0.3s_ease-out]">
+          <main className="flex-1 min-w-0 w-full p-4 pb-24 md:p-8 animate-[fadeIn_0.3s_ease-out]">
             {children}
           </main>
         </div>

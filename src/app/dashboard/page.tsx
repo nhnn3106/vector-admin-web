@@ -1277,9 +1277,10 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="flex-1 min-w-0 flex h-full bg-surface-paper overflow-hidden">
+    // Mobile: bản đồ thành dải phía trên, form chiếm phần còn lại và tự cuộn.
+    <div className="flex-1 min-w-0 flex flex-col md:flex-row h-full bg-surface-paper overflow-hidden">
       {/* Left panel - Booking Form or Tracking Panel */}
-      <div className="w-[400px] flex-shrink-0 flex flex-col h-full bg-surface-paper z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+      <div className="w-full md:w-[400px] flex-1 md:flex-none min-h-0 flex-shrink-0 flex flex-col md:h-full bg-surface-paper z-10 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
         {activeOrders.length > 0 && (
           <ActiveOrdersStrip
             orders={activeOrders}
@@ -1313,7 +1314,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Form Content */}
-            <div className="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col gap-4 mt-2">
+            <div className="flex-1 overflow-y-auto no-scrollbar p-4 pb-20 md:pb-4 flex flex-col gap-4 mt-2">
               
               {/* Route Section */}
               <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
@@ -1744,11 +1745,11 @@ export default function DashboardPage() {
       </div>
 
       {/* Right panel - Map Area */}
-      <div className="flex-1 min-w-0 relative bg-gray-100 overflow-hidden">
-        
-        {/* Sliding Location Details Panel */}
+      <div className="order-first md:order-none h-[35dvh] md:h-auto flex-none md:flex-1 min-w-0 relative bg-gray-100 overflow-hidden">
+
+        {/* Sliding Location Details Panel — mobile phủ toàn màn hình vì dải bản đồ quá thấp. */}
         {showOrderDetails && (
-          <div className="absolute top-0 left-0 h-full z-20">
+          <div className="fixed inset-0 z-[60] md:absolute md:inset-auto md:top-0 md:left-0 md:h-full md:z-20">
             <OrderDetailsPanel
               // Panel bị gỡ khỏi cây mỗi lần đóng; truyền lại bản đã lưu để mở
               // lại không reset về kiện mặc định.

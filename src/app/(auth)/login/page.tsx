@@ -83,7 +83,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Panel - Login Form */}
-      <div className="flex-1 flex flex-col justify-center items-center p-4">
+      <div className="flex-1 min-w-0 flex flex-col justify-center items-center p-4">
         <div className="w-full max-w-[440px] px-8 py-8 bg-surface-main rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-border-strong/30 flex flex-col max-h-full">
 
           {/* Header */}
