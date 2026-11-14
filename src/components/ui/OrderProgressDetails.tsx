@@ -54,7 +54,7 @@ export function OrderProgressDetails({
   return (
     <div className="space-y-4">
       {dispatchAttention && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 text-amber-900">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <div>

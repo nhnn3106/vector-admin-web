@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { X, Plus, Trash, Weight, Maximize, Scale, Package } from 'lucide-react';
+import { X, Plus, Trash, Weight, Maximize, Scale, Package, TriangleAlert } from 'lucide-react';
 
 type NumericField = 'weight' | 'quantity' | 'length' | 'width' | 'height' | 'declaredValue';
 
@@ -183,8 +183,8 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
           <h3 className="font-semibold text-slate-heading mb-3 text-sm">Loại dịch vụ</h3>
           <select value={serviceType} onChange={(e) => setServiceType(e.target.value)}
             className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-blue outline-none text-slate-heading font-medium cursor-pointer">
-            <option value="STANDARD">Giao hàng Tiêu Chuẩn</option>
-            <option value="EXPRESS">Giao hàng Hỏa Tốc</option>
+            <option value="STANDARD">Giao hàng tiêu chuẩn</option>
+            <option value="EXPRESS">Giao hàng hoả tốc</option>
           </select>
         </div>
 
@@ -195,7 +195,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
               <h3 className="font-semibold text-slate-heading text-sm">Quy cách kiện hàng</h3>
               <p className="mt-1 text-xs text-slate-muted">Mỗi quy cách có thể sinh nhiều kiện vật lý cùng kích thước; hệ thống tạo mã riêng cho từng kiện.</p>
             </div>
-            <button onClick={handleAddItem} className="text-primary-blue hover:text-blue-700 text-sm flex items-center gap-1 font-medium bg-blue-50 px-2 py-1 rounded-md">
+            <button onClick={handleAddItem} className="text-primary-blue hover:text-blue-700 text-sm flex items-center gap-1 font-medium bg-white px-2 py-1 rounded-md border border-slate-200">
               <Plus size={16} /> Thêm quy cách
             </button>
           </div>
@@ -206,7 +206,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                 <div className="flex justify-between items-center mb-3">
                   <span className="text-sm font-bold text-slate-heading">Quy cách {idx + 1}</span>
                   {items.length > 1 && (
-                    <button onClick={() => handleRemoveItem(idx)} className="text-red-500 hover:text-red-600 p-1 hover:bg-red-50 rounded">
+                    <button onClick={() => handleRemoveItem(idx)} className="text-red-700 hover:text-red-600 p-1 hover:bg-slate-50 rounded border border-slate-200">
                       <Trash size={16} />
                     </button>
                   )}
@@ -216,7 +216,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                   <label className="text-xs text-slate-muted font-medium mb-1.5 block">Tên kiện hàng</label>
                   <input type="text" maxLength={100} value={item.itemName || ''} onChange={(e) => handleItemChange(idx, 'itemName', e.target.value)}
                     className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" placeholder="Ví dụ: Áo thun size M - chị Lan" />
-                  <p className="mt-1 text-[11px] text-slate-muted">Tài xế thấy tên này khi lấy/giao để nhận đúng kiện.</p>
+                  <p className="mt-1 text-xs text-slate-muted">Tài xế thấy tên này khi lấy/giao để nhận đúng kiện.</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 mb-4">
@@ -290,14 +290,14 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
           <p className="text-xs text-red-500 font-medium mb-3">Vui lòng kiểm tra lại các trường số đang báo đỏ ở trên.</p>
         )}
         {initialCod !== undefined && initialCod > 0 && !hasErrors && declaredTotal < initialCod && (
-          <p className="text-xs text-orange-700 font-medium mb-3 bg-orange-50 p-2.5 rounded-lg flex items-start gap-1.5 border border-orange-100">
-            <span className="text-sm leading-none mt-0.5">⚠️</span>
+          <p className="text-xs text-orange-700 font-medium mb-3 bg-white p-2.5 rounded-lg flex items-start gap-1.5 border border-slate-200">
+            <TriangleAlert size={14} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
             Lưu ý: Tổng giá trị khai giá ({declaredTotal.toLocaleString('vi-VN')}đ) đang thấp hơn tiền thu hộ COD. Nếu xảy ra sự cố, hãng chỉ đền bù tối đa theo giá trị Khai giá.
           </p>
         )}
         <button
           onClick={handleSave}
-          className="w-full py-3.5 rounded-xl font-bold text-white bg-primary-blue hover:bg-blue-700 transition-colors shadow-md shadow-blue-500/20"
+          className="w-full py-3.5 rounded-xl font-bold text-white bg-primary-blue hover:bg-blue-700 transition-colors shadow-md shadow-slate-900/10"
         >
           Xác nhận thông tin đơn
         </button>

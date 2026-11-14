@@ -35,7 +35,7 @@ export function KycDocumentPdf({ label, fileUrl }: KycDocumentPdfProps) {
             href={viewUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1 text-blue-500 hover:text-blue-600 text-[10px] font-semibold"
+            className="flex items-center gap-1 text-blue-500 hover:text-blue-600 text-[11px] font-semibold"
           >
             <ArrowSquareOut size={14} />
             Mở trong tab mới
@@ -47,7 +47,7 @@ export function KycDocumentPdf({ label, fileUrl }: KycDocumentPdfProps) {
           Doanh nghiệp chưa nộp giấy phép kinh doanh
         </div>
       ) : failed ? (
-        <div className="p-4 bg-rose-50 dark:bg-rose-950/30 text-rose-500 rounded-lg text-center">Không tải được giấy phép</div>
+        <div className="p-4 bg-white dark:bg-slate-900 text-rose-700 rounded-lg text-center border border-slate-200 dark:border-slate-700 dark:text-rose-400">Không tải được giấy phép</div>
       ) : viewUrl ? (
         <iframe
           src={viewUrl}

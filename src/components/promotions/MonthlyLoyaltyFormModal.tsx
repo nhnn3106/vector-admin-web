@@ -77,7 +77,7 @@ export default function MonthlyLoyaltyFormModal({ campaign, onClose, onSaved }: 
                   <span className="shrink-0 text-sm text-slate-500">%</span>
                   <button type="button" aria-label="Xoá mốc" disabled={form.milestones.length === 1}
                     onClick={() => setForm({ ...form, milestones: form.milestones.filter((_, i) => i !== index) })}
-                    className="rounded-lg p-2 text-red-500 hover:bg-red-50 disabled:opacity-40 dark:hover:bg-red-500/10">
+                    className="rounded-lg p-2 text-red-700 hover:bg-slate-50 disabled:opacity-40 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 dark:text-red-400">
                     <Trash size={16} />
                   </button>
                 </div>
@@ -89,7 +89,7 @@ export default function MonthlyLoyaltyFormModal({ campaign, onClose, onSaved }: 
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block"><span className={labelClass}>Giảm tối đa (₫)</span>
+            <label className="block"><span className={labelClass}>Giảm tối đa (đ)</span>
               <input className={inputClass} type="number" min={1000} step={1000} value={form.maxDiscountAmount}
                 onChange={(e) => setForm({ ...form, maxDiscountAmount: e.target.value })} />
             </label>
@@ -103,7 +103,7 @@ export default function MonthlyLoyaltyFormModal({ campaign, onClose, onSaved }: 
             </label>
           </div>
           {errors.length > 0 && (
-            <ul role="alert" className="list-disc space-y-1 rounded-lg bg-red-50 py-2 pl-8 pr-3 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
+            <ul role="alert" className="list-disc space-y-1 rounded-lg bg-white py-2 pl-8 pr-3 text-xs text-red-700 dark:bg-slate-900 dark:text-red-300 border border-slate-200 dark:border-slate-700">
               {errors.map((error) => <li key={error}>{error}</li>)}
             </ul>
           )}

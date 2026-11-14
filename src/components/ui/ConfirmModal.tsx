@@ -85,7 +85,7 @@ export function ConfirmModal({
           {icon && <div className={`mt-0.5 flex-shrink-0 ${EYEBROW[tone]}`}>{icon}</div>}
           <div className="min-w-0 flex-1">
             {eyebrow && (
-              <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${EYEBROW[tone]}`}>{eyebrow}</p>
+              <p className={`text-xs font-semibold tracking-[0.16em] ${EYEBROW[tone]}`}>{eyebrow}</p>
             )}
             <h2 id={titleId} className={`${eyebrow ? 'mt-2' : ''} text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100`}>
               {title}
@@ -111,7 +111,7 @@ export function ConfirmModal({
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {cancelLabel}
           </button>
@@ -120,7 +120,7 @@ export function ConfirmModal({
             onClick={onConfirm}
             disabled={isPending}
             autoFocus
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${CONFIRM_BUTTON[tone]}`}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${CONFIRM_BUTTON[tone]}`}
           >
             {isPending && <CircleNotch size={16} className="animate-spin" />}
             {isPending ? pendingLabel ?? 'Đang xử lý…' : confirmLabel}

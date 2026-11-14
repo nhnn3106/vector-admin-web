@@ -147,7 +147,7 @@ const ActiveOrdersStrip = ({
 }) => (
   <div className="border-b border-border-strong/50 bg-white px-4 py-3">
     <div className="mb-2 flex items-center justify-between">
-      <p className="text-xs font-bold uppercase tracking-wider text-slate-muted">Đơn đang theo dõi</p>
+      <p className="text-xs font-bold text-slate-muted">Đơn đang theo dõi</p>
       <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">{orders.length}</span>
     </div>
     <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
@@ -161,7 +161,7 @@ const ActiveOrdersStrip = ({
             key={order.id}
             type="button"
             onClick={() => onSelectOrder(order)}
-            className={`min-w-[168px] rounded-xl border px-3 py-2 text-left transition-all duration-200 active:scale-[0.98] ${
+            className={`min-w-[168px] rounded-xl border px-3 py-2 text-left transition duration-200 active:scale-[0.98] ${
               isSelected
                 ? 'border-primary-500 bg-primary-50 shadow-sm'
                 : 'border-border-strong/60 bg-slate-50 hover:border-primary-300 hover:bg-white'
@@ -1309,7 +1309,7 @@ export default function DashboardPage() {
           ) : (
           <>
             {/* Header */}
-            <div className="bg-[#00264d] text-white p-6 rounded-br-3xl">
+            <div className="bg-brand-navy text-white p-6 rounded-br-3xl">
               <h1 className="text-xl font-bold">Giao hàng xe tải</h1>
             </div>
 
@@ -1339,7 +1339,7 @@ export default function DashboardPage() {
                             type="button"
                             disabled={isLocating}
                             onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
-                            className={`p-1 transition-colors rounded ${isLocating ? 'text-blue-400 bg-blue-50 cursor-not-allowed' : 'hover:text-blue-600 hover:bg-blue-100 bg-blue-50 text-blue-500'}`}
+                            className={`p-1 transition-colors rounded ${isLocating ? 'text-slate-400 bg-white cursor-not-allowed' : 'hover:text-blue-600 hover:bg-slate-100 bg-white text-blue-500'}`}
                             title="Lấy vị trí hiện tại của thiết bị"
                           >
                             {isLocating ? <div className="w-4 h-4 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div> : <Locate size={16} />}
@@ -1430,7 +1430,7 @@ export default function DashboardPage() {
                           onClick={() => setPaymentMethod('COD')}
                           className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
                             paymentMethod === 'COD'
-                              ? 'border-primary-blue bg-blue-50 text-primary-blue'
+                              ? 'border-primary-blue bg-primary-blue text-white'
                               : 'border-gray-200 text-slate-muted hover:border-blue-300'
                           }`}
                         >
@@ -1441,7 +1441,7 @@ export default function DashboardPage() {
                           onClick={() => setPaymentMethod('PREPAID')}
                           className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
                             paymentMethod === 'PREPAID'
-                              ? 'border-primary-blue bg-blue-50 text-primary-blue'
+                              ? 'border-primary-blue bg-primary-blue text-white'
                               : 'border-gray-200 text-slate-muted hover:border-blue-300'
                           }`}
                         >
@@ -1457,7 +1457,7 @@ export default function DashboardPage() {
 
                       {paymentMethod === 'PREPAID' && pricingQuote && (
                         walletShortfall > 0 ? (
-                          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                          <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
                             <p className="text-xs font-semibold text-amber-800">
                               Ví không đủ tiền — thiếu {VND_FORMATTER.format(walletShortfall)}đ. Nạp đúng nội dung bên dưới
                               để hệ thống ghi có tự động rồi đặt đơn lại.
@@ -1498,7 +1498,7 @@ export default function DashboardPage() {
                             )}
                           </div>
                         ) : (
-                          <p className="mt-2 text-[11px] text-emerald-600">
+                          <p className="mt-2 text-xs text-emerald-600">
                             Ví đủ tiền, số dư sẽ bị giữ đúng phí ship khi đặt đơn.
                           </p>
                         )
@@ -1537,17 +1537,17 @@ export default function DashboardPage() {
                                   key={voucher.id}
                                   className={`flex items-center justify-between rounded-lg border p-3 text-xs transition-colors ${
                                     isSelected
-                                      ? 'border-primary-blue bg-blue-50/70'
-                                      : 'border-gray-200 bg-white hover:border-blue-200'
+                                      ? 'border-primary-blue bg-white ring-1 ring-primary-blue'
+                                      : 'border-gray-200 bg-white hover:border-slate-300'
                                   }`}
                                 >
                                   <div className="space-y-0.5">
                                     {voucher.campaignName && (
-                                      <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-blue">{voucher.campaignName}</p>
+                                      <p className="text-xs font-semibold text-slate-500">{voucher.campaignName}</p>
                                     )}
                                     <div className="flex items-center gap-2">
                                       <span className="font-bold text-slate-heading font-mono text-sm">{voucher.code}</span>
-                                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-bold text-primary-blue">
+                                      <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-bold text-blue-700">
                                         {voucherDiscountText(voucher)}
                                       </span>
                                     </div>
@@ -1555,12 +1555,12 @@ export default function DashboardPage() {
                                       Đơn tối thiểu: {VND_FORMATTER.format(voucher.minimumEligibleBaseShippingFee)}đ cước gốc
                                     </p>
                                     {expiresDateStr && (
-                                      <p className="text-[11px] text-slate-400">
+                                      <p className="text-xs text-slate-400">
                                         HSD: {expiresDateStr}
                                       </p>
                                     )}
                                     {serviceMismatch && (
-                                      <p className="text-[11px] font-medium text-amber-600">{serviceMismatch}</p>
+                                      <p className="text-xs font-medium text-amber-700">{serviceMismatch}</p>
                                     )}
                                   </div>
                                   <div>
@@ -1568,7 +1568,7 @@ export default function DashboardPage() {
                                       <button
                                         type="button"
                                         onClick={() => setSelectedVoucherId(null)}
-                                        className="rounded-md border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-600 hover:bg-red-50 transition-colors"
+                                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-slate-50 transition-colors"
                                       >
                                         Bỏ chọn
                                       </button>
@@ -1596,9 +1596,9 @@ export default function DashboardPage() {
 
               {/* Route Info */}
               {routeInfo && (
-                <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 flex justify-between items-center animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div className="bg-white rounded-xl p-4 border border-slate-200 flex justify-between items-center animate-in fade-in slide-in-from-bottom-2 duration-500">
                    <div>
-                      <p className="text-xs text-blue-600 font-medium uppercase tracking-wider mb-1">Đường đi nhanh nhất</p>
+                      <p className="text-xs text-slate-muted font-medium mb-1">Đường đi nhanh nhất</p>
                       <p className="text-xl font-bold text-slate-heading">{Math.round(activeOrder ? routeInfo.duration / 60 : (pricingQuote?.durationMinutes ?? routeInfo.duration / 60))} phút</p>
                    </div>
                    <div className="text-right">
@@ -1634,13 +1634,13 @@ export default function DashboardPage() {
                         Báo giá cho {pricingQuote.packageCount} kiện • {pricingQuote.totalWeightKg.toFixed(1)} kg • {pricingQuote.totalVolumeCbm.toFixed(3)} m³
                       </p>
                       {(pricingQuote.peakFee ?? (pricingQuote.peakTime ? pricingQuote.surgeFee : 0)) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
+                        <div className="flex items-center justify-between rounded-md bg-white px-2 py-1.5 text-orange-700 border border-slate-200">
                           <span className="font-medium">Phụ phí giờ cao điểm</span>
                           <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.peakFee ?? pricingQuote.surgeFee)}đ</span>
                         </div>
                       )}
                       {(pricingQuote.rainFee ?? 0) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-sky-50 px-2 py-1.5 text-sky-700">
+                        <div className="flex items-center justify-between rounded-md bg-white px-2 py-1.5 text-sky-700 border border-slate-200">
                           <span className="font-medium">
                             Phụ phí trời mưa ({(pricingQuote.rainMmPerHour ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} mm/h) +{Math.round((pricingQuote.rainSurchargeRate ?? 0) * 100)}%
                           </span>
@@ -1648,7 +1648,7 @@ export default function DashboardPage() {
                         </div>
                       )}
                       {(pricingQuote.demandFee ?? 0) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
+                        <div className="flex items-center justify-between rounded-md bg-white px-2 py-1.5 text-orange-700 border border-slate-200">
                           <span className="font-medium">
                             Phụ phí khu vực đang thiếu tài xế +{Math.round((pricingQuote.demandSurchargeRate ?? 0) * 100)}%
                           </span>
@@ -1656,7 +1656,7 @@ export default function DashboardPage() {
                         </div>
                       )}
                       {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-emerald-50 px-2 py-1.5 text-emerald-700">
+                        <div className="flex items-center justify-between rounded-md bg-white px-2 py-1.5 text-emerald-700 border border-slate-200">
                           <span className="font-medium">
                             Ưu đãi hạng {pricingQuote.tierLabel || 'thành viên'} −{Math.round((pricingQuote.tierDiscountRate ?? 0) * 100)}%
                           </span>
@@ -1664,7 +1664,7 @@ export default function DashboardPage() {
                         </div>
                       )}
                       {(pricingQuote.loyaltyVoucherAmount ?? 0) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-blue-50 px-2 py-1.5 text-primary-blue">
+                        <div className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-2 py-1.5 text-blue-700">
                           <span className="font-medium">
                             Voucher khách hàng thân thiết {pricingQuote.loyaltyVoucherCode ? `(${pricingQuote.loyaltyVoucherCode})` : ''}
                           </span>
@@ -1693,7 +1693,7 @@ export default function DashboardPage() {
               {pickup && dropoff && (
                 <button 
                   onClick={() => setShowOrderDetails(true)}
-                  className="mt-2 w-full py-3.5 bg-white border-2 border-primary-blue text-primary-blue font-bold rounded-xl hover:bg-blue-50 transition-colors flex items-center justify-center gap-2"
+                  className="mt-2 w-full py-3.5 bg-white border-2 border-primary-blue text-primary-blue font-bold rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-center gap-2"
                 >
                   Khai báo thông tin đơn hàng <ChevronRight size={18} />
                 </button>
@@ -1702,7 +1702,7 @@ export default function DashboardPage() {
                {/* Tóm tắt & Nút đặt đơn */}
                <div className="mt-auto pt-4">
                  {enterpriseVerifyStatus && enterpriseVerifyStatus !== 'APPROVED' && (
-                   <p className={`mb-3 rounded-lg px-3 py-2 text-sm ${enterpriseVerifyStatus === 'REJECTED' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`} role="status">
+                   <p className={`mb-3 rounded-lg px-3 py-2 text-sm ${enterpriseVerifyStatus === 'REJECTED' ? 'bg-white text-red-700' : 'bg-white text-amber-800'}`} role="status">
                      {enterpriseVerifyStatus === 'REJECTED'
                        ? 'Hồ sơ doanh nghiệp đã bị từ chối nên chưa thể tạo đơn. '
                        : 'Hồ sơ doanh nghiệp đang chờ duyệt nên chưa thể tạo đơn. '}
@@ -1710,7 +1710,7 @@ export default function DashboardPage() {
                    </p>
                  )}
                  {orderFormError && (
-                   <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+                   <p className="mb-3 rounded-lg bg-white px-3 py-2 text-sm text-red-700 border border-slate-200" role="alert">
                      {orderFormError}
                    </p>
                  )}
@@ -1725,7 +1725,7 @@ export default function DashboardPage() {
                    disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote || walletShortfall > 0 || !isEnterpriseApproved}
                    className={`w-full py-3.5 rounded-xl font-bold text-white transition-colors shadow-lg flex items-center justify-center gap-2 ${
                    pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading && walletShortfall <= 0 && isEnterpriseApproved
-                    ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30'
+                    ? 'bg-primary-blue hover:bg-blue-700 shadow-slate-900/10'
                     : 'bg-gray-300 cursor-not-allowed shadow-none'
                  }`}>
                     {isSubmitting ? (
@@ -1734,7 +1734,7 @@ export default function DashboardPage() {
                         Đang xử lý...
                       </>
                     ) : (
-                      'Tạo Đơn Hàng'
+                      'Tạo đơn hàng'
                     )}
                  </button>
               </div>
@@ -1800,7 +1800,7 @@ export default function DashboardPage() {
                 <Marker key={location.driverId} longitude={location.lng} latitude={location.lat} anchor="bottom">
                   <div
                     title={isStale ? 'Vị trí gần nhất — đang chờ tài xế có mạng trở lại' : 'Vị trí tài xế theo thời gian thực'}
-                    className={`relative cursor-pointer rounded-full border-2 border-white p-2 text-white shadow-lg transition-all duration-300 hover:scale-110 ${
+                    className={`relative cursor-pointer rounded-full border-2 border-white p-2 text-white shadow-lg transition duration-300 hover:scale-110 ${
                       isStale ? 'bg-slate-500' : 'bg-blue-500'
                     }`}
                   >
@@ -1820,7 +1820,7 @@ export default function DashboardPage() {
                     : driver.status === 'busy'
                       ? 'bg-orange-500'
                       : 'bg-slate-500'
-                } text-white relative group cursor-pointer transition-all duration-300 hover:scale-110 hover:-translate-y-1 border-2 border-white`}>
+                } text-white relative group cursor-pointer transition duration-300 hover:scale-110 hover:-translate-y-1 border-2 border-white`}>
                   <Truck size={14} strokeWidth={2.5} />
                   {/* Pulse effect for active drivers */}
                   {driver.status === 'active' && (

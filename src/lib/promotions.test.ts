@@ -57,9 +57,9 @@ const campaign: PromotionCampaign = {
 
 describe('nhãn chương trình', () => {
   it('tóm tắt phần thưởng theo kiểu giảm', () => {
-    expect(discountSummary(campaign)).toBe('Giảm 20%, tối đa 30.000₫');
+    expect(discountSummary(campaign)).toBe('Giảm 20%, tối đa 30.000đ');
     expect(discountSummary({ ...campaign, discountType: 'FIXED', discountValue: 25000, maxDiscountAmount: null }))
-      .toBe('Giảm 25.000₫');
+      .toBe('Giảm 25.000đ');
   });
 
   it('tóm tắt điều kiện gồm số đơn, khoảng đếm và hạng', () => {
@@ -72,7 +72,7 @@ describe('nhãn chương trình', () => {
     const monthly = { ...campaign, triggerType: 'MONTHLY_LOYALTY' as const, discountType: 'FIXED' as const, maxDiscountAmount: 50000,
       loyaltyMilestones: [{ orders: 20, rate: 0.2 }, { orders: 50, rate: 0.3 }] };
     expect(conditionSummary(monthly)).toBe('Mốc 20 / 50 đơn giao thành công tháng trước');
-    expect(discountSummary(monthly)).toBe('20% / 30% cước trung bình, tối đa 50.000₫');
+    expect(discountSummary(monthly)).toBe('20% / 30% cước trung bình, tối đa 50.000đ');
   });
 });
 

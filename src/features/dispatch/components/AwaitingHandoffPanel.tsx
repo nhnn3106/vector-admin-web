@@ -37,7 +37,7 @@ function HandoffRow({ item }: { item: AwaitingHandoff }) {
     <li className="rounded-lg border border-amber-300/60 bg-white p-2.5 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono font-bold text-slate-heading">{item.orderCode ?? item.orderId.slice(0, 8)}</span>
-        <span className="text-[10px] text-slate-body">từ {new Date(item.since).toLocaleTimeString('vi-VN')}</span>
+        <span className="text-[11px] text-slate-body">từ {new Date(item.since).toLocaleTimeString('vi-VN')}</span>
       </div>
       <p className="mt-1 text-slate-body">
         {item.contactName ?? 'Tài xế cũ'}
@@ -69,7 +69,7 @@ function HandoffRow({ item }: { item: AwaitingHandoff }) {
           Lưu
         </button>
       </div>
-      {value && !parsed && <p className="mt-1 text-[10px] text-rose-500">Nhập dạng “vĩ độ, kinh độ”.</p>}
+      {value && !parsed && <p className="mt-1 text-xs text-rose-500">Nhập dạng “vĩ độ, kinh độ”.</p>}
     </li>
   );
 }
@@ -84,9 +84,9 @@ export function AwaitingHandoffPanel() {
   if (items.length === 0) return null;
 
   return (
-    <section aria-label="Đơn chờ nhập điểm bàn giao" className="rounded-xl border border-amber-400 bg-amber-50 p-3">
+    <section aria-label="Đơn chờ nhập điểm bàn giao" className="rounded-xl border border-slate-200 bg-white p-3">
       <h2 className="text-xs font-bold text-amber-800">Chờ nhập điểm bàn giao ({items.length})</h2>
-      <p className="mt-1 text-[11px] text-amber-900/80">
+      <p className="mt-1 text-xs text-amber-900/80">
         Tài xế báo tai nạn / hỏng xe khi đang chở hàng nhưng không có vị trí GPS. Gọi tài xế cũ hỏi chỗ đang để
         hàng rồi nhập toạ độ — hệ thống sẽ cử tài xế khác tới lấy.
       </p>

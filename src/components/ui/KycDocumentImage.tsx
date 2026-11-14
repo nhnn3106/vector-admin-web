@@ -40,7 +40,7 @@ export function KycDocumentImage({ label, fileUrl, emptyText = 'Chưa nộp ản
             href={viewUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1 text-blue-500 hover:text-blue-600 text-[10px] font-semibold"
+            className="flex items-center gap-1 text-blue-500 hover:text-blue-600 text-[11px] font-semibold"
           >
             <ArrowSquareOut size={14} />
             Mở ảnh gốc
@@ -50,7 +50,7 @@ export function KycDocumentImage({ label, fileUrl, emptyText = 'Chưa nộp ản
       {!hasDocument ? (
         <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">{emptyText}</div>
       ) : failed ? (
-        <div className="p-4 bg-rose-50 dark:bg-rose-950/30 text-rose-500 rounded-lg text-center">Không tải được ảnh</div>
+        <div className="p-4 bg-white dark:bg-slate-900 text-rose-700 rounded-lg text-center border border-slate-200 dark:border-slate-700 dark:text-rose-400">Không tải được ảnh</div>
       ) : viewUrl ? (
         <img
           src={viewUrl}

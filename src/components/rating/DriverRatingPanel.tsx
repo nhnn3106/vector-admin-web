@@ -78,7 +78,7 @@ function DriverRatingRow({
     <div className="rounded-xl border border-border-strong/60 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-cyan-700">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-cyan-700">
             <Truck className="h-4 w-4" />
           </span>
           <span className="truncate text-sm font-semibold text-slate-heading">{driverName}</span>
@@ -115,7 +115,7 @@ function DriverRatingRow({
               type="button"
               onClick={handleSave}
               disabled={isSaving || stars < 1 || !dirty}
-              className="rounded-xl bg-primary-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl bg-primary-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSaving ? 'Đang lưu...' : existing ? 'Cập nhật' : 'Gửi đánh giá'}
             </button>

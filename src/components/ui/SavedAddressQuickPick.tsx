@@ -54,7 +54,7 @@ export function SavedAddressQuickPick({ onSelect, title = 'Chọn từ sổ đ�
                     >
                       {addr.label && <p className="text-sm font-semibold text-slate-heading">{addr.label}</p>}
                       <p className="text-xs text-slate-body truncate">{addr.address}</p>
-                      <p className="text-[11px] text-slate-muted mt-0.5">
+                      <p className="text-xs text-slate-muted mt-0.5">
                         {addr.recipientName} · {addr.recipientPhone}
                       </p>
                     </button>

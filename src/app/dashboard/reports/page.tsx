@@ -103,7 +103,7 @@ function StatTile({
     <div className="rounded-2xl border border-border-strong/50 bg-surface-main p-5 shadow-sm">
       <div className="flex items-center gap-2 text-slate-muted">
         <Icon className="h-4 w-4" />
-        <p className="text-xs font-semibold uppercase tracking-wider">{label}</p>
+        <p className="text-xs font-semibold">{label}</p>
       </div>
       <p className="mt-3 text-2xl font-bold text-slate-heading tabular-nums">{value}</p>
       {hint && <p className="mt-1 text-xs text-slate-muted">{hint}</p>}
@@ -350,11 +350,11 @@ export default function ReportsPage() {
     >
 
         {invalidRange && (
-          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Ngày bắt đầu phải trước ngày kết thúc.</p>
+          <p className="rounded-xl bg-white px-4 py-3 text-sm text-amber-800 border border-slate-200">Ngày bắt đầu phải trước ngày kết thúc.</p>
         )}
 
         {error && !isLoading && (
-          <div className="flex items-center justify-between rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm text-red-700 border border-slate-200" role="alert">
             <span>{error}</span>
             <button
               type="button"
@@ -445,7 +445,7 @@ export default function ReportsPage() {
               {showTable && (
                 <div className="mt-3 max-h-72 overflow-auto rounded-xl border border-border-strong/50">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wider text-slate-muted">
+                    <thead className="sticky top-0 bg-slate-50 text-left text-xs text-slate-muted">
                       <tr>
                         <th className="px-4 py-2 font-semibold">Ngày</th>
                         <th className="px-4 py-2 text-right font-semibold">Số đơn</th>
@@ -531,7 +531,7 @@ export default function ReportsPage() {
                     ))}
                   </ul>
                 )}
-                <p className="mt-4 text-[11px] leading-4 text-slate-muted">
+                <p className="mt-4 text-xs leading-4 text-slate-muted">
                   Quận xác định theo toạ độ điểm giao đã chọn trên bản đồ.
                   Nguồn: geoBoundaries (CC BY 3.0 IGO), OCHA ROAP / Chính phủ Việt Nam.
                 </p>
