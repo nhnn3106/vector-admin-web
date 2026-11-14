@@ -12,11 +12,11 @@ import {
 } from '../../lib/assistant-actions';
 
 const BADGE: Record<AssistantActionView['status'], { label: string; className: string }> = {
-  PENDING: { label: 'Chờ bạn xác nhận', className: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  EXECUTING: { label: 'Đang gửi lệnh', className: 'bg-blue-50 text-blue-700 ring-blue-200' },
-  PARTIAL: { label: 'Chờ bạn xác nhận', className: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  DONE: { label: 'Đã gửi lệnh rút', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  FAILED: { label: 'Không thành công', className: 'bg-red-50 text-red-700 ring-red-200' },
+  PENDING: { label: 'Chờ bạn xác nhận', className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  EXECUTING: { label: 'Đang gửi lệnh', className: 'bg-white text-blue-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-blue-400' },
+  PARTIAL: { label: 'Chờ bạn xác nhận', className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  DONE: { label: 'Đã gửi lệnh rút', className: 'bg-white text-emerald-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400' },
+  FAILED: { label: 'Không thành công', className: 'bg-white text-red-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400' },
   CANCELED: { label: 'Đã bỏ', className: 'bg-slate-100 text-slate-500 ring-slate-200' },
   EXPIRED: { label: 'Hết hạn', className: 'bg-slate-100 text-slate-500 ring-slate-200' },
 };
@@ -92,7 +92,7 @@ export function WithdrawalActionCard({
         </dl>
 
         {open && preview.blockers.length > 0 && (
-          <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          <div className="rounded-xl bg-white px-3 py-2 text-xs text-amber-800 dark:bg-slate-900 dark:text-amber-200 border border-slate-200 dark:border-slate-700">
             <p className="mb-1 flex items-center gap-1.5 font-semibold">
               <AlertTriangle size={13} /> Chưa gửi được
             </p>
@@ -125,13 +125,13 @@ export function WithdrawalActionCard({
         )}
 
         {(action.error || error) && (
-          <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
+          <p className="rounded-xl bg-white px-3 py-2 text-xs text-red-700 dark:bg-slate-900 dark:text-red-300 border border-slate-200 dark:border-slate-700">
             {error ?? action.error}
           </p>
         )}
 
         {action.status === 'DONE' && result && (
-          <p className="flex items-start gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+          <p className="flex items-start gap-1.5 rounded-xl bg-white px-3 py-2 text-xs text-emerald-800 dark:bg-slate-900 dark:text-emerald-200 border border-slate-200 dark:border-slate-700">
             <CheckCircle2 size={13} className="mt-0.5 flex-shrink-0" />
             <span>
               Đã gửi lệnh <span className="font-semibold">{result.requestCode}</span>: thực nhận {formatVnd(result.netAmount)}. Tiền

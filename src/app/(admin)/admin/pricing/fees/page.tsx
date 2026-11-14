@@ -321,7 +321,7 @@ export default function FeePolicyAdminPage() {
     return (
       <div className="space-y-6">
         <PricingTabs />
-        <div className="max-w-xl rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-200">
           <div className="flex items-center gap-2 font-bold">
             <WarningOctagon size={22} /> Không mở được ưu đãi & phí theo hạng
           </div>
@@ -348,7 +348,7 @@ export default function FeePolicyAdminPage() {
   return (
     <PageLayout
       variant="admin"
-      title="Ưu Đãi & Phí Theo Hạng"
+      title="Ưu đãi & phí theo hạng"
       description="Doanh nghiệp được giảm cước theo hạng; tài xế được trả trên cước gốc trừ phí nền tảng theo hạng; đơn giao thất bại vì không có người nhận thì doanh nghiệp trả thêm phí hoàn (tỉ lệ trên cước) cho tài xế. Mỗi đơn tính theo mức hiệu lực lúc đặt đơn."
       contentClassName="space-y-6"
       actions={
@@ -364,7 +364,7 @@ export default function FeePolicyAdminPage() {
               </button>
               <button
                 onClick={startEditing}
-                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/10"
+                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10"
               >
                 <PencilSimple size={16} weight="bold" /> Sửa
               </button>
@@ -380,7 +380,7 @@ export default function FeePolicyAdminPage() {
               <button
                 onClick={() => openSchedule('save')}
                 disabled={!canSave}
-                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <CheckCircle size={16} weight="bold" /> Xác nhận sửa
               </button>
@@ -392,7 +392,7 @@ export default function FeePolicyAdminPage() {
       <PricingTabs />
 
       {state.pending && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100 space-y-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-100 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2 font-bold text-base">
               <CalendarCheck size={22} />
@@ -428,7 +428,7 @@ export default function FeePolicyAdminPage() {
       <div
         className={`flex gap-2 rounded-2xl border p-4 text-sm ${
           mode === 'edit'
-            ? 'border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200'
+            ? 'border-slate-200 bg-white text-blue-900 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-200'
             : 'border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
         }`}
       >
@@ -450,12 +450,12 @@ export default function FeePolicyAdminPage() {
       </div>
 
       {mode === 'edit' && localError && (
-        <div className="flex gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-200">
           <WarningOctagon size={20} className="flex-shrink-0" /> {localError}
         </div>
       )}
       {state.warnings.length > 0 && mode === 'view' && (
-        <div className="flex gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-200">
           <WarningOctagon size={20} className="flex-shrink-0" /> {state.warnings.join(' ')}
         </div>
       )}
@@ -465,7 +465,7 @@ export default function FeePolicyAdminPage() {
         className="rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 overflow-x-auto min-w-0"
       >
         <table className="w-full min-w-[520px] text-left text-sm">
-          <thead className="text-xs uppercase tracking-wider text-slate-400 bg-slate-50/50 dark:bg-slate-950/40">
+          <thead className="text-xs text-slate-400 bg-slate-50/50 dark:bg-slate-950/40">
             <tr>
               <th className="px-5 py-3">Hạng</th>
               <th className="px-5 py-3">Giảm cước doanh nghiệp (%)</th>
@@ -518,7 +518,7 @@ export default function FeePolicyAdminPage() {
             </tr>
           </tbody>
         </table>
-        <p className="px-5 py-3 text-[11px] text-slate-400 border-t border-slate-100 dark:border-slate-800/60">
+        <p className="px-5 py-3 text-xs text-slate-400 border-t border-slate-100 dark:border-slate-800/60">
           Luật: mỗi mức 0–30% (phí hoàn 0–100%); hạng cao giảm cước không thấp hơn và phí nền tảng không cao hơn hạng dưới.
         </p>
       </fieldset>
@@ -533,7 +533,7 @@ export default function FeePolicyAdminPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+              <thead className="text-slate-400 bg-slate-50/50 dark:bg-slate-950/40">
                 <tr>
                   <th className="px-5 py-3">Hẹn lúc</th>
                   <th className="px-5 py-3">Áp dụng từ</th>
@@ -547,23 +547,23 @@ export default function FeePolicyAdminPage() {
                   <tr key={entry.id}>
                     <td className="px-5 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
                       {dateTime(entry.createdAt)}
-                      <div className="text-[10px] text-slate-400">{entry.createdByName || '—'}</div>
+                      <div className="text-[11px] text-slate-400">{entry.createdByName || '—'}</div>
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap">{day(entry.effectiveAt)}</td>
                     <td className="px-5 py-3 whitespace-nowrap">
                       <span
                         className={`rounded-full px-2 py-0.5 font-semibold ${
                           entry.status === 'SCHEDULED'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                            ? 'bg-white text-amber-800 dark:bg-slate-900 dark:text-amber-300 border border-slate-200 dark:border-slate-700'
                             : entry.status === 'APPLIED'
-                              ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
+                              ? 'bg-white text-blue-700 dark:bg-slate-900 dark:text-blue-300 border border-slate-200 dark:border-slate-700'
                               : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                         }`}
                       >
                         {entry.status === 'SCHEDULED' ? 'Đang chờ' : entry.status === 'APPLIED' ? 'Đã áp dụng' : 'Đã huỷ'}
                       </span>
                       {entry.status === 'CANCELED' && entry.cancelReason && (
-                        <div className="mt-1 text-[10px] text-slate-400 max-w-[14rem]">{entry.cancelReason}</div>
+                        <div className="mt-1 text-[11px] text-slate-400 max-w-[14rem]">{entry.cancelReason}</div>
                       )}
                     </td>
                     <td className="px-5 py-3">
@@ -626,7 +626,7 @@ export default function FeePolicyAdminPage() {
               placeholder="VD: Giảm phí nền tảng để giữ chân tài xế"
             />
           </label>
-          <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-100 space-y-1">
+          <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-blue-900 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-100 space-y-1">
             <div className="flex items-center gap-1.5 font-bold">
               <BellRinging size={14} /> Thông báo sẽ gửi (chuông, thông báo đẩy)
             </div>
@@ -688,7 +688,7 @@ function WarningsPreview({ policy }: { policy: Policy }) {
   const minFee = policy.driverPlatformFeeRates.KIM_CUONG;
   if (maxDiscount <= minFee) return null;
   return (
-    <div className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+    <div className="flex gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-200">
       <WarningOctagon size={16} className="flex-shrink-0" />
       Giảm cước cao nhất ({pct(maxDiscount)}) vượt phí nền tảng thấp nhất ({pct(minFee)}): đơn của DN hạng Kim cương giao bởi tài
       xế hạng Kim cương sẽ bị nâng phí nền tảng để nền tảng không lỗ (tài xế nhận ít hơn bảng). Vẫn lưu được.

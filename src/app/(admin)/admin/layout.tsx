@@ -201,7 +201,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               }`}
             >
               <Image src="/images/logo-mark.png" alt="Vector Fleet" width={19} height={13} priority unoptimized className="w-[19px] h-[13px] flex-shrink-0 select-none" />
-              <span className="font-bold text-lg leading-none tracking-tight whitespace-nowrap bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent">
+              <span className="font-bold text-lg leading-none tracking-tight whitespace-nowrap text-blue-700 dark:text-blue-300">
                 Vector Fleet
               </span>
             </div>
@@ -232,7 +232,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     isSidebarOpen ? 'gap-4 px-4' : 'justify-center px-0'
                   } ${
                     isActive
-                      ? 'bg-blue-500 text-white font-semibold shadow-md shadow-blue-500/10'
+                      ? 'bg-blue-600 text-white font-semibold shadow-sm'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                   }`}
                 >
@@ -274,7 +274,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               >
                 <List size={22} />
               </button>
-              <span className="hidden sm:inline text-sm font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+              <span className="hidden sm:inline text-sm font-medium text-slate-400 dark:text-slate-500">
                 {t('portal')}
               </span>
               <span className="hidden sm:inline text-slate-300 dark:text-slate-700">/</span>
@@ -291,7 +291,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <button
                 type="button"
                 onClick={() => setIsLogoutModalOpen(true)}
-                className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 text-sm font-semibold hover:bg-red-500/20 transition-colors"
+                className="flex items-center gap-2 px-4 py-1.5 rounded-full border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 {t('logout')}
               </button>

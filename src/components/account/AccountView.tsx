@@ -29,8 +29,8 @@ import { MembershipTierCard } from './MembershipTierCard';
 
 // Nhãn trạng thái/vai trò nằm ở messages `account.status` và `account.role`.
 const STATUS_CLASS: Record<string, string> = {
-  ACTIVE: 'bg-emerald-50 text-emerald-700',
-  LOCKED: 'bg-red-50 text-red-700',
+  ACTIVE: 'bg-white text-emerald-700 border border-slate-200',
+  LOCKED: 'bg-white text-red-700 border border-slate-200',
 };
 const KNOWN_ROLES = ['BUSINESS', 'SUPER_ADMIN', 'DRIVER'];
 
@@ -190,7 +190,7 @@ export function AccountView() {
                   type="button"
                   onClick={handleSaveName}
                   disabled={isSavingName}
-                  className="p-2 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
+                  className="p-2 rounded-lg text-emerald-700 hover:bg-slate-50 transition-colors border border-slate-200"
                 >
                   <Check size={18} />
                 </button>
@@ -209,7 +209,7 @@ export function AccountView() {
                 <button
                   type="button"
                   onClick={startEditName}
-                  className="p-1.5 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-blue-50 transition-colors"
+                  className="p-1.5 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-slate-100 transition-colors"
                   title={t('name.change')}
                 >
                   <Pencil size={14} />
@@ -230,7 +230,7 @@ export function AccountView() {
 
       {/* Change password */}
       <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">{t('password.title')}</p>
+        <p className="text-xs font-semibold text-slate-muted">{t('password.title')}</p>
         {!canChangePassword ? (
           <p className="mt-3 text-sm text-slate-muted">
             {t('password.socialLogin')}

@@ -121,7 +121,7 @@ export default function PromotionFormModal({ campaign, onClose, onSaved }: Props
 
         <div className="space-y-4 px-6 py-5">
           {locked && (
-            <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+            <p className="flex items-start gap-2 rounded-lg bg-white px-3 py-2 text-xs text-amber-800 dark:bg-slate-900 dark:text-amber-300 border border-slate-200 dark:border-slate-700">
               <LockSimple size={16} className="mt-0.5 shrink-0" />
               Chương trình đã phát voucher nên điều kiện và phần thưởng đã khoá. Chỉ sửa được tên, mô tả, tăng tổng số voucher / ngân sách và lùi ngày kết thúc.
             </p>
@@ -164,7 +164,7 @@ export default function PromotionFormModal({ campaign, onClose, onSaved }: Props
                 </Field>
               ) : <div />}
             </div>
-            <Field label="Cước gốc tối thiểu để một đơn được tính (₫)" hint="Chống tạo đơn rác để lấy voucher; 0 = mọi đơn">
+            <Field label="Cước gốc tối thiểu để một đơn được tính (đ)" hint="Chống tạo đơn rác để lấy voucher; 0 = mọi đơn">
               <input className={inputClass} type="number" min={0} step={1000} disabled={locked} value={form.minCountedBaseFee}
                 onChange={(e) => set('minCountedBaseFee', e.target.value)} />
             </Field>
@@ -214,7 +214,7 @@ export default function PromotionFormModal({ campaign, onClose, onSaved }: Props
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               {form.discountType === 'FIXED' ? (
-                <Field label="Số tiền giảm (₫) *">
+                <Field label="Số tiền giảm (đ) *">
                   <input className={inputClass} type="number" min={1000} step={1000} disabled={locked} value={form.discountAmount}
                     onChange={(e) => set('discountAmount', e.target.value)} />
                 </Field>
@@ -224,13 +224,13 @@ export default function PromotionFormModal({ campaign, onClose, onSaved }: Props
                     <input className={inputClass} type="number" min={1} max={100} disabled={locked} value={form.discountPercent}
                       onChange={(e) => set('discountPercent', e.target.value)} />
                   </Field>
-                  <Field label="Giảm tối đa (₫) *">
+                  <Field label="Giảm tối đa (đ) *">
                     <input className={inputClass} type="number" min={1000} step={1000} disabled={locked} value={form.maxDiscountAmount}
                       onChange={(e) => set('maxDiscountAmount', e.target.value)} />
                   </Field>
                 </>
               )}
-              <Field label="Cước gốc tối thiểu của đơn dùng voucher (₫)">
+              <Field label="Cước gốc tối thiểu của đơn dùng voucher (đ)">
                 <input className={inputClass} type="number" min={0} step={1000} disabled={locked} value={form.minOrderBaseFee}
                   onChange={(e) => set('minOrderBaseFee', e.target.value)} />
               </Field>
@@ -254,7 +254,7 @@ export default function PromotionFormModal({ campaign, onClose, onSaved }: Props
                 <input className={inputClass} type="number" min={1} value={form.totalQuota} disabled={locked && !form.totalQuota}
                   onChange={(e) => set('totalQuota', e.target.value)} />
               </Field>
-              <Field label="Ngân sách tối đa (₫)" hint="Tính theo mức giảm tối đa của voucher đã phát — không bao giờ vượt">
+              <Field label="Ngân sách tối đa (đ)" hint="Tính theo mức giảm tối đa của voucher đã phát — không bao giờ vượt">
                 <input className={inputClass} type="number" min={1000} step={1000} value={form.budgetAmount}
                   disabled={locked && !form.budgetAmount} onChange={(e) => set('budgetAmount', e.target.value)} />
               </Field>
@@ -283,13 +283,13 @@ export default function PromotionFormModal({ campaign, onClose, onSaved }: Props
           </Section>
 
           {errors.length > 0 && (
-            <ul role="alert" className="list-disc space-y-1 rounded-lg bg-red-50 py-2 pl-8 pr-3 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
+            <ul role="alert" className="list-disc space-y-1 rounded-lg bg-white py-2 pl-8 pr-3 text-xs text-red-700 dark:bg-slate-900 dark:text-red-300 border border-slate-200 dark:border-slate-700">
               {errors.map((error) => <li key={error}>{error}</li>)}
             </ul>
           )}
 
           {preview && (
-            <div className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:bg-blue-500/10 dark:text-blue-200" aria-live="polite">
+            <div className="rounded-lg bg-white px-4 py-3 text-sm text-blue-900 dark:bg-slate-900 dark:text-blue-200 border border-slate-200 dark:border-slate-700" aria-live="polite">
               Hiện có <strong>{preview.eligibleEnterprises}</strong> doanh nghiệp đủ điều kiện, sẽ phát{' '}
               <strong>{preview.vouchersToIssue}</strong> voucher ngay khi kích hoạt — chi phí tối đa ước tính{' '}
               <strong>{formatVnd(preview.estimatedMaxCost)}</strong>.

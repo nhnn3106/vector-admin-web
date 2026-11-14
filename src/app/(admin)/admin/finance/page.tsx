@@ -56,50 +56,50 @@ const TX_CONFIG: Record<
   DEPOSIT: {
     label: 'Nạp tiền',
     icon: <ArrowDown size={14} />,
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    color: 'text-emerald-700 dark:text-emerald-400',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '+',
   },
   COLLATERAL_DEPOSIT: {
     label: 'Nạp ký quỹ',
     icon: <ArrowDown size={14} />,
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    color: 'text-emerald-700 dark:text-emerald-400',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '+',
   },
   WITHDRAWAL: {
     label: 'Rút tiền',
     icon: <ArrowUp size={14} />,
     color: 'text-red-500 dark:text-red-400',
-    bg: 'bg-red-100 dark:bg-red-900/30',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '-',
   },
   PAYMENT: {
     label: 'Giữ tiền phí ship',
     icon: <ArrowUp size={14} />,
     color: 'text-red-500 dark:text-red-400',
-    bg: 'bg-red-100 dark:bg-red-900/30',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '-',
   },
   REFUND: {
     label: 'Hoàn tiền phí ship',
     icon: <ArrowDown size={14} />,
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    color: 'text-emerald-700 dark:text-emerald-400',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '+',
   },
   // Ứng T0 đã tắt (2026-10-10); giữ nhãn để đọc được bút toán cũ nếu có.
   ADVANCE_T0_DISBURSEMENT: {
     label: 'Ứng tiền cước T+0 (đã ngừng)',
     icon: <Lightning size={14} />,
-    color: 'text-violet-600 dark:text-violet-400',
-    bg: 'bg-violet-100 dark:bg-violet-900/30',
+    color: 'text-violet-700 dark:text-violet-400',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '+',
   },
   GROSS_EARNING: {
     label: 'Cước gộp chuyến',
     icon: <Truck size={14} />,
-    color: 'text-slate-600 dark:text-slate-300',
+    color: 'text-slate-700 dark:text-slate-300',
     bg: 'bg-slate-100 dark:bg-slate-800/60',
     sign: '+',
   },
@@ -107,63 +107,63 @@ const TX_CONFIG: Record<
     label: 'Phí nền tảng',
     icon: <Percent size={14} />,
     color: 'text-red-500 dark:text-red-400',
-    bg: 'bg-red-100 dark:bg-red-900/30',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '-',
   },
   MARGIN_LOAN_DISBURSEMENT: {
     label: 'Giải ngân vay ký quỹ',
     icon: <ArrowDown size={14} />,
-    color: 'text-violet-600 dark:text-violet-400',
-    bg: 'bg-violet-100 dark:bg-violet-900/30',
+    color: 'text-violet-700 dark:text-violet-400',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '+',
   },
   MARGIN_LOAN_REPAYMENT: {
     label: 'Trừ nợ vay ký quỹ',
     icon: <Percent size={14} />,
     color: 'text-red-500 dark:text-red-400',
-    bg: 'bg-red-100 dark:bg-red-900/30',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '-',
   },
   NET_PAYOUT: {
     label: 'Thực nhận chuyến',
     icon: <CheckCircle size={14} />,
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    color: 'text-emerald-700 dark:text-emerald-400',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '+',
   },
   DRIVER_ESCROW_HOLD: {
     label: 'Giữ ký quỹ tiền hàng',
     icon: <ArrowUp size={14} />,
-    color: 'text-amber-600 dark:text-amber-400',
-    bg: 'bg-amber-100 dark:bg-amber-900/30',
+    color: 'text-amber-700 dark:text-amber-400',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '-',
   },
   DRIVER_ESCROW_REFUND: {
     label: 'Hoàn ký quỹ tiền hàng',
     icon: <ArrowDown size={14} />,
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    color: 'text-emerald-700 dark:text-emerald-400',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '+',
   },
   DRIVER_ESCROW_REMITTED: {
     label: 'Chuyển ký quỹ cho doanh nghiệp (COD)',
     icon: <ArrowUp size={14} />,
     color: 'text-red-500 dark:text-red-400',
-    bg: 'bg-red-100 dark:bg-red-900/30',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '-',
   },
   COD_REMITTANCE_TO_BUSINESS: {
     label: 'Chuyển tiền hàng cho doanh nghiệp',
     icon: <ArrowUp size={14} />,
     color: 'text-red-500 dark:text-red-400',
-    bg: 'bg-red-100 dark:bg-red-900/30',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '-',
   },
   SHIPPING_FEE_PAYOUT: {
     label: 'Nhận phí vận chuyển',
     icon: <Truck size={14} />,
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-100 dark:bg-emerald-900/30',
+    color: 'text-emerald-700 dark:text-emerald-400',
+    bg: 'bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700',
     sign: '+',
   },
 };
@@ -188,7 +188,7 @@ function StatCard({
       <div
         className={`absolute -right-4 -bottom-4 w-20 h-20 rounded-full opacity-10 group-hover:scale-150 transition-transform duration-500 ${accentClass}`}
       />
-      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
         {title}
       </p>
       <div className="flex items-end justify-between mt-2">
@@ -202,7 +202,7 @@ function StatCard({
         </div>
       </div>
       {sub && (
-        typeof sub === 'string' ? <p className="text-[10px] text-slate-400 mt-1">{sub}</p> : sub
+        typeof sub === 'string' ? <p className="text-xs text-slate-400 mt-1">{sub}</p> : sub
       )}
     </div>
   );
@@ -223,7 +223,7 @@ function TxRow({ tx }: { tx: PaymentTransaction }) {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">{cfg.label}</p>
-        <p className="text-[10px] text-slate-400 truncate">{tx.description || tx.referenceCode || '—'}</p>
+        <p className="text-xs text-slate-400 truncate">{tx.description || tx.referenceCode || '—'}</p>
       </div>
       <div className="text-right flex-shrink-0">
         <p
@@ -234,15 +234,15 @@ function TxRow({ tx }: { tx: PaymentTransaction }) {
           {cfg.sign}
           {fmtVnd(tx.amount)}
         </p>
-        <p className="text-[10px] text-slate-400">{fmtDate(tx.createdAt)}</p>
+        <p className="text-xs text-slate-400">{fmtDate(tx.createdAt)}</p>
       </div>
       <span
-        className={`ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold flex-shrink-0 ${
+        className={`ml-1 px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 ${
           tx.status === 'SUCCESS'
-            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
+            ? 'bg-white text-emerald-700 dark:bg-slate-900 dark:text-emerald-400 border border-slate-200 dark:border-slate-700'
             : tx.status === 'FAILED'
-            ? 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400'
-            : 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
+            ? 'bg-white text-red-700 dark:bg-slate-900 dark:text-red-400 border border-slate-200 dark:border-slate-700'
+            : 'bg-white text-amber-700 dark:bg-slate-900 dark:text-amber-400 border border-slate-200 dark:border-slate-700'
         }`}
       >
         {tx.status}
@@ -295,7 +295,7 @@ function FinanceContent() {
 
       <PageHeader
         variant="admin"
-        title="Ví & Thanh Toán Tài Xế"
+        title="Ví & thanh toán tài xế"
         description="Số dư ví và lịch sử giao dịch của tài xế"
         className="mb-0 flex-shrink-0"
       />
@@ -306,7 +306,7 @@ function FinanceContent() {
         {/* ── Left: Driver List ──────────────────────────────────────── */}
         <div className="lg:col-span-4 flex flex-col h-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl shadow-sm overflow-hidden">
           <div className="px-4 pt-3 pb-2 border-b border-slate-100 dark:border-slate-800/80 flex-shrink-0 bg-slate-50/60 dark:bg-slate-900/60">
-            <p className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Chọn Tài Xế</p>
+            <p className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Chọn tài xế</p>
             <div className="relative">
               <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
@@ -314,7 +314,7 @@ function FinanceContent() {
                 placeholder="Tìm ID, số bằng lái..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-8 py-1.5 bg-white dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 rounded-lg text-xs outline-none focus:ring-2 focus:ring-violet-500/40 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 transition-all"
+                className="w-full pl-8 pr-8 py-1.5 bg-white dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500/40 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 transition"
               />
               {searchQuery && (
                 <button
@@ -341,34 +341,34 @@ function FinanceContent() {
                   <div
                     key={driver.id}
                     onClick={() => setSelectedDriverId(driver.id)}
-                    className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 ${
+                    className={`p-3 rounded-xl border transition cursor-pointer flex items-center gap-3 ${
                       isSelected
-                        ? 'bg-violet-50/70 dark:bg-violet-950/30 border-violet-400/80 ring-1 ring-violet-400/30 shadow-sm'
-                        : 'bg-white dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60 hover:border-violet-300 dark:hover:border-violet-700/60'
+                        ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-400/80 ring-1 ring-blue-400/30 shadow-sm'
+                        : 'bg-white dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60 hover:border-blue-300 dark:hover:border-blue-700/60'
                     }`}
                   >
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800 flex items-center justify-center font-black text-slate-500 dark:text-slate-300 flex-shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-slate-500 dark:text-slate-300 flex-shrink-0">
                       <Truck size={18} weight="duotone" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
                         {driver.fullName || 'Tài xế'} - {driver.phoneNumber || 'Không có SĐT'}
                       </p>
-                      <p className="text-[10px] text-slate-400 truncate font-mono mt-0.5">
+                      <p className="text-xs text-slate-400 truncate font-mono mt-0.5">
                         ID: {driver.id} · {driver.licenseNumber || 'Chưa có GPLX'}
                       </p>
                     </div>
                     <div className="flex flex-col items-end gap-1 flex-shrink-0">
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                        className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${
                           isAvail
-                            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
+                            ? 'bg-white text-emerald-700 dark:bg-slate-900 dark:text-emerald-400 border border-slate-200 dark:border-slate-700'
                             : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                         }`}
                       >
                         {driver.status}
                       </span>
-                      {isSelected && <CaretRight size={12} className="text-violet-500" />}
+                      {isSelected && <CaretRight size={12} className="text-blue-500" />}
                     </div>
                   </div>
                 );
@@ -394,7 +394,7 @@ function FinanceContent() {
               {/* Wallet Summary Cards */}
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 flex-shrink-0">
                 <StatCard
-                  title="Số Dư Ví"
+                  title="Số dư ví"
                   value={walletLoading ? '...' : fmtVnd((wallet?.balance ?? 0) + (wallet?.holdBalance ?? 0))}
                   sub={
                     <div className="flex flex-col gap-0.5 mt-1">
@@ -409,14 +409,14 @@ function FinanceContent() {
 
               {/* Driver info strip */}
               <div className="flex items-center gap-3 px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-xl shadow-sm flex-shrink-0">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white flex-shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white flex-shrink-0">
                   <Truck size={16} weight="duotone" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {selectedDriver?.fullName || 'Tài xế'} - {selectedDriver?.phoneNumber || 'Không có SĐT'}
                   </p>
-                  <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                  <p className="text-xs text-slate-400 font-mono mt-0.5">
                     ID: {selectedDriverId} · GPLX: {selectedDriver?.licenseNumber || '—'} · Trạng thái: {selectedDriver?.status}
                   </p>
                 </div>
@@ -424,10 +424,10 @@ function FinanceContent() {
 
               {/* Lịch sử giao dịch */}
               <div className="flex-1 min-h-0 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl shadow-sm flex flex-col overflow-hidden">
-                <div className="flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800/80 px-4 py-2.5 flex-shrink-0 bg-slate-50/60 dark:bg-slate-900/60 text-xs font-semibold text-violet-600 dark:text-violet-400">
+                <div className="flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800/80 px-4 py-2.5 flex-shrink-0 bg-slate-50/60 dark:bg-slate-900/60 text-xs font-semibold text-blue-600 dark:text-blue-400">
                   <Receipt size={13} weight="bold" />
-                  Lịch Sử GD
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300">
+                  Lịch sử GD
+                  <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 border border-slate-200 dark:border-slate-700">
                     {transactions.length}
                   </span>
                 </div>

@@ -165,28 +165,28 @@ export default function EnterpriseWalletPage() {
   return (
     <PageLayout
       variant="business"
-      title="Ví Doanh Nghiệp"
+      title="Ví doanh nghiệp"
       description="Nạp tiền trước để đơn được điều phối ngay khi tạo, không phải chờ đối soát."
     >
 
       {/* Số dư */}
       <section className="grid gap-4 sm:grid-cols-2 mb-8">
-        <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-100">Số dư khả dụng</p>
+        <div className="rounded-2xl bg-brand-navy text-white p-5">
+          <p className="text-xs font-semibold text-blue-100">Số dư khả dụng</p>
           <p className="text-2xl font-black mt-2 tabular-nums">
             {walletLoading && !wallet ? '…' : fmtVnd(wallet?.balance ?? 0)}
           </p>
-          <p className="text-[11px] text-blue-100 mt-2">
+          <p className="text-xs text-blue-100 mt-2">
             Đang giữ cho đơn chưa xong: {fmtVnd(wallet?.holdBalance ?? 0)}
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <p className="text-xs font-semibold text-slate-500">
             Cước đã chi tháng này
           </p>
           <p className="text-2xl font-black mt-2 text-slate-800 tabular-nums">{fmtVnd(spentThisMonth)}</p>
-          <p className="text-[11px] text-slate-400 mt-2">
+          <p className="text-xs text-slate-400 mt-2">
             {transactions.filter(isFeeSpent).length} lượt thanh toán
           </p>
         </div>
@@ -197,7 +197,7 @@ export default function EnterpriseWalletPage() {
         {/* Nạp tiền */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 h-fit">
           <h2 className="text-sm font-bold text-slate-800">Nạp tiền vào ví</h2>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Chuyển khoản đúng nội dung bên dưới, hệ thống ghi có tự động trong vài giây.
           </p>
 
@@ -242,7 +242,7 @@ export default function EnterpriseWalletPage() {
               </span>
             </div>
             {customAmountError && (
-              <p className="mt-1 text-[11px] text-red-500">{customAmountError}</p>
+              <p className="mt-1 text-xs text-red-500">{customAmountError}</p>
             )}
           </div>
 
@@ -272,7 +272,7 @@ export default function EnterpriseWalletPage() {
                 ))}
               </dl>
 
-              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+              <p className="mt-3 rounded-lg bg-white px-3 py-2 text-xs text-amber-700 border border-slate-200">
                 Giữ nguyên nội dung <strong className="font-mono">{depositQr.transferContent}</strong>.
                 Sai nội dung thì tiền vẫn về công ty nhưng không tự vào ví của bạn.
               </p>
@@ -280,7 +280,7 @@ export default function EnterpriseWalletPage() {
               {depositRemainingMs !== null && (
                 <p
                   className={`mt-2 rounded-lg px-3 py-2 text-[11px] ${
-                    depositRemainingMs > 0 ? 'bg-slate-50 text-slate-500' : 'bg-red-50 text-red-600'
+                    depositRemainingMs > 0 ? 'bg-slate-50 text-slate-500' : 'bg-white text-red-700 border border-slate-200'
                   }`}
                 >
                   {depositRemainingMs > 0 ? (
@@ -333,7 +333,7 @@ function TransactionRow({ tx }: { tx: PaymentTransaction }) {
     <li className="flex items-center gap-3 py-3">
       <div className="flex-1 min-w-0">
         <p className="text-xs font-semibold text-slate-700">{meta.label}</p>
-        <p className="text-[11px] text-slate-400 truncate">
+        <p className="text-xs text-slate-400 truncate">
           {tx.description || tx.referenceCode || '—'}
         </p>
       </div>
@@ -342,9 +342,9 @@ function TransactionRow({ tx }: { tx: PaymentTransaction }) {
           {meta.sign}
           {fmtVnd(tx.amount)}
         </p>
-        <p className="text-[11px] text-slate-400">{fmtDate(tx.createdAt)}</p>
+        <p className="text-xs text-slate-400">{fmtDate(tx.createdAt)}</p>
       </div>
-      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold flex-shrink-0 ${STATUS_TONE_CLASS[status.tone]}`}>
+      <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 ${STATUS_TONE_CLASS[status.tone]}`}>
         {status.label}
       </span>
     </li>

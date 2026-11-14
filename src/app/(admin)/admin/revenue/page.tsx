@@ -110,7 +110,7 @@ function StatTile({
     >
       <div className={`flex items-center gap-2 ${emphasis ? 'text-blue-100' : 'text-slate-500'}`}>
         <Icon size={16} />
-        <p className="text-xs font-semibold uppercase tracking-wider">{label}</p>
+        <p className="text-xs font-semibold">{label}</p>
       </div>
       <p className={`mt-3 text-2xl font-black tabular-nums ${emphasis ? '' : 'text-slate-900 dark:text-white'}`}>{value}</p>
       {hint && <p className={`mt-1 text-xs ${emphasis ? 'text-blue-100' : 'text-slate-500'}`}>{hint}</p>}
@@ -245,7 +245,7 @@ function BreakdownTable({
       ) : (
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wider text-slate-400">
+            <tr className="text-left text-xs text-slate-400">
               <th className="px-4 py-2 font-semibold">Nhóm</th>
               <th className="px-2 py-2 text-right font-semibold">Đơn</th>
               <th className="px-2 py-2 text-right font-semibold">Cước thu</th>
@@ -463,7 +463,7 @@ function RevenueReport() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-red-700 dark:border-slate-700 dark:bg-slate-900 dark:text-red-300">
           <WarningCircle size={20} /> {error}
         </div>
       )}
@@ -475,7 +475,7 @@ function RevenueReport() {
       ) : report && summary ? (
         <>
           {summary.estimatedEntryCount > 0 && (
-            <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-200">
               <Info size={20} className="mt-0.5 shrink-0" />
               {summary.estimatedEntryCount} khoản trong kỳ được ghi bù từ dữ liệu cũ không đủ thông tin, số liệu của các
               khoản đó là ước tính (phí nền tảng mặc định 10%).

@@ -2,16 +2,16 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from '@phosphor-icons/react';
+import { ArrowLeft, Info } from '@phosphor-icons/react';
 
 export default function DeprecatedTasksPage() {
   return (
     <div className="max-w-xl mx-auto py-20 text-center space-y-6">
-      <div className="w-16 h-16 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center mx-auto text-2xl font-bold">
-        ℹ️
+      <div className="w-16 h-16 rounded-full bg-white text-blue-700 flex items-center justify-center mx-auto text-2xl font-bold dark:bg-slate-900 dark:text-blue-400">
+        <Info size={28} weight="bold" aria-hidden="true" />
       </div>
       <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
-        Module Đã Chuyển Tới Dispatcher Service
+        Module đã chuyển tới Dispatcher service
       </h1>
       <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
         Toàn bộ chức năng Chia đơn hàng, Gán nhiệm vụ (Tasks) và Tối ưu lộ trình giao hàng đã được chuyển sang <strong className="text-slate-700 dark:text-slate-200">dispatcher-service</strong>.
@@ -21,7 +21,7 @@ export default function DeprecatedTasksPage() {
           href="/admin"
           className="flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-500 text-white font-semibold text-xs shadow-md"
         >
-          <ArrowLeft size={16} /> Quay Về Quản Lý Nguồn Lực
+          <ArrowLeft size={16} /> Quay về quản lý nguồn lực
         </Link>
       </div>
     </div>

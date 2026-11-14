@@ -213,7 +213,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
       </div>
 
       {connection === 'error' && !closed && (
-        <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-700">
+        <div className="flex items-center gap-2 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-700 dark:bg-slate-900 dark:text-amber-400">
           <WifiOff size={12} /> Mất kết nối chat. Tin nhắn chưa gửi được.
         </div>
       )}
@@ -238,7 +238,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
                   <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                     {isMissed ? <PhoneMissed size={13} className="text-red-500" /> : <Phone size={13} className="text-emerald-600" />}
                     <span className="font-semibold">{callLogLabel(message.call, byAdmin)}</span>
-                    <span className="text-[10px] text-slate-400">{formatTime(message.createdAt)}</span>
+                    <span className="text-[11px] text-slate-400">{formatTime(message.createdAt)}</span>
                   </div>
                 </div>
               );
@@ -253,10 +253,10 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
                   }`}
                 >
                   {byAdmin && message.senderId !== myUserId && (
-                    <p className="mb-0.5 text-[10px] font-bold text-white/80">Quản trị viên khác</p>
+                    <p className="mb-0.5 text-xs font-bold text-white/80">Quản trị viên khác</p>
                   )}
                   <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                  <p className={`mt-1 text-right text-[10px] ${byAdmin ? 'text-white/70' : 'text-slate-400'}`}>
+                  <p className={`mt-1 text-right text-xs ${byAdmin ? 'text-white/70' : 'text-slate-400'}`}>
                     {formatTime(message.createdAt)}
                   </p>
                 </div>
@@ -273,7 +273,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
         </div>
       ) : (
         <form onSubmit={handleSend} className="border-t border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
-          {sendError && <p className="mb-1 px-1 text-[11px] text-rose-500">{sendError}</p>}
+          {sendError && <p className="mb-1 px-1 text-xs text-rose-500">{sendError}</p>}
           <div className="flex items-end gap-2">
             <textarea
               value={draft}

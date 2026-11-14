@@ -113,8 +113,8 @@ export default function ForgotPasswordPage() {
             </p>
           </div>
 
-          {message && <p className="mb-4 rounded-lg bg-green-50 p-3 text-center text-sm text-green-700">{t(`notice.${message}`)}</p>}
-          {errorMessage && <p className="mb-4 rounded-lg bg-red-50 p-3 text-center text-sm text-red-600">{errorMessage}</p>}
+          {message && <p className="mb-4 rounded-lg bg-white p-3 text-center text-sm text-green-700 border border-slate-200">{t(`notice.${message}`)}</p>}
+          {errorMessage && <p className="mb-4 rounded-lg bg-white p-3 text-center text-sm text-red-700 border border-slate-200">{errorMessage}</p>}
 
           {step === 'request' && (
             <form onSubmit={handleRequest} className="flex flex-col gap-4">
@@ -138,7 +138,7 @@ export default function ForgotPasswordPage() {
           )}
 
           {step === 'complete' && (
-            <Link href="/login" className="flex w-full items-center justify-center rounded-xl bg-primary-blue px-6 py-3 text-[0.95rem] font-semibold text-white shadow-md transition-all hover:opacity-90">{t('backToSignIn')}</Link>
+            <Link href="/login" className="flex w-full items-center justify-center rounded-xl bg-primary-blue px-6 py-3 text-[0.95rem] font-semibold text-white shadow-md transition hover:opacity-90">{t('backToSignIn')}</Link>
           )}
 
           {step !== 'complete' && (

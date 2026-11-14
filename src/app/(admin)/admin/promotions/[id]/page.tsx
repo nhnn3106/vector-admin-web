@@ -5,11 +5,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Eye, Lightning, Pause, PencilSimple, Play, Prohibit, StopCircle, Trash } from '@phosphor-icons/react';
+import { ArrowLeft, Eye, Lightning, Pause, PencilSimple, Play, Prohibit, StopCircle, Trash, WarningCircle } from '@phosphor-icons/react';
 import { AuthGuard } from '../../../../../components/auth/AuthGuard';
 import { ConfirmModal, type ConfirmTone } from '../../../../../components/ui/ConfirmModal';
 import MonthlyLoyaltyFormModal from '../../../../../components/promotions/MonthlyLoyaltyFormModal';
 import PromotionFormModal from '../../../../../components/promotions/PromotionFormModal';
+import { StatItem, StatStrip } from '../../../../../components/ui/StatStrip';
 import {
   SERVICE_LABELS,
   STATUS_LABELS,
@@ -17,7 +18,6 @@ import {
   TRIGGER_LABELS,
   VOUCHER_STATUS_LABELS,
   availableActions,
-  budgetSummary,
   changePromotionStatus,
   conditionSummary,
   deletePromotion,
@@ -29,7 +29,6 @@ import {
   formatVnd,
   grantPromotion,
   previewPromotion,
-  quotaSummary,
   revokePromotionVoucher,
   type PromotionAction,
   type PromotionCampaign,
@@ -48,16 +47,6 @@ type ConfirmRequest = {
   icon: React.ReactNode;
   task: () => Promise<void>;
 };
-
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-slate-500">{sub}</div>}
-    </div>
-  );
-}
 
 function voucherDiscount(v: PromotionVoucher) {
   return v.discountType === 'PERCENT' && v.discountRate != null
@@ -122,7 +111,7 @@ function PromotionDetail() {
     try {
       const result = await grantPromotion(id);
       toast.success(`Đã phát ${result.issued} voucher cho ${result.eligibleEnterprises} doanh nghiệp đủ điều kiện.`);
-      if (result.stoppedByQuotaOrBudget) toast('Đã dừng vì hết tổng số voucher hoặc ngân sách.', { icon: '⚠️' });
+      if (result.stoppedByQuotaOrBudget) toast('Đã dừng vì hết tổng số voucher hoặc ngân sách.', { icon: <WarningCircle size={20} weight="fill" className="text-amber-500" /> });
       await load();
     } catch (error) {
       toast.error(errorText(error, 'Không phát được voucher.'));
@@ -196,7 +185,7 @@ function PromotionDetail() {
             </button>
           )}
           {actions.activate && (
-            <button type="button" disabled={busy} className={`${buttonClass} bg-emerald-600 text-white hover:bg-emerald-700`}
+            <button type="button" disabled={busy} className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}
               onClick={() => setConfirmRequest({
                 title: campaign.status === 'PAUSED' ? 'Kích hoạt lại chương trình?' : 'Kích hoạt chương trình?',
                 description: campaign.triggerType === 'ORDER_MILESTONE' && campaign.status === 'DRAFT'
@@ -229,7 +218,7 @@ function PromotionDetail() {
             </button>
           )}
           {actions.pause && (
-            <button type="button" disabled={busy} className={`${buttonClass} bg-amber-500 text-white hover:bg-amber-600`}
+            <button type="button" disabled={busy} className={`${buttonClass} border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
               onClick={() => setConfirmRequest({
                 title: 'Tạm dừng chương trình?',
                 description: 'Không phát thêm voucher cho tới khi kích hoạt lại. Voucher đã phát vẫn dùng được tới hạn.',
@@ -243,7 +232,7 @@ function PromotionDetail() {
             </button>
           )}
           {actions.end && (
-            <button type="button" disabled={busy} className={`${buttonClass} bg-rose-600 text-white hover:bg-rose-700`}
+            <button type="button" disabled={busy} className={`${buttonClass} border border-slate-300 text-red-700 hover:bg-slate-50 dark:border-slate-700 dark:text-red-400 dark:hover:bg-slate-800`}
               onClick={() => setConfirmRequest({
                 title: 'Kết thúc chương trình?',
                 description: 'Không phát thêm voucher nữa và không thể kích hoạt lại. Voucher đã phát vẫn dùng được tới hạn.',
@@ -257,7 +246,7 @@ function PromotionDetail() {
             </button>
           )}
           {actions.remove && (
-            <button type="button" disabled={busy} className={`${buttonClass} text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10`}
+            <button type="button" disabled={busy} className={`${buttonClass} text-rose-700 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 dark:text-rose-400`}
               onClick={() => setConfirmRequest({
                 title: 'Xoá bản nháp?',
                 description: <>Bản nháp <strong>{campaign.name}</strong> sẽ bị xoá vĩnh viễn.</>,
@@ -276,7 +265,7 @@ function PromotionDetail() {
       {campaign.description && <p className="mt-2 max-w-2xl text-sm text-slate-700 dark:text-slate-300">{campaign.description}</p>}
 
       {preview && (
-        <div className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:bg-blue-500/10 dark:text-blue-200" aria-live="polite">
+        <div className="rounded-lg bg-white px-4 py-3 text-sm text-blue-900 dark:bg-slate-900 dark:text-blue-200 border border-slate-200 dark:border-slate-700" aria-live="polite">
           Hiện có <strong>{preview.eligibleEnterprises}</strong> doanh nghiệp đủ điều kiện nhận thêm{' '}
           <strong>{preview.vouchersToIssue}</strong> voucher — chi phí tối đa ước tính <strong>{formatVnd(preview.estimatedMaxCost)}</strong>.
           {preview.quotaRemaining != null && ` Còn ${preview.quotaRemaining} voucher trong tổng số.`}
@@ -284,28 +273,38 @@ function PromotionDetail() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Stat label="Đã phát" value={quotaSummary(campaign)} sub={`${campaign.enterpriseCount} doanh nghiệp`} />
-        <Stat label="Đã dùng" value={String(campaign.usedCount)} sub={`Giảm thực tế ${formatVnd(campaign.usedAmount)}`} />
-        <Stat label="Còn hiệu lực" value={String(campaign.availableCount)} />
-        <Stat label="Đã thu hồi" value={String(campaign.revokedCount)} />
-        <Stat label="Ngân sách" value={budgetSummary(campaign)} sub="Tính theo mức giảm tối đa đã phát" />
-      </div>
+      <StatStrip label="Số liệu chương trình" columns={5}>
+        <StatItem
+          label="Đã phát"
+          value={campaign.issuedCount}
+          unit={campaign.totalQuota == null ? "voucher, không giới hạn" : `/ ${campaign.totalQuota} voucher`}
+          notes={[{ text: `${campaign.enterpriseCount} doanh nghiệp` }]}
+        />
+        <StatItem label="Đã dùng" value={campaign.usedCount} unit="voucher" notes={[{ text: `Giảm thực tế ${formatVnd(campaign.usedAmount)}` }]} />
+        <StatItem label="Còn hiệu lực" value={campaign.availableCount} unit="voucher" />
+        <StatItem label="Đã thu hồi" value={campaign.revokedCount} unit="voucher" />
+        <StatItem
+          label="Ngân sách đã dùng"
+          value={formatVnd(campaign.issuedValue)}
+          unit={campaign.budgetAmount == null ? "không giới hạn" : `/ ${formatVnd(campaign.budgetAmount)}`}
+          notes={[{ text: "Tính theo mức giảm tối đa đã phát" }]}
+        />
+      </StatStrip>
 
       <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 text-sm dark:border-slate-800 dark:bg-slate-900 md:grid-cols-2">
-        <div><div className="text-xs font-semibold uppercase text-slate-500">Điều kiện nhận</div><div className="mt-1">{conditionSummary(campaign)}</div>
+        <div><div className="text-xs font-semibold text-slate-500">Điều kiện nhận</div><div className="mt-1">{conditionSummary(campaign)}</div>
           {campaign.minCountedBaseFee > 0 && <div className="mt-1 text-xs text-slate-500">Chỉ tính đơn có cước gốc từ {formatVnd(campaign.minCountedBaseFee)}</div>}
         </div>
-        <div><div className="text-xs font-semibold uppercase text-slate-500">Phần thưởng</div><div className="mt-1">{discountSummary(campaign)}</div>
+        <div><div className="text-xs font-semibold text-slate-500">Phần thưởng</div><div className="mt-1">{discountSummary(campaign)}</div>
           <div className="mt-1 text-xs text-slate-500">
             {campaign.minOrderBaseFee > 0 && `Đơn có cước gốc từ ${formatVnd(campaign.minOrderBaseFee)} · `}
             {campaign.serviceTypes.length ? `Dịch vụ: ${campaign.serviceTypes.map((s) => SERVICE_LABELS[s] ?? s).join(', ')}` : 'Mọi dịch vụ'}
           </div>
         </div>
-        <div><div className="text-xs font-semibold uppercase text-slate-500">Thời gian</div>
+        <div><div className="text-xs font-semibold text-slate-500">Thời gian</div>
           <div className="mt-1">{formatDateTime(campaign.startsAt)} → {campaign.endsAt ? formatDateTime(campaign.endsAt) : 'không thời hạn'}</div>
         </div>
-        <div><div className="text-xs font-semibold uppercase text-slate-500">Hạn dùng voucher</div>
+        <div><div className="text-xs font-semibold text-slate-500">Hạn dùng voucher</div>
           <div className="mt-1">{campaign.voucherValidDays} ngày kể từ lúc phát
             {campaign.voucherExpiresAt && `, chậm nhất ${formatDateTime(campaign.voucherExpiresAt)}`}</div>
         </div>
@@ -315,7 +314,7 @@ function PromotionDetail() {
         <h2 className="border-b border-slate-200 px-5 py-3 text-sm font-bold dark:border-slate-800">Voucher đã phát ({vouchers.length})</h2>
         <div className="overflow-x-auto">
           <table className="w-full whitespace-nowrap text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:bg-slate-800/50 dark:text-slate-400">
+            <thead className="bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-800/50 dark:text-slate-400">
               <tr>
                 <th className="px-5 py-3">Mã voucher</th>
                 <th className="px-5 py-3">Doanh nghiệp</th>
@@ -340,7 +339,7 @@ function PromotionDetail() {
                       {v.enterpriseId.slice(0, 8)}…
                       {v.deliveredOrderCount != null && <div className="font-sans text-slate-500">{v.deliveredOrderCount} đơn</div>}
                     </td>
-                    <td className="px-5 py-3 text-right text-xs font-semibold text-pink-600 dark:text-pink-400">{voucherDiscount(v)}</td>
+                    <td className="px-5 py-3 text-right text-xs font-semibold text-blue-700 dark:text-blue-400">{voucherDiscount(v)}</td>
                     <td className="px-5 py-3 text-xs">{formatDateTime(v.issuedAt)}</td>
                     <td className="px-5 py-3 text-xs">{formatDateTime(v.expiresAt)}</td>
                     <td className="px-5 py-3 text-xs">{VOUCHER_STATUS_LABELS[status] ?? status}</td>
@@ -360,7 +359,7 @@ function PromotionDetail() {
                             icon: <Prohibit size={22} weight="bold" />,
                             task: () => revoke(v),
                           })}
-                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60 dark:hover:bg-rose-500/10">
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-slate-50 disabled:opacity-60 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 dark:text-rose-400">
                           <Prohibit size={14} /> Thu hồi
                         </button>
                       )}

@@ -56,7 +56,7 @@ export function CopyTrackingLinkButton({ orderId, orderCode, variant = 'icon' }:
         type="button"
         onClick={handleCopy}
         disabled={state === 'loading'}
-        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-primary-blue bg-primary-blue/10 rounded-xl hover:bg-primary-blue/15 transition-colors disabled:opacity-60"
+        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-primary-blue border border-slate-200 bg-white rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-60"
       >
         <Icon className={iconClass} />
         {state === 'copied' ? 'Đã sao chép' : LABEL}
@@ -71,7 +71,7 @@ export function CopyTrackingLinkButton({ orderId, orderCode, variant = 'icon' }:
       disabled={state === 'loading'}
       title={LABEL}
       aria-label={LABEL}
-      className="inline-flex items-center justify-center p-2 text-primary-blue bg-primary-blue/10 rounded-xl hover:bg-primary-blue/15 transition-colors disabled:opacity-60"
+      className="inline-flex items-center justify-center p-2 text-primary-blue border border-slate-200 bg-white rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-60"
     >
       <Icon className={iconClass} />
     </button>

@@ -33,9 +33,9 @@ export function LocaleSwitcher({ tone = 'adaptive', className = '' }: LocaleSwit
       disabled={isPending}
       aria-label={t('switchTo', { language: t(next) })}
       title={t('switchTo', { language: t(next) })}
-      className={`flex h-8 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-bold uppercase tracking-wide text-slate-600 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60 ${tone === 'adaptive' ? DARK_CLASSES : ''} ${className}`}
+      className={`flex h-8 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60 ${tone === 'adaptive' ? DARK_CLASSES : ''} ${className}`}
     >
-      {next}
+      {next.toUpperCase()}
     </button>
   );
 }

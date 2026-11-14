@@ -222,7 +222,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
-        className="relative flex w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100"
+        className="relative flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-blue-700 transition-colors hover:bg-slate-50"
       >
         <MessageCircle size={18} />
         Nhắn tin với tài xế
@@ -235,7 +235,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
 
       {isOpen && (
         <div className="fixed bottom-4 right-4 z-50 flex h-[min(520px,calc(100vh-2rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border-strong/40 bg-white shadow-2xl">
-          <div className="flex items-center gap-3 bg-[#00264d] px-4 py-3 text-white">
+          <div className="flex items-center gap-3 bg-brand-navy px-4 py-3 text-white">
             <MessageCircle size={20} className="shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold">Nhắn tin với tài xế</p>
@@ -256,7 +256,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
           </div>
 
           {connection === 'error' && (
-            <div className="flex items-center gap-2 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-700">
+            <div className="flex items-center gap-2 bg-white px-4 py-2 text-xs font-semibold text-amber-700">
               <WifiOff size={14} /> Mất kết nối chat. Tin nhắn chưa gửi được.
             </div>
           )}
@@ -281,13 +281,13 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
                       <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-heading">
                         <span
                           className={`flex h-7 w-7 items-center justify-center rounded-full ${
-                            isMissed ? 'bg-red-50 text-red-500' : 'bg-emerald-50 text-emerald-600'
+                            isMissed ? 'bg-white text-red-700 border border-slate-200' : 'bg-white text-emerald-700 border border-slate-200'
                           }`}
                         >
                           {isMissed ? <PhoneMissed size={14} /> : <Phone size={14} />}
                         </span>
                         <span className="font-semibold">{callLogLabel(message.call, isMine)}</span>
-                        <span className="text-[10px] text-slate-400">{formatTime(message.createdAt)}</span>
+                        <span className="text-[11px] text-slate-400">{formatTime(message.createdAt)}</span>
                       </div>
                     </div>
                   );
@@ -302,10 +302,10 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
                       }`}
                     >
                       {!isMine && (
-                        <p className="mb-0.5 text-[11px] font-bold text-slate-500">{senderLabel(message.senderRole)}</p>
+                        <p className="mb-0.5 text-xs font-bold text-slate-500">{senderLabel(message.senderRole)}</p>
                       )}
                       <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                      <p className={`mt-1 text-right text-[10px] ${isMine ? 'text-white/70' : 'text-slate-400'}`}>
+                      <p className={`mt-1 text-right text-xs ${isMine ? 'text-white/70' : 'text-slate-400'}`}>
                         {formatTime(message.createdAt)}
                       </p>
                     </div>
