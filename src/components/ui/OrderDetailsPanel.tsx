@@ -161,7 +161,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
   );
 
   return (
-    <div className="w-[450px] h-full bg-white shadow-[4px_0_24px_rgba(0,0,0,0.1)] flex flex-col z-20 animate-in slide-in-from-left duration-300 border-l border-gray-100">
+    <div className="w-full md:w-[450px] h-full bg-white shadow-[4px_0_24px_rgba(0,0,0,0.1)] flex flex-col z-20 animate-in slide-in-from-left duration-300 border-l border-gray-100">
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-100">
         <h2 className="font-bold text-slate-heading text-lg flex items-center gap-2">
