@@ -94,7 +94,7 @@ export default function ForgotPasswordPage() {
         <Image src="/images/login_banner_no_text_v2.png" alt="Vector logistics" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" priority />
         <div className="absolute inset-0 bg-gradient-to-r from-transparent to-surface-paper pointer-events-none" />
       </div>
-      <main className="flex flex-1 items-center justify-center p-4">
+      <main className="flex min-w-0 flex-1 items-center justify-center p-4">
         <section className="w-full max-w-[440px] rounded-3xl border border-border-strong/30 bg-surface-main px-8 py-9 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
           <div className="mb-7 flex flex-col items-center gap-2 text-center">
             <Image src="/images/logo.svg" alt="Vector Admin Logo" width={160} height={40} priority />

@@ -630,9 +630,9 @@ export default function DispatchBoardPage() {
         background-image: none !important;
       }
     `}</style>
-    <div className="dispatch-board flex min-w-0 h-[calc(100vh-4rem)] -m-8 bg-surface-paper overflow-hidden">
+    <div className="dispatch-board flex flex-col md:flex-row min-w-0 h-[calc(100dvh-4rem)] -m-4 md:-m-8 bg-surface-paper overflow-hidden">
       {/* Left Panel — dashboard-style fixed width */}
-      <div className="w-[340px] flex-shrink-0 flex flex-col h-full bg-surface-paper border-r border-border-strong/60 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+      <div className="w-full md:w-[340px] flex-1 md:flex-none min-h-0 flex-shrink-0 flex flex-col md:h-full bg-surface-paper border-b md:border-b-0 md:border-r border-border-strong/60 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
         {/* Navy header block, matching /dashboard */}
         <div className="bg-[#00264d] text-white p-6 rounded-br-3xl flex-shrink-0">
           <div className="flex items-start justify-between gap-2">
@@ -1109,9 +1109,9 @@ export default function DispatchBoardPage() {
       </div>
 
       {/* Right: Map, full bleed — dashboard-style */}
-      <div className="flex-1 min-w-0 flex flex-col h-full bg-white overflow-hidden relative">
+      <div className="h-[45dvh] md:h-full flex-none md:flex-1 min-w-0 flex flex-col bg-white overflow-hidden relative">
           {/* Map Top Bar */}
-          <div className="h-14 border-b border-border-strong/50 px-4 flex items-center justify-between bg-surface-paper/80 backdrop-blur flex-shrink-0 z-10">
+          <div className="h-14 border-b border-border-strong/50 px-4 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar bg-surface-paper/80 backdrop-blur flex-shrink-0 z-10">
             {selectedManifest ? (
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center font-bold text-xs">
@@ -1130,11 +1130,11 @@ export default function DispatchBoardPage() {
                 </div>
               </div>
             ) : (
-              <span className="text-xs text-slate-400">Chọn một chuyến hàng để xem chi tiết lộ trình</span>
+              <span className="min-w-0 truncate text-xs text-slate-400">Chọn một chuyến hàng để xem chi tiết lộ trình</span>
             )}
 
             {/* Map Style Controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-shrink-0 items-center gap-2">
               <span
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-semibold text-blue-700"
                 title="Số xe đã duyệt & đang hoạt động đang có vị trí GPS trên bản đồ"

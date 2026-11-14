@@ -462,9 +462,9 @@ export default function FeePolicyAdminPage() {
 
       <fieldset
         disabled={mode === 'view'}
-        className="rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 overflow-hidden min-w-0"
+        className="rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 overflow-x-auto min-w-0"
       >
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[520px] text-left text-sm">
           <thead className="text-xs uppercase tracking-wider text-slate-400 bg-slate-50/50 dark:bg-slate-950/40">
             <tr>
               <th className="px-5 py-3">Hạng</th>

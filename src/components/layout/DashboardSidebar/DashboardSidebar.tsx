@@ -79,6 +79,11 @@ export function DashboardSidebar() {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = React.useState(false);
   const [logoutApi, { isLoading: isLoggingOut }] = useLogoutApiMutation();
 
+  // Mobile: sidebar là ngăn kéo, đổi trang thì đóng lại.
+  React.useEffect(() => {
+    if (window.matchMedia('(max-width: 767px)').matches) setIsExpanded(false);
+  }, [pathname]);
+
   const confirmLogout = async () => {
     try {
       if (refreshToken) {
@@ -93,7 +98,22 @@ export function DashboardSidebar() {
   };
 
   return (
-    <aside className={`flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-50 h-screen overflow-y-auto no-scrollbar transition-all duration-300 shadow-sm ${isExpanded ? 'w-[240px]' : 'w-[70px] md:w-[80px]'}`}>
+    <>
+    {/* Mobile: nút mở ngăn kéo nổi ở góc trái trên (cụm ví + chuông nằm góc phải). */}
+    {!isExpanded && (
+      <button
+        type="button"
+        onClick={() => setIsExpanded(true)}
+        aria-label="Mở thanh điều hướng"
+        className="fixed top-4 left-4 z-50 flex h-10 w-10 items-center justify-center rounded-full border border-border-strong/30 bg-surface-main shadow-lg md:hidden"
+      >
+        <Menu className="h-5 w-5 text-slate-heading" />
+      </button>
+    )}
+    {isExpanded && (
+      <div aria-hidden="true" className="fixed inset-0 z-[55] bg-slate-900/40 md:hidden" onClick={() => setIsExpanded(false)} />
+    )}
+    <aside className={`fixed inset-y-0 left-0 md:static flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-[60] md:z-50 h-[100dvh] md:h-screen overflow-y-auto no-scrollbar transition-all duration-300 shadow-sm w-[240px] md:translate-x-0 ${isExpanded ? 'translate-x-0 md:w-[240px]' : '-translate-x-full md:w-[80px]'}`}>
       {/* Top Header / Hamburger */}
       <div
         className={`h-16 w-full flex items-center ${isExpanded ? 'justify-between px-6' : 'justify-center'} border-b border-border-strong/30 cursor-pointer hover:bg-gray-50 transition-colors`}
@@ -167,12 +187,14 @@ export function DashboardSidebar() {
           )}
         </button>
       </div>
-      <LogoutConfirmModal
-        isOpen={isLogoutModalOpen}
-        isPending={isLoggingOut}
-        onClose={() => setIsLogoutModalOpen(false)}
-        onConfirm={confirmLogout}
-      />
     </aside>
+    {/* Ngoài <aside>: aside có transform nên modal `fixed` bên trong sẽ bị neo theo aside. */}
+    <LogoutConfirmModal
+      isOpen={isLogoutModalOpen}
+      isPending={isLoggingOut}
+      onClose={() => setIsLogoutModalOpen(false)}
+      onConfirm={confirmLogout}
+    />
+    </>
   );
 }
