@@ -196,7 +196,7 @@ function TrackingDetails({
     <>
       {/* Trạng thái hiện tại */}
       <section className="rounded-2xl border border-border-strong bg-surface-main p-5 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-wider text-slate-muted">Mã đơn hàng</p>
+        <p className="text-xs font-medium text-slate-muted">Mã đơn hàng</p>
         <p className="mt-0.5 font-mono text-base font-semibold text-slate-heading break-all">{data.orderCode}</p>
 
         <div className="mt-4 flex items-start gap-3">

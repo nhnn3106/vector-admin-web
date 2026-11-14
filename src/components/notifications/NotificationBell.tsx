@@ -56,7 +56,7 @@ export function NotificationBell() {
           <span className="block text-xs text-slate-500">{t('tapForDetails')}</span>
         </button>
       ),
-      { icon: '🔔', duration: 6000 },
+      { icon: <Bell size={20} weight="fill" className="text-blue-600" />, duration: 6000 },
     );
   });
 

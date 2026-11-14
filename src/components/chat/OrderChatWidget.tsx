@@ -235,7 +235,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
 
       {isOpen && (
         <div className="fixed bottom-4 right-4 z-50 flex h-[min(520px,calc(100vh-2rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border-strong/40 bg-white shadow-2xl">
-          <div className="flex items-center gap-3 bg-[#00264d] px-4 py-3 text-white">
+          <div className="flex items-center gap-3 bg-brand-navy px-4 py-3 text-white">
             <MessageCircle size={20} className="shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold">Nhắn tin với tài xế</p>

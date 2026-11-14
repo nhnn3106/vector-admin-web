@@ -103,7 +103,7 @@ function StatTile({
     <div className="rounded-2xl border border-border-strong/50 bg-surface-main p-5 shadow-sm">
       <div className="flex items-center gap-2 text-slate-muted">
         <Icon className="h-4 w-4" />
-        <p className="text-xs font-semibold uppercase tracking-wider">{label}</p>
+        <p className="text-xs font-semibold">{label}</p>
       </div>
       <p className="mt-3 text-2xl font-bold text-slate-heading tabular-nums">{value}</p>
       {hint && <p className="mt-1 text-xs text-slate-muted">{hint}</p>}
@@ -445,7 +445,7 @@ export default function ReportsPage() {
               {showTable && (
                 <div className="mt-3 max-h-72 overflow-auto rounded-xl border border-border-strong/50">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wider text-slate-muted">
+                    <thead className="sticky top-0 bg-slate-50 text-left text-xs text-slate-muted">
                       <tr>
                         <th className="px-4 py-2 font-semibold">Ngày</th>
                         <th className="px-4 py-2 text-right font-semibold">Số đơn</th>

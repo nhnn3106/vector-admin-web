@@ -17,59 +17,43 @@ const MENU_ITEMS = [
   {
     nameKey: 'vouchers',
     icon: Gift,
-    path: '/dashboard/vouchers',
-    color: 'text-fuchsia-500',
-    bgColor: 'bg-fuchsia-50'
+    path: '/dashboard/vouchers'
   },
   {
     nameKey: 'overview',
     icon: BarChart2,
-    path: '/dashboard',
-    color: 'text-purple-500',
-    bgColor: 'bg-purple-50'
+    path: '/dashboard'
   },
 
   {
     nameKey: 'history',
     icon: FileText,
-    path: '/dashboard/history',
-    color: 'text-blue-500',
-    bgColor: 'bg-blue-50'
+    path: '/dashboard/history'
   },
   {
     nameKey: 'wallet',
     icon: Wallet,
-    path: '/dashboard/wallet',
-    color: 'text-amber-500',
-    bgColor: 'bg-amber-50'
+    path: '/dashboard/wallet'
   },
   {
     nameKey: 'account',
     icon: User,
-    path: '/dashboard/account',
-    color: 'text-green-500',
-    bgColor: 'bg-green-50'
+    path: '/dashboard/account'
   },
   {
     nameKey: 'reports',
     icon: PieChart,
-    path: '/dashboard/reports',
-    color: 'text-purple-500',
-    bgColor: 'bg-purple-50'
+    path: '/dashboard/reports'
   },
   {
     nameKey: 'pricing',
     icon: Tags,
-    path: '/dashboard/pricing',
-    color: 'text-rose-500',
-    bgColor: 'bg-rose-50'
+    path: '/dashboard/pricing'
   },
   {
     nameKey: 'statements',
     icon: FileSpreadsheet,
-    path: '/dashboard/statements',
-    color: 'text-teal-500',
-    bgColor: 'bg-teal-50'
+    path: '/dashboard/statements'
   },
 ] as const;
 
@@ -142,11 +126,11 @@ export function DashboardSidebar() {
               key={item.path}
               href={item.path}
               className={`relative flex items-center ${isExpanded ? 'justify-start px-4 py-3' : 'justify-center aspect-square'} w-full rounded-2xl transition-all duration-200 group
-                ${isActive ? item.bgColor : 'hover:bg-gray-50'}
+                ${isActive ? 'bg-blue-50' : 'hover:bg-gray-50'}
               `}
               title={isExpanded ? undefined : itemName}
             >
-              <item.icon className={`w-6 h-6 flex-shrink-0 ${isActive ? item.color : 'text-slate-muted group-hover:text-slate-heading'}`} />
+              <item.icon className={`w-6 h-6 flex-shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-muted group-hover:text-slate-heading'}`} />
               
               {isExpanded && (
                 <span className={`ml-4 text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isActive ? 'text-slate-heading' : 'text-slate-muted group-hover:text-slate-heading'}`}>

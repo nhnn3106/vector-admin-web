@@ -133,7 +133,7 @@ export function ContactChangeCard({
             <Icon size={18} className="text-slate-body" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">{title}</p>
+            <p className="text-xs font-semibold text-slate-muted">{title}</p>
             <p className="mt-1 text-sm font-medium text-slate-heading truncate">{currentValue || empty}</p>
             {currentValue && (
               <span className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${verified ? 'text-emerald-600' : 'text-amber-600'}`}>

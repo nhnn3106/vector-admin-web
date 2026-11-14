@@ -230,7 +230,7 @@ export function AccountView() {
 
       {/* Change password */}
       <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">{t('password.title')}</p>
+        <p className="text-xs font-semibold text-slate-muted">{t('password.title')}</p>
         {!canChangePassword ? (
           <p className="mt-3 text-sm text-slate-muted">
             {t('password.socialLogin')}

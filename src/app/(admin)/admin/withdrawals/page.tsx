@@ -110,7 +110,7 @@ export default function WithdrawalsPage() {
             <Clock size={18} weight="bold" />
           </span>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Đang chờ duyệt</p>
+            <p className="text-[10px] font-semibold text-slate-500">Đang chờ duyệt</p>
             <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">
               {fmtVnd(totalPending)}
               <span className="ml-2 text-xs font-semibold text-slate-400">{requests.length} lệnh</span>
@@ -315,7 +315,7 @@ export default function WithdrawalsPage() {
             className="w-full max-w-sm rounded-2xl border border-white/70 bg-white p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)] dark:border-slate-700/80 dark:bg-slate-900"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-600 dark:text-emerald-400">
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               Duyệt lệnh rút
             </p>
             <h2 id="approve-withdrawal-title" className="mt-2 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
@@ -337,7 +337,7 @@ export default function WithdrawalsPage() {
                 type="button"
                 onClick={() => setConfirmingApprove(null)}
                 disabled={isApproving}
-                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Huỷ
               </button>
@@ -345,7 +345,7 @@ export default function WithdrawalsPage() {
                 type="button"
                 onClick={() => handleApprove(confirmingApprove)}
                 disabled={isApproving}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isApproving ? 'Đang ghi sổ...' : 'Đã chuyển khoản'}
               </button>
@@ -393,7 +393,7 @@ export default function WithdrawalsPage() {
                 </button>
               </div>
 
-              <label className="block mt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <label className="block mt-4 text-[11px] font-semibold text-slate-500">
                 Lý do từ chối
               </label>
               <textarea

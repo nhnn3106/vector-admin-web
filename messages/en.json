@@ -10,7 +10,6 @@
       "switchTo": "Switch to {language}"
     },
     "logout": {
-      "eyebrow": "Session",
       "title": "Sign out?",
       "body": "You will need to sign in again to keep using the system.",
       "cancel": "Cancel",

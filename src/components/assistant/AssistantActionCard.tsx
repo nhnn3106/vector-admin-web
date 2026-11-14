@@ -12,6 +12,7 @@ import {
   Merge,
   Package,
   RefreshCw,
+  TriangleAlert,
   XCircle,
 } from 'lucide-react';
 import {
@@ -468,8 +469,9 @@ function SingleSection({
         )}
       </dl>
       {order.warnings.map((warning) => (
-        <p key={warning} className="text-xs text-amber-700">
-          ⚠ {warning}
+        <p key={warning} className="flex items-start gap-1.5 text-xs text-amber-700">
+          <TriangleAlert size={13} className="mt-px flex-shrink-0" aria-hidden="true" />
+          {warning}
         </p>
       ))}
     </>

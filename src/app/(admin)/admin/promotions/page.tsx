@@ -81,7 +81,7 @@ function PromotionsContent() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:bg-slate-800/50 dark:text-slate-400">
+            <thead className="bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-800/50 dark:text-slate-400">
               <tr>
                 <th className="px-5 py-3">Chương trình</th>
                 <th className="px-5 py-3">Điều kiện</th>

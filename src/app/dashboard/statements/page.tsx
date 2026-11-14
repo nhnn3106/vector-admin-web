@@ -69,7 +69,7 @@ const tdNum = 'px-2 py-1.5 align-top text-right tabular-nums whitespace-nowrap';
 function SummaryTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-xl border border-border-strong bg-white p-3 break-inside-avoid">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-muted">{label}</p>
+      <p className="text-[11px] font-semibold text-slate-muted">{label}</p>
       <p className="mt-1 text-lg font-bold tabular-nums text-slate-heading">{value}</p>
       {hint && <p className="mt-0.5 text-[11px] text-slate-muted">{hint}</p>}
     </div>
@@ -294,7 +294,7 @@ export default function StatementsPage() {
             {/* ── Đầu bảng kê ── */}
             <section className="flex flex-col gap-4 border-b border-border-strong pb-4 md:flex-row md:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">Vector Logistics</p>
+                <p className="text-xs font-semibold text-blue-700">Vector Logistics</p>
                 <h2 className="mt-1 text-xl font-bold text-slate-heading">BẢNG KÊ ĐỐI SOÁT</h2>
                 <p className="text-slate-muted">Số: <span className="font-mono font-semibold text-slate-heading">{statement.statementNumber}</span></p>
                 <p className="mt-2 max-w-xl rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{NOT_VAT_INVOICE_NOTE}</p>
@@ -367,7 +367,7 @@ export default function StatementsPage() {
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-border-strong print:overflow-visible">
                   <table className="w-full text-xs">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-muted">
+                    <thead className="bg-slate-50 text-[11px] text-slate-muted">
                       <tr>
                         <th className={thClass}>#</th>
                         <th className={thClass}>Mã đơn</th>
@@ -502,7 +502,7 @@ export default function StatementsPage() {
               )}
               <div className="overflow-x-auto rounded-xl border border-border-strong">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-muted">
+                  <thead className="bg-slate-50 text-[11px] text-slate-muted">
                     <tr>
                       <th className={thClass}>Khoản mục</th>
                       <th className={thNum}>Số giao dịch</th>
@@ -540,7 +540,7 @@ export default function StatementsPage() {
               {statement.crossCheck.length > 0 && (
                 <div className="overflow-x-auto rounded-xl border border-border-strong">
                   <table className="w-full text-xs">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-muted">
+                    <thead className="bg-slate-50 text-[11px] text-slate-muted">
                       <tr>
                         <th className={thClass}>Đối chiếu đơn ↔ ví</th>
                         <th className={thNum}>Theo đơn trong bảng kê</th>
@@ -575,7 +575,7 @@ export default function StatementsPage() {
               ) : (
                 <div className="max-h-[480px] overflow-auto rounded-xl border border-border-strong print:max-h-none print:overflow-visible">
                   <table className="w-full text-xs">
-                    <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-muted">
+                    <thead className="sticky top-0 bg-slate-50 text-[11px] text-slate-muted">
                       <tr>
                         <th className={thClass}>Thời gian</th>
                         <th className={thClass}>Khoản mục</th>

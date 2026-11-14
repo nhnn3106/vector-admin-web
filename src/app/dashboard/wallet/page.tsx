@@ -171,8 +171,8 @@ export default function EnterpriseWalletPage() {
 
       {/* Số dư */}
       <section className="grid gap-4 sm:grid-cols-2 mb-8">
-        <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-100">Số dư khả dụng</p>
+        <div className="rounded-2xl bg-brand-navy text-white p-5">
+          <p className="text-[11px] font-semibold text-blue-100">Số dư khả dụng</p>
           <p className="text-2xl font-black mt-2 tabular-nums">
             {walletLoading && !wallet ? '…' : fmtVnd(wallet?.balance ?? 0)}
           </p>
@@ -182,7 +182,7 @@ export default function EnterpriseWalletPage() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <p className="text-[11px] font-semibold text-slate-500">
             Cước đã chi tháng này
           </p>
           <p className="text-2xl font-black mt-2 text-slate-800 tabular-nums">{fmtVnd(spentThisMonth)}</p>

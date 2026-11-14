@@ -205,7 +205,7 @@ export default function BusinessPricingPage() {
           <>
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-400">
+                <thead className="bg-slate-50 text-xs text-slate-400">
                   <tr>
                     <th className="px-5 py-3">Khoản</th>
                     <th className="px-5 py-3">Đang áp dụng</th>
@@ -280,7 +280,7 @@ export default function BusinessPricingPage() {
               )}
             </div>
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-400">
+              <thead className="bg-slate-50 text-xs text-slate-400">
                 <tr>
                   <th className="px-5 py-3">Hạng</th>
                   <th className="px-5 py-3">Giảm cước đang áp dụng</th>

@@ -138,7 +138,7 @@ export default function ForgotPasswordPage() {
           )}
 
           {step === 'complete' && (
-            <Link href="/login" className="flex w-full items-center justify-center rounded-xl bg-primary-blue px-6 py-3 text-[0.95rem] font-semibold text-white shadow-md transition-all hover:opacity-90">{t('backToSignIn')}</Link>
+            <Link href="/login" className="flex w-full items-center justify-center rounded-xl bg-primary-blue px-6 py-3 text-[0.95rem] font-semibold text-white shadow-md transition hover:opacity-90">{t('backToSignIn')}</Link>
           )}
 
           {step !== 'complete' && (

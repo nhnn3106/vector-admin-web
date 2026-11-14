@@ -109,7 +109,7 @@ const KycBadge = ({ status }: { status: VerifyStatus | null }) =>
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="min-w-0">
-    <p className="text-slate-500 text-[11px] font-semibold uppercase tracking-wide">{label}</p>
+    <p className="text-slate-500 text-[11px] font-semibold">{label}</p>
     <div className="text-slate-800 dark:text-slate-200 text-sm break-words">{children}</div>
   </div>
 );
@@ -287,7 +287,7 @@ export default function AdminUsersPage() {
       contentClassName="space-y-6"
       actions={data && (
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Kết quả</p>
+          <p className="text-[10px] font-semibold text-slate-500">Kết quả</p>
           <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">{data.totalElements} tài khoản</p>
         </div>
       )}
@@ -302,9 +302,9 @@ export default function AdminUsersPage() {
               setTab(key);
               setPage(0);
             }}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all select-none whitespace-nowrap ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition select-none whitespace-nowrap ${
               tab === key
-                ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
+                ? 'bg-blue-500 text-white shadow-md shadow-slate-900/10'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -363,7 +363,7 @@ export default function AdminUsersPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
                 <th className="px-6 py-4">Tài Khoản</th>
                 <th className="px-6 py-4">Loại</th>
                 <th className="px-6 py-4">Liên Hệ</th>
@@ -592,7 +592,7 @@ export default function AdminUsersPage() {
                     <div className="grid grid-cols-2 gap-4">
                       {wallet && (
                         <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3">
-                          <p className="text-[11px] font-semibold uppercase text-slate-500 flex items-center gap-1">
+                          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1">
                             <Wallet size={14} /> Số dư ví
                           </p>
                           <p className="text-base font-black text-slate-800 dark:text-slate-100 tabular-nums">{fmtVnd(wallet.balance)}</p>
@@ -606,7 +606,7 @@ export default function AdminUsersPage() {
                       )}
                       {fleetDriver && (
                         <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3">
-                          <p className="text-[11px] font-semibold uppercase text-slate-500 flex items-center gap-1">
+                          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1">
                             <Truck size={14} /> Vận hành (fleet)
                           </p>
                           <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{FLEET_STATUS_LABEL[fleetDriver.status] ?? fleetDriver.status}</p>
@@ -623,7 +623,7 @@ export default function AdminUsersPage() {
                   {detail.enterprise && (
                     <section className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                       <div className="flex items-center justify-between">
-                        <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                        <p className="text-slate-500 text-xs font-bold flex items-center gap-2">
                           <Buildings size={16} className="text-blue-500" /> Hồ sơ doanh nghiệp
                         </p>
                         <KycBadge status={detail.enterprise.verifyStatus} />
@@ -646,7 +646,7 @@ export default function AdminUsersPage() {
                   {detail.driver && (
                     <section className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                       <div className="flex items-center justify-between">
-                        <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                        <p className="text-slate-500 text-xs font-bold flex items-center gap-2">
                           <Truck size={16} className="text-blue-500" /> Hồ sơ tài xế
                         </p>
                         <KycBadge status={detail.driver.verifyStatus} />
@@ -676,7 +676,7 @@ export default function AdminUsersPage() {
 
                   {/* Lịch sử khoá */}
                   <section className="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                    <p className="text-slate-500 text-xs font-bold flex items-center gap-2">
                       <ClockCounterClockwise size={16} className="text-blue-500" /> Lịch sử khoá / mở khoá
                     </p>
                     {detail.lockHistory.length === 0 ? (

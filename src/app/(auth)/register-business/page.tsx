@@ -334,7 +334,7 @@ export default function RegisterBusinessPage() {
                   </div>
                 )}
 
-                <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isVerifyingCode}>
+                <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition" disabled={isVerifyingCode}>
                   {isVerifyingCode ? t('verifying') : t('verifyAndContinue')}
                 </Button>
 
@@ -409,7 +409,7 @@ export default function RegisterBusinessPage() {
                     {errors.apiError}
                   </div>
                 )}
-                <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isCheckingExists || isSendingCode}>
+                <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition" disabled={isCheckingExists || isSendingCode}>
                   {isCheckingExists ? t('checking') : isSendingCode ? t('sendingCode') : isPhoneVerified ? (
                     <>{t('continue')} <span className="ml-2">→</span></>
                   ) : t('sendCode')}
@@ -526,7 +526,7 @@ export default function RegisterBusinessPage() {
                   })}
                 </div>
 
-                <Button type="submit" variant="primary" fullWidth className="mt-1 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isLoading}>
+                <Button type="submit" variant="primary" fullWidth className="mt-1 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition" disabled={isLoading}>
                   {isLoading ? t('submitting') : t('submit')}
                 </Button>
               </form>
@@ -548,7 +548,7 @@ export default function RegisterBusinessPage() {
                   })}
                 </p>
 
-                <Button onClick={() => router.push('/dashboard')} variant="primary" fullWidth className="py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all">
+                <Button onClick={() => router.push('/dashboard')} variant="primary" fullWidth className="py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition">
                   {t('success.goToDashboard')}
                 </Button>
               </div>

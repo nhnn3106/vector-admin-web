@@ -444,7 +444,7 @@ export default function DispatchBoardPage() {
         setDispatchFailures(result.failures || []);
         toast(
           `Có ${result.unassignedOrderIds.length} đơn hàng chưa thể xếp do vượt tải trọng hoặc thiếu xe.`,
-          { icon: '⚠️', duration: 6000 },
+          { icon: <WarningCircle size={20} weight="fill" className="text-amber-500" />, duration: 6000 },
         );
       } else {
         setUnassignedOrdersList([]);
@@ -634,7 +634,7 @@ export default function DispatchBoardPage() {
       {/* Left Panel — dashboard-style fixed width */}
       <div className="w-full md:w-[340px] flex-1 md:flex-none min-h-0 flex-shrink-0 flex flex-col md:h-full bg-surface-paper border-b md:border-b-0 md:border-r border-border-strong/60 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
         {/* Navy header block, matching /dashboard */}
-        <div className="bg-[#00264d] text-white p-6 rounded-br-3xl flex-shrink-0">
+        <div className="bg-brand-navy text-white p-6 rounded-br-3xl flex-shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h1 className="text-xl font-bold flex items-center gap-2">
@@ -677,10 +677,10 @@ export default function DispatchBoardPage() {
               type="button"
               onClick={handleAutoDispatch}
               disabled={agentMockReadOnly || isAutoDispatching || isOrdersLoading || pendingOrders.length === 0}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all shadow-md ${
+              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition shadow-md ${
                 isAutoDispatching || pendingOrders.length === 0
                   ? 'bg-white/10 text-white/40 cursor-not-allowed border border-white/10'
-                  : 'bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white border border-blue-400/30 active:scale-[0.98]'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white border border-transparent active:scale-[0.98]'
               }`}
             >
               {isAutoDispatching ? (
@@ -730,7 +730,7 @@ export default function DispatchBoardPage() {
         <div className="flex items-center border-b border-border-strong/40 px-4 pt-3 gap-2 flex-shrink-0">
           <button
             onClick={() => setActiveTab('manifests')}
-            className={`pb-3 px-3 text-xs font-bold transition-all relative ${
+            className={`pb-3 px-3 text-xs font-bold transition relative ${
               activeTab === 'manifests' ? 'text-primary-blue' : 'text-slate-muted hover:text-slate-body'
             }`}
           >
@@ -741,7 +741,7 @@ export default function DispatchBoardPage() {
           </button>
           <button
             onClick={() => setActiveTab('orders')}
-            className={`pb-3 px-3 text-xs font-bold transition-all relative ${
+            className={`pb-3 px-3 text-xs font-bold transition relative ${
               activeTab === 'orders' ? 'text-primary-blue' : 'text-slate-muted hover:text-slate-body'
             }`}
           >
@@ -752,7 +752,7 @@ export default function DispatchBoardPage() {
           </button>
           <button
             onClick={() => setActiveTab('fleet')}
-            className={`pb-3 px-3 text-xs font-bold transition-all relative ${
+            className={`pb-3 px-3 text-xs font-bold transition relative ${
               activeTab === 'fleet' ? 'text-primary-blue' : 'text-slate-muted hover:text-slate-body'
             }`}
           >
@@ -816,7 +816,7 @@ export default function DispatchBoardPage() {
                         {({ isOver }) => (
                       <div
                         onClick={() => setSelectedManifestId(manifest.id)}
-                        className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
+                        className={`p-3.5 rounded-xl border transition cursor-pointer ${
                           isOver
                             ? 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-400/40'
                             : isSelected
@@ -874,7 +874,7 @@ export default function DispatchBoardPage() {
                           </div>
                           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full"
+                              className="h-full bg-blue-600 rounded-full"
                               style={{ width: `${Math.min(100, manifest.weightUtilizationPercent || 0)}%` }}
                             />
                           </div>
@@ -924,7 +924,7 @@ export default function DispatchBoardPage() {
                     const failure = dispatchFailures.find(f => f.orderId === order.id);
                     return (
                     <div key={order.id} className="rounded-xl border border-slate-200/70 bg-white">
-                      <Draggable id={`order:${order.id}`} data={{ kind: 'order', order }} className="p-3.5 text-xs space-y-2 transition-all hover:shadow-md rounded-t-xl">
+                      <Draggable id={`order:${order.id}`} data={{ kind: 'order', order }} className="p-3.5 text-xs space-y-2 transition hover:shadow-md rounded-t-xl">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-800 flex items-center gap-1">
                             <DotsSixVertical size={14} className="text-slate-300" />
@@ -977,7 +977,7 @@ export default function DispatchBoardPage() {
                                   key={unit.id}
                                   id={`unit:${order.id}:${unit.id}`}
                                   data={{ kind: 'unit', order, unitId: unit.id }}
-                                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50 text-[10px] text-slate-600 transition-all"
+                                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50 text-[10px] text-slate-600 transition"
                                 >
                                   <DotsSixVertical size={11} className="text-slate-300 flex-shrink-0" />
                                   <Cube size={11} className="text-blue-500 flex-shrink-0" />
@@ -1016,7 +1016,7 @@ export default function DispatchBoardPage() {
                           const showRed = !!fit && !fit.fits;
                           return (
                       <div
-                        className={`p-3.5 rounded-xl border text-xs space-y-1.5 transition-all ${
+                        className={`p-3.5 rounded-xl border text-xs space-y-1.5 transition ${
                           showRed
                             ? 'border-red-400 bg-red-50/80 ring-2 ring-red-400/40'
                             : isOver
@@ -1084,11 +1084,11 @@ export default function DispatchBoardPage() {
                               <p className="text-slate-500">Đang tách 1 kiện khỏi đơn {draggedItem.order.orderCode}.</p>
                             )}
                             {!fit.hasDriver ? (
-                              <p className="font-bold">⚠ Xe chưa có tài xế được gán.</p>
+                              <p className="font-bold">Xe chưa có tài xế được gán.</p>
                             ) : !fit.isActive ? (
-                              <p className="font-bold">⚠ Xe không ở trạng thái hoạt động.</p>
+                              <p className="font-bold">Xe không ở trạng thái hoạt động.</p>
                             ) : !fit.capacityDeclared ? (
-                              <p className="font-bold">⚠ Xe chưa khai báo đủ tải trọng/kích thước thùng.</p>
+                              <p className="font-bold">Xe chưa khai báo đủ tải trọng/kích thước thùng.</p>
                             ) : showRed ? (
                               <p className="font-bold">✗ Không đủ chỗ chứa kiện hàng này.</p>
                             ) : (
@@ -1145,7 +1145,7 @@ export default function DispatchBoardPage() {
               <button
                 type="button"
                 onClick={() => setRouteDetailsOpen((open) => !open)}
-                className="px-3 py-1.5 rounded-lg bg-[#00264d] text-[11px] font-semibold text-white hover:bg-[#003b76] transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-brand-navy text-[11px] font-semibold text-white hover:bg-brand-navy-hover transition-colors"
               >
                 Lộ trình
               </button>
@@ -1160,7 +1160,7 @@ export default function DispatchBoardPage() {
                 onClick={() => setMapStyle(mapStyle === 'streets' ? 'satellite' : 'streets')}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >
-                {mapStyle === 'streets' ? '🛰️ Vệ tinh' : '🗺️ Đường phố'}
+                {mapStyle === 'streets' ? 'Vệ tinh' : 'Đường phố'}
               </button>
             </div>
           </div>
@@ -1198,7 +1198,7 @@ export default function DispatchBoardPage() {
                       key={order.id}
                       id={`redispatch:${order.id}`}
                       data={{ kind: 'order', order }}
-                      className={`p-2.5 rounded-xl border text-[11px] bg-white transition-all hover:shadow-md hover:-translate-y-0.5 ${
+                      className={`p-2.5 rounded-xl border text-[11px] bg-white transition hover:shadow-md hover:-translate-y-0.5 ${
                         order.status === 'CANCELED' ? 'border-red-200' : 'border-orange-200'
                       }`}
                     >
@@ -1278,7 +1278,7 @@ export default function DispatchBoardPage() {
                 {/* Central Depot Marker */}
                 <Marker longitude={106.6881} latitude={10.8225} anchor="center">
                   <div className="w-8 h-8 rounded-full bg-slate-900 border-2 border-white text-white flex items-center justify-center shadow-lg text-xs" title="Kho Xuất Phát (Depot)">
-                    🏢
+                    <Buildings size={16} weight="fill" aria-hidden="true" />
                   </div>
                 </Marker>
 
@@ -1300,8 +1300,8 @@ export default function DispatchBoardPage() {
                       <div
                         className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-md border-2 border-white cursor-pointer transition-transform hover:scale-125 ${
                           isPickup
-                            ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 ring-2 ring-emerald-400/40'
-                            : 'bg-gradient-to-tr from-orange-500 to-amber-500 ring-2 ring-orange-400/40'
+                            ? 'bg-emerald-600 ring-2 ring-emerald-400/40'
+                            : 'bg-orange-500 ring-2 ring-orange-400/40'
                         }`}
                         title={`${stop.sequenceOrder}. [${stop.stopType}] ${stop.address || ''}`}
                       >
@@ -1401,7 +1401,7 @@ export default function DispatchBoardPage() {
                             popupInfo.stopType === 'PICKUP' ? 'bg-emerald-600' : 'bg-orange-500'
                           }`}
                         >
-                          {popupInfo.stopType === 'PICKUP' ? '📦 Lấy Hàng' : '🏠 Giao Hàng'}
+                          {popupInfo.stopType === 'PICKUP' ? 'Lấy hàng' : 'Giao hàng'}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-600 leading-tight">
@@ -1456,7 +1456,7 @@ export default function DispatchBoardPage() {
                               setPopupInfo(stop);
                             }
                           }}
-                          className="flex-shrink-0 w-64 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition-all cursor-pointer text-xs group relative"
+                          className="flex-shrink-0 w-64 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition cursor-pointer text-xs group relative"
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span

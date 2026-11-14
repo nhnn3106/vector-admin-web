@@ -81,7 +81,7 @@ export function EnterpriseAddressCard({ enterprise }: EnterpriseAddressCardProps
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">Hồ sơ doanh nghiệp</p>
+            <p className="text-xs font-semibold text-slate-muted">Hồ sơ doanh nghiệp</p>
             <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full border ${verifyMeta.className}`}>
               <VerifyIcon size={13} />
               {verifyMeta.label}

@@ -2,13 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from '@phosphor-icons/react';
+import { ArrowLeft, Info } from '@phosphor-icons/react';
 
 export default function DeprecatedTasksPage() {
   return (
     <div className="max-w-xl mx-auto py-20 text-center space-y-6">
       <div className="w-16 h-16 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center mx-auto text-2xl font-bold">
-        ℹ️
+        <Info size={28} weight="bold" aria-hidden="true" />
       </div>
       <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
         Module Đã Chuyển Tới Dispatcher Service

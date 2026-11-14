@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Eye, Lightning, Pause, PencilSimple, Play, Prohibit, StopCircle, Trash } from '@phosphor-icons/react';
+import { ArrowLeft, Eye, Lightning, Pause, PencilSimple, Play, Prohibit, StopCircle, Trash, WarningCircle } from '@phosphor-icons/react';
 import { AuthGuard } from '../../../../../components/auth/AuthGuard';
 import { ConfirmModal, type ConfirmTone } from '../../../../../components/ui/ConfirmModal';
 import MonthlyLoyaltyFormModal from '../../../../../components/promotions/MonthlyLoyaltyFormModal';
@@ -52,7 +52,7 @@ type ConfirmRequest = {
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-xs font-semibold text-slate-500">{label}</div>
       <div className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{value}</div>
       {sub && <div className="mt-0.5 text-xs text-slate-500">{sub}</div>}
     </div>
@@ -122,7 +122,7 @@ function PromotionDetail() {
     try {
       const result = await grantPromotion(id);
       toast.success(`Đã phát ${result.issued} voucher cho ${result.eligibleEnterprises} doanh nghiệp đủ điều kiện.`);
-      if (result.stoppedByQuotaOrBudget) toast('Đã dừng vì hết tổng số voucher hoặc ngân sách.', { icon: '⚠️' });
+      if (result.stoppedByQuotaOrBudget) toast('Đã dừng vì hết tổng số voucher hoặc ngân sách.', { icon: <WarningCircle size={20} weight="fill" className="text-amber-500" /> });
       await load();
     } catch (error) {
       toast.error(errorText(error, 'Không phát được voucher.'));
@@ -293,19 +293,19 @@ function PromotionDetail() {
       </div>
 
       <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 text-sm dark:border-slate-800 dark:bg-slate-900 md:grid-cols-2">
-        <div><div className="text-xs font-semibold uppercase text-slate-500">Điều kiện nhận</div><div className="mt-1">{conditionSummary(campaign)}</div>
+        <div><div className="text-xs font-semibold text-slate-500">Điều kiện nhận</div><div className="mt-1">{conditionSummary(campaign)}</div>
           {campaign.minCountedBaseFee > 0 && <div className="mt-1 text-xs text-slate-500">Chỉ tính đơn có cước gốc từ {formatVnd(campaign.minCountedBaseFee)}</div>}
         </div>
-        <div><div className="text-xs font-semibold uppercase text-slate-500">Phần thưởng</div><div className="mt-1">{discountSummary(campaign)}</div>
+        <div><div className="text-xs font-semibold text-slate-500">Phần thưởng</div><div className="mt-1">{discountSummary(campaign)}</div>
           <div className="mt-1 text-xs text-slate-500">
             {campaign.minOrderBaseFee > 0 && `Đơn có cước gốc từ ${formatVnd(campaign.minOrderBaseFee)} · `}
             {campaign.serviceTypes.length ? `Dịch vụ: ${campaign.serviceTypes.map((s) => SERVICE_LABELS[s] ?? s).join(', ')}` : 'Mọi dịch vụ'}
           </div>
         </div>
-        <div><div className="text-xs font-semibold uppercase text-slate-500">Thời gian</div>
+        <div><div className="text-xs font-semibold text-slate-500">Thời gian</div>
           <div className="mt-1">{formatDateTime(campaign.startsAt)} → {campaign.endsAt ? formatDateTime(campaign.endsAt) : 'không thời hạn'}</div>
         </div>
-        <div><div className="text-xs font-semibold uppercase text-slate-500">Hạn dùng voucher</div>
+        <div><div className="text-xs font-semibold text-slate-500">Hạn dùng voucher</div>
           <div className="mt-1">{campaign.voucherValidDays} ngày kể từ lúc phát
             {campaign.voucherExpiresAt && `, chậm nhất ${formatDateTime(campaign.voucherExpiresAt)}`}</div>
         </div>
@@ -315,7 +315,7 @@ function PromotionDetail() {
         <h2 className="border-b border-slate-200 px-5 py-3 text-sm font-bold dark:border-slate-800">Voucher đã phát ({vouchers.length})</h2>
         <div className="overflow-x-auto">
           <table className="w-full whitespace-nowrap text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:bg-slate-800/50 dark:text-slate-400">
+            <thead className="bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-800/50 dark:text-slate-400">
               <tr>
                 <th className="px-5 py-3">Mã voucher</th>
                 <th className="px-5 py-3">Doanh nghiệp</th>

@@ -291,7 +291,7 @@ export default function OrderHistoryPage() {
               onChange={(event) => setKeywordInput(event.target.value)}
               placeholder="Mã đơn, người nhận, SĐT, địa chỉ..."
               aria-label="Tìm đơn hàng"
-              className="pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all w-full md:w-72"
+              className="pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition w-full md:w-72"
             />
           </div>
           <button
@@ -317,7 +317,7 @@ export default function OrderHistoryPage() {
         {showFilters && (
           <div className="bg-surface-main rounded-2xl border border-border-strong/50 shadow-sm p-4 flex flex-col gap-4 lg:flex-row lg:items-end">
             <div className="flex-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted mb-2">Trạng thái</p>
+              <p className="text-xs font-semibold text-slate-muted mb-2">Trạng thái</p>
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(STATUS_GROUPS) as StatusGroupKey[]).map((key) => (
                   <button
@@ -337,7 +337,7 @@ export default function OrderHistoryPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-muted">
+              <label className="text-xs font-semibold text-slate-muted">
                 Từ ngày
                 <input
                   type="date"
@@ -347,7 +347,7 @@ export default function OrderHistoryPage() {
                   className="mt-2 block rounded-xl border border-border-strong px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                 />
               </label>
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-muted">
+              <label className="text-xs font-semibold text-slate-muted">
                 Đến ngày
                 <input
                   type="date"
@@ -375,13 +375,13 @@ export default function OrderHistoryPage() {
             <table className="w-full text-left border-collapse min-w-[950px]">
               <thead>
                 <tr className="border-b border-border-strong/50 bg-slate-50/50">
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Mã Đơn</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Ngày Tạo</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Tuyến Đường</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Cước Phí</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Trạng Thái</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Tài xế nhận đơn</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider text-right">Thao Tác</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Mã Đơn</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Ngày Tạo</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Tuyến Đường</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Cước Phí</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Trạng Thái</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Tài xế nhận đơn</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted text-right">Thao Tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-strong/50">
@@ -621,7 +621,7 @@ export default function OrderHistoryPage() {
                   {/* Pickup */}
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-blue-500 shadow-sm" />
-                    <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Điểm lấy hàng</p>
+                    <p className="text-xs font-semibold text-blue-600 mb-1">Điểm lấy hàng</p>
                     {selectedOrder.contact?.senderLabel && (
                       <p className="font-bold text-slate-heading">{selectedOrder.contact.senderLabel}</p>
                     )}
@@ -632,7 +632,7 @@ export default function OrderHistoryPage() {
                   {/* Dropoff */}
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-orange-500 shadow-sm" />
-                    <p className="text-xs font-semibold text-orange-600 uppercase tracking-wider mb-1">Điểm giao hàng</p>
+                    <p className="text-xs font-semibold text-orange-600 mb-1">Điểm giao hàng</p>
                     {selectedOrder.contact?.receiverLabel && (
                       <p className="font-bold text-slate-heading">{selectedOrder.contact.receiverLabel}</p>
                     )}
@@ -749,7 +749,7 @@ export default function OrderHistoryPage() {
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-600">Đánh giá tài xế</p>
+                <p className="text-xs font-semibold text-amber-700">Đánh giá tài xế</p>
                 <h2 id="rating-dialog-title" className="mt-2 text-lg font-bold tracking-tight text-slate-900">
                   Đơn {ratingTarget.orderCode}
                 </h2>

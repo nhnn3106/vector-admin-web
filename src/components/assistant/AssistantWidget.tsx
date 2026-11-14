@@ -319,7 +319,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
           }`}
         >
           {/* Header */}
-          <header className="flex items-center gap-3 bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-white">
+          <header className="flex items-center gap-3 bg-brand-navy px-4 py-3 text-white">
             {view === 'history' ? (
               <button
                 type="button"
@@ -433,7 +433,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                 ) : messages.length === 0 ? (
                   <div className="flex min-h-full flex-col justify-end gap-4">
                     <div>
-                      <p className="text-base font-semibold">Xin chào 👋</p>
+                      <p className="text-base font-semibold">Xin chào</p>
                       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                         Tôi có thể tra cứu dữ liệu thật trên hệ thống và hướng dẫn bạn thao tác. Thử hỏi:
                       </p>
@@ -647,7 +647,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
         aria-label={isOpen ? 'Đóng trợ lý AI' : 'Mở trợ lý AI'}
         aria-expanded={isOpen}
         title="Trợ lý AI"
-        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[60] flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30 transition-transform hover:scale-105 active:scale-95"
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[60] flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-slate-900/20 transition-[background-color,transform] hover:bg-blue-700 active:scale-95"
       >
         {isOpen ? <X size={24} /> : <Sparkles size={24} />}
       </button>

@@ -188,7 +188,7 @@ function StatCard({
       <div
         className={`absolute -right-4 -bottom-4 w-20 h-20 rounded-full opacity-10 group-hover:scale-150 transition-transform duration-500 ${accentClass}`}
       />
-      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
         {title}
       </p>
       <div className="flex items-end justify-between mt-2">
@@ -314,7 +314,7 @@ function FinanceContent() {
                 placeholder="Tìm ID, số bằng lái..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-8 py-1.5 bg-white dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 rounded-lg text-xs outline-none focus:ring-2 focus:ring-violet-500/40 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 transition-all"
+                className="w-full pl-8 pr-8 py-1.5 bg-white dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500/40 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 transition"
               />
               {searchQuery && (
                 <button
@@ -341,13 +341,13 @@ function FinanceContent() {
                   <div
                     key={driver.id}
                     onClick={() => setSelectedDriverId(driver.id)}
-                    className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 ${
+                    className={`p-3 rounded-xl border transition cursor-pointer flex items-center gap-3 ${
                       isSelected
-                        ? 'bg-violet-50/70 dark:bg-violet-950/30 border-violet-400/80 ring-1 ring-violet-400/30 shadow-sm'
-                        : 'bg-white dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60 hover:border-violet-300 dark:hover:border-violet-700/60'
+                        ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-400/80 ring-1 ring-blue-400/30 shadow-sm'
+                        : 'bg-white dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60 hover:border-blue-300 dark:hover:border-blue-700/60'
                     }`}
                   >
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800 flex items-center justify-center font-black text-slate-500 dark:text-slate-300 flex-shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-slate-500 dark:text-slate-300 flex-shrink-0">
                       <Truck size={18} weight="duotone" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -368,7 +368,7 @@ function FinanceContent() {
                       >
                         {driver.status}
                       </span>
-                      {isSelected && <CaretRight size={12} className="text-violet-500" />}
+                      {isSelected && <CaretRight size={12} className="text-blue-500" />}
                     </div>
                   </div>
                 );
@@ -409,7 +409,7 @@ function FinanceContent() {
 
               {/* Driver info strip */}
               <div className="flex items-center gap-3 px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-xl shadow-sm flex-shrink-0">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white flex-shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white flex-shrink-0">
                   <Truck size={16} weight="duotone" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -424,10 +424,10 @@ function FinanceContent() {
 
               {/* Lịch sử giao dịch */}
               <div className="flex-1 min-h-0 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl shadow-sm flex flex-col overflow-hidden">
-                <div className="flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800/80 px-4 py-2.5 flex-shrink-0 bg-slate-50/60 dark:bg-slate-900/60 text-xs font-semibold text-violet-600 dark:text-violet-400">
+                <div className="flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800/80 px-4 py-2.5 flex-shrink-0 bg-slate-50/60 dark:bg-slate-900/60 text-xs font-semibold text-blue-600 dark:text-blue-400">
                   <Receipt size={13} weight="bold" />
                   Lịch Sử GD
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300">
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
                     {transactions.length}
                   </span>
                 </div>

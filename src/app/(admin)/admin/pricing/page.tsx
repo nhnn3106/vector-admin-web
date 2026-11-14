@@ -709,7 +709,7 @@ export default function PricingAdminPage() {
               </button>
               <button
                 onClick={startEditing}
-                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/10"
+                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10"
               >
                 <PencilSimple size={16} weight="bold" /> Sửa
               </button>
@@ -726,7 +726,7 @@ export default function PricingAdminPage() {
                 onClick={() => openSchedule('save')}
                 disabled={!canSave}
                 title={changes.length === 0 ? 'Chưa sửa mục nào so với bảng giá đang áp dụng' : undefined}
-                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <CheckCircle size={16} weight="bold" /> Xác nhận sửa
               </button>
@@ -1032,7 +1032,7 @@ export default function PricingAdminPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="text-slate-400 uppercase tracking-wider">
+                <thead className="text-slate-400">
                   <tr className="border-b border-slate-200 dark:border-slate-800">
                     <th className="py-2 pr-2">Tình huống</th>
                     <th className="py-2 px-2 text-right">Hiện tại</th>
@@ -1092,7 +1092,7 @@ export default function PricingAdminPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+              <thead className="text-slate-400 bg-slate-50/50 dark:bg-slate-950/40">
                 <tr>
                   <th className="px-5 py-3">Thời gian</th>
                   <th className="px-5 py-3">Người sửa</th>

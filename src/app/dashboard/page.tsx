@@ -147,7 +147,7 @@ const ActiveOrdersStrip = ({
 }) => (
   <div className="border-b border-border-strong/50 bg-white px-4 py-3">
     <div className="mb-2 flex items-center justify-between">
-      <p className="text-xs font-bold uppercase tracking-wider text-slate-muted">Đơn đang theo dõi</p>
+      <p className="text-xs font-bold text-slate-muted">Đơn đang theo dõi</p>
       <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">{orders.length}</span>
     </div>
     <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
@@ -161,7 +161,7 @@ const ActiveOrdersStrip = ({
             key={order.id}
             type="button"
             onClick={() => onSelectOrder(order)}
-            className={`min-w-[168px] rounded-xl border px-3 py-2 text-left transition-all duration-200 active:scale-[0.98] ${
+            className={`min-w-[168px] rounded-xl border px-3 py-2 text-left transition duration-200 active:scale-[0.98] ${
               isSelected
                 ? 'border-primary-500 bg-primary-50 shadow-sm'
                 : 'border-border-strong/60 bg-slate-50 hover:border-primary-300 hover:bg-white'
@@ -1309,7 +1309,7 @@ export default function DashboardPage() {
           ) : (
           <>
             {/* Header */}
-            <div className="bg-[#00264d] text-white p-6 rounded-br-3xl">
+            <div className="bg-brand-navy text-white p-6 rounded-br-3xl">
               <h1 className="text-xl font-bold">Giao hàng xe tải</h1>
             </div>
 
@@ -1543,7 +1543,7 @@ export default function DashboardPage() {
                                 >
                                   <div className="space-y-0.5">
                                     {voucher.campaignName && (
-                                      <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-blue">{voucher.campaignName}</p>
+                                      <p className="text-[11px] font-semibold text-primary-blue">{voucher.campaignName}</p>
                                     )}
                                     <div className="flex items-center gap-2">
                                       <span className="font-bold text-slate-heading font-mono text-sm">{voucher.code}</span>
@@ -1598,7 +1598,7 @@ export default function DashboardPage() {
               {routeInfo && (
                 <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 flex justify-between items-center animate-in fade-in slide-in-from-bottom-2 duration-500">
                    <div>
-                      <p className="text-xs text-blue-600 font-medium uppercase tracking-wider mb-1">Đường đi nhanh nhất</p>
+                      <p className="text-xs text-blue-600 font-medium mb-1">Đường đi nhanh nhất</p>
                       <p className="text-xl font-bold text-slate-heading">{Math.round(activeOrder ? routeInfo.duration / 60 : (pricingQuote?.durationMinutes ?? routeInfo.duration / 60))} phút</p>
                    </div>
                    <div className="text-right">
@@ -1725,7 +1725,7 @@ export default function DashboardPage() {
                    disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote || walletShortfall > 0 || !isEnterpriseApproved}
                    className={`w-full py-3.5 rounded-xl font-bold text-white transition-colors shadow-lg flex items-center justify-center gap-2 ${
                    pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading && walletShortfall <= 0 && isEnterpriseApproved
-                    ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30'
+                    ? 'bg-primary-blue hover:bg-blue-700 shadow-slate-900/10'
                     : 'bg-gray-300 cursor-not-allowed shadow-none'
                  }`}>
                     {isSubmitting ? (
@@ -1800,7 +1800,7 @@ export default function DashboardPage() {
                 <Marker key={location.driverId} longitude={location.lng} latitude={location.lat} anchor="bottom">
                   <div
                     title={isStale ? 'Vị trí gần nhất — đang chờ tài xế có mạng trở lại' : 'Vị trí tài xế theo thời gian thực'}
-                    className={`relative cursor-pointer rounded-full border-2 border-white p-2 text-white shadow-lg transition-all duration-300 hover:scale-110 ${
+                    className={`relative cursor-pointer rounded-full border-2 border-white p-2 text-white shadow-lg transition duration-300 hover:scale-110 ${
                       isStale ? 'bg-slate-500' : 'bg-blue-500'
                     }`}
                   >
@@ -1820,7 +1820,7 @@ export default function DashboardPage() {
                     : driver.status === 'busy'
                       ? 'bg-orange-500'
                       : 'bg-slate-500'
-                } text-white relative group cursor-pointer transition-all duration-300 hover:scale-110 hover:-translate-y-1 border-2 border-white`}>
+                } text-white relative group cursor-pointer transition duration-300 hover:scale-110 hover:-translate-y-1 border-2 border-white`}>
                   <Truck size={14} strokeWidth={2.5} />
                   {/* Pulse effect for active drivers */}
                   {driver.status === 'active' && (

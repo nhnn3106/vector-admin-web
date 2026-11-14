@@ -82,7 +82,7 @@ export default function AdminOverview() {
         {/* Vehicles KPI */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 flex items-center justify-between shadow-sm">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-semibold text-slate-400">
               Đội Xe Tải Khả Dụng
             </span>
             <div className="text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 mt-2">
@@ -100,7 +100,7 @@ export default function AdminOverview() {
         {/* Payload KPI */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 flex items-center justify-between shadow-sm">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-semibold text-slate-400">
               Tổng Tải Trọng Đội Xe
             </span>
             <div className="text-2xl font-bold font-mono text-blue-600 dark:text-blue-400 mt-2">
@@ -118,7 +118,7 @@ export default function AdminOverview() {
         {/* Drivers KPI */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 flex items-center justify-between shadow-sm">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-semibold text-slate-400">
               Tài Xế Sẵn Sàng
             </span>
             <div className="text-2xl font-bold font-mono text-slate-800 dark:text-slate-100 mt-2">
@@ -141,7 +141,7 @@ export default function AdminOverview() {
         {/* Incidents KPI */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 flex items-center justify-between shadow-sm">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-semibold text-slate-400">
               Tai Nạn Cần Xử Lý
             </span>
             <div className="text-2xl font-bold font-mono text-rose-500 mt-2">

@@ -73,7 +73,7 @@ export function MapAddressPicker({ center, onPick, height = 220 }: MapAddressPic
         mapboxAccessToken={MAPBOX_TOKEN}
         style={{ width: '100%', height: '100%' }}
       >
-        {center && <Marker longitude={center[0]} latitude={center[1]} color="#0056d2" />}
+        {center && <Marker longitude={center[0]} latitude={center[1]} color="#0072be" /* --color-blue-600 */ />}
       </Map>
       {isResolving && (
         <div className="absolute inset-0 bg-white/70 flex items-center justify-center text-xs text-slate-body">

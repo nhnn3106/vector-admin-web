@@ -238,7 +238,7 @@ export function SavedAddressBookCard() {
             <MapPinned size={18} className="text-slate-body" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">Sổ địa chỉ</p>
+            <p className="text-xs font-semibold text-slate-muted">Sổ địa chỉ</p>
             <p className="text-sm text-slate-heading mt-0.5">Lưu địa chỉ hay dùng để chọn nhanh khi tạo đơn</p>
             <p className="text-xs text-slate-muted mt-0.5">
               Địa chỉ được đánh dấu <span className="font-semibold text-amber-600">Mặc định</span> sẽ tự điền vào điểm lấy hàng khi tạo đơn.

@@ -98,7 +98,7 @@ export default function DriversPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
                   <th className="px-6 py-4">Tài Xế</th>
                   <th className="px-6 py-4">Hạng · Đánh Giá</th>
                   <th className="px-6 py-4">Số Bằng Lái</th>
@@ -285,7 +285,7 @@ export default function DriversPage() {
                 <div className="space-y-6 text-xs">
                   {/* DRIVER SECTION */}
                   <div className="space-y-3">
-                    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Thông Tin Tài Xế</p>
+                    <p className="text-slate-500 text-xs font-bold">Thông Tin Tài Xế</p>
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
                       <span className="text-slate-400 font-semibold">TÀI KHOẢN IAM LINK:</span>
                       <p className="font-mono text-slate-800 dark:text-slate-200 font-bold">
@@ -343,7 +343,7 @@ export default function DriversPage() {
 
                   {/* VEHICLE SECTION */}
                   <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                    <p className="text-slate-500 text-xs font-bold flex items-center gap-2">
                       <Car size={16} className="text-blue-500" />
                       Thông Tin Xe
                     </p>
@@ -440,7 +440,7 @@ export default function DriversPage() {
                   <div className="pt-2">
                     <button
                       onClick={() => router.push(`/admin/finance?driverId=${selectedDriver.id}`)}
-                      className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white font-bold shadow-md shadow-violet-500/20 transition-all active:scale-[0.98]"
+                      className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm transition-colors active:scale-[0.98]"
                     >
                       <Wallet size={18} weight="fill" />
                       Xem Ví & Thanh Toán Tài Xế

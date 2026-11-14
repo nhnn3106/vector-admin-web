@@ -153,7 +153,7 @@ export default function LoginPage() {
                 </div>
               )}
 
-              <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isLoading}>
+              <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition" disabled={isLoading}>
                 {isLoading ? t('submitting') : t('submit')}
               </Button>
             </form>

@@ -29,7 +29,7 @@ export function MembershipTierCard() {
   if (error) {
     return (
       <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">Hạng thành viên</p>
+        <p className="text-xs font-semibold text-slate-muted">Hạng thành viên</p>
         <p className="mt-2 text-sm text-red-600">{error}</p>
       </div>
     );
@@ -58,7 +58,7 @@ export function MembershipTierCard() {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">Hạng thành viên</p>
+            <p className="text-xs font-semibold text-slate-muted">Hạng thành viên</p>
             <span className={`inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full border ${style.badge}`}>
               {tier.tierLabel}
             </span>
@@ -76,7 +76,7 @@ export function MembershipTierCard() {
 
       <div className="mt-4">
         <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-          <div className={`h-full rounded-full transition-all duration-500 ${style.accent}`} style={{ width: `${progress}%` }} />
+          <div className={`h-full rounded-full transition duration-500 ${style.accent}`} style={{ width: `${progress}%` }} />
         </div>
         <p className="mt-2 text-xs text-slate-muted">
           {next

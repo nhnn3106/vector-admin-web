@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { X, Plus, Trash, Weight, Maximize, Scale, Package } from 'lucide-react';
+import { X, Plus, Trash, Weight, Maximize, Scale, Package, TriangleAlert } from 'lucide-react';
 
 type NumericField = 'weight' | 'quantity' | 'length' | 'width' | 'height' | 'declaredValue';
 
@@ -291,13 +291,13 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
         )}
         {initialCod !== undefined && initialCod > 0 && !hasErrors && declaredTotal < initialCod && (
           <p className="text-xs text-orange-700 font-medium mb-3 bg-orange-50 p-2.5 rounded-lg flex items-start gap-1.5 border border-orange-100">
-            <span className="text-sm leading-none mt-0.5">⚠️</span>
+            <TriangleAlert size={14} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
             Lưu ý: Tổng giá trị khai giá ({declaredTotal.toLocaleString('vi-VN')}đ) đang thấp hơn tiền thu hộ COD. Nếu xảy ra sự cố, hãng chỉ đền bù tối đa theo giá trị Khai giá.
           </p>
         )}
         <button
           onClick={handleSave}
-          className="w-full py-3.5 rounded-xl font-bold text-white bg-primary-blue hover:bg-blue-700 transition-colors shadow-md shadow-blue-500/20"
+          className="w-full py-3.5 rounded-xl font-bold text-white bg-primary-blue hover:bg-blue-700 transition-colors shadow-md shadow-slate-900/10"
         >
           Xác nhận thông tin đơn
         </button>

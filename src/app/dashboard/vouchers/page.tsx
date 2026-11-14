@@ -47,29 +47,29 @@ export default function VouchersPage() {
 
       {progress.length > 0 && <section className="mb-8" aria-labelledby="promotion-progress-title">
         <h2 id="promotion-progress-title" className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900">
-          <Target size={18} className="text-purple-600" />{t('vouchers.progress.title')}</h2>
+          <Target size={18} className="text-blue-600" />{t('vouchers.progress.title')}</h2>
         <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">{progress.map((p) => {
           // Thanh tiến độ tới voucher kế tiếp (lặp lại thì tính trong lượt hiện tại).
           const target = p.requiredOrders * (Math.min(p.vouchersReceived, p.maxVouchers - 1) + 1);
           const ratio = p.ordersToNextVoucher == null ? 1 : Math.min(1, p.completedOrders / target);
-          return <article key={p.campaignId} className="rounded-2xl border border-purple-100 bg-purple-50/40 p-5">
+          return <article key={p.campaignId} className="rounded-2xl border border-blue-100 bg-blue-50/40 p-5">
             <div className="flex items-start justify-between gap-3">
               <div><p className="font-bold text-slate-900">{p.name}</p>
                 {p.description && <p className="mt-1 text-sm text-slate-600">{p.description}</p>}</div>
-              <span className="shrink-0 rounded-full bg-purple-600 px-3 py-1 text-xs font-bold text-white">
+              <span className="shrink-0 rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white">
                 {discount({ discountType: p.discountType, discountRate: p.discountType === 'PERCENT' ? p.discountValue : null,
                   voucherAmount: p.discountType === 'PERCENT' ? p.maxDiscountAmount ?? 0 : p.discountValue })}
               </span>
             </div>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-purple-100" role="progressbar"
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-blue-100" role="progressbar"
               aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(p.completedOrders, target)}>
-              <div className="h-full rounded-full bg-purple-600 transition-all" style={{ width: `${ratio * 100}%` }} />
+              <div className="h-full rounded-full bg-blue-600 transition" style={{ width: `${ratio * 100}%` }} />
             </div>
             <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-600">
               <span>{t('vouchers.progress.count', { completed: p.completedOrders, required: target })}</span>
               {p.maxVouchers > 1 && <span>{t('vouchers.progress.received', { received: p.vouchersReceived, max: p.maxVouchers })}</span>}
             </div>
-            <p className="mt-2 text-sm font-semibold text-purple-700">{progressLine(p)}</p>
+            <p className="mt-2 text-sm font-semibold text-blue-700">{progressLine(p)}</p>
             {p.endsAt && <p className="mt-1 text-xs text-slate-500">{t('vouchers.progress.endsAt', { date: date(p.endsAt) })}</p>}
           </article>;
         })}</div>
@@ -77,7 +77,7 @@ export default function VouchersPage() {
 
       <div className="mb-6 flex flex-wrap gap-2">{statuses.map((item) => <button key={item}
         onClick={() => router.replace(`/dashboard/vouchers?status=${item}`)}
-        className={`rounded-full px-4 py-2 text-sm font-semibold ${status === item ? 'bg-purple-600 text-white' : 'bg-white text-slate-600 border'}`}>
+        className={`rounded-full px-4 py-2 text-sm font-semibold ${status === item ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 border'}`}>
         {t(tabKey(item))}</button>)}</div>
       {isLoading && <p className="text-slate-500">{t('vouchers.loading')}</p>}
       {isError && <p role="alert" className="text-red-600">{t('vouchers.loadError')}</p>}
@@ -85,9 +85,9 @@ export default function VouchersPage() {
       {/* Lưới tự chia cột theo bề rộng khung: 1 cột trên mobile, nhiều cột trên màn rộng. */}
       <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]">{data.map((voucher) => <article key={voucher.id} className="rounded-2xl border bg-white p-5 shadow-sm">
         <div className="flex items-start justify-between gap-3"><div>
-          {voucher.campaignName && <p className="text-xs font-semibold uppercase tracking-wide text-purple-600">{voucher.campaignName}</p>}
+          {voucher.campaignName && <p className="text-xs font-semibold text-blue-600">{voucher.campaignName}</p>}
           {/* <p className="font-mono font-bold text-slate-900">{voucher.code}</p> */}
-          <p className="mt-1 text-2xl font-bold text-purple-600">{discount(voucher)}</p></div>
+          <p className="mt-1 text-2xl font-bold text-blue-600">{discount(voucher)}</p></div>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-nowrap">{t(statusKey(voucher.status))}</span></div>
         <dl className="mt-5 space-y-2 text-sm text-slate-600">
           <div className="flex justify-between"><dt>{t('vouchers.minimumOrder')}</dt><dd>{money.format(voucher.minimumEligibleBaseShippingFee)}₫</dd></div>

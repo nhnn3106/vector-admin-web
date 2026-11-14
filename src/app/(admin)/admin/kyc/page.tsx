@@ -177,9 +177,9 @@ export default function KycApprovalsPage() {
       <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-4 overflow-x-auto">
         <button
           onClick={() => setActiveTab('ENTERPRISES')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all select-none whitespace-nowrap ${
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition select-none whitespace-nowrap ${
             activeTab === 'ENTERPRISES'
-              ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
+              ? 'bg-blue-500 text-white shadow-md shadow-slate-900/10'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
@@ -189,9 +189,9 @@ export default function KycApprovalsPage() {
 
         <button
           onClick={() => setActiveTab('DRIVERS')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all select-none whitespace-nowrap ${
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition select-none whitespace-nowrap ${
             activeTab === 'DRIVERS'
-              ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
+              ? 'bg-blue-500 text-white shadow-md shadow-slate-900/10'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
@@ -223,7 +223,7 @@ export default function KycApprovalsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
                   <th className="px-6 py-4">Tên Doanh Nghiệp</th>
                   <th className="px-6 py-4">Mã Số Thuế</th>
                   <th className="px-6 py-4">SĐT</th>
@@ -297,7 +297,7 @@ export default function KycApprovalsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
                   <th className="px-6 py-4">Tài Xế</th>
                   <th className="px-6 py-4">Số CMND/CCCD</th>
                   <th className="px-6 py-4">Số Bằng Lái</th>
@@ -522,7 +522,7 @@ export default function KycApprovalsPage() {
 
                   {/* SELF-DECLARED VEHICLE */}
                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4">
-                    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2 mb-3">
+                    <p className="text-slate-500 text-xs font-bold flex items-center gap-2 mb-3">
                       <Truck size={16} className="text-blue-500" />
                       Thông Tin Xe Tự Khai
                     </p>

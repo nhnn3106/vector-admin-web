@@ -164,7 +164,7 @@ export default function IncidentsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
                   <th className="px-6 py-4">Mã Sự Cố</th>
                   <th className="px-6 py-4">Loại</th>
                   <th className="px-6 py-4">Tài Xế Khai Báo</th>

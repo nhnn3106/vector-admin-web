@@ -193,7 +193,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
   return (
     <div className="flex flex-col h-full bg-surface-paper animate-in slide-in-from-left duration-300">
       {/* Header */}
-      <div className="bg-[#00264d] text-white p-6 pb-8 rounded-br-3xl relative">
+      <div className="bg-brand-navy text-white p-6 pb-8 rounded-br-3xl relative">
         <button 
           onClick={onBack}
           className="absolute top-4 left-4 p-2 hover:bg-white/10 rounded-full transition-colors flex items-center justify-center"
@@ -201,7 +201,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
           <ChevronLeft size={24} />
         </button>
         <div className="mt-6 text-center">
-          <p className="text-white/70 text-sm mb-1 uppercase tracking-wider font-medium">Mã Đơn Hàng</p>
+          <p className="text-white/70 text-sm mb-1 font-medium">Mã Đơn Hàng</p>
           <div className="flex items-center justify-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">{order.orderCode}</h1>
             <button className="p-1.5 hover:bg-white/20 rounded-lg transition-colors group relative" title="Copy mã đơn">
@@ -448,7 +448,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                    <div className="w-2 h-2 rounded-full bg-blue-600"></div>
                  </div>
                  <div className="flex-1">
-                   <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Điểm lấy hàng</p>
+                   <p className="text-xs font-semibold text-blue-600 mb-1">Điểm lấy hàng</p>
                    {contact.senderLabel && (
                      <p className="text-sm font-bold text-slate-heading">{contact.senderLabel}</p>
                    )}
@@ -462,7 +462,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                    <div className="w-2 h-2 rounded-full bg-orange-500"></div>
                  </div>
                  <div className="flex-1">
-                   <p className="text-xs font-semibold text-orange-500 uppercase tracking-wider mb-1">Điểm giao hàng</p>
+                   <p className="text-xs font-semibold text-orange-500 mb-1">Điểm giao hàng</p>
                    {contact.receiverLabel && (
                      <p className="text-sm font-bold text-slate-heading">{contact.receiverLabel}</p>
                    )}

@@ -115,7 +115,7 @@ function DriverRatingRow({
               type="button"
               onClick={handleSave}
               disabled={isSaving || stars < 1 || !dirty}
-              className="rounded-xl bg-primary-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl bg-primary-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSaving ? 'Đang lưu...' : existing ? 'Cập nhật' : 'Gửi đánh giá'}
             </button>

@@ -56,7 +56,7 @@ export function LocationEditorModal({
         className="w-full max-w-xl rounded-2xl border border-white/70 bg-white p-6 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.38)]"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-blue">{kicker}</p>
+        <p className="text-xs font-semibold text-primary-blue">{kicker}</p>
         <h2 id="assistant-location-editor-title" className="mt-2 text-lg font-bold tracking-tight text-slate-heading">
           {title}
         </h2>
