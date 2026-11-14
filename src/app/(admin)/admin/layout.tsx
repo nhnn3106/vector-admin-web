@@ -33,30 +33,47 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AssistantWidget } from '../../../components/assistant/AssistantWidget';
 import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
 import { CallProvider, useCall } from '../../../components/call/CallProvider';
+import { useTranslations } from 'next-intl';
+import { LocaleSwitcher } from '@/components/i18n/LocaleSwitcher';
 
 const ADMIN_ROLES = ['SUPER_ADMIN'];
 
+type NavKey =
+  | 'overview'
+  | 'revenue'
+  | 'dispatch'
+  | 'kyc'
+  | 'users'
+  | 'drivers'
+  | 'incidents'
+  | 'finance'
+  | 'withdrawals'
+  | 'promotions'
+  | 'pricing'
+  | 'account';
+
 type NavItem = {
   href: string;
-  label: string;
+  /** Khoá trong messages `adminShell.nav`. */
+  labelKey: NavKey;
   icon: React.ElementType;
   /** Chỉ hiện với các vai trò này (bỏ trống = mọi vai trò admin). */
   roles?: string[];
 };
 
 const navItems: NavItem[] = [
-  { href: '/admin', label: 'Tổng Quan Nguồn Lực', icon: GridFour },
-  { href: '/admin/revenue', label: 'Doanh Thu Nền Tảng', icon: ChartLineUp, roles: ['SUPER_ADMIN'] },
-  { href: '/admin/dispatch', label: 'Điều Phối Tuyến (Dispatch)', icon: Path },
-  { href: '/admin/kyc', label: 'Kiểm Duyệt KYC', icon: Shield },
-  { href: '/admin/users', label: 'Quản Lý Tài Khoản', icon: UsersThree },
-  { href: '/admin/drivers', label: 'Tài Xế & Đội Xe', icon: Car },
-  { href: '/admin/incidents', label: 'Va Chạm / Tai Nạn', icon: WarningOctagon },
-  { href: '/admin/finance', label: 'Ví & Đối Soát', icon: Wallet },
-  { href: '/admin/withdrawals', label: 'Duyệt Lệnh Rút', icon: ArrowUp },
-  { href: '/admin/promotions', label: 'Khuyến Mãi & Voucher', icon: Gift, roles: ['SUPER_ADMIN'] },
-  { href: '/admin/pricing', label: 'Bảng Giá Cước', icon: CurrencyCircleDollar },
-  { href: '/admin/account', label: 'Tài Khoản Của Tôi', icon: UserCircle },
+  { href: '/admin', labelKey: 'overview', icon: GridFour },
+  { href: '/admin/revenue', labelKey: 'revenue', icon: ChartLineUp, roles: ['SUPER_ADMIN'] },
+  { href: '/admin/dispatch', labelKey: 'dispatch', icon: Path },
+  { href: '/admin/kyc', labelKey: 'kyc', icon: Shield },
+  { href: '/admin/users', labelKey: 'users', icon: UsersThree },
+  { href: '/admin/drivers', labelKey: 'drivers', icon: Car },
+  { href: '/admin/incidents', labelKey: 'incidents', icon: WarningOctagon },
+  { href: '/admin/finance', labelKey: 'finance', icon: Wallet },
+  { href: '/admin/withdrawals', labelKey: 'withdrawals', icon: ArrowUp },
+  { href: '/admin/promotions', labelKey: 'promotions', icon: Gift, roles: ['SUPER_ADMIN'] },
+  { href: '/admin/pricing', labelKey: 'pricing', icon: CurrencyCircleDollar },
+  { href: '/admin/account', labelKey: 'account', icon: UserCircle },
 ];
 
 /**
@@ -67,6 +84,7 @@ function IncidentMessageToasts() {
   const call = useCall();
   const pathname = usePathname();
   const router = useRouter();
+  const t = useTranslations('adminShell.incidentToast');
   const pathnameRef = React.useRef(pathname);
   pathnameRef.current = pathname;
 
@@ -74,7 +92,7 @@ function IncidentMessageToasts() {
     if (!call) return;
     return call.subscribeIncidentMessages(({ incidentId, message }) => {
       if (pathnameRef.current?.startsWith('/admin/incidents')) return;
-      const text = message.kind === 'CALL' ? 'Tài xế vừa gọi tới' : message.content;
+      const text = message.kind === 'CALL' ? t('driverCalled') : message.content;
       toast(
         (item) => (
           <button
@@ -85,14 +103,14 @@ function IncidentMessageToasts() {
               router.push('/admin/incidents');
             }}
           >
-            <span className="block font-bold">Tài xế nhắn về sự cố INC-{incidentId.substring(0, 6)}</span>
+            <span className="block font-bold">{t('driverMessaged', { code: incidentId.substring(0, 6) })}</span>
             <span className="line-clamp-2">{text}</span>
           </button>
         ),
         { id: `incident-message-${incidentId}`, duration: 8_000 },
       );
     });
-  }, [call, router]);
+  }, [call, router, t]);
 
   return null;
 }
@@ -101,6 +119,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const agentMockScenario = useAgentUiMockScenario();
   const pathname = usePathname();
   const router = useRouter();
+  const t = useTranslations('adminShell');
   const dispatch = useAppDispatch();
   const isSidebarOpen = useAppSelector((state) => state.app.isSidebarOpen);
   const refreshToken = useAppSelector((state) => state.auth.refreshToken);
@@ -131,6 +150,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   const visibleNavItems = navItems.filter((item) => !item.roles || item.roles.some((role) => roles.includes(role)));
+  const isNavActive = (href: string) => pathname === href || (href !== '/admin' && pathname.startsWith(`${href}/`));
+  // Breadcrumb: nhãn mục menu đang mở; trang ngoài menu (thông báo...) dùng nhãn riêng.
+  const activeNav = navItems.find((item) => isNavActive(item.href));
+  const pageLabel = activeNav
+    ? t(`nav.${activeNav.labelKey}`)
+    : pathname.startsWith('/admin/notifications')
+      ? t('page.notifications')
+      : '';
 
   const confirmLogout = async () => {
     try {
@@ -180,8 +207,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
             <button
               onClick={() => dispatch(toggleSidebar())}
-              aria-label={isSidebarOpen ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
-              title={isSidebarOpen ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
+              aria-label={isSidebarOpen ? t('sidebar.collapse') : t('sidebar.expand')}
+              title={isSidebarOpen ? t('sidebar.collapse') : t('sidebar.expand')}
               className={`absolute p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-300 ease-in-out ${
                 isSidebarOpen ? 'right-4' : 'left-1/2 -translate-x-1/2'
               }`}
@@ -193,8 +220,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Navigation */}
           <nav className={`flex-1 py-6 space-y-1.5 overflow-y-auto no-scrollbar ${isSidebarOpen ? 'px-4' : 'px-2'}`}>
             {visibleNavItems.map((item) => {
-              const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
+              const isActive = isNavActive(item.href);
               const Icon = item.icon;
+              const label = t(`nav.${item.labelKey}`);
               return (
                 <Link
                   key={item.href}
@@ -214,14 +242,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       isSidebarOpen ? 'max-w-48 opacity-100' : 'max-w-0 opacity-0'
                     }`}
                   >
-                    {item.label}
+                    {label}
                   </span>
                   <span
                     className={`absolute left-16 bg-slate-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap pointer-events-none z-50 transition-opacity duration-200 ${
                       isSidebarOpen ? 'opacity-0' : 'opacity-0 group-hover:opacity-100'
                     }`}
                   >
-                    {item.label}
+                    {label}
                   </span>
                 </Link>
               );
@@ -241,29 +269,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <button
                 type="button"
                 onClick={() => dispatch(setSidebarOpen(true))}
-                aria-label="Mở thanh điều hướng"
+                aria-label={t('sidebar.open')}
                 className="-ml-2 rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 md:hidden"
               >
                 <List size={22} />
               </button>
               <span className="hidden sm:inline text-sm font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                Admin Portal
+                {t('portal')}
               </span>
               <span className="hidden sm:inline text-slate-300 dark:text-slate-700">/</span>
-              <span className="truncate text-sm font-semibold capitalize text-slate-600 dark:text-slate-300">
-                {pathname === '/admin'
-                  ? 'Overview'
-                  : // Trang chi tiết (/admin/notifications/<id>): hiện tên mục thay vì mã id.
-                    pathname
-                      .split('/')
-                      .filter((segment) => segment && !/^[0-9a-f-]{20,}$/i.test(segment))
-                      .pop()
-                      ?.replace(/-/g, ' ')}
+              <span className="truncate text-sm font-semibold text-slate-600 dark:text-slate-300">
+                {pageLabel}
               </span>
             </div>
 
             <div className="flex shrink-0 items-center gap-2 md:gap-4">
-
+              <LocaleSwitcher />
               <NotificationBell />
 
               {/* Logout Button */}
@@ -272,7 +293,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 onClick={() => setIsLogoutModalOpen(true)}
                 className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 text-sm font-semibold hover:bg-red-500/20 transition-colors"
               >
-                Đăng Xuất
+                {t('logout')}
               </button>
             </div>
           </header>
