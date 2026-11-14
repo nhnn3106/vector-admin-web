@@ -444,7 +444,7 @@ export default function DispatchBoardPage() {
         setDispatchFailures(result.failures || []);
         toast(
           `Có ${result.unassignedOrderIds.length} đơn hàng chưa thể xếp do vượt tải trọng hoặc thiếu xe.`,
-          { icon: '⚠️', duration: 6000 },
+          { icon: <WarningCircle size={20} weight="fill" className="text-amber-500" />, duration: 6000 },
         );
       } else {
         setUnassignedOrdersList([]);
@@ -634,18 +634,18 @@ export default function DispatchBoardPage() {
       {/* Left Panel — dashboard-style fixed width */}
       <div className="w-full md:w-[340px] flex-1 md:flex-none min-h-0 flex-shrink-0 flex flex-col md:h-full bg-surface-paper border-b md:border-b-0 md:border-r border-border-strong/60 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
         {/* Navy header block, matching /dashboard */}
-        <div className="bg-[#00264d] text-white p-6 rounded-br-3xl flex-shrink-0">
+        <div className="bg-brand-navy text-white p-6 rounded-br-3xl flex-shrink-0">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h1 className="text-xl font-bold flex items-center gap-2">
                 <Path size={22} />
-                Điều Phối Tuyến
+                Điều phối tuyến
               </h1>
               <p className="text-xs text-blue-200/80 mt-1">
                 Kéo-thả đơn hàng vào xe để điều phối thủ công.
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/15 border border-white/20 flex-shrink-0">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 border border-white/20 flex-shrink-0">
               AI VRP
             </span>
           </div>
@@ -677,10 +677,10 @@ export default function DispatchBoardPage() {
               type="button"
               onClick={handleAutoDispatch}
               disabled={agentMockReadOnly || isAutoDispatching || isOrdersLoading || pendingOrders.length === 0}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all shadow-md ${
+              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition shadow-md ${
                 isAutoDispatching || pendingOrders.length === 0
                   ? 'bg-white/10 text-white/40 cursor-not-allowed border border-white/10'
-                  : 'bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white border border-blue-400/30 active:scale-[0.98]'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white border border-transparent active:scale-[0.98]'
               }`}
             >
               {isAutoDispatching ? (
@@ -691,7 +691,7 @@ export default function DispatchBoardPage() {
               ) : (
                 <>
                   <Lightning size={15} weight="fill" className="text-amber-300" />
-                  <span>Điều Phối Tự Động ({pendingOrders.length} đơn)</span>
+                  <span>Điều phối tự động ({pendingOrders.length} đơn)</span>
                 </>
               )}
             </button>
@@ -701,27 +701,27 @@ export default function DispatchBoardPage() {
         {/* Compact KPI strip */}
         <div className="hidden">
           <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
-            <p className="text-[10px] text-slate-muted flex items-center gap-1"><Package size={11} /> Chờ Điều Phối</p>
+            <p className="text-xs text-slate-muted flex items-center gap-1"><Package size={11} /> Chờ điều phối</p>
             <p className="text-base font-bold text-slate-heading">{pendingOrders.length}</p>
           </div>
           <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
-            <p className="text-[10px] text-slate-muted flex items-center gap-1"><Car size={11} /> Xe Sẵn Sàng</p>
+            <p className="text-xs text-slate-muted flex items-center gap-1"><Car size={11} /> Xe sẵn sàng</p>
             <p className="text-base font-bold text-slate-heading">{availableVehicles.length}<span className="text-xs font-normal text-slate-muted">/{vehicles.length}</span></p>
           </div>
           <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
-            <p className="text-[10px] text-slate-muted flex items-center gap-1"><Path size={11} /> Chuyến</p>
+            <p className="text-xs text-slate-muted flex items-center gap-1"><Path size={11} /> Chuyến</p>
             <p className="text-base font-bold text-slate-heading">{manifests.length}</p>
           </div>
           <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
-            <p className="text-[10px] text-slate-muted flex items-center gap-1"><Scales size={11} /> Tải TB</p>
+            <p className="text-xs text-slate-muted flex items-center gap-1"><Scales size={11} /> Tải TB</p>
             <p className="text-base font-bold text-slate-heading">{avgUtilization}%</p>
           </div>
           <button
             type="button"
             onClick={() => setRedispatchPanelOpen(true)}
-            className="flex-shrink-0 min-w-[92px] bg-amber-50 rounded-lg border border-amber-300/70 px-3 py-2 text-left hover:border-amber-400 transition-colors"
+            className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-amber-400 transition-colors"
           >
-            <p className="text-[10px] text-amber-700 flex items-center gap-1"><WarningCircle size={11} /> Cần ĐP Lại</p>
+            <p className="text-xs text-amber-700 flex items-center gap-1"><WarningCircle size={11} /> Cần ĐP lại</p>
             <p className="text-base font-bold text-amber-800">{redispatchOrders.length}</p>
           </button>
         </div>
@@ -730,33 +730,33 @@ export default function DispatchBoardPage() {
         <div className="flex items-center border-b border-border-strong/40 px-4 pt-3 gap-2 flex-shrink-0">
           <button
             onClick={() => setActiveTab('manifests')}
-            className={`pb-3 px-3 text-xs font-bold transition-all relative ${
+            className={`pb-3 px-3 text-xs font-bold transition relative ${
               activeTab === 'manifests' ? 'text-primary-blue' : 'text-slate-muted hover:text-slate-body'
             }`}
           >
-            Chuyến Hàng ({manifests.length})
+            Chuyến hàng ({manifests.length})
             {activeTab === 'manifests' && (
               <motion.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
             )}
           </button>
           <button
             onClick={() => setActiveTab('orders')}
-            className={`pb-3 px-3 text-xs font-bold transition-all relative ${
+            className={`pb-3 px-3 text-xs font-bold transition relative ${
               activeTab === 'orders' ? 'text-primary-blue' : 'text-slate-muted hover:text-slate-body'
             }`}
           >
-            Đơn Chờ Gom ({pendingOrders.length})
+            Đơn chờ gom ({pendingOrders.length})
             {activeTab === 'orders' && (
               <motion.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
             )}
           </button>
           <button
             onClick={() => setActiveTab('fleet')}
-            className={`pb-3 px-3 text-xs font-bold transition-all relative ${
+            className={`pb-3 px-3 text-xs font-bold transition relative ${
               activeTab === 'fleet' ? 'text-primary-blue' : 'text-slate-muted hover:text-slate-body'
             }`}
           >
-            Đội Xe ({availableVehicles.length})
+            Đội xe ({availableVehicles.length})
             {activeTab === 'fleet' && (
               <motion.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
             )}
@@ -816,11 +816,11 @@ export default function DispatchBoardPage() {
                         {({ isOver }) => (
                       <div
                         onClick={() => setSelectedManifestId(manifest.id)}
-                        className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
+                        className={`p-3.5 rounded-xl border transition cursor-pointer ${
                           isOver
                             ? 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-400/40'
                             : isSelected
-                            ? 'bg-blue-50/60 border-blue-500/80 shadow-sm ring-1 ring-blue-500/30'
+                            ? 'bg-white border-blue-500/80 shadow-sm ring-1 ring-blue-500/30'
                             : 'bg-white border-slate-200/70 hover:border-slate-300'
                         } ${isAppendable && draggedItem ? 'outline-dashed outline-1 outline-emerald-300 outline-offset-2' : ''}`}
                       >
@@ -830,11 +830,11 @@ export default function DispatchBoardPage() {
                               <span className="font-bold text-xs text-slate-900">
                                 {manifest.manifestCode}
                               </span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 uppercase">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-blue-700 border border-slate-200">
                                 {manifest.status}
                               </span>
                             </div>
-                            <p className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                            <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
                               <span>Khu vực: <strong>{manifest.zoneId || 'HCM-ALL'}</strong></span>
                               <span>•</span>
                               <span>{manifest.createdAt ? new Date(manifest.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
@@ -844,7 +844,7 @@ export default function DispatchBoardPage() {
                             <span className="text-xs font-bold text-blue-600">
                               {manifest.totalOrders} đơn
                             </span>
-                            <p className="text-[10px] text-slate-400">({stopCount} điểm dừng)</p>
+                            <p className="text-xs text-slate-400">({stopCount} điểm dừng)</p>
                           </div>
                         </div>
 
@@ -866,7 +866,7 @@ export default function DispatchBoardPage() {
 
                         {/* Utilization Bar */}
                         <div className="mt-2.5">
-                          <div className="flex justify-between text-[10px] text-slate-500 mb-1">
+                          <div className="flex justify-between text-[11px] text-slate-500 mb-1">
                             <span>Tải trọng sử dụng</span>
                             <span className="font-semibold text-slate-700">
                               {Math.round(manifest.weightUtilizationPercent || 0)}%
@@ -874,7 +874,7 @@ export default function DispatchBoardPage() {
                           </div>
                           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full"
+                              className="h-full bg-blue-600 rounded-full"
                               style={{ width: `${Math.min(100, manifest.weightUtilizationPercent || 0)}%` }}
                             />
                           </div>
@@ -892,7 +892,7 @@ export default function DispatchBoardPage() {
             {activeTab === 'orders' && (
               <>
                 {unassignedOrdersList.length > 0 && (
-                  <div className="p-3 mb-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+                  <div className="p-3 mb-2 rounded-xl bg-white border border-slate-200 text-amber-900 text-xs">
                     <div className="flex items-center justify-between font-bold mb-1">
                       <span className="flex items-center gap-1.5 text-amber-800">
                         <WarningCircle size={15} weight="fill" className="text-amber-600" />
@@ -901,12 +901,12 @@ export default function DispatchBoardPage() {
                       <button
                         type="button"
                         onClick={() => setUnassignedOrdersList([])}
-                        className="text-[10px] text-amber-700 hover:text-amber-900 font-semibold underline"
+                        className="text-[11px] text-amber-700 hover:text-amber-900 font-semibold underline"
                       >
                         Bỏ qua
                       </button>
                     </div>
-                    <p className="text-[11px] text-amber-700 leading-relaxed">
+                    <p className="text-xs text-amber-700 leading-relaxed">
                       Các đơn mang nhãn đỏ không vừa kích thước/tải trọng xe khả dụng hoặc vượt thời gian ca. Có thể kéo-thả thủ công vào xe.
                     </p>
                   </div>
@@ -924,7 +924,7 @@ export default function DispatchBoardPage() {
                     const failure = dispatchFailures.find(f => f.orderId === order.id);
                     return (
                     <div key={order.id} className="rounded-xl border border-slate-200/70 bg-white">
-                      <Draggable id={`order:${order.id}`} data={{ kind: 'order', order }} className="p-3.5 text-xs space-y-2 transition-all hover:shadow-md rounded-t-xl">
+                      <Draggable id={`order:${order.id}`} data={{ kind: 'order', order }} className="p-3.5 text-xs space-y-2 transition hover:shadow-md rounded-t-xl">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-800 flex items-center gap-1">
                             <DotsSixVertical size={14} className="text-slate-300" />
@@ -933,16 +933,16 @@ export default function DispatchBoardPage() {
                           <div className="flex items-center gap-1.5">
                             {isUnassigned && (
                               <span
-                                className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-300 max-w-[120px] truncate"
-                                title={failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'CHƯA XẾP'}
+                                className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-rose-700 border border-slate-200 max-w-[120px] truncate"
+                                title={failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'Chưa xếp'}
                               >
-                                {failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'CHƯA XẾP'}
+                                {failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'Chưa xếp'}
                               </span>
                             )}
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-amber-700 border border-slate-200">
                               {order.status}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-blue-700 border border-slate-200">
                               {order.serviceType}
                             </span>
                           </div>
@@ -965,7 +965,7 @@ export default function DispatchBoardPage() {
                           <button
                             type="button"
                             onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
-                            className="w-full flex items-center justify-between text-[10px] font-semibold text-slate-500 hover:text-slate-700 py-1"
+                            className="w-full flex items-center justify-between text-[11px] font-semibold text-slate-500 hover:text-slate-700 py-1"
                           >
                             <span className="flex items-center gap-1"><Cube size={12} /> {createdUnits.length} kiện — kéo từng kiện để tách</span>
                             <CaretRight size={11} className={`transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
@@ -977,7 +977,7 @@ export default function DispatchBoardPage() {
                                   key={unit.id}
                                   id={`unit:${order.id}:${unit.id}`}
                                   data={{ kind: 'unit', order, unitId: unit.id }}
-                                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50 text-[10px] text-slate-600 transition-all"
+                                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50 text-[11px] text-slate-600 transition"
                                 >
                                   <DotsSixVertical size={11} className="text-slate-300 flex-shrink-0" />
                                   <Cube size={11} className="text-blue-500 flex-shrink-0" />
@@ -1016,7 +1016,7 @@ export default function DispatchBoardPage() {
                           const showRed = !!fit && !fit.fits;
                           return (
                       <div
-                        className={`p-3.5 rounded-xl border text-xs space-y-1.5 transition-all ${
+                        className={`p-3.5 rounded-xl border text-xs space-y-1.5 transition ${
                           showRed
                             ? 'border-red-400 bg-red-50/80 ring-2 ring-red-400/40'
                             : isOver
@@ -1040,12 +1040,12 @@ export default function DispatchBoardPage() {
                             <span className="font-bold text-slate-800">
                               {v.plateNumber}
                             </span>
-                            <span className="text-[10px] text-slate-400">({v.vehicleType || 'Xe tải'})</span>
+                            <span className="text-[11px] text-slate-400">({v.vehicleType || 'Xe tải'})</span>
                           </div>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                               v.status === 'ACTIVE'
-                                ? 'bg-emerald-50 text-emerald-700'
+                                ? 'bg-white text-emerald-700 border border-slate-200'
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
@@ -1056,13 +1056,13 @@ export default function DispatchBoardPage() {
                           <span>Tải trọng tối đa: <strong>{v.maxWeight ? `${v.maxWeight} kg` : 'Chưa khai báo'}</strong></span>
                           <span>Thể tích thùng: <strong>{v.boxLength && v.boxWidth && v.boxHeight ? `${((v.boxLength * v.boxWidth * v.boxHeight) / 1000000).toFixed(1)} m³` : 'Chưa khai báo'}</strong></span>
                         </div>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-xs text-slate-400">
                           Tài xế: <strong>{driver?.fullName || 'Chưa gán'}</strong>
                         </p>
 
                         {isOver && fit && (
                           <div
-                            className={`mt-2 pt-2 border-t text-[10px] space-y-1 ${
+                            className={`mt-2 pt-2 border-t text-[11px] space-y-1 ${
                               showRed
                                 ? 'border-red-200 text-red-700'
                                 : 'border-emerald-200 text-emerald-700'
@@ -1084,11 +1084,11 @@ export default function DispatchBoardPage() {
                               <p className="text-slate-500">Đang tách 1 kiện khỏi đơn {draggedItem.order.orderCode}.</p>
                             )}
                             {!fit.hasDriver ? (
-                              <p className="font-bold">⚠ Xe chưa có tài xế được gán.</p>
+                              <p className="font-bold">Xe chưa có tài xế được gán.</p>
                             ) : !fit.isActive ? (
-                              <p className="font-bold">⚠ Xe không ở trạng thái hoạt động.</p>
+                              <p className="font-bold">Xe không ở trạng thái hoạt động.</p>
                             ) : !fit.capacityDeclared ? (
-                              <p className="font-bold">⚠ Xe chưa khai báo đủ tải trọng/kích thước thùng.</p>
+                              <p className="font-bold">Xe chưa khai báo đủ tải trọng/kích thước thùng.</p>
                             ) : showRed ? (
                               <p className="font-bold">✗ Không đủ chỗ chứa kiện hàng này.</p>
                             ) : (
@@ -1114,7 +1114,7 @@ export default function DispatchBoardPage() {
           <div className="h-14 border-b border-border-strong/50 px-4 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar bg-surface-paper/80 backdrop-blur flex-shrink-0 z-10">
             {selectedManifest ? (
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-lg bg-white text-blue-700 flex items-center justify-center font-bold text-xs">
                   MNF
                 </div>
                 <div>
@@ -1124,7 +1124,7 @@ export default function DispatchBoardPage() {
                       ({selectedManifest.stops?.length || 0} điểm dừng)
                     </span>
                   </h3>
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-xs text-slate-400">
                     Khoảng cách: {selectedManifest.totalDistanceKm?.toFixed(1)} km • Ước tính: {Math.round(selectedManifest.estimatedDurationMinutes)} phút
                   </p>
                 </div>
@@ -1136,7 +1136,7 @@ export default function DispatchBoardPage() {
             {/* Map Style Controls */}
             <div className="flex flex-shrink-0 items-center gap-2">
               <span
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-semibold text-blue-700"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-blue-700"
                 title="Số xe đã duyệt & đang hoạt động đang có vị trí GPS trên bản đồ"
               >
                 <Truck size={13} weight="fill" />
@@ -1145,14 +1145,14 @@ export default function DispatchBoardPage() {
               <button
                 type="button"
                 onClick={() => setRouteDetailsOpen((open) => !open)}
-                className="px-3 py-1.5 rounded-lg bg-[#00264d] text-[11px] font-semibold text-white hover:bg-[#003b76] transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-brand-navy text-[11px] font-semibold text-white hover:bg-brand-navy-hover transition-colors"
               >
                 Lộ trình
               </button>
               <button
                 type="button"
                 onClick={() => setRedispatchPanelOpen((open) => !open)}
-                className="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-amber-800 hover:bg-slate-50 transition-colors"
               >
                 Cần xử lý ({redispatchOrders.length})
               </button>
@@ -1160,7 +1160,7 @@ export default function DispatchBoardPage() {
                 onClick={() => setMapStyle(mapStyle === 'streets' ? 'satellite' : 'streets')}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >
-                {mapStyle === 'streets' ? '🛰️ Vệ tinh' : '🗺️ Đường phố'}
+                {mapStyle === 'streets' ? 'Vệ tinh' : 'Đường phố'}
               </button>
             </div>
           </div>
@@ -1171,12 +1171,12 @@ export default function DispatchBoardPage() {
             <button
               type="button"
               onClick={() => setRedispatchPanelOpen((open) => !open)}
-              className="px-3.5 py-2.5 border-b border-amber-200/70 bg-amber-50/90 flex items-center justify-between flex-shrink-0"
+              className="px-3.5 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between flex-shrink-0"
             >
               <div className="flex items-center gap-2">
                 <WarningCircle size={16} weight="fill" className="text-amber-500" />
-                <span className="text-xs font-bold text-amber-800">Cần Điều Phối Lại</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold min-w-[18px] text-center">
+                <span className="text-xs font-bold text-amber-800">Cần điều phối lại</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-bold min-w-[18px] text-center">
                   {redispatchOrders.length}
                 </span>
               </div>
@@ -1189,7 +1189,7 @@ export default function DispatchBoardPage() {
             {redispatchPanelOpen && (
               <div className="flex-1 overflow-y-auto p-2.5 space-y-2 no-scrollbar">
                 {redispatchOrders.length === 0 ? (
-                  <p className="text-center text-[11px] text-slate-400 py-6 px-2">
+                  <p className="text-center text-xs text-slate-400 py-6 px-2">
                     Không có đơn nào cần điều phối lại hoặc bị huỷ.
                   </p>
                 ) : (
@@ -1198,7 +1198,7 @@ export default function DispatchBoardPage() {
                       key={order.id}
                       id={`redispatch:${order.id}`}
                       data={{ kind: 'order', order }}
-                      className={`p-2.5 rounded-xl border text-[11px] bg-white transition-all hover:shadow-md hover:-translate-y-0.5 ${
+                      className={`p-2.5 rounded-xl border text-[11px] bg-white transition hover:shadow-md hover:-translate-y-0.5 ${
                         order.status === 'CANCELED' ? 'border-red-200' : 'border-orange-200'
                       }`}
                     >
@@ -1208,19 +1208,19 @@ export default function DispatchBoardPage() {
                           {order.orderCode}
                         </span>
                         <span
-                          className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
+                          className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
                             order.status === 'CANCELED'
-                              ? 'bg-red-100 text-red-700'
-                              : 'bg-orange-100 text-orange-700'
+                              ? 'bg-white text-red-700 border border-slate-200'
+                              : 'bg-white text-orange-700 border border-slate-200'
                           }`}
                         >
-                          {order.status === 'CANCELED' ? 'ĐÃ HUỶ' : 'CẦN ĐIỀU PHỐI LẠI'}
+                          {order.status === 'CANCELED' ? 'Đã huỷ' : 'Cần điều phối lại'}
                         </span>
                       </div>
                       <p className="truncate text-slate-500">
                         {order.contact?.receiverAddress || 'Chưa có địa chỉ giao'}
                       </p>
-                      <p className="mt-1 text-[10px] text-slate-400">Kéo vào một xe (tab &quot;Đội Xe&quot;) hoặc một chuyến đang chạy để điều phối lại</p>
+                      <p className="mt-1 text-xs text-slate-400">Kéo vào một xe (tab &quot;Đội xe&quot;) hoặc một chuyến đang chạy để điều phối lại</p>
                     </Draggable>
                   ))
                 )}
@@ -1277,8 +1277,8 @@ export default function DispatchBoardPage() {
 
                 {/* Central Depot Marker */}
                 <Marker longitude={106.6881} latitude={10.8225} anchor="center">
-                  <div className="w-8 h-8 rounded-full bg-slate-900 border-2 border-white text-white flex items-center justify-center shadow-lg text-xs" title="Kho Xuất Phát (Depot)">
-                    🏢
+                  <div className="w-8 h-8 rounded-full bg-slate-900 border-2 border-white text-white flex items-center justify-center shadow-lg text-xs" title="Kho xuất phát (depot)">
+                    <Buildings size={16} weight="fill" aria-hidden="true" />
                   </div>
                 </Marker>
 
@@ -1300,8 +1300,8 @@ export default function DispatchBoardPage() {
                       <div
                         className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-md border-2 border-white cursor-pointer transition-transform hover:scale-125 ${
                           isPickup
-                            ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 ring-2 ring-emerald-400/40'
-                            : 'bg-gradient-to-tr from-orange-500 to-amber-500 ring-2 ring-orange-400/40'
+                            ? 'bg-emerald-600 ring-2 ring-emerald-400/40'
+                            : 'bg-orange-500 ring-2 ring-orange-400/40'
                         }`}
                         title={`${stop.sequenceOrder}. [${stop.stopType}] ${stop.address || ''}`}
                       >
@@ -1366,17 +1366,17 @@ export default function DispatchBoardPage() {
                     <div className="p-2 space-y-1 min-w-[180px]">
                       <div className="flex items-center justify-between gap-2 border-b pb-1">
                         <span className="font-bold text-slate-800">{vehiclePopupInfo.vehicle.plateNumber}</span>
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold text-white bg-emerald-600">
+                        <span className="px-1.5 py-0.2 rounded text-[11px] font-bold text-white bg-emerald-600">
                           {vehiclePopupInfo.vehicle.status}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-600">
+                      <p className="text-xs text-slate-600">
                         Tài xế:{' '}
                         <strong>
                           {drivers.find((d) => d.id === vehiclePopupInfo.vehicle.currentDriverId)?.fullName || 'Chưa rõ'}
                         </strong>
                       </p>
-                      <p className="text-[10px] text-slate-400">Loại xe: {vehiclePopupInfo.vehicle.vehicleType || 'N/A'}</p>
+                      <p className="text-xs text-slate-400">Loại xe: {vehiclePopupInfo.vehicle.vehicleType || 'N/A'}</p>
                     </div>
                   </Popup>
                 )}
@@ -1397,18 +1397,18 @@ export default function DispatchBoardPage() {
                           Điểm dừng #{popupInfo.sequenceOrder}
                         </span>
                         <span
-                          className={`px-1.5 py-0.2 rounded text-[10px] font-bold text-white ${
+                          className={`px-1.5 py-0.2 rounded text-[11px] font-bold text-white ${
                             popupInfo.stopType === 'PICKUP' ? 'bg-emerald-600' : 'bg-orange-500'
                           }`}
                         >
-                          {popupInfo.stopType === 'PICKUP' ? '📦 Lấy Hàng' : '🏠 Giao Hàng'}
+                          {popupInfo.stopType === 'PICKUP' ? 'Lấy hàng' : 'Giao hàng'}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-600 leading-tight">
+                      <p className="text-xs text-slate-600 leading-tight">
                         {popupInfo.address || 'Không có địa chỉ'}
                       </p>
                       {popupInfo.orderCode && (
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-xs text-slate-400">
                           Mã đơn: <strong>{popupInfo.orderCode}</strong>
                         </p>
                       )}
@@ -1429,9 +1429,9 @@ export default function DispatchBoardPage() {
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <Clock size={16} className="text-blue-500" />
-                  Thứ Tự Các Điểm Dừng Tối Ưu (Sequential Routing Stops)
+                  Thứ tự các điểm dừng tối ưu (Sequential Routing Stops)
                 </span>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[11px] text-slate-400">
                   Ràng buộc: Lấy trước (PICKUP) ➔ Giao sau (DELIVERY)
                 </span>
               </div>
@@ -1456,29 +1456,29 @@ export default function DispatchBoardPage() {
                               setPopupInfo(stop);
                             }
                           }}
-                          className="flex-shrink-0 w-64 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition-all cursor-pointer text-xs group relative"
+                          className="flex-shrink-0 w-64 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition cursor-pointer text-xs group relative"
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span
-                              className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white ${
+                              className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white ${
                                 isPickup ? 'bg-emerald-500' : 'bg-orange-500'
                               }`}
                             >
                               {stop.sequenceOrder}
                             </span>
                             <span
-                              className={`text-[10px] font-bold ${
+                              className={`text-[11px] font-bold ${
                                 isPickup ? 'text-emerald-600' : 'text-orange-500'
                               }`}
                             >
-                              {isPickup ? 'LẤY HÀNG (PICKUP)' : 'GIAO HÀNG (DELIVERY)'}
+                              {isPickup ? 'Lấy hàng (PICKUP)' : 'Giao hàng (DELIVERY)'}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-700 line-clamp-2 leading-tight">
+                          <p className="text-xs text-slate-700 line-clamp-2 leading-tight">
                             {stop.address || 'Địa chỉ điểm dừng'}
                           </p>
                           {stop.orderCode && (
-                            <span className="text-[10px] text-slate-400 block mt-1">
+                            <span className="text-[11px] text-slate-400 block mt-1">
                               {stop.orderCode}
                             </span>
                           )}

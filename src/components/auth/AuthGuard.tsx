@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { jwtDecode } from 'jwt-decode';
+import { useTranslations } from 'next-intl';
 
 type AccessTokenClaims = {
   sub?: string;
@@ -27,6 +28,7 @@ export function AuthGuard({
   /** Bỏ trống nghĩa là chỉ cần đăng nhập, không ràng buộc vai trò. */
   roles?: string[];
 }) {
+  const t = useTranslations('common.authGuard');
   const [state, setState] = useState<GuardState>('checking');
 
   useEffect(() => {
@@ -92,7 +94,7 @@ export function AuthGuard({
   if (state !== 'allowed') {
     return (
       <div className="h-screen w-screen flex items-center justify-center text-sm text-slate-500">
-        {state === 'denied' ? 'Đang chuyển hướng…' : 'Đang kiểm tra phiên đăng nhập…'}
+        {state === 'denied' ? t('redirecting') : t('checkingSession')}
       </div>
     );
   }

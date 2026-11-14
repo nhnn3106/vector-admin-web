@@ -12,10 +12,10 @@ export function DispatcherAdvisoryCard({
   const { decision, source } = advisory;
 
   return (
-    <section aria-label={`Dispatcher Agent advisory — ${mode}`} className="rounded-xl border border-amber-300/70 bg-amber-50 p-3 text-xs space-y-3">
+    <section aria-label={`Dispatcher Agent advisory — ${mode}`} className="rounded-xl border border-slate-200 bg-white p-3 text-xs space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-bold text-slate-heading">Dispatcher Agent · Advisory</h2>
-        <span className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-bold text-amber-800">{mode}</span>
+        <span className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-bold text-amber-800">{mode}</span>
       </div>
       <p className="text-slate-body">
         {mode === 'DEMO' ? 'Fixture minh họa, không phải kết quả từ Agent live. ' : ''}
@@ -41,7 +41,7 @@ export function DispatcherAdvisoryCard({
             <ul className="list-disc pl-4 space-y-1 mt-1">
               {advisory.evidenceSummary.map((summary) => <li key={summary}>{summary}</li>)}
             </ul>
-            <p className="mt-2 font-mono text-[10px] break-all">{decision.evidenceRefs.join(' · ')}</p>
+            <p className="mt-2 font-mono text-xs break-all">{decision.evidenceRefs.join(' · ')}</p>
           </dd>
         </div>
       </dl>

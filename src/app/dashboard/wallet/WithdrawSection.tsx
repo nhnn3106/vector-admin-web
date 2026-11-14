@@ -104,7 +104,7 @@ export function WithdrawSection() {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="text-sm font-bold text-slate-800">Rút tiền về ngân hàng</h2>
-      <p className="text-[11px] text-slate-500 mt-1">
+      <p className="text-xs text-slate-500 mt-1">
         Tạo lệnh rút rồi chờ kế toán duyệt và chuyển khoản thủ công tới tài khoản mặc định bên dưới.
       </p>
 
@@ -122,12 +122,12 @@ export function WithdrawSection() {
                 <p className="text-xs font-bold text-slate-700 truncate">
                   {account.bankName}
                   {account.isDefault && (
-                    <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                    <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-slate-200">
                       Mặc định
                     </span>
                   )}
                 </p>
-                <p className="text-[11px] text-slate-400 font-mono truncate">
+                <p className="text-xs text-slate-400 font-mono truncate">
                   {account.accountNumber} · {account.accountHolder}
                 </p>
               </div>
@@ -135,7 +135,7 @@ export function WithdrawSection() {
                 {!account.isDefault && (
                   <button
                     onClick={() => setDefaultBankAccount(account.id)}
-                    className="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-600 hover:bg-blue-50"
+                    className="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-700 hover:bg-slate-50 border border-slate-200"
                   >
                     Đặt mặc định
                   </button>
@@ -143,7 +143,7 @@ export function WithdrawSection() {
                 <button
                   onClick={() => handleDeleteAccount(account.id)}
                   disabled={!!pending}
-                  className="px-2 py-1 rounded-lg text-[11px] font-bold text-red-500 hover:bg-red-50 disabled:opacity-40"
+                  className="px-2 py-1 rounded-lg text-[11px] font-bold text-red-700 hover:bg-slate-50 disabled:opacity-40 border border-slate-200"
                 >
                   Xoá
                 </button>
@@ -180,7 +180,7 @@ export function WithdrawSection() {
           />
           <input
             type="text"
-            placeholder="TÊN CHỦ TÀI KHOẢN"
+            placeholder="Tên chủ tài khoản"
             value={accountHolder}
             onChange={(e) => setAccountHolder(e.target.value.toUpperCase())}
             className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400"
@@ -213,12 +213,12 @@ export function WithdrawSection() {
       {/* Tạo lệnh rút */}
       <div className="mt-5 pt-4 border-t border-slate-100">
         {pending ? (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+          <p className="rounded-lg bg-white px-3 py-2 text-xs text-amber-700 border border-slate-200">
             Lệnh rút <strong className="font-mono">{pending.requestCode}</strong> ({fmtVnd(pending.amount)}) đang
             chờ kế toán duyệt. Chỉ được tạo lệnh mới sau khi lệnh này xử lý xong.
           </p>
         ) : !defaultAccount ? (
-          <p className="text-[11px] text-slate-400">Thêm tài khoản nhận tiền ở trên trước khi rút.</p>
+          <p className="text-xs text-slate-400">Thêm tài khoản nhận tiền ở trên trước khi rút.</p>
         ) : (
           <>
             <label className="text-[11px] text-slate-500">Số tiền muốn rút</label>
@@ -247,11 +247,11 @@ export function WithdrawSection() {
               </button>
             </div>
             {withdrawError && (
-              <p id="withdraw-error" role="alert" className="mt-1 text-[11px] font-semibold text-red-500">
+              <p id="withdraw-error" role="alert" className="mt-1 text-xs font-semibold text-red-500">
                 {withdrawError}
               </p>
             )}
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="mt-1 text-xs text-slate-400">
               Chuyển tới {defaultAccount.bankName} · {defaultAccount.accountNumber}. Phí giao dịch sẽ trừ vào số
               tiền rút, hiển thị khi tạo lệnh xong.
             </p>

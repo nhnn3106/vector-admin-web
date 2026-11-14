@@ -9,9 +9,12 @@ import { RootState } from '@/store/store';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { useLoginMutation } from '@/features/auth/api/authApi';
+import { useTranslations } from 'next-intl';
+import { LocaleSwitcher } from '@/components/i18n/LocaleSwitcher';
 
 export default function LoginPage() {
   const router = useRouter();
+  const t = useTranslations('auth.login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -30,22 +33,24 @@ export default function LoginPage() {
   useEffect(() => {
     const notice = sessionStorage.getItem('authNotice');
     if (notice === 'session-revoked') {
-      setAuthNotice('Tài khoản vừa được đăng nhập ở một thiết bị khác nên phiên này đã kết thúc.');
+      setAuthNotice(t('notice.sessionRevoked'));
       sessionStorage.removeItem('authNotice');
     } else if (notice === 'wrong-surface') {
       setAuthNotice(
         process.env.NEXT_PUBLIC_VECTOR_WEB_SURFACE === 'admin'
-          ? 'Tài khoản doanh nghiệp không dùng được cổng quản trị. Vui lòng đăng nhập ở cổng doanh nghiệp.'
-          : 'Tài khoản quản trị không dùng được cổng doanh nghiệp. Vui lòng đăng nhập ở cổng quản trị.',
+          ? t('notice.wrongSurfaceAdmin')
+          : t('notice.wrongSurfaceBusiness'),
       );
       sessionStorage.removeItem('authNotice');
     } else if (notice === 'driver-account') {
-      setAuthNotice('Tài khoản tài xế không dùng được trang web. Vui lòng đăng nhập trên ứng dụng Vector dành cho tài xế.');
+      setAuthNotice(t('notice.driverAccount'));
       sessionStorage.removeItem('authNotice');
     } else if (notice === 'no-access') {
-      setAuthNotice('Tài khoản này không có quyền truy cập trang web.');
+      setAuthNotice(t('notice.noAccess'));
       sessionStorage.removeItem('authNotice');
     }
+    // Chỉ đọc thông báo một lần lúc vào trang; đổi ngôn ngữ không đọc lại sessionStorage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [login, { isLoading, error }] = useLoginMutation();
@@ -72,7 +77,7 @@ export default function LoginPage() {
       <div className="hidden md:block flex-1 relative bg-gray-50">
         <Image
           src="/images/login_banner_no_text_v2.png"
-          alt="Login Banner"
+          alt=""
           fill
           sizes="(max-width: 768px) 100vw, 50vw"
           className="object-cover"
@@ -83,7 +88,8 @@ export default function LoginPage() {
       </div>
 
       {/* Right Panel - Login Form */}
-      <div className="flex-1 min-w-0 flex flex-col justify-center items-center p-4">
+      <div className="relative flex-1 min-w-0 flex flex-col justify-center items-center p-4">
+        <LocaleSwitcher tone="light" className="absolute right-4 top-4" />
         <div className="w-full max-w-[440px] px-8 py-8 bg-surface-main rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-border-strong/30 flex flex-col max-h-full">
 
           {/* Header */}
@@ -96,13 +102,13 @@ export default function LoginPage() {
               className="object-contain"
               priority
             />
-            <h1 className="text-xl font-bold text-slate-heading mt-2">Welcome Back</h1>
-            <p className="text-slate-body text-xs text-center">Please enter your details to sign in.</p>
+            <h1 className="text-xl font-bold text-slate-heading mt-2">{t('title')}</h1>
+            <p className="text-slate-body text-xs text-center">{t('subtitle')}</p>
           </div>
 
           <div className="overflow-y-auto flex-1 no-scrollbar px-1 pb-1">
             {authNotice && (
-              <div className="text-amber-700 text-sm text-center bg-amber-50 p-2 rounded-lg mb-4">
+              <div className="text-amber-700 text-sm text-center bg-white p-2 rounded-lg mb-4 border border-slate-200">
                 {authNotice}
               </div>
             )}
@@ -110,7 +116,7 @@ export default function LoginPage() {
 
               <Input
                 type="text"
-                placeholder="Phone Number"
+                placeholder={t('phone')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -119,7 +125,7 @@ export default function LoginPage() {
               <div className="flex flex-col gap-1">
                 <Input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Password"
+                  placeholder={t('password')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -129,35 +135,35 @@ export default function LoginPage() {
                       onClick={() => setShowPassword(!showPassword)}
                       className="bg-transparent border-none cursor-pointer text-slate-muted hover:text-slate-body transition-colors text-sm font-medium"
                     >
-                      {showPassword ? 'Hide' : 'Show'}
+                      {showPassword ? t('hidePassword') : t('showPassword')}
                     </button>
                   }
                 />
                 <div className="text-right mt-1">
-                  <Link href="/forgot-password" className="text-[11px] font-medium text-primary-blue hover:opacity-80 transition-opacity">Forgot password?</Link>
+                  <Link href="/forgot-password" className="text-[11px] font-medium text-primary-blue hover:opacity-80 transition-opacity">{t('forgotPassword')}</Link>
                 </div>
               </div>
 
               {error && (
-                <div className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-lg">
+                <div className="text-red-700 text-sm text-center bg-white p-2 rounded-lg border border-slate-200">
                   {/* 403 = tài khoản bị admin khoá: iam trả sẵn lý do bằng tiếng Việt. */}
                   {'status' in error && error.status === 403 && (error.data as { message?: string } | undefined)?.message
                     ? (error.data as { message: string }).message
-                    : 'Login failed. Please check your phone number and password.'}
+                    : t('failed')}
                 </div>
               )}
 
-              <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all" disabled={isLoading}>
-                {isLoading ? 'Logging in...' : 'Log In'}
+              <Button type="submit" variant="primary" fullWidth className="mt-2 py-3 shadow-md hover:-translate-y-0.5 hover:shadow-lg transition" disabled={isLoading}>
+                {isLoading ? t('submitting') : t('submit')}
               </Button>
             </form>
 
             <div className="mt-8 text-center text-sm text-slate-body">
-              Chưa có tài khoản doanh nghiệp? <Link href="/register-business" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">Đăng ký miễn phí</Link>
+              {t('noAccount')} <Link href="/register-business" className="text-primary-blue font-semibold hover:opacity-80 transition-opacity">{t('registerFree')}</Link>
             </div>
 
-            <div className="mt-6 text-center text-[10px] text-slate-muted font-medium">
-              Terms & Conditions • Privacy Notice
+            <div className="mt-6 text-center text-[11px] text-slate-muted font-medium">
+              {t('legal')}
             </div>
           </div>
         </div>

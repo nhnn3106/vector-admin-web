@@ -8,16 +8,22 @@ import { Button } from '@/components/ui/Button/Button';
 import { Input } from '@/components/ui/Input/Input';
 import { useForgotPasswordMutation, useResetPasswordMutation } from '@/features/auth/api/authApi';
 import { confirmPhoneCode, isPhoneNumber, sendPhoneCode } from '@/lib/firebasePhoneAuth';
+import { useTranslations } from 'next-intl';
+import { LocaleSwitcher } from '@/components/i18n/LocaleSwitcher';
 
 const passwordRule = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 
+type NoticeKey = 'smsSent' | 'codeSent' | 'resetDone';
+
 export default function ForgotPasswordPage() {
+  const t = useTranslations('auth.forgot');
   const [username, setUsername] = useState('');
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [step, setStep] = useState<'request' | 'reset' | 'complete'>('request');
-  const [message, setMessage] = useState('');
+  // Lưu khoá thay vì chuỗi để đổi ngôn ngữ giữa chừng vẫn hiện đúng thông báo.
+  const [message, setMessage] = useState<NoticeKey | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [forgotPassword, { isLoading: isSending }] = useForgotPasswordMutation();
   const [resetPassword, { isLoading: isResetting }] = useResetPasswordMutation();
@@ -36,10 +42,10 @@ export default function ForgotPasswordPage() {
       setIsSendingSms(true);
       try {
         phoneConfirmationRef.current = await sendPhoneCode(username);
-        setMessage('We sent a verification code to your phone by SMS.');
+        setMessage('smsSent');
         setStep('reset');
       } catch (error: any) {
-        setErrorMessage(error?.data?.message || 'Unable to send a verification code. Please try again.');
+        setErrorMessage(error?.data?.message || t('error.sendFailed'));
       } finally {
         setIsSendingSms(false);
       }
@@ -48,10 +54,10 @@ export default function ForgotPasswordPage() {
 
     try {
       await forgotPassword({ username }).unwrap();
-      setMessage('If an account matches that email or phone number, we sent a verification code.');
+      setMessage('codeSent');
       setStep('reset');
     } catch (error: any) {
-      setErrorMessage(error?.data?.message || 'Unable to send a verification code. Please try again.');
+      setErrorMessage(error?.data?.message || t('error.sendFailed'));
     }
   };
 
@@ -60,11 +66,11 @@ export default function ForgotPasswordPage() {
     setErrorMessage('');
 
     if (!passwordRule.test(newPassword)) {
-      setErrorMessage('Use at least 8 characters with uppercase, lowercase, a number, and a special character.');
+      setErrorMessage(t('error.passwordRule'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setErrorMessage('The passwords do not match.');
+      setErrorMessage(t('error.passwordMismatch'));
       return;
     }
 
@@ -81,65 +87,62 @@ export default function ForgotPasswordPage() {
       } else {
         await resetPassword({ username, otp, newPassword }).unwrap();
       }
-      setMessage('Your password has been reset. You can now sign in with your new password.');
+      setMessage('resetDone');
       setStep('complete');
     } catch (error: any) {
-      setErrorMessage(error?.data?.message || 'Unable to reset your password. Check the verification code and try again.');
+      setErrorMessage(error?.data?.message || t('error.resetFailed'));
     }
   };
 
   return (
     <div className="flex min-h-screen w-full bg-surface-paper">
       <div className="hidden md:block md:w-1/2 relative bg-gray-50">
-        <Image src="/images/login_banner_no_text_v2.png" alt="Vector logistics" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" priority />
+        <Image src="/images/login_banner_no_text_v2.png" alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" priority />
         <div className="absolute inset-0 bg-gradient-to-r from-transparent to-surface-paper pointer-events-none" />
       </div>
-      <main className="flex min-w-0 flex-1 items-center justify-center p-4">
+      <main className="relative flex min-w-0 flex-1 items-center justify-center p-4">
+        <LocaleSwitcher tone="light" className="absolute right-4 top-4" />
         <section className="w-full max-w-[440px] rounded-3xl border border-border-strong/30 bg-surface-main px-8 py-9 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
           <div className="mb-7 flex flex-col items-center gap-2 text-center">
             <Image src="/images/logo.svg" alt="Vector Admin Logo" width={160} height={40} priority />
             <h1 className="mt-2 text-xl font-bold text-slate-heading">
-              {step === 'request' ? 'Reset your password' : step === 'reset' ? 'Enter verification code' : 'Password reset'}
+              {t(`step.${step}.title`)}
             </h1>
             <p className="text-xs text-slate-body">
-              {step === 'request'
-                ? 'Enter your phone number to receive a verification code by SMS.'
-                : step === 'reset'
-                  ? 'Enter the code we sent and choose a new password.'
-                  : 'Your account is ready to use again.'}
+              {t(`step.${step}.subtitle`)}
             </p>
           </div>
 
-          {message && <p className="mb-4 rounded-lg bg-green-50 p-3 text-center text-sm text-green-700">{message}</p>}
-          {errorMessage && <p className="mb-4 rounded-lg bg-red-50 p-3 text-center text-sm text-red-600">{errorMessage}</p>}
+          {message && <p className="mb-4 rounded-lg bg-white p-3 text-center text-sm text-green-700 border border-slate-200">{t(`notice.${message}`)}</p>}
+          {errorMessage && <p className="mb-4 rounded-lg bg-white p-3 text-center text-sm text-red-700 border border-slate-200">{errorMessage}</p>}
 
           {step === 'request' && (
             <form onSubmit={handleRequest} className="flex flex-col gap-4">
-              <Input type="text" placeholder="Phone number" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
+              <Input type="text" placeholder={t('phone')} value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
               <Button type="submit" fullWidth disabled={isSending || isSendingSms} className="mt-2 py-3">
-                {isSending || isSendingSms ? 'Sending code...' : 'Send verification code'}
+                {isSending || isSendingSms ? t('sending') : t('send')}
               </Button>
             </form>
           )}
 
           {step === 'reset' && (
             <form onSubmit={handleReset} className="flex flex-col gap-4">
-              <Input type="text" inputMode="numeric" placeholder="Verification code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))} autoComplete="one-time-code" maxLength={6} required />
-              <Input type="password" placeholder="New password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" required />
-              <Input type="password" placeholder="Confirm new password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" required />
+              <Input type="text" inputMode="numeric" placeholder={t('code')} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))} autoComplete="one-time-code" maxLength={6} required />
+              <Input type="password" placeholder={t('newPassword')} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" required />
+              <Input type="password" placeholder={t('confirmPassword')} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" required />
               <Button type="submit" fullWidth disabled={isResetting || isConfirmingSms} className="mt-2 py-3">
-                {isResetting || isConfirmingSms ? 'Resetting password...' : 'Reset password'}
+                {isResetting || isConfirmingSms ? t('resetting') : t('reset')}
               </Button>
-              <button type="button" onClick={() => setStep('request')} className="text-sm font-medium text-primary-blue hover:opacity-80">Use a different account</button>
+              <button type="button" onClick={() => setStep('request')} className="text-sm font-medium text-primary-blue hover:opacity-80">{t('differentAccount')}</button>
             </form>
           )}
 
           {step === 'complete' && (
-            <Link href="/login" className="flex w-full items-center justify-center rounded-xl bg-primary-blue px-6 py-3 text-[0.95rem] font-semibold text-white shadow-md transition-all hover:opacity-90">Back to sign in</Link>
+            <Link href="/login" className="flex w-full items-center justify-center rounded-xl bg-primary-blue px-6 py-3 text-[0.95rem] font-semibold text-white shadow-md transition hover:opacity-90">{t('backToSignIn')}</Link>
           )}
 
           {step !== 'complete' && (
-            <p className="mt-6 text-center text-sm text-slate-body">Remembered your password? <Link href="/login" className="font-semibold text-primary-blue hover:opacity-80">Sign in</Link></p>
+            <p className="mt-6 text-center text-sm text-slate-body">{t('remembered')} <Link href="/login" className="font-semibold text-primary-blue hover:opacity-80">{t('signIn')}</Link></p>
           )}
         </section>
       </main>

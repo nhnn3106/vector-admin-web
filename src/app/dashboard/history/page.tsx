@@ -30,20 +30,20 @@ import {
 const STATUS_CONFIG: Record<string, { bg: string, text: string, icon: any, label: string }> = {
   // Đơn trả bằng ví đang chờ giữ tiền cước (order-service PAYMENT_PENDING).
   'PAYMENT_PENDING': { bg: 'bg-slate-100', text: 'text-slate-700', icon: Clock, label: 'Chờ thanh toán' },
-  'CREATED': { bg: 'bg-blue-100', text: 'text-blue-700', icon: Clock, label: 'Mới tạo' },
-  'PARTIALLY_ASSIGNED': { bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Truck, label: 'Phân tài xế một phần' },
-  'ASSIGNED': { bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Truck, label: 'Đã phân tài xế' },
-  'PICKING_UP': { bg: 'bg-orange-100', text: 'text-orange-700', icon: Truck, label: 'Đang lấy hàng' },
-  'PARTIALLY_PICKED_UP': { bg: 'bg-orange-100', text: 'text-orange-700', icon: Truck, label: 'Đã lấy một phần' },
-  'PICKED_UP': { bg: 'bg-orange-100', text: 'text-orange-700', icon: Truck, label: 'Đã lấy hàng' },
-  'PARTIALLY_IN_TRANSIT': { bg: 'bg-purple-100', text: 'text-purple-700', icon: Truck, label: 'Một phần đang giao' },
-  'IN_TRANSIT': { bg: 'bg-purple-100', text: 'text-purple-700', icon: Truck, label: 'Đang giao' },
-  'PARTIALLY_DELIVERED': { bg: 'bg-green-100', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao một phần' },
-  'DELIVERED': { bg: 'bg-green-100', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao' },
-  'DELAYED': { bg: 'bg-yellow-100', text: 'text-yellow-700', icon: Clock, label: 'Chậm trễ' },
-  'RETURNING': { bg: 'bg-amber-100', text: 'text-amber-700', icon: Truck, label: 'Đang hoàn hàng' },
-  'RETURNED': { bg: 'bg-amber-100', text: 'text-amber-700', icon: XCircle, label: 'Đã hoàn hàng' },
-  'CANCELED': { bg: 'bg-red-100', text: 'text-red-700', icon: XCircle, label: 'Đã huỷ' },
+  'CREATED': { bg: 'bg-white border border-slate-200', text: 'text-blue-700', icon: Clock, label: 'Mới tạo' },
+  'PARTIALLY_ASSIGNED': { bg: 'bg-white border border-slate-200', text: 'text-cyan-700', icon: Truck, label: 'Phân tài xế một phần' },
+  'ASSIGNED': { bg: 'bg-white border border-slate-200', text: 'text-cyan-700', icon: Truck, label: 'Đã phân tài xế' },
+  'PICKING_UP': { bg: 'bg-white border border-slate-200', text: 'text-orange-700', icon: Truck, label: 'Đang lấy hàng' },
+  'PARTIALLY_PICKED_UP': { bg: 'bg-white border border-slate-200', text: 'text-orange-700', icon: Truck, label: 'Đã lấy một phần' },
+  'PICKED_UP': { bg: 'bg-white border border-slate-200', text: 'text-orange-700', icon: Truck, label: 'Đã lấy hàng' },
+  'PARTIALLY_IN_TRANSIT': { bg: 'bg-white border border-slate-200', text: 'text-purple-700', icon: Truck, label: 'Một phần đang giao' },
+  'IN_TRANSIT': { bg: 'bg-white border border-slate-200', text: 'text-purple-700', icon: Truck, label: 'Đang giao' },
+  'PARTIALLY_DELIVERED': { bg: 'bg-white border border-slate-200', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao một phần' },
+  'DELIVERED': { bg: 'bg-white border border-slate-200', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao' },
+  'DELAYED': { bg: 'bg-white border border-slate-200', text: 'text-yellow-700', icon: Clock, label: 'Chậm trễ' },
+  'RETURNING': { bg: 'bg-white border border-slate-200', text: 'text-amber-700', icon: Truck, label: 'Đang hoàn hàng' },
+  'RETURNED': { bg: 'bg-white border border-slate-200', text: 'text-amber-700', icon: XCircle, label: 'Đã hoàn hàng' },
+  'CANCELED': { bg: 'bg-white border border-slate-200', text: 'text-red-700', icon: XCircle, label: 'Đã huỷ' },
 };
 
 const PAGE_SIZE = 20;
@@ -291,7 +291,7 @@ export default function OrderHistoryPage() {
               onChange={(event) => setKeywordInput(event.target.value)}
               placeholder="Mã đơn, người nhận, SĐT, địa chỉ..."
               aria-label="Tìm đơn hàng"
-              className="pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all w-full md:w-72"
+              className="pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition w-full md:w-72"
             />
           </div>
           <button
@@ -317,7 +317,7 @@ export default function OrderHistoryPage() {
         {showFilters && (
           <div className="bg-surface-main rounded-2xl border border-border-strong/50 shadow-sm p-4 flex flex-col gap-4 lg:flex-row lg:items-end">
             <div className="flex-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted mb-2">Trạng thái</p>
+              <p className="text-xs font-semibold text-slate-muted mb-2">Trạng thái</p>
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(STATUS_GROUPS) as StatusGroupKey[]).map((key) => (
                   <button
@@ -337,7 +337,7 @@ export default function OrderHistoryPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-muted">
+              <label className="text-xs font-semibold text-slate-muted">
                 Từ ngày
                 <input
                   type="date"
@@ -347,7 +347,7 @@ export default function OrderHistoryPage() {
                   className="mt-2 block rounded-xl border border-border-strong px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                 />
               </label>
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-muted">
+              <label className="text-xs font-semibold text-slate-muted">
                 Đến ngày
                 <input
                   type="date"
@@ -375,13 +375,13 @@ export default function OrderHistoryPage() {
             <table className="w-full text-left border-collapse min-w-[950px]">
               <thead>
                 <tr className="border-b border-border-strong/50 bg-slate-50/50">
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Mã Đơn</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Ngày Tạo</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Tuyến Đường</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Cước Phí</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Trạng Thái</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider">Tài xế nhận đơn</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted uppercase tracking-wider text-right">Thao Tác</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Mã đơn</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Ngày tạo</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Tuyến đường</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Cước phí</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Trạng thái</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Tài xế nhận đơn</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-strong/50">
@@ -474,7 +474,7 @@ export default function OrderHistoryPage() {
                                 {!summary.complete && <span className="text-[11px] text-slate-muted">chưa đủ</span>}
                               </div>
                             ) : (
-                              <p className="mt-1.5 text-[11px] font-medium text-amber-600">Chưa đánh giá</p>
+                              <p className="mt-1.5 text-xs font-medium text-amber-600">Chưa đánh giá</p>
                             );
                           })()}
                         </td>
@@ -486,7 +486,7 @@ export default function OrderHistoryPage() {
                                   <span
                                     key={driverId}
                                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                      isActive ? 'bg-cyan-50 text-cyan-700' : 'bg-slate-100 text-slate-500'
+                                      isActive ? 'bg-white text-cyan-700 border border-slate-200' : 'bg-slate-100 text-slate-500'
                                     }`}
                                     title={isActive ? `${driverId} — đang phụ trách đơn` : `${driverId} — tài xế trong lịch sử đơn hàng`}
                                   >
@@ -514,7 +514,7 @@ export default function OrderHistoryPage() {
                             {isRatableOrder(order) && getRatableDriverIds(order).length > 0 && (
                               <button
                                 onClick={() => setRatingTarget(order)}
-                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-700 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-700 bg-white rounded-xl hover:bg-slate-50 transition-colors border border-slate-200"
                               >
                                 <Star className="w-4 h-4" />
                                 Đánh giá
@@ -523,7 +523,7 @@ export default function OrderHistoryPage() {
                             {order.status === 'PAYMENT_PENDING' && (
                               <button
                                 onClick={() => openOrderDetails(order)}
-                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-800 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-800 bg-white rounded-xl hover:bg-slate-50 transition-colors border border-slate-200"
                               >
                                 <DollarSign className="w-4 h-4" />
                                 Thanh toán
@@ -532,7 +532,7 @@ export default function OrderHistoryPage() {
                             {isCancellableOrder(order) && (
                               <button
                                 onClick={() => setCancelTarget(order)}
-                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-700 bg-white rounded-xl hover:bg-slate-50 transition-colors border border-slate-200"
                               >
                                 <Ban className="w-4 h-4" />
                                 {hasDeliveredUnits(order) ? 'Huỷ kiện chưa giao' : 'Huỷ đơn'}
@@ -621,7 +621,7 @@ export default function OrderHistoryPage() {
                   {/* Pickup */}
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-blue-500 shadow-sm" />
-                    <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Điểm lấy hàng</p>
+                    <p className="text-xs font-semibold text-blue-600 mb-1">Điểm lấy hàng</p>
                     {selectedOrder.contact?.senderLabel && (
                       <p className="font-bold text-slate-heading">{selectedOrder.contact.senderLabel}</p>
                     )}
@@ -632,7 +632,7 @@ export default function OrderHistoryPage() {
                   {/* Dropoff */}
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-orange-500 shadow-sm" />
-                    <p className="text-xs font-semibold text-orange-600 uppercase tracking-wider mb-1">Điểm giao hàng</p>
+                    <p className="text-xs font-semibold text-orange-600 mb-1">Điểm giao hàng</p>
                     {selectedOrder.contact?.receiverLabel && (
                       <p className="font-bold text-slate-heading">{selectedOrder.contact.receiverLabel}</p>
                     )}
@@ -647,7 +647,7 @@ export default function OrderHistoryPage() {
               />
 
               {isRatableOrder(selectedOrder) && getRatableDriverIds(selectedOrder).length > 0 && (
-                <div className="bg-amber-50/40 rounded-2xl p-5 border border-amber-200/60">
+                <div className="bg-white rounded-2xl p-5 border border-slate-200">
                   <h3 className="font-semibold text-slate-heading flex items-center gap-2 mb-4">
                     <Star className="w-5 h-5 fill-amber-400 text-amber-400" /> Đánh giá tài xế
                   </h3>
@@ -670,7 +670,7 @@ export default function OrderHistoryPage() {
                   <div className="space-y-3">
                     {selectedOrder.items?.map((item: any, idx: number) => (
                       <div key={idx} className="bg-white p-3 rounded-xl border border-border-strong/50 shadow-sm flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0 text-indigo-600 font-bold">
+                        <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center shrink-0 text-indigo-700 font-bold">
                           x{item.quantity}
                         </div>
                         <div>
@@ -722,7 +722,7 @@ export default function OrderHistoryPage() {
               {isCancellableOrder(selectedOrder) && (
                 <button
                   onClick={() => setCancelTarget(selectedOrder)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-700 bg-white rounded-xl hover:bg-slate-50 transition-colors border border-slate-200"
                 >
                   <Ban className="w-4 h-4" />
                   {hasDeliveredUnits(selectedOrder) ? 'Huỷ các kiện chưa giao' : 'Huỷ đơn hàng này'}
@@ -749,7 +749,7 @@ export default function OrderHistoryPage() {
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-600">Đánh giá tài xế</p>
+                <p className="text-xs font-semibold text-amber-700">Đánh giá tài xế</p>
                 <h2 id="rating-dialog-title" className="mt-2 text-lg font-bold tracking-tight text-slate-900">
                   Đơn {ratingTarget.orderCode}
                 </h2>

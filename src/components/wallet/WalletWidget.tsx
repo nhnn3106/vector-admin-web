@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
-import { Wallet as WalletIcon } from '@phosphor-icons/react';
+import { useTranslations } from 'next-intl';
+import { ArrowCircleDown, ArrowCircleUp, Wallet as WalletIcon } from '@phosphor-icons/react';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
 import { useGetWalletByUserIdQuery } from '@/store/api/paymentApi';
 
@@ -15,6 +16,7 @@ function fmtVnd(amount: number) {
 }
 
 export function WalletWidget() {
+  const t = useTranslations('common.wallet');
   const { data: profile } = useGetMeQuery();
   const userId: string | undefined = profile?.data?.id;
 
@@ -35,18 +37,19 @@ export function WalletWidget() {
     if (prev != null && wallet.balance !== prev) {
       const diff = wallet.balance - prev;
       if (diff < 0) {
-        toast(`Đã trừ ${fmtVnd(-diff)} từ ví của bạn`, { icon: '💸', duration: 5000 });
+        toast(t('debited', { amount: fmtVnd(-diff) }), { icon: <ArrowCircleUp size={20} weight="fill" className="text-slate-500" />, duration: 5000 });
       } else {
-        toast(`Ví vừa được cộng ${fmtVnd(diff)}`, { icon: '💰', duration: 5000 });
+        toast(t('credited', { amount: fmtVnd(diff) }), { icon: <ArrowCircleDown size={20} weight="fill" className="text-emerald-600" />, duration: 5000 });
       }
     }
     prevBalanceRef.current = wallet.balance;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ báo khi số dư đổi, không khi đổi ngôn ngữ
   }, [wallet]);
 
   if (!userId) return null;
 
   return (
-    <div className="flex items-center gap-2 h-9 pl-2.5 pr-3.5 rounded-full bg-[#0056D2] shadow-lg shadow-blue-600/30">
+    <div className="flex items-center gap-2 h-9 pl-2.5 pr-3.5 rounded-full bg-primary-blue shadow-md shadow-slate-900/15">
       <WalletIcon size={16} weight="fill" className="text-white flex-shrink-0" />
       <span className="text-xs font-bold text-white tabular-nums whitespace-nowrap">
         {isFetching && !wallet ? '···' : fmtVnd(wallet?.balance ?? 0)}

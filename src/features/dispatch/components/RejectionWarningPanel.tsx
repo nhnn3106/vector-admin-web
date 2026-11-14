@@ -23,12 +23,12 @@ function Diagnosis({ warningId }: { warningId: string }) {
     skipPollingIfUnfocused: true,
   });
   const status = (error as { status?: number } | undefined)?.status;
-  if (isLoading) return <p className="text-[11px] text-slate-body">Chẩn đoán: đang tải…</p>;
-  if (status === 404) return <p className="text-[11px] text-slate-body">Chẩn đoán: chưa có (agent chưa xử lý hoặc đang tắt).</p>;
-  if (error || !data) return <p className="text-[11px] text-slate-body">Chẩn đoán: tạm thời không đọc được.</p>;
+  if (isLoading) return <p className="text-xs text-slate-body">Chẩn đoán: đang tải…</p>;
+  if (status === 404) return <p className="text-xs text-slate-body">Chẩn đoán: chưa có (agent chưa xử lý hoặc đang tắt).</p>;
+  if (error || !data) return <p className="text-xs text-slate-body">Chẩn đoán: tạm thời không đọc được.</p>;
   if (!data.advisory)
     return (
-      <p className="text-[11px] text-slate-body">
+      <p className="text-xs text-slate-body">
         Chẩn đoán: {data.runStatus === 'FAILED' || data.runStatus === 'TIMED_OUT' ? 'không hoàn tất được' : 'đang xử lý'}.
       </p>
     );
@@ -72,7 +72,7 @@ function WarningRow({ warning, orderCode }: { warning: RejectionWarning; orderCo
     <li className="rounded-lg border border-orange-300/60 bg-white p-2.5 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono font-bold text-slate-heading">{orderCode ?? warning.parentOrderId.slice(0, 8)}</span>
-        <span className="text-[10px] text-slate-body">{LIFECYCLE_LABELS[warning.lifecycle]}</span>
+        <span className="text-[11px] text-slate-body">{LIFECYCLE_LABELS[warning.lifecycle]}</span>
       </div>
       <p className="mt-1 text-slate-body">
         {warning.current.rejectionCount} lần từ chối · {warning.current.distinctDriverCount} tài xế
@@ -97,7 +97,7 @@ function WarningRow({ warning, orderCode }: { warning: RejectionWarning; orderCo
         ))}
       </ol>
       {!warning.lifecycleVerified && (
-        <p className="mt-1 text-[10px] text-amber-700">
+        <p className="mt-1 text-xs text-amber-700">
           Chưa xác minh đủ trạng thái hiện tại (quan sát lúc {timeOf(warning.observedAt)}).
         </p>
       )}
@@ -118,22 +118,22 @@ export function RejectionWarningPanel({ orderCodes }: { orderCodes?: Record<stri
   });
   const warnings = (data ?? []).filter((w) => w.lifecycle === 'ACTIVE' || !w.lifecycleVerified);
   if (isLoading)
-    return <p className="text-[11px] text-slate-body">Đang tải cảnh báo từ chối liên tiếp…</p>;
+    return <p className="text-xs text-slate-body">Đang tải cảnh báo từ chối liên tiếp…</p>;
   if (!data && isError)
     return (
-      <p className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-[11px] text-rose-700">
+      <p className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-rose-700">
         Không tải được cảnh báo từ chối liên tiếp{(error as { status?: number })?.status === 503 ? ' (dịch vụ tạm thời không sẵn sàng)' : ''}.
       </p>
     );
   if (warnings.length === 0) return null;
   return (
-    <section aria-label="Cảnh báo tài xế từ chối liên tiếp" className="rounded-xl border border-orange-400 bg-orange-50 p-3">
+    <section aria-label="Cảnh báo tài xế từ chối liên tiếp" className="rounded-xl border border-slate-200 bg-white p-3">
       <h2 className="text-xs font-bold text-orange-800">Tài xế từ chối liên tiếp ({warnings.length})</h2>
-      <p className="mt-1 text-[11px] text-orange-900/80">
+      <p className="mt-1 text-xs text-orange-900/80">
         Nhiều tài xế khác nhau vừa từ chối cùng một nhóm kiện. Hệ thống vẫn tự điều phối lại; lý do là tài xế tự báo.
       </p>
       {isError && fulfilledTimeStamp && (
-        <p className="mt-1 text-[10px] text-amber-700">
+        <p className="mt-1 text-xs text-amber-700">
           Dữ liệu có thể đã cũ — cập nhật lần cuối lúc {new Date(fulfilledTimeStamp).toLocaleTimeString('vi-VN')}.
         </p>
       )}

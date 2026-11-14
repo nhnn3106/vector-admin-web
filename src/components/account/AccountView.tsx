@@ -5,6 +5,7 @@ import type { ConfirmationResult } from 'firebase/auth';
 import toast from 'react-hot-toast';
 import { Camera, Pencil, Check, X, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   useGetMeQuery,
   useUpdateProfileMutation,
@@ -26,18 +27,15 @@ import { EnterpriseAddressCard } from './EnterpriseAddressCard';
 import { SavedAddressBookCard } from './SavedAddressBookCard';
 import { MembershipTierCard } from './MembershipTierCard';
 
-const STATUS_META: Record<string, { label: string; className: string }> = {
-  ACTIVE: { label: 'Hoạt động', className: 'bg-emerald-50 text-emerald-700' },
-  LOCKED: { label: 'Đang khoá', className: 'bg-red-50 text-red-700' },
+// Nhãn trạng thái/vai trò nằm ở messages `account.status` và `account.role`.
+const STATUS_CLASS: Record<string, string> = {
+  ACTIVE: 'bg-white text-emerald-700 border border-slate-200',
+  LOCKED: 'bg-white text-red-700 border border-slate-200',
 };
-
-const ROLE_LABELS: Record<string, string> = {
-  BUSINESS: 'Doanh nghiệp',
-  SUPER_ADMIN: 'Quản trị viên',
-  DRIVER: 'Tài xế',
-};
+const KNOWN_ROLES = ['BUSINESS', 'SUPER_ADMIN', 'DRIVER'];
 
 export function AccountView() {
+  const t = useTranslations('account');
   const { data, isLoading } = useGetMeQuery();
   const [updateProfile] = useUpdateProfileMutation();
   const [changePassword, { isLoading: isChangingPassword }] = useChangePasswordMutation();
@@ -66,7 +64,7 @@ export function AccountView() {
   if (isLoading || !profile) {
     return (
       <div className="flex items-center gap-2 text-sm text-slate-muted py-12 justify-center">
-        <Loader2 size={16} className="animate-spin" /> Đang tải hồ sơ...
+        <Loader2 size={16} className="animate-spin" /> {t('loading')}
       </div>
     );
   }
@@ -81,11 +79,11 @@ export function AccountView() {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast.error('Vui lòng chọn một tệp ảnh');
+      toast.error(t('avatar.notImage'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Ảnh đại diện tối đa 5MB');
+      toast.error(t('avatar.tooLarge'));
       return;
     }
 
@@ -93,9 +91,9 @@ export function AccountView() {
     try {
       const fileUrl = await uploadAvatar(file, profile.id);
       await updateProfile({ avatarUrl: fileUrl }).unwrap();
-      toast.success('Đã cập nhật ảnh đại diện');
+      toast.success(t('avatar.updated'));
     } catch (error: any) {
-      toast.error(error?.data?.message || error?.message || 'Không thể cập nhật ảnh đại diện');
+      toast.error(error?.data?.message || error?.message || t('avatar.failed'));
     } finally {
       setIsUploadingAvatar(false);
     }
@@ -109,16 +107,16 @@ export function AccountView() {
   const handleSaveName = async () => {
     const trimmed = nameDraft.trim();
     if (trimmed.length < 2) {
-      toast.error('Tên hiển thị cần ít nhất 2 ký tự');
+      toast.error(t('name.tooShort'));
       return;
     }
     setIsSavingName(true);
     try {
       await updateProfile({ displayName: trimmed }).unwrap();
-      toast.success('Đã cập nhật tên hiển thị');
+      toast.success(t('name.updated'));
       setIsEditingName(false);
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Không thể cập nhật tên hiển thị');
+      toast.error(error?.data?.message || t('name.failed'));
     } finally {
       setIsSavingName(false);
     }
@@ -127,7 +125,7 @@ export function AccountView() {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      toast.error('Mật khẩu mới không khớp');
+      toast.error(t('password.mismatch'));
       return;
     }
     try {
@@ -135,18 +133,21 @@ export function AccountView() {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
       }).unwrap();
-      toast.success(res.message || 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.');
+      toast.success(res.message || t('password.changed'));
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setTimeout(() => {
         dispatch(logout());
         router.replace('/login');
       }, 1200);
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Không thể đổi mật khẩu');
+      toast.error(error?.data?.message || t('password.failed'));
     }
   };
 
-  const statusMeta = STATUS_META[profile.status] || { label: profile.status, className: 'bg-slate-100 text-slate-600' };
+  const statusMeta = {
+    label: STATUS_CLASS[profile.status] ? t(`status.${profile.status as 'ACTIVE' | 'LOCKED'}`) : profile.status,
+    className: STATUS_CLASS[profile.status] ?? 'bg-slate-100 text-slate-600',
+  };
   const canChangePassword = profile.loginType === 'LOCAL';
 
   return (
@@ -162,7 +163,7 @@ export function AccountView() {
               onClick={handleAvatarClick}
               disabled={isUploadingAvatar}
               className="relative w-20 h-20 rounded-full overflow-hidden bg-primary-blue/10 flex items-center justify-center group"
-              title="Đổi ảnh đại diện"
+              title={t('avatar.change')}
             >
               {profile.avatarUrl ? (
                 <img src={profile.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
@@ -189,7 +190,7 @@ export function AccountView() {
                   type="button"
                   onClick={handleSaveName}
                   disabled={isSavingName}
-                  className="p-2 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
+                  className="p-2 rounded-lg text-emerald-700 hover:bg-slate-50 transition-colors border border-slate-200"
                 >
                   <Check size={18} />
                 </button>
@@ -204,12 +205,12 @@ export function AccountView() {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-heading break-words">{profile.displayName || 'Chưa đặt tên'}</h2>
+                <h2 className="text-lg font-bold text-slate-heading break-words">{profile.displayName || t('name.unset')}</h2>
                 <button
                   type="button"
                   onClick={startEditName}
-                  className="p-1.5 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-blue-50 transition-colors"
-                  title="Đổi tên hiển thị"
+                  className="p-1.5 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-slate-100 transition-colors"
+                  title={t('name.change')}
                 >
                   <Pencil size={14} />
                 </button>
@@ -219,7 +220,7 @@ export function AccountView() {
               <span className={`text-xs font-medium px-2 py-1 rounded-full ${statusMeta.className}`}>{statusMeta.label}</span>
               {profile.roles.map((role) => (
                 <span key={role} className="text-xs font-medium px-2 py-1 rounded-full bg-slate-100 text-slate-600">
-                  {ROLE_LABELS[role] || role}
+                  {KNOWN_ROLES.includes(role) ? t(`role.${role as 'BUSINESS' | 'SUPER_ADMIN' | 'DRIVER'}`) : role}
                 </span>
               ))}
             </div>
@@ -229,39 +230,39 @@ export function AccountView() {
 
       {/* Change password */}
       <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">Đổi mật khẩu</p>
+        <p className="text-xs font-semibold text-slate-muted">{t('password.title')}</p>
         {!canChangePassword ? (
           <p className="mt-3 text-sm text-slate-muted">
-            Tài khoản đăng nhập bằng mạng xã hội nên không thể đổi mật khẩu tại đây.
+            {t('password.socialLogin')}
           </p>
         ) : (
           <form onSubmit={handleChangePassword} className="mt-3 flex flex-col gap-3">
             <Input
               type="password"
-              placeholder="Mật khẩu hiện tại"
+              placeholder={t('password.current')}
               value={passwordForm.currentPassword}
               onChange={(e) => setPasswordForm((p) => ({ ...p, currentPassword: e.target.value }))}
               required
             />
             <Input
               type="password"
-              placeholder="Mật khẩu mới"
+              placeholder={t('password.new')}
               value={passwordForm.newPassword}
               onChange={(e) => setPasswordForm((p) => ({ ...p, newPassword: e.target.value }))}
               required
             />
             <Input
               type="password"
-              placeholder="Xác nhận mật khẩu mới"
+              placeholder={t('password.confirm')}
               value={passwordForm.confirmPassword}
               onChange={(e) => setPasswordForm((p) => ({ ...p, confirmPassword: e.target.value }))}
               required
             />
             <p className="text-xs text-slate-muted -mt-1">
-              Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
+              {t('password.rule')}
             </p>
             <Button type="submit" disabled={isChangingPassword} className="self-start">
-              {isChangingPassword ? 'Đang xử lý...' : 'Đổi mật khẩu'}
+              {isChangingPassword ? t('password.submitting') : t('password.submit')}
             </Button>
           </form>
         )}
@@ -288,7 +289,7 @@ export function AccountView() {
             // Backend kiểm số mới chưa ai dùng trước, tránh tốn SMS cho số không hợp lệ.
             await requestPhoneChange({ newPhoneNumber }).unwrap();
             phoneConfirmationRef.current = await sendPhoneCode(newPhoneNumber);
-            return { status: 200, message: 'Đã gửi mã xác thực qua SMS' };
+            return { status: 200, message: t('smsSent') };
           }}
           onConfirmChange={async (_newPhoneNumber, otp) => {
             const firebaseIdToken = await confirmPhoneCode(phoneConfirmationRef.current, otp);
@@ -296,7 +297,7 @@ export function AccountView() {
           }}
           onRequestVerify={async () => {
             phoneConfirmationRef.current = await sendPhoneCode(profile.phoneNumber!);
-            return { status: 200, message: 'Đã gửi mã xác thực qua SMS' };
+            return { status: 200, message: t('smsSent') };
           }}
           onConfirmVerify={async (otp) => {
             const firebaseIdToken = await confirmPhoneCode(phoneConfirmationRef.current, otp);

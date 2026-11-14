@@ -161,7 +161,7 @@ function CallOverlay({ client, state }: { client: CallClient; state: CallState }
     <div
       role="dialog"
       aria-label="Cuộc gọi thoại"
-      className="fixed bottom-4 left-1/2 z-[60] w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-2xl bg-[#00264d] text-white shadow-2xl"
+      className="fixed bottom-4 left-1/2 z-[60] w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-2xl bg-brand-navy text-white shadow-2xl"
     >
       <div className="flex items-center gap-3 px-4 pt-4">
         <div
@@ -210,7 +210,7 @@ function CallOverlay({ client, state }: { client: CallClient; state: CallState }
                 type="button"
                 onClick={() => client.toggleMute()}
                 className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
-                  state.muted ? 'bg-white text-[#00264d]' : 'bg-white/10 hover:bg-white/20'
+                  state.muted ? 'bg-white text-brand-navy' : 'bg-white/10 hover:bg-white/20'
                 }`}
                 aria-label={state.muted ? 'Bật micro' : 'Tắt micro'}
                 title={state.muted ? 'Bật micro' : 'Tắt micro'}

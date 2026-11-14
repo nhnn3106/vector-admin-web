@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { CircleNotch } from '@phosphor-icons/react';
+import { useTranslations } from 'next-intl';
 import {
   useGetNotificationsQuery,
   useMarkAllNotificationsAsReadMutation,
@@ -14,6 +15,7 @@ const PAGE_SIZE = 20;
 
 /** Mọi thông báo của người đang đăng nhập, mới nhất trước; bấm một dòng để đọc toàn văn. */
 export function NotificationListView({ basePath, allowDark = false }: { basePath: string; allowDark?: boolean }) {
+  const t = useTranslations('common.notifications');
   const [page, setPage] = useState(1);
   const { data, isLoading, isFetching } = useGetNotificationsQuery({ page, limit: PAGE_SIZE });
   const [markAllAsRead] = useMarkAllNotificationsAsReadMutation();
@@ -22,8 +24,8 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
   return (
     <PageLayout
       variant={allowDark ? 'admin' : 'business'}
-      title="Thông báo"
-      description="Mọi thông báo của bạn, mới nhất trước."
+      title={t('title')}
+      description={t('description')}
       contentClassName="space-y-4"
       actions={
         <button
@@ -31,7 +33,7 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
           onClick={() => markAllAsRead()}
           className={themed('text-sm font-medium text-blue-600 hover:underline dark:text-blue-400', allowDark)}
         >
-          Đánh dấu tất cả đã đọc
+          {t('markAllRead')}
         </button>
       }
     >
@@ -39,10 +41,10 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
         <div className={themed('rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 overflow-hidden', allowDark)}>
           {isLoading ? (
             <div className="flex items-center justify-center gap-2 p-10 text-slate-500">
-              <CircleNotch className="animate-spin" /> Đang tải…
+              <CircleNotch className="animate-spin" /> {t('loading')}
             </div>
           ) : !data?.items.length ? (
-            <p className="p-10 text-center text-sm text-slate-400">Chưa có thông báo nào.</p>
+            <p className="p-10 text-center text-sm text-slate-400">{t('empty')}</p>
           ) : (
             <ul className={themed('divide-y divide-slate-100 dark:divide-slate-800', allowDark)}>
               {data.items.map((notification) => (
@@ -78,7 +80,7 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
               onClick={() => setPage((current) => current - 1)}
               className={themed('rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40 dark:border-slate-700', allowDark)}
             >
-              Trang trước
+              {t('prevPage')}
             </button>
             <span className="text-slate-500">
               {page}/{totalPages}
@@ -89,7 +91,7 @@ export function NotificationListView({ basePath, allowDark = false }: { basePath
               onClick={() => setPage((current) => current + 1)}
               className={themed('rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40 dark:border-slate-700', allowDark)}
             >
-              Trang sau
+              {t('nextPage')}
             </button>
           </div>
         )}

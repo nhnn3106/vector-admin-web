@@ -51,10 +51,10 @@ export interface DriverTier {
 
 /** Màu huy hiệu theo hạng — giữ cùng một bảng ở mọi màn. */
 export const TIER_STYLE: Record<MembershipTier, { badge: string; ring: string; accent: string }> = {
-  DONG: { badge: 'bg-orange-50 text-orange-800 border-orange-200', ring: 'ring-orange-200', accent: 'bg-orange-400' },
-  BAC: { badge: 'bg-slate-100 text-slate-700 border-slate-300', ring: 'ring-slate-300', accent: 'bg-slate-400' },
-  VANG: { badge: 'bg-amber-50 text-amber-800 border-amber-300', ring: 'ring-amber-300', accent: 'bg-amber-400' },
-  KIM_CUONG: { badge: 'bg-sky-50 text-sky-800 border-sky-300', ring: 'ring-sky-300', accent: 'bg-sky-500' },
+  DONG: { badge: 'bg-white text-orange-800 border-slate-200', ring: 'ring-orange-200', accent: 'bg-orange-400' },
+  BAC: { badge: 'bg-white text-slate-700 border-slate-200', ring: 'ring-slate-300', accent: 'bg-slate-400' },
+  VANG: { badge: 'bg-white text-amber-800 border-slate-200', ring: 'ring-amber-300', accent: 'bg-amber-400' },
+  KIM_CUONG: { badge: 'bg-white text-sky-800 border-slate-200', ring: 'ring-sky-300', accent: 'bg-sky-500' },
 };
 
 export const formatPercent = (rate: number | null | undefined, digits = 0) =>

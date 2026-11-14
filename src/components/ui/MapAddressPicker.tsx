@@ -73,14 +73,14 @@ export function MapAddressPicker({ center, onPick, height = 220 }: MapAddressPic
         mapboxAccessToken={MAPBOX_TOKEN}
         style={{ width: '100%', height: '100%' }}
       >
-        {center && <Marker longitude={center[0]} latitude={center[1]} color="#0056d2" />}
+        {center && <Marker longitude={center[0]} latitude={center[1]} color="#0072be" /* --color-blue-600 */ />}
       </Map>
       {isResolving && (
         <div className="absolute inset-0 bg-white/70 flex items-center justify-center text-xs text-slate-body">
           Đang xác định địa chỉ...
         </div>
       )}
-      <p className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] bg-white/90 px-2 py-0.5 rounded-full text-slate-muted pointer-events-none shadow-sm">
+      <p className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-xs bg-white/90 px-2 py-0.5 rounded-full text-slate-muted pointer-events-none shadow-sm">
         Nhấp vào bản đồ để chọn vị trí
       </p>
     </div>
