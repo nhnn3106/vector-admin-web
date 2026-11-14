@@ -84,7 +84,7 @@ export function NotificationBell() {
       >
         <Bell size={20} weight={unread?.count ? 'fill' : 'regular'} />
         {!!unread?.count && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center">
             {unread.count > 99 ? '99+' : unread.count}
           </span>
         )}
@@ -127,7 +127,7 @@ export function NotificationBell() {
                             {localizedTitle(notification)}
                           </p>
                           <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{localizedText(notification)}</p>
-                          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+                          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
                             {formatRelativeTime(notification.createdAt)}
                           </p>
                         </div>

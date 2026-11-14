@@ -107,10 +107,10 @@ type HistoryEntry = {
 };
 
 const HISTORY_ACTIONS: Record<HistoryEntry['action'], { label: string; className: string }> = {
-  SCHEDULE: { label: 'Hẹn thay đổi', className: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300' },
+  SCHEDULE: { label: 'Hẹn thay đổi', className: 'bg-white text-amber-800 dark:bg-slate-900 dark:text-amber-300 border border-slate-200 dark:border-slate-700' },
   CANCEL: { label: 'Huỷ lịch thay đổi', className: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
-  UPDATE: { label: 'Đã áp dụng', className: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' },
-  RESET: { label: 'Đã về mặc định', className: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' },
+  UPDATE: { label: 'Đã áp dụng', className: 'bg-white text-blue-700 dark:bg-slate-900 dark:text-blue-300 border border-slate-200 dark:border-slate-700' },
+  RESET: { label: 'Đã về mặc định', className: 'bg-white text-blue-700 dark:bg-slate-900 dark:text-blue-300 border border-slate-200 dark:border-slate-700' },
 };
 
 type PriceBreakdown = {
@@ -450,7 +450,7 @@ function ConfirmDialog({
 }
 
 const LOCKED_PRICE_NOTE = (
-  <div className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+  <div className="flex gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-200">
     <Info size={20} className="flex-shrink-0 mt-0.5" />
     <span>
       <b>Áp dụng từ ngày đã hẹn, chỉ cho báo giá mới.</b> Đơn tạo trước ngày đó giữ nguyên phí ship; báo giá đã gửi
@@ -673,7 +673,7 @@ export default function PricingAdminPage() {
 
   if (loadError && !view) {
     return (
-      <div className="max-w-xl mx-auto mt-12 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+      <div className="max-w-xl mx-auto mt-12 rounded-2xl border border-slate-200 bg-white p-6 text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-200">
         <div className="flex items-center gap-2 font-bold">
           <WarningOctagon size={22} /> Không mở được bảng giá cước
         </div>
@@ -693,7 +693,7 @@ export default function PricingAdminPage() {
   return (
     <PageLayout
       variant="admin"
-      title="Bảng Giá Cước"
+      title="Bảng giá cước"
       description="Phí ship = làm tròn 1.000đ của (cước mở cửa + đơn giá km × km) × hệ số dịch vụ × hệ số phụ phí, với hệ số phụ phí = min(trần, 1 + phụ phí cao điểm + phụ phí mưa + phụ phí cung – cầu). Ưu đãi hạng doanh nghiệp, phí nền tảng và phí hoàn sửa ở tab “Ưu đãi & phí theo hạng”."
       contentClassName="space-y-6"
       actions={
@@ -739,7 +739,7 @@ export default function PricingAdminPage() {
 
       {/* Trạng thái */}
       {view.overrideError && (
-        <div className="flex gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-200">
           <WarningOctagon size={20} className="flex-shrink-0" />
           <span>{view.overrideError} Lưu lại một bảng giá hợp lệ hoặc bấm “Khôi phục mặc định”.</span>
         </div>
@@ -760,7 +760,7 @@ export default function PricingAdminPage() {
       </div>
 
       {view.pending && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100 space-y-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-100 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2 font-bold text-base">
               <CalendarCheck size={22} />
@@ -805,7 +805,7 @@ export default function PricingAdminPage() {
       )}
 
       {mode === 'edit' ? (
-        <div className="flex gap-2 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+        <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-blue-900 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-200">
           <PencilSimple size={20} className="flex-shrink-0" />
           <span>
             <b>Đang sửa.</b> Chưa có gì thay đổi cho tới khi bấm “Xác nhận sửa” và xác nhận lần nữa trong hộp kiểm tra. Giá mới
@@ -824,7 +824,7 @@ export default function PricingAdminPage() {
       )}
 
       {mode === 'edit' && validationError && (
-        <div className="flex gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-200">
           <WarningOctagon size={20} className="flex-shrink-0" />
           <span>
             <b>Chưa xác nhận được:</b> {validationError.message}
@@ -1047,13 +1047,13 @@ export default function PricingAdminPage() {
                     return (
                       <tr key={scenario.label}>
                         <td className="py-2.5 pr-2 text-slate-600 dark:text-slate-300">{scenario.label}</td>
-                        <td className="py-2.5 px-2 text-right font-mono">
+                        <td className="py-2.5 px-2 text-right tabular-nums">
                           {row ? formatVnd(row.current.shippingFee) : '—'}
-                          {row?.current.isPeakTime && <div className="text-[10px] text-amber-600">cao điểm</div>}
+                          {row?.current.isPeakTime && <div className="text-[11px] text-amber-600">cao điểm</div>}
                         </td>
-                        <td className="py-2.5 px-2 text-right font-mono font-bold text-slate-800 dark:text-slate-100">
+                        <td className="py-2.5 px-2 text-right tabular-nums font-bold text-slate-800 dark:text-slate-100">
                           {row?.proposed ? formatVnd(row.proposed.shippingFee) : '—'}
-                          {row?.proposed?.isPeakTime && <div className="text-[10px] font-normal text-amber-600">cao điểm</div>}
+                          {row?.proposed?.isPeakTime && <div className="text-[11px] font-normal text-amber-600">cao điểm</div>}
                         </td>
                         <td
                           className={`py-2.5 pl-2 text-right font-mono ${
@@ -1072,7 +1072,7 @@ export default function PricingAdminPage() {
                 </tbody>
               </table>
             </div>
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-xs leading-relaxed text-slate-400">
               Giá trước ưu đãi hạng doanh nghiệp. “Hiện tại” là bảng giá đang áp dụng cho báo giá mới; “Sau khi đổi” là
               bảng giá đang soạn (chưa xác nhận).
             </p>
@@ -1106,11 +1106,11 @@ export default function PricingAdminPage() {
                   <tr key={entry.id}>
                     <td className="px-5 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
                       {formatDateTime(entry.changedAt)}
-                      <div className="text-[10px] text-slate-400">phiên bản {entry.id}</div>
+                      <div className="text-[11px] text-slate-400">phiên bản {entry.id}</div>
                     </td>
                     <td className="px-5 py-3 text-slate-700 dark:text-slate-200">
                       {entry.changedByName || '—'}
-                      <div className="font-mono text-[10px] text-slate-400">{entry.changedBy.slice(0, 8)}</div>
+                      <div className="font-mono text-[11px] text-slate-400">{entry.changedBy.slice(0, 8)}</div>
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap">
                       <span
@@ -1121,7 +1121,7 @@ export default function PricingAdminPage() {
                         {(HISTORY_ACTIONS[entry.action] ?? HISTORY_ACTIONS.UPDATE).label}
                       </span>
                       {entry.effectiveAt && (
-                        <div className="mt-1 text-[10px] text-slate-400">áp dụng từ {formatDay(entry.effectiveAt)}</div>
+                        <div className="mt-1 text-[11px] text-slate-400">áp dụng từ {formatDay(entry.effectiveAt)}</div>
                       )}
                     </td>
                     <td className="px-5 py-3 space-y-1">
@@ -1182,7 +1182,7 @@ export default function PricingAdminPage() {
                 return (
                   <div key={scenario.label} className="flex justify-between gap-3">
                     <span className="text-slate-500">{scenario.label}</span>
-                    <span className="font-mono">
+                    <span className="tabular-nums">
                       {formatVnd(row.current.shippingFee)} → <b>{formatVnd(row.proposed.shippingFee)}</b>
                     </span>
                   </div>
@@ -1216,7 +1216,7 @@ export default function PricingAdminPage() {
               placeholder="VD: Giá xăng tăng, điều chỉnh đơn giá km"
             />
           </label>
-          <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-100 space-y-1">
+          <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-blue-900 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-100 space-y-1">
             <div className="flex items-center gap-1.5 font-bold">
               <BellRinging size={14} /> Thông báo sẽ gửi (chuông, thông báo đẩy)
             </div>

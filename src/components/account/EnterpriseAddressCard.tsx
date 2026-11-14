@@ -15,9 +15,9 @@ interface EnterpriseAddressCardProps {
 }
 
 const VERIFY_META: Record<VerifyStatus, { label: string; className: string; icon: React.ElementType }> = {
-  PENDING: { label: 'Đang chờ duyệt', className: 'bg-amber-50 text-amber-700 border-amber-200', icon: ShieldQuestion },
-  APPROVED: { label: 'Đã xác minh', className: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: ShieldCheck },
-  REJECTED: { label: 'Bị từ chối', className: 'bg-red-50 text-red-700 border-red-200', icon: ShieldAlert },
+  PENDING: { label: 'Đang chờ duyệt', className: 'bg-white text-amber-700 border-slate-200', icon: ShieldQuestion },
+  APPROVED: { label: 'Đã xác minh', className: 'bg-white text-emerald-700 border-slate-200', icon: ShieldCheck },
+  REJECTED: { label: 'Bị từ chối', className: 'bg-white text-red-700 border-slate-200', icon: ShieldAlert },
 };
 
 /** Tải PDF giấy phép lên S3 qua presigned URL (cần đăng nhập). */
@@ -93,14 +93,14 @@ export function EnterpriseAddressCard({ enterprise }: EnterpriseAddressCardProps
       </div>
 
       {enterprise.verifyStatus === 'PENDING' && (
-        <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <p className="mt-4 rounded-lg bg-white px-3 py-2 text-xs text-amber-800 border border-slate-200">
           Hồ sơ đang chờ đội ngũ Vector xét duyệt. Bạn chỉ có thể tạo đơn sau khi hồ sơ được duyệt.
         </p>
       )}
 
       {isRejected && (
         <div className="mt-4 space-y-3">
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
             <p className="text-xs font-semibold text-red-700">Lý do từ chối</p>
             <p className="mt-0.5 text-sm text-red-800">{enterprise.rejectReason || 'Không có lý do cụ thể.'}</p>
           </div>

@@ -126,14 +126,14 @@ export function DashboardSidebar() {
               key={item.path}
               href={item.path}
               className={`relative flex items-center ${isExpanded ? 'justify-start px-4 py-3' : 'justify-center aspect-square'} w-full rounded-2xl transition-all duration-200 group
-                ${isActive ? 'bg-blue-50' : 'hover:bg-gray-50'}
+                ${isActive ? 'bg-blue-600 shadow-sm' : 'hover:bg-gray-50'}
               `}
               title={isExpanded ? undefined : itemName}
             >
-              <item.icon className={`w-6 h-6 flex-shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-muted group-hover:text-slate-heading'}`} />
+              <item.icon className={`w-6 h-6 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-muted group-hover:text-slate-heading'}`} />
               
               {isExpanded && (
-                <span className={`ml-4 text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isActive ? 'text-slate-heading' : 'text-slate-muted group-hover:text-slate-heading'}`}>
+                <span className={`ml-4 text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isActive ? 'text-white' : 'text-slate-muted group-hover:text-slate-heading'}`}>
                   {itemName}
                 </span>
               )}

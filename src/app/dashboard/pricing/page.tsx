@@ -178,7 +178,7 @@ export default function BusinessPricingPage() {
     >
 
         {error && (
-          <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-rose-800">
             <TriangleAlert size={18} /> {error}
           </div>
         )}
@@ -190,7 +190,7 @@ export default function BusinessPricingPage() {
 
         <div id={PRICING_SECTION_IDS.PRICING} className={`space-y-6 ${highlightClass(highlighted === PRICING_SECTION_IDS.PRICING)}`}>
         {pricing?.upcoming && (
-          <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 space-y-2">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-amber-900 space-y-2">
             <h2 className="flex items-center gap-2 text-base font-bold">
               <CalendarClock size={20} /> Bảng giá mới áp dụng từ 00:00 ngày {day(pricing.upcoming.effectiveAt)}
             </h2>

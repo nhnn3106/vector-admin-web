@@ -27,8 +27,8 @@ export function walletTransactionStatus(tx: PaymentTransaction): { label: string
 }
 
 export const STATUS_TONE_CLASS: Record<StatusTone, string> = {
-  success: 'bg-emerald-50 text-emerald-600',
-  danger: 'bg-red-50 text-red-600',
-  pending: 'bg-amber-50 text-amber-600',
-  neutral: 'bg-slate-100 text-slate-500',
+  success: 'bg-white text-emerald-700 border border-slate-200',
+  danger: 'bg-white text-red-700 border border-slate-200',
+  pending: 'bg-white text-amber-700 border border-slate-200',
+  neutral: 'bg-white text-slate-600 border border-slate-200',
 };

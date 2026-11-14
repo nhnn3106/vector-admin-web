@@ -92,7 +92,7 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
           Bảng kê đối soát {formatIsoDay(report.fromDate)} – {formatIsoDay(report.toDate)}
         </p>
         {statement && !statement.periodClosed && (
-          <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">
+          <span className="whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400">
             Kỳ chưa kết thúc
           </span>
         )}
@@ -100,7 +100,7 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
 
       <div className="space-y-3 px-3.5 py-3 text-sm">
         {error ? (
-          <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">{error}</p>
+          <p className="rounded-xl bg-white px-3 py-2 text-xs text-red-700 dark:bg-slate-900 dark:text-red-300 border border-slate-200 dark:border-slate-700">{error}</p>
         ) : !statement || !totals ? (
           <p className="flex items-center gap-2 text-xs text-slate-500">
             <Loader2 size={13} className="animate-spin" /> Đang lập bảng kê…
@@ -125,7 +125,7 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
               </p>
             )}
             {(totals.flaggedOrders > 0 || (wallet?.walletFound && !wallet.balanced)) && (
-              <p className="flex items-start gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+              <p className="flex items-start gap-1.5 rounded-xl bg-white px-3 py-2 text-xs text-amber-800 dark:bg-slate-900 dark:text-amber-200 border border-slate-200 dark:border-slate-700">
                 <AlertTriangle size={13} className="mt-0.5 flex-shrink-0" />
                 {totals.flaggedOrders > 0
                   ? `${totals.flaggedOrders} đơn bất thường cần đối soát — xem cột "Bất thường" trong file.`
@@ -168,9 +168,9 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-slate-800/60">
-      <p className="text-[11px] text-slate-500">{label}</p>
+      <p className="text-xs text-slate-500">{label}</p>
       <p className="font-semibold tabular-nums">{value}</p>
-      {hint && <p className="text-[11px] text-slate-400">{hint}</p>}
+      {hint && <p className="text-xs text-slate-400">{hint}</p>}
     </div>
   );
 }

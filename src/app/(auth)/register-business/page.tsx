@@ -329,7 +329,7 @@ export default function RegisterBusinessPage() {
                 </div>
 
                 {errors.apiError && (
-                  <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm text-center">
+                  <div className="p-3 bg-white text-red-700 rounded-lg text-sm text-center border border-slate-200">
                     {errors.apiError}
                   </div>
                 )}
@@ -405,7 +405,7 @@ export default function RegisterBusinessPage() {
                 </div>
 
                 {errors.apiError && (
-                  <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm text-center mb-2">
+                  <div className="p-3 bg-white text-red-700 rounded-lg text-sm text-center mb-2 border border-slate-200">
                     {errors.apiError}
                   </div>
                 )}
@@ -514,7 +514,7 @@ export default function RegisterBusinessPage() {
 
                 
                 {errors.apiError && (
-                  <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm text-center">
+                  <div className="p-3 bg-white text-red-700 rounded-lg text-sm text-center border border-slate-200">
                     {errors.apiError}
                   </div>
                 )}
@@ -534,7 +534,7 @@ export default function RegisterBusinessPage() {
 
             {step === 3 && (
               <div className="flex flex-col items-center text-center animate-[fadeIn_0.5s_ease-out] py-2">
-                <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mb-4">
+                <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4">
                   <CheckCircle size={32} className="text-green-500" />
                 </div>
                 <h2 className="text-xl font-bold text-slate-heading mb-2">{t('success.title')}</h2>
