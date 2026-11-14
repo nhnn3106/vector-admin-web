@@ -48,7 +48,7 @@ function PromotionsContent() {
   return (
     <PageLayout
       variant="admin"
-      title="Khuyến mãi & Voucher"
+      title="Khuyến mãi & voucher"
       description="Tạo chương trình phát voucher cho doanh nghiệp theo số đơn hoàn thành, hạng thành viên hoặc phát hàng loạt."
       contentClassName="space-y-6"
       actions={
@@ -80,7 +80,7 @@ function PromotionsContent() {
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left text-sm">
+          <table className="w-full min-w-[1100px] text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-800/50 dark:text-slate-400">
               <tr>
                 <th className="px-5 py-3">Chương trình</th>
@@ -108,7 +108,7 @@ function PromotionsContent() {
                       <div className="mt-0.5 text-xs text-slate-500">{TRIGGER_LABELS[c.triggerType]}</div>
                     </td>
                     <td className="max-w-xs px-5 py-4 text-xs text-slate-700 dark:text-slate-300">{conditionSummary(c)}</td>
-                    <td className="px-5 py-4 text-xs font-medium text-pink-600 dark:text-pink-400">{discountSummary(c)}</td>
+                    <td className="px-5 py-4 text-xs font-medium text-blue-700 dark:text-blue-400">{discountSummary(c)}</td>
                     <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-600 dark:text-slate-400">
                       {formatDateTime(c.startsAt)}
                       <br />→ {c.endsAt ? formatDateTime(c.endsAt) : 'không thời hạn'}
@@ -120,7 +120,7 @@ function PromotionsContent() {
                     </td>
                     <td className="whitespace-nowrap px-5 py-4 text-right text-xs">{budgetSummary(c)}</td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[c.status]}`}>
+                      <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[c.status]}`}>
                         {STATUS_LABELS[c.status]}
                       </span>
                     </td>
