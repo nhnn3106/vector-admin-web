@@ -1,0 +1,284 @@
+{
+  "common": {
+    "meta": {
+      "title": "Vector | Transport management",
+      "description": "Admin and business portals of the Vector transport platform."
+    },
+    "locale": {
+      "vi": "Tiếng Việt",
+      "en": "English",
+      "switchTo": "Switch to {language}"
+    },
+    "logout": {
+      "eyebrow": "Session",
+      "title": "Sign out?",
+      "body": "You will need to sign in again to keep using the system.",
+      "cancel": "Cancel",
+      "pending": "Signing out...",
+      "confirm": "Sign out"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "All your notifications, newest first.",
+      "tapForDetails": "Tap to see details",
+      "markAllRead": "Mark all as read",
+      "loading": "Loading...",
+      "empty": "No notifications yet.",
+      "viewAll": "View all notifications",
+      "prevPage": "Previous",
+      "nextPage": "Next"
+    },
+    "wallet": {
+      "debited": "{amount} was deducted from your wallet",
+      "credited": "{amount} was added to your wallet"
+    },
+    "authGuard": {
+      "redirecting": "Redirecting…",
+      "checkingSession": "Checking your session…"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Please enter your details to sign in.",
+      "phone": "Phone number",
+      "password": "Password",
+      "showPassword": "Show",
+      "hidePassword": "Hide",
+      "forgotPassword": "Forgot password?",
+      "failed": "Sign-in failed. Please check your phone number and password.",
+      "submitting": "Signing in...",
+      "submit": "Sign in",
+      "noAccount": "No business account yet?",
+      "registerFree": "Register for free",
+      "legal": "Terms & Conditions • Privacy Notice",
+      "notice": {
+        "sessionRevoked": "Your account was just signed in on another device, so this session has ended.",
+        "wrongSurfaceAdmin": "Business accounts cannot use the admin portal. Please sign in on the business portal.",
+        "wrongSurfaceBusiness": "Admin accounts cannot use the business portal. Please sign in on the admin portal.",
+        "driverAccount": "Driver accounts cannot use the website. Please sign in on the Vector driver app.",
+        "noAccess": "This account does not have access to the website."
+      }
+    },
+    "forgot": {
+      "step": {
+        "request": {
+          "title": "Reset your password",
+          "subtitle": "Enter your phone number to receive a verification code by SMS."
+        },
+        "reset": {
+          "title": "Enter verification code",
+          "subtitle": "Enter the code we sent and choose a new password."
+        },
+        "complete": {
+          "title": "Password reset",
+          "subtitle": "Your account is ready to use again."
+        }
+      },
+      "notice": {
+        "smsSent": "We sent a verification code to your phone by SMS.",
+        "codeSent": "If an account matches that email or phone number, we sent a verification code.",
+        "resetDone": "Your password has been reset. You can now sign in with your new password."
+      },
+      "error": {
+        "sendFailed": "Unable to send a verification code. Please try again.",
+        "passwordRule": "Use at least 8 characters with uppercase, lowercase, a number, and a special character.",
+        "passwordMismatch": "The passwords do not match.",
+        "resetFailed": "Unable to reset your password. Check the verification code and try again."
+      },
+      "phone": "Phone number",
+      "sending": "Sending code...",
+      "send": "Send verification code",
+      "code": "Verification code",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "resetting": "Resetting password...",
+      "reset": "Reset password",
+      "differentAccount": "Use a different account",
+      "backToSignIn": "Back to sign in",
+      "remembered": "Remembered your password?",
+      "signIn": "Sign in"
+    },
+    "register": {
+      "banner": {
+        "title": "Business partners",
+        "body": "Join the Vector transport network to cut logistics costs, manage orders smartly and grow your business."
+      },
+      "back": "Back",
+      "title": "Business registration",
+      "step": {
+        "account": "Step 1: Sign-in details",
+        "verifyPhone": "Step 1: Verify your phone number",
+        "business": "Step 2: Business profile"
+      },
+      "codeSentTo": "A 6-digit code was sent by SMS to <strong>{phone}</strong>.",
+      "codePlaceholder": "Enter verification code *",
+      "verifying": "Verifying...",
+      "verifyAndContinue": "Verify and continue",
+      "changePhone": "Change phone number",
+      "sending": "Sending...",
+      "resendIn": "Resend code ({seconds}s)",
+      "resend": "Resend code",
+      "phonePlaceholder": "Sign-in phone number *",
+      "verified": "Verified",
+      "passwordPlaceholder": "Password *",
+      "showPassword": "Show",
+      "hidePassword": "Hide",
+      "checking": "Checking...",
+      "sendingCode": "Sending verification code...",
+      "continue": "Continue",
+      "sendCode": "Send SMS verification code",
+      "legalNamePlaceholder": "Company legal name *",
+      "taxCodePlaceholder": "Tax code *",
+      "addressPlaceholder": "Search for your business address... *",
+      "licensePlaceholder": "Upload business license (PDF) *",
+      "chooseFile": "Choose file",
+      "consent": "By clicking Register, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
+      "submitting": "Processing...",
+      "submit": "Complete registration",
+      "success": {
+        "title": "Registration complete!",
+        "body": "The business profile <name>{company}</name> has been submitted.<br></br><br></br>The Vector team will review it and contact you at <contact>{phone}</contact> as soon as possible.",
+        "goToDashboard": "Go to dashboard"
+      },
+      "haveAccount": "Already have an account?",
+      "signInNow": "Sign in now",
+      "error": {
+        "phoneRequired": "Please enter a phone number",
+        "phoneInvalid": "Invalid phone number",
+        "passwordRequired": "Please enter a password",
+        "passwordRule": "Password must have at least 8 characters, with uppercase, lowercase, a number and a special character",
+        "legalNameRequired": "Please enter the legal name",
+        "taxCodeRequired": "Please enter the tax code",
+        "taxCodeInvalid": "Invalid tax code (10 digits, optionally followed by -xxx for a branch)",
+        "addressRequired": "Please pick an address from the suggestions",
+        "licenseRequired": "Please upload the business license (PDF)",
+        "licensePdf": "The business license must be a PDF file",
+        "sendCodeFailed": "Could not send the verification code, please try again",
+        "codeLength": "Please enter all 6 digits",
+        "verifyFailed": "Verification failed, please try again",
+        "checkFailed": "Something went wrong while checking the account",
+        "generic": "Something went wrong, please try again"
+      }
+    }
+  },
+  "adminShell": {
+    "portal": "Admin portal",
+    "logout": "Sign out",
+    "nav": {
+      "overview": "Resource overview",
+      "revenue": "Platform revenue",
+      "dispatch": "Route dispatch",
+      "kyc": "KYC review",
+      "users": "Accounts",
+      "drivers": "Drivers & fleet",
+      "incidents": "Incidents",
+      "finance": "Wallets & reconciliation",
+      "withdrawals": "Withdrawal approvals",
+      "promotions": "Promotions & vouchers",
+      "pricing": "Pricing",
+      "account": "My account"
+    },
+    "page": {
+      "notifications": "Notifications"
+    },
+    "sidebar": {
+      "collapse": "Collapse navigation",
+      "expand": "Expand navigation",
+      "open": "Open navigation"
+    },
+    "incidentToast": {
+      "driverCalled": "The driver just called",
+      "driverMessaged": "Driver message about incident INC-{code}"
+    }
+  },
+  "businessShell": {
+    "openNav": "Open navigation",
+    "logout": "Sign out",
+    "nav": {
+      "vouchers": "My vouchers",
+      "overview": "Overview",
+      "history": "Order history",
+      "wallet": "Business wallet",
+      "account": "My account",
+      "reports": "Reports",
+      "pricing": "Pricing",
+      "statements": "Statements"
+    }
+  },
+  "account": {
+    "loading": "Loading profile...",
+    "smsSent": "Verification code sent by SMS",
+    "status": {
+      "ACTIVE": "Active",
+      "LOCKED": "Locked"
+    },
+    "role": {
+      "BUSINESS": "Business",
+      "SUPER_ADMIN": "Administrator",
+      "DRIVER": "Driver"
+    },
+    "avatar": {
+      "change": "Change avatar",
+      "notImage": "Please choose an image file",
+      "tooLarge": "Avatar must be 5MB or smaller",
+      "updated": "Avatar updated",
+      "failed": "Could not update the avatar"
+    },
+    "name": {
+      "unset": "No name set",
+      "change": "Change display name",
+      "tooShort": "Display name needs at least 2 characters",
+      "updated": "Display name updated",
+      "failed": "Could not update the display name"
+    },
+    "password": {
+      "title": "Change password",
+      "socialLogin": "This account signs in with a social login, so the password cannot be changed here.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "rule": "At least 8 characters, with uppercase, lowercase, a number and a special character.",
+      "submitting": "Processing...",
+      "submit": "Change password",
+      "mismatch": "New passwords do not match",
+      "changed": "Password changed. Please sign in again.",
+      "failed": "Could not change the password"
+    },
+    "contact": {
+      "email": {
+        "title": "Email",
+        "placeholder": "Enter new email",
+        "empty": "No email yet",
+        "change": "Change email",
+        "verified": "Email verified",
+        "updated": "Email updated"
+      },
+      "phone": {
+        "title": "Phone number",
+        "placeholder": "Enter new phone number",
+        "empty": "No phone number yet",
+        "change": "Change phone number",
+        "verified": "Phone number verified",
+        "updated": "Phone number updated"
+      },
+      "statusVerified": "Verified",
+      "statusUnverified": "Not verified",
+      "verifyNow": "Verify now",
+      "cancel": "Cancel",
+      "codeSent": "Verification code sent",
+      "codeSentTo": "A verification code was sent to <strong>{target}</strong>",
+      "sendFailed": "Could not send the verification code",
+      "codeLength": "The verification code has 6 digits",
+      "codeInvalid": "The verification code is wrong or has expired",
+      "codePlaceholder": "Enter the 6-digit code",
+      "sending": "Sending...",
+      "sendingCode": "Sending code...",
+      "sendCode": "Send verification code",
+      "confirming": "Confirming...",
+      "confirm": "Confirm",
+      "resendIn": "Resend code ({seconds}s)",
+      "resend": "Resend code"
+    }
+  }
+}
