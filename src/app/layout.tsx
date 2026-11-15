@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { I18nProvider } from "@/components/i18n/I18nProvider";
+import { defaultLocale } from "@/i18n/config";
+import vi from "../../messages/vi.json";
 import "./globals.css";
 
 import StoreProvider from "@/store/StoreProvider";
@@ -16,29 +17,25 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("common.meta");
-  return {
-    title: t("title"),
-    description: t("description"),
-  };
-}
+// Static: ngôn ngữ chọn ở client (src/i18n/runtime.ts), I18nProvider đổi lại tiêu đề và lang.
+export const metadata: Metadata = {
+  title: vi.common.meta.title,
+  description: vi.common.meta.description,
+};
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await getLocale();
   return (
-    <html lang={locale} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang={defaultLocale} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
       <body suppressHydrationWarning>
-        {/* Không truyền messages: provider tự nhận toàn bộ bộ chữ của locale từ request.ts. */}
-        <NextIntlClientProvider>
+        <I18nProvider>
           <StoreProvider>
             {children}
           </StoreProvider>
-        </NextIntlClientProvider>
+        </I18nProvider>
       </body>
     </html>
   );
