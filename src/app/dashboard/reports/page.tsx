@@ -4,7 +4,8 @@ import { PageLayout } from '../../../components/layout/PageLayout';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { Download, Package, CheckCircle, Wallet, HandCoins, Timer, BadgePercent, MapPin, RefreshCw, FileText } from 'lucide-react';
+import { Download, MapPin, RefreshCw, FileText } from 'lucide-react';
+import { StatItem, StatStrip } from '../../../components/ui/StatStrip';
 import { authFetch } from '../../../lib/authFetch';
 import { tr } from '@/i18n/runtime';
 
@@ -88,29 +89,6 @@ const csvCell = (value: string | number) => {
   const text = String(value);
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
-
-function StatTile({
-  icon: Icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-border-strong/50 bg-surface-main p-5 shadow-sm">
-      <div className="flex items-center gap-2 text-slate-muted">
-        <Icon className="h-4 w-4" />
-        <p className="text-xs font-semibold">{label}</p>
-      </div>
-      <p className="mt-3 text-2xl font-bold text-slate-heading tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-slate-muted">{hint}</p>}
-    </div>
-  );
-}
 
 function DailyChart({ data, metric }: { data: DailyPoint[]; metric: Metric }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -368,51 +346,32 @@ export default function ReportsPage() {
         )}
 
         {isLoading && !stats ? (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
-            ))}
+          <div className="space-y-3">
+            <div className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
+            <div className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
           </div>
         ) : stats ? (
           <div className={`space-y-6 transition-opacity ${isLoading ? 'opacity-60' : ''}`}>
-            <section className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-              <StatTile
-                icon={Package}
-                label={tr('bizReports.stat.total')}
-                value={VND.format(stats.totalOrders)}
-                hint={tr('bizReports.inProgress', { count: stats.inProgressOrders })}
-              />
-              <StatTile
-                icon={CheckCircle}
+            <StatStrip label={tr('bizReports.stripLabel')} columns={3} lightOnly>
+              <StatItem lightOnly label={tr('bizReports.stat.total')} value={VND.format(stats.totalOrders)} notes={[{ text: tr('bizReports.inProgress', { count: stats.inProgressOrders }) }]} />
+              <StatItem
+                lightOnly
                 label={tr('bizReports.stat.successRate')}
                 value={deliveryRate == null ? '—' : `${deliveryRate.toLocaleString('vi-VN')}%`}
-                hint={tr('bizReports.finished', { delivered: stats.deliveredOrders, finished: finishedOrders })}
+                notes={[{ text: tr('bizReports.finished', { delivered: stats.deliveredOrders, finished: finishedOrders }) }]}
               />
-              <StatTile
-                icon={Wallet}
-                label={tr('bizReports.stat.cost')}
-                value={formatMoney(stats.totalShippingFee)}
-                hint={tr('bizReports.stat.costHint')}
-              />
-              <StatTile
-                icon={HandCoins}
+              <StatItem lightOnly label={tr('bizReports.stat.cost')} value={formatMoney(stats.totalShippingFee)} notes={[{ text: tr('bizReports.stat.costHint') }]} />
+            </StatStrip>
+            <StatStrip label={tr('bizReports.stripLabel2')} columns={3} lightOnly>
+              <StatItem
+                lightOnly
                 label={tr('bizReports.stat.cod')}
                 value={formatMoney(stats.collectedCodValue)}
-                hint={tr('bizReports.codHint', { total: formatMoney(stats.totalCodValue), count: stats.codOrders })}
+                notes={[{ text: tr('bizReports.codHint', { total: formatMoney(stats.totalCodValue), count: stats.codOrders }) }]}
               />
-              <StatTile
-                icon={Timer}
-                label={tr('bizReports.stat.avgTime')}
-                value={formatDuration(stats.averageDeliveryMinutes)}
-                hint={tr('bizReports.stat.avgTimeHint')}
-              />
-              <StatTile
-                icon={BadgePercent}
-                label={tr('bizReports.stat.saved')}
-                value={formatMoney(stats.totalTierDiscount)}
-                hint={tr('bizReports.stat.savedHint')}
-              />
-            </section>
+              <StatItem lightOnly label={tr('bizReports.stat.avgTime')} value={formatDuration(stats.averageDeliveryMinutes)} notes={[{ text: tr('bizReports.stat.avgTimeHint') }]} />
+              <StatItem lightOnly label={tr('bizReports.stat.saved')} value={formatMoney(stats.totalTierDiscount)} notes={[{ text: tr('bizReports.stat.savedHint') }]} />
+            </StatStrip>
 
             <section className="rounded-2xl border border-border-strong/50 bg-surface-main p-5 shadow-sm">
               <div className="mb-8 flex flex-wrap items-center justify-between gap-3">

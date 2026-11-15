@@ -1,5 +1,6 @@
 import { authFetch } from './authFetch';
 import { tr } from '@/i18n/runtime';
+import { formatVnd as formatMoney } from '@/lib/money';
 
 /**
  * Thẻ thao tác của trợ lý AI (chat-service `assistant_actions`): AI chỉ soạn
@@ -263,4 +264,4 @@ export async function downloadAssistantFile(id: string, fileName: string) {
 }
 
 export const formatVnd = (value: number | null | undefined) =>
-  value === null || value === undefined ? '—' : `${Math.round(value).toLocaleString('vi-VN')} ₫`;
+  value === null || value === undefined ? '—' : formatMoney(value);

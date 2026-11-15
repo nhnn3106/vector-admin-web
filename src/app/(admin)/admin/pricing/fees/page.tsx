@@ -140,7 +140,7 @@ const readError = async (response: Response) => {
 };
 
 const inputClass =
-  'w-24 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5 text-sm text-right font-mono outline-none focus:border-blue-500 disabled:opacity-80';
+  'w-24 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5 text-sm text-right tabular-nums outline-none focus:border-blue-500 disabled:opacity-80';
 
 function ChangeList({ changes }: { changes: Change[] }) {
   if (changes.length === 0) return <p className="text-sm text-slate-500">{tr('adminFees.backToDefault')}</p>;

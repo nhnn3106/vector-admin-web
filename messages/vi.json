@@ -908,6 +908,11 @@
       "ACTIVE": "Đang hoạt động",
       "MAINTENANCE": "Bảo trì",
       "BROKEN": "Hỏng"
+    },
+    "txStatus": {
+      "SUCCESS": "Thành công",
+      "FAILED": "Thất bại",
+      "PENDING": "Đang xử lý"
     }
   },
   "ui": {
@@ -1765,7 +1770,9 @@
     "frozenHint": "Tiền đang giữ cho các đơn hàng chưa hoàn thành",
     "history": "Lịch sử GD",
     "historyLoading": "Đang tải lịch sử giao dịch...",
-    "historyEmpty": "Chưa có giao dịch nào."
+    "historyEmpty": "Chưa có giao dịch nào.",
+    "availableLabel": "Khả dụng",
+    "frozenLabel": "Đang đóng băng"
   },
   "adminWithdrawals": {
     "hours": "{count} giờ",
@@ -2091,7 +2098,7 @@
     "estimatedNote": "{count} khoản trong kỳ được ghi bù từ dữ liệu cũ không đủ thông tin, số liệu của các khoản đó là ước tính (phí nền tảng mặc định 10%).",
     "totalHint": "{orders} đơn · {withdrawals} lệnh rút",
     "tripHint": "{delivered} đơn giao · {returned} đơn hoàn",
-    "feeHint": "5.500 ₫ / lệnh rút đã duyệt · {count} lệnh",
+    "feeHint": "5.500đ / lệnh rút đã duyệt · {count} lệnh",
     "chartByDay": "Doanh thu theo ngày",
     "chartByMonth": "Doanh thu theo tháng",
     "emptyHint": "Chưa có khoản doanh thu nào trong kỳ. Nếu hệ thống đã có đơn giao xong trước khi có sổ doanh thu, bấm “Ghi bù dữ liệu cũ”.",
@@ -2141,7 +2148,9 @@
     "pendingWithdrawals": "Lệnh rút chờ duyệt",
     "heldDeposits": "Ký quỹ tiền hàng tài xế đang giữ",
     "backfilling": "Đang ghi bù…",
-    "backfill": "Ghi bù"
+    "backfill": "Ghi bù",
+    "stripMain": "Doanh thu nền tảng trong kỳ",
+    "stripFare": "Cước và ưu đãi trong kỳ"
   },
   "adminPricing": {
     "mustBeNumber": "{field} phải là một số.",
@@ -2552,7 +2561,9 @@
     "topAreas": "Quận giao nhiều nhất",
     "noAreas": "Chưa có dữ liệu quận.",
     "areaNote": "Quận xác định theo toạ độ điểm giao đã chọn trên bản đồ.",
-    "areaSource": "Nguồn: geoBoundaries (CC BY 3.0 IGO), OCHA ROAP / Chính phủ Việt Nam."
+    "areaSource": "Nguồn: geoBoundaries (CC BY 3.0 IGO), OCHA ROAP / Chính phủ Việt Nam.",
+    "stripLabel": "Đơn hàng và chi phí",
+    "stripLabel2": "Thu hộ, thời gian giao và ưu đãi"
   },
   "tracking": {
     "today": "{time} hôm nay",

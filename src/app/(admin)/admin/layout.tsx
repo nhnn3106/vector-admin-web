@@ -35,6 +35,8 @@ import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
 import { CallProvider, useCall } from '../../../components/call/CallProvider';
 import { useTranslations } from 'next-intl';
 import { LocaleSwitcher } from '@/components/i18n/LocaleSwitcher';
+import { AnimatePresence, m } from 'framer-motion';
+import { SPRING_SNAPPY, overlayMotion } from '@/lib/motion';
 
 const ADMIN_ROLES = ['SUPER_ADMIN'];
 
@@ -179,16 +181,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <IncidentMessageToasts />
       <div className="min-h-[100dvh] flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
         {/* Mobile: lớp phủ phía sau ngăn kéo, chạm để đóng. */}
-        {isSidebarOpen && (
-          <div
-            aria-hidden="true"
-            className="fixed inset-0 z-40 bg-slate-900/40 md:hidden"
-            onClick={() => dispatch(setSidebarOpen(false))}
-          />
-        )}
+        <AnimatePresence>
+          {isSidebarOpen && (
+            <m.div
+              {...overlayMotion}
+              aria-hidden="true"
+              className="fixed inset-0 z-40 bg-slate-900/40 md:hidden"
+              onClick={() => dispatch(setSidebarOpen(false))}
+            />
+          )}
+        </AnimatePresence>
 
         {/* Sidebar: mobile trượt ra/vào (ẩn hẳn khi đóng), từ md trở lên thu gọn còn cột icon. */}
-        <aside
+        {/* layoutRoot: aside là `fixed`, viên chỉ báo mục đang chọn đo vị trí theo aside nên
+            không bị lệch khi trang cuộn về đầu lúc đổi route. */}
+        <m.aside
+          layoutRoot
           className={`fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200/60 dark:border-slate-800/60 bg-white/95 md:bg-white/80 dark:bg-slate-900/95 md:dark:bg-slate-900/80 backdrop-blur-md transition-all duration-300 md:translate-x-0 ${
             isSidebarOpen ? 'translate-x-0 md:w-64' : '-translate-x-full md:w-20'
           }`}
@@ -232,13 +240,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     isSidebarOpen ? 'gap-4 px-4' : 'justify-center px-0'
                   } ${
                     isActive
-                      ? 'bg-blue-600 text-white font-semibold shadow-sm'
+                      ? 'text-white font-semibold'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                   }`}
                 >
-                  <Icon size={22} weight={isActive ? 'bold' : 'regular'} className="flex-shrink-0" />
+                  {/* Nền xanh của mục đang chọn trượt sang mục mới. Chỉ đo lại khi đổi trang
+                      (layoutDependency); lúc thu/mở sidebar thì bám theo Link bằng inset-0. */}
+                  {isActive && (
+                    <m.span
+                      layoutId="admin-nav-active"
+                      layoutDependency={pathname}
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-xl bg-blue-600 shadow-sm"
+                    />
+                  )}
+                  <Icon size={22} weight={isActive ? 'bold' : 'regular'} className="relative flex-shrink-0" />
                   <span
-                    className={`overflow-hidden whitespace-nowrap text-[0.95rem] tracking-tight transition-all duration-300 ease-in-out ${
+                    className={`relative overflow-hidden whitespace-nowrap text-[0.95rem] tracking-tight transition-all duration-300 ease-in-out ${
                       isSidebarOpen ? 'max-w-48 opacity-100' : 'max-w-0 opacity-0'
                     }`}
                   >
@@ -255,7 +274,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               );
             })}
           </nav>
-        </aside>
+        </m.aside>
 
         {/* Main Content Area */}
         <div
@@ -299,7 +318,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </header>
 
           {/* Content Wrapper */}
-          <main className="flex-1 min-w-0 w-full p-4 pb-24 md:p-8 animate-[fadeIn_0.3s_ease-out]">
+          <main className="flex-1 min-w-0 w-full p-4 pb-24 md:p-8">
             {children}
           </main>
         </div>

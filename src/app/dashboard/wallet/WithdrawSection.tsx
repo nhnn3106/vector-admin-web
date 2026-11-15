@@ -11,6 +11,7 @@ import {
   useRequestWithdrawalMutation,
 } from '@/store/api/paymentApi';
 import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 /** Mã theo chuẩn VietQR, khớp với mã payment-service dùng khi dựng QR. */
 const BANKS = [
@@ -25,11 +26,7 @@ const BANKS = [
 ];
 
 function fmtVnd(amount: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  return formatVnd(amount);
 }
 
 export function WithdrawSection() {
@@ -215,7 +212,7 @@ export function WithdrawSection() {
       <div className="mt-5 pt-4 border-t border-slate-100">
         {pending ? (
           <p className="rounded-lg bg-white px-3 py-2 text-xs text-amber-700 border border-slate-200">
-            {tr.rich('bizWithdraw.pending', { code: pending.requestCode, amount: fmtVnd(pending.amount), b: (chunks) => <strong className="font-mono">{chunks}</strong> })}
+            {tr.rich('bizWithdraw.pending', { code: pending.requestCode, amount: fmtVnd(pending.amount), b: (chunks) => <strong className="tabular-nums">{chunks}</strong> })}
             
           </p>
         ) : !defaultAccount ? (

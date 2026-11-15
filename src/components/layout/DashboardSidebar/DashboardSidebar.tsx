@@ -11,6 +11,8 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
 import { useTranslations } from 'next-intl';
 import { LocaleSwitcher } from '@/components/i18n/LocaleSwitcher';
+import { AnimatePresence, m } from 'framer-motion';
+import { SPRING_SNAPPY, overlayMotion } from '@/lib/motion';
 
 // nameKey: khoá trong messages `businessShell.nav`.
 const MENU_ITEMS = [
@@ -98,10 +100,14 @@ export function DashboardSidebar() {
         <Menu className="h-5 w-5 text-slate-heading" />
       </button>
     )}
-    {isExpanded && (
-      <div aria-hidden="true" className="fixed inset-0 z-[55] bg-slate-900/40 md:hidden" onClick={() => setIsExpanded(false)} />
-    )}
-    <aside className={`fixed inset-y-0 left-0 md:static flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-[60] md:z-50 h-[100dvh] md:h-screen overflow-y-auto no-scrollbar transition-all duration-300 shadow-sm w-[240px] md:translate-x-0 ${isExpanded ? 'translate-x-0 md:w-[240px]' : '-translate-x-full md:w-[80px]'}`}>
+    <AnimatePresence>
+      {isExpanded && (
+        <m.div {...overlayMotion} aria-hidden="true" className="fixed inset-0 z-[55] bg-slate-900/40 md:hidden" onClick={() => setIsExpanded(false)} />
+      )}
+    </AnimatePresence>
+    {/* layoutRoot + layoutScroll: viên chỉ báo mục đang chọn đo vị trí theo aside (fixed trên
+        mobile, tự cuộn khi màn thấp). */}
+    <m.aside layoutRoot layoutScroll className={`fixed inset-y-0 left-0 md:static flex-shrink-0 flex flex-col items-center bg-surface-main border-r overflow-x-hidden border-border-strong/50 z-[60] md:z-50 h-[100dvh] md:h-screen overflow-y-auto no-scrollbar transition-all duration-300 shadow-sm w-[240px] md:translate-x-0 ${isExpanded ? 'translate-x-0 md:w-[240px]' : '-translate-x-full md:w-[80px]'}`}>
       {/* Top Header / Hamburger */}
       <div
         className={`h-16 w-full flex items-center ${isExpanded ? 'justify-between px-6' : 'justify-center'} border-b border-border-strong/30 cursor-pointer hover:bg-gray-50 transition-colors`}
@@ -126,14 +132,24 @@ export function DashboardSidebar() {
               key={item.path}
               href={item.path}
               className={`relative flex items-center ${isExpanded ? 'justify-start px-4 py-3' : 'justify-center aspect-square'} w-full rounded-2xl transition-all duration-200 group
-                ${isActive ? 'bg-blue-600 shadow-sm' : 'hover:bg-gray-50'}
+                ${isActive ? '' : 'hover:bg-gray-50'}
               `}
               title={isExpanded ? undefined : itemName}
             >
-              <item.icon className={`w-6 h-6 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-muted group-hover:text-slate-heading'}`} />
+              {/* Nền xanh trượt sang mục mới; chỉ đo lại khi đổi trang, lúc thu/mở sidebar bám theo Link. */}
+              {isActive && (
+                <m.span
+                  layoutId="business-nav-active"
+                  layoutDependency={pathname}
+                  transition={SPRING_SNAPPY}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-2xl bg-blue-600 shadow-sm"
+                />
+              )}
+              <item.icon className={`relative w-6 h-6 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-muted group-hover:text-slate-heading'}`} />
               
               {isExpanded && (
-                <span className={`ml-4 text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isActive ? 'text-white' : 'text-slate-muted group-hover:text-slate-heading'}`}>
+                <span className={`relative ml-4 text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isActive ? 'text-white' : 'text-slate-muted group-hover:text-slate-heading'}`}>
                   {itemName}
                 </span>
               )}
@@ -180,7 +196,7 @@ export function DashboardSidebar() {
           )}
         </button>
       </div>
-    </aside>
+    </m.aside>
     {/* Ngoài <aside>: aside có transform nên modal `fixed` bên trong sẽ bị neo theo aside. */}
     <LogoutConfirmModal
       isOpen={isLogoutModalOpen}

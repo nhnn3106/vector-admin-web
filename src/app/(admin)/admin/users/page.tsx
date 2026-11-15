@@ -3,7 +3,7 @@
 import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
   ArrowSquareOut,
@@ -45,6 +45,7 @@ import {
 import { KycDocumentImage } from '../../../../components/ui/KycDocumentImage';
 import { KycDocumentPdf } from '../../../../components/ui/KycDocumentPdf';
 import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 type TabKey = 'ALL' | 'BUSINESS' | 'DRIVER' | 'STAFF';
 
@@ -87,7 +88,7 @@ const MIN_LOCK_REASON = 5;
 const fmtDateTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN') : '—');
 const fmtDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '—');
 const fmtVnd = (amount: number) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(amount);
+  formatVnd(amount);
 
 /** Tên hiển thị chính của một dòng: tên công ty / họ tên tài xế / tên tài khoản. */
 const primaryName = (user: AdminUserSummary) =>
@@ -287,10 +288,7 @@ export default function AdminUsersPage() {
       description={tr('adminUsers.description')}
       contentClassName="space-y-6"
       actions={data && (
-        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
-          <p className="text-xs font-semibold text-slate-500">{tr('adminUsers.results')}</p>
-          <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">{tr('adminUsers.total', { count: data.totalElements })}</p>
-        </div>
+        <p className="text-sm tabular-nums text-slate-500 dark:text-slate-400">{tr('adminUsers.total', { count: data.totalElements })}</p>
       )}
     >
 
@@ -504,14 +502,14 @@ export default function AdminUsersPage() {
       <AnimatePresence>
         {selectedId && (
           <div className="fixed inset-0 z-50 flex justify-end">
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={closeDetail}
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
-            <motion.aside
+            <m.aside
               initial={{ x: 40, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 40, opacity: 0 }}
@@ -727,7 +725,7 @@ export default function AdminUsersPage() {
                   </div>
                 </div>
               )}
-            </motion.aside>
+            </m.aside>
           </div>
         )}
       </AnimatePresence>
@@ -736,14 +734,14 @@ export default function AdminUsersPage() {
       <AnimatePresence>
         {dialog && account && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => !isSubmitting && setDialog(null)}
               className="absolute inset-0 bg-slate-950/60"
             />
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -829,7 +827,7 @@ export default function AdminUsersPage() {
                   </button>
                 )}
               </div>
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>

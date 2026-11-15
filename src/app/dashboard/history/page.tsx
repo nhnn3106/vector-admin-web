@@ -23,6 +23,7 @@ import {
   ratingKey,
 } from '../../../lib/membership';
 import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 // Map order statuses to display formatting
 // Khoá phải khớp enum OrderStatus của order-service: CANCELED một chữ L, và
@@ -66,10 +67,7 @@ const STATUS_GROUPS: Record<StatusGroupKey, { label: string; statuses: string[] 
   CANCELED: { label: tr('enums.orderStatus.CANCELED'), statuses: ['CANCELED'] },
 };
 
-const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
-  style: 'currency',
-  currency: 'VND',
-});
+const VND_FORMATTER = { format: formatVnd };
 
 const formatDate = (dateString: string) => {
   if (!dateString) return '';

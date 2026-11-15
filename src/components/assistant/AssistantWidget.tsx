@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { AnimatePresence, m } from 'framer-motion';
+import { floatingPanelMotion } from '@/lib/motion';
 import {
   History,
   Loader2,
@@ -309,11 +311,14 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
 
   return (
     <>
+      <AnimatePresence>
       {isOpen && (
-        <section
+        // Motion giữ opacity/transform (mở, đóng); CSS chỉ transition width/height (phóng to).
+        <m.section
+          {...floatingPanelMotion}
           role="dialog"
           aria-label={tr('assistant.widget.panelAria')}
-          className={`fixed bottom-24 right-4 sm:right-6 z-[60] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl transition-[width,height] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
+          className={`fixed bottom-24 right-4 sm:right-6 z-[60] flex origin-bottom-right flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl transition-[width,height] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
             isExpanded
               ? 'h-[min(760px,calc(100dvh-8rem))] w-[min(720px,calc(100vw-2rem))]'
               : 'h-[min(620px,calc(100dvh-8rem))] w-[min(400px,calc(100vw-2rem))]'
@@ -631,8 +636,9 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
               </form>
             </>
           )}
-        </section>
+        </m.section>
       )}
+      </AnimatePresence>
 
       {previewFile && (
         <AttachmentPreviewModal

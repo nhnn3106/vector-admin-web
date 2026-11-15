@@ -23,7 +23,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         break;
     }
 
-    const baseClass = 'inline-flex items-center justify-center px-6 py-3 font-semibold rounded-xl transition duration-200 cursor-pointer border-none text-[0.95rem]';
+    const baseClass = 'inline-flex items-center justify-center px-6 py-3 font-semibold rounded-xl transition duration-200 cursor-pointer border-none text-[0.95rem] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none';
     const widthClass = fullWidth ? 'w-full' : '';
 
     return (

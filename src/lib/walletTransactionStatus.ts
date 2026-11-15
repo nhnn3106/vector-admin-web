@@ -1,5 +1,5 @@
 import type { PaymentTransaction } from '../types/payment';
-import { tr } from '@/i18n/runtime';
+import { tr, trValue } from '@/i18n/runtime';
 
 export type StatusTone = 'success' | 'danger' | 'pending' | 'neutral';
 
@@ -22,9 +22,9 @@ export function walletTransactionStatus(tx: PaymentTransaction): { label: string
         return { label: tr('lib.walletTx.held'), tone: 'pending' };
     }
   }
-  if (tx.status === 'SUCCESS') return { label: tx.status, tone: 'success' };
-  if (tx.status === 'FAILED') return { label: tx.status, tone: 'danger' };
-  return { label: tx.status, tone: 'pending' };
+  if (tx.status === 'SUCCESS') return { label: trValue('enums.txStatus', tx.status), tone: 'success' };
+  if (tx.status === 'FAILED') return { label: trValue('enums.txStatus', tx.status), tone: 'danger' };
+  return { label: trValue('enums.txStatus', tx.status), tone: 'pending' };
 }
 
 export const STATUS_TONE_CLASS: Record<StatusTone, string> = {

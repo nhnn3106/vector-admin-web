@@ -3,14 +3,13 @@
 import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import {
   ArrowUp,
   Bank,
   QrCode,
   ShieldCheck,
   CheckCircle,
-  Clock,
   Receipt,
   WarningCircle,
   X,
@@ -23,13 +22,10 @@ import {
 } from '@/store/api/paymentApi';
 import { WithdrawalRequest } from '@/types/payment';
 import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 function fmtVnd(amount: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  return formatVnd(amount);
 }
 
 function fmtDate(iso: string) {
@@ -106,17 +102,12 @@ export default function WithdrawalsPage() {
       description={tr('adminWithdrawals.description')}
       contentClassName="flex flex-col gap-5"
       actions={
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
-          <span className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 flex items-center justify-center">
-            <Clock size={18} weight="bold" />
-          </span>
-          <div>
-            <p className="text-xs font-semibold text-slate-500">{tr('adminWithdrawals.pending')}</p>
-            <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">
-              {fmtVnd(totalPending)}
-              <span className="ml-2 text-xs font-semibold text-slate-400">{tr('adminWithdrawals.count', { count: requests.length })}</span>
-            </p>
-          </div>
+        <div className="text-right">
+          <p className="text-sm text-slate-500 dark:text-slate-400">{tr('adminWithdrawals.pending')}</p>
+          <p className="text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            {fmtVnd(totalPending)}
+            <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">{tr('adminWithdrawals.count', { count: requests.length })}</span>
+          </p>
         </div>
       }
     >
@@ -228,14 +219,14 @@ export default function WithdrawalsPage() {
       {/* Mã VietQR chuyển khoản tới người rút */}
       <AnimatePresence>
         {qrFor && qrFor.transferQrUrl && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
             onClick={() => setQrFor(null)}
           >
-            <motion.div
+            <m.div
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
@@ -294,8 +285,8 @@ export default function WithdrawalsPage() {
               >
                 {tr('adminWithdrawals.transferred')}
               </button>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
 
@@ -358,14 +349,14 @@ export default function WithdrawalsPage() {
       {/* Hộp thoại từ chối */}
       <AnimatePresence>
         {rejecting && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setRejecting(null)}
           >
-            <motion.div
+            <m.div
               initial={{ scale: 0.95, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 10 }}
@@ -420,8 +411,8 @@ export default function WithdrawalsPage() {
                   {tr('adminWithdrawals.confirmReject')}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </PageLayout>

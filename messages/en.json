@@ -908,6 +908,11 @@
       "ACTIVE": "Active",
       "MAINTENANCE": "Maintenance",
       "BROKEN": "Broken"
+    },
+    "txStatus": {
+      "SUCCESS": "Succeeded",
+      "FAILED": "Failed",
+      "PENDING": "Pending"
     }
   },
   "ui": {
@@ -1765,7 +1770,9 @@
     "frozenHint": "Money held for orders not yet completed",
     "history": "Transactions",
     "historyLoading": "Loading transaction history...",
-    "historyEmpty": "No transactions yet."
+    "historyEmpty": "No transactions yet.",
+    "availableLabel": "Available",
+    "frozenLabel": "Frozen"
   },
   "adminWithdrawals": {
     "hours": "{count}h",
@@ -2091,7 +2098,7 @@
     "estimatedNote": "{count} entries in this period were backfilled from old data with missing details; their figures are estimates (default 10% platform fee).",
     "totalHint": "{orders} orders · {withdrawals} withdrawals",
     "tripHint": "{delivered} delivered · {returned} returned",
-    "feeHint": "5,500 ₫ per approved withdrawal · {count} withdrawals",
+    "feeHint": "5,500đ per approved withdrawal · {count} withdrawals",
     "chartByDay": "Revenue by day",
     "chartByMonth": "Revenue by month",
     "emptyHint": "No revenue entries in this period. If orders were delivered before the revenue ledger existed, press “Backfill old data”.",
@@ -2141,7 +2148,9 @@
     "pendingWithdrawals": "Withdrawals awaiting approval",
     "heldDeposits": "Goods deposits held from drivers",
     "backfilling": "Backfilling…",
-    "backfill": "Backfill"
+    "backfill": "Backfill",
+    "stripMain": "Platform revenue in period",
+    "stripFare": "Fares and discounts in period"
   },
   "adminPricing": {
     "mustBeNumber": "{field} must be a number.",
@@ -2552,7 +2561,9 @@
     "topAreas": "Top delivery districts",
     "noAreas": "No district data yet.",
     "areaNote": "Districts are determined from the drop-off coordinates chosen on the map.",
-    "areaSource": "Source: geoBoundaries (CC BY 3.0 IGO), OCHA ROAP / Government of Vietnam."
+    "areaSource": "Source: geoBoundaries (CC BY 3.0 IGO), OCHA ROAP / Government of Vietnam.",
+    "stripLabel": "Orders and costs",
+    "stripLabel2": "COD, delivery time and savings"
   },
   "tracking": {
     "today": "{time} today",

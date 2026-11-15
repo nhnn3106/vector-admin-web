@@ -6,13 +6,10 @@ import { useTranslations } from 'next-intl';
 import { ArrowCircleDown, ArrowCircleUp, Wallet as WalletIcon } from '@phosphor-icons/react';
 import { useGetMeQuery } from '@/features/auth/api/authApi';
 import { useGetWalletByUserIdQuery } from '@/store/api/paymentApi';
+import { formatVnd } from '@/lib/money';
 
 function fmtVnd(amount: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  return formatVnd(amount);
 }
 
 export function WalletWidget() {

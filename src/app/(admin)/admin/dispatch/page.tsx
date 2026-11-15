@@ -16,7 +16,7 @@ import {
   type DragEndEvent,
   type DragOverEvent,
 } from '@dnd-kit/core';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import Map, { Source, Layer, Marker, Popup } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 // @ts-ignore
@@ -737,7 +737,7 @@ export default function DispatchBoardPage() {
           >
             {tr('adminDispatch.tabTrips', { count: manifests.length })}
             {activeTab === 'manifests' && (
-              <motion.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
+              <m.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
             )}
           </button>
           <button
@@ -748,7 +748,7 @@ export default function DispatchBoardPage() {
           >
             {tr('adminDispatch.tabOrders', { count: pendingOrders.length })}
             {activeTab === 'orders' && (
-              <motion.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
+              <m.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
             )}
           </button>
           <button
@@ -759,7 +759,7 @@ export default function DispatchBoardPage() {
           >
             {tr('adminDispatch.tabFleet', { count: availableVehicles.length })}
             {activeTab === 'fleet' && (
-              <motion.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
+              <m.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
             )}
           </button>
         </div>

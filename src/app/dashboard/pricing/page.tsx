@@ -245,7 +245,7 @@ export default function BusinessPricingPage() {
                 {pricing.samples.map((sample) => (
                   <div key={sample.label} className="flex flex-wrap justify-between gap-2 py-2">
                     <span className="text-slate-600">{sample.label}</span>
-                    <span className="font-mono">
+                    <span className="tabular-nums">
                       {vnd(afterDiscount(sample.current, discountRate))}
                       {sample.upcoming !== null && sample.upcoming !== sample.current && (
                         <>
