@@ -30,12 +30,14 @@ describe('walletTransactionStatus', () => {
     expect(walletTransactionStatus(tx({})).label).toBe('ĐANG GIỮ');
   });
 
-  it('các dòng khác giữ trạng thái gốc', () => {
-    expect(walletTransactionStatus(tx({ status: 'SUCCESS' }))).toEqual({ label: 'SUCCESS', tone: 'success' });
+  it('các dòng khác hiện nhãn theo trạng thái gốc', () => {
+    expect(walletTransactionStatus(tx({ status: 'SUCCESS' }))).toEqual({ label: 'Thành công', tone: 'success' });
     expect(walletTransactionStatus(tx({ transactionType: 'WITHDRAWAL', status: 'PENDING' }))).toEqual({
-      label: 'PENDING',
+      label: 'Đang xử lý',
       tone: 'pending',
     });
+    // Trạng thái lạ từ backend: hiện nguyên giá trị.
+    expect(walletTransactionStatus(tx({ transactionType: 'WITHDRAWAL', status: 'ON_HOLD' as never })).label).toBe('ON_HOLD');
     expect(walletTransactionStatus(tx({ transactionType: 'DEPOSIT', status: 'FAILED' })).tone).toBe('danger');
   });
 });
