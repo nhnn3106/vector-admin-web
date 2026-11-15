@@ -3,7 +3,7 @@
 import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import {
   useGetDriversQuery,
   useUpdateDriverStatusMutation,
@@ -248,7 +248,7 @@ export default function DriversPage() {
       <AnimatePresence>
         {isDetailModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -256,7 +256,7 @@ export default function DriversPage() {
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
 
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -446,7 +446,7 @@ export default function DriversPage() {
                   </div>
                 </div>
               ) : null}
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>

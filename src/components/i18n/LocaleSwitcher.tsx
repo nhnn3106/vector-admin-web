@@ -11,7 +11,7 @@ interface LocaleSwitcherProps {
 
 const DARK_CLASSES = 'dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800';
 
-/** Nút VI/EN: ghi cookie rồi tải lại trang; ngôn ngữ được đọc một lần lúc tải (src/i18n/runtime.ts). */
+/** Nút VI/EN — chữ trên nút là ngôn ngữ ĐANG hiển thị, bấm để đổi sang ngôn ngữ kia: ghi cookie rồi tải lại trang; ngôn ngữ được đọc một lần lúc tải (src/i18n/runtime.ts). */
 export function LocaleSwitcher({ tone = 'adaptive', className = '' }: LocaleSwitcherProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations('common.locale');
@@ -30,7 +30,7 @@ export function LocaleSwitcher({ tone = 'adaptive', className = '' }: LocaleSwit
       title={t('switchTo', { language: t(next) })}
       className={`flex h-8 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600 shadow-sm transition-colors hover:bg-slate-50 ${tone === 'adaptive' ? DARK_CLASSES : ''} ${className}`}
     >
-      {next.toUpperCase()}
+      {locale.toUpperCase()}
     </button>
   );
 }

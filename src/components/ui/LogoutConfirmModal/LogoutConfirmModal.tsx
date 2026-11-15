@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { AnimatePresence, m } from 'framer-motion';
+import { dialogMotion, overlayMotion } from '@/lib/motion';
 
 interface LogoutConfirmModalProps {
   isOpen: boolean;
@@ -28,17 +30,19 @@ export function LogoutConfirmModal({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isPending, onClose]);
 
-  if (!isOpen) return null;
-
   return (
-    <div
+    <AnimatePresence>
+    {isOpen && (
+    <m.div
+      {...overlayMotion}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={() => {
         if (!isPending) onClose();
       }}
     >
-      <section
+      <m.section
+        {...dialogMotion}
         role="dialog"
         aria-modal="true"
         aria-labelledby="logout-confirm-title"
@@ -70,7 +74,9 @@ export function LogoutConfirmModal({
             {isPending ? t('pending') : t('confirm')}
           </button>
         </div>
-      </section>
-    </div>
+      </m.section>
+    </m.div>
+    )}
+    </AnimatePresence>
   );
 }

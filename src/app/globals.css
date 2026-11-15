@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* animate-in / fade-in / slide-in-from-* / zoom-in-*: CSS thuần, không có JavaScript. */
+@import "tw-animate-css";
 
 @theme {
   /*
@@ -178,4 +180,32 @@
   }
 }
 
+/*
+ * Chuyển động dùng chung. Chỉ animate opacity + transform (không gây reflow) và
+ * không giữ lại transform sau khi chạy xong, để phần tử `position: fixed` bên trong
+ * (modal, ngăn kéo) không bị neo theo khung trang. Quy ước đầy đủ: src/lib/motion.ts.
+ */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@layer utilities {
+  /* Trang admin mới vào: mờ dần + nhích lên nhẹ (template.tsx gắn lại mỗi lần đổi trang). */
+  .page-enter {
+    animation: fadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  /* Web doanh nghiệp có trang bản đồ toàn màn hình: chỉ mờ dần, không dịch chuyển. */
+  .page-enter-fade {
+    animation: page-fade 0.22s ease-out backwards;
+  }
+}

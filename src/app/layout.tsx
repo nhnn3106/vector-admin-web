@@ -6,6 +6,7 @@ import vi from "../../messages/vi.json";
 import "./globals.css";
 
 import StoreProvider from "@/store/StoreProvider";
+import { MotionProvider } from "@/components/motion/MotionProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,7 +34,7 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <I18nProvider>
           <StoreProvider>
-            {children}
+            <MotionProvider>{children}</MotionProvider>
           </StoreProvider>
         </I18nProvider>
       </body>
