@@ -4,6 +4,7 @@
  * tài xế) + phí rút tiền.
  */
 import { authFetch } from './authFetch';
+import { tr } from '@/i18n/runtime';
 
 export type RevenueGroupBy = 'day' | 'month';
 
@@ -117,7 +118,7 @@ async function readJson<T>(response: Response, fallbackMessage: string): Promise
   if (!response.ok) {
     const message =
       response.status === 403
-        ? 'Chỉ tài khoản SUPER_ADMIN mới xem được báo cáo doanh thu.'
+        ? tr('lib.revenue.superAdminOnly')
         : payload?.message || payload?.error || fallbackMessage;
     throw new RevenueApiError(message, response.status);
   }
@@ -133,47 +134,47 @@ export async function fetchPlatformRevenue(
 ): Promise<PlatformRevenueReport> {
   const params = rangeParams(fromDate, toDate);
   params.set('groupBy', groupBy);
-  return readJson(await authFetch(`${BASE}?${params}`), 'Không tải được báo cáo doanh thu.');
+  return readJson(await authFetch(`${BASE}?${params}`), tr('lib.revenue.loadFailed'));
 }
 
 export async function fetchPlatformRevenueEntries(fromDate: string, toDate: string): Promise<RevenueEntry[]> {
-  return readJson(await authFetch(`${BASE}/entries?${rangeParams(fromDate, toDate)}`), 'Không tải được chi tiết doanh thu.');
+  return readJson(await authFetch(`${BASE}/entries?${rangeParams(fromDate, toDate)}`), tr('lib.revenue.entriesFailed'));
 }
 
 export async function backfillPlatformRevenue(): Promise<RevenueBackfillResult> {
-  return readJson(await authFetch(`${BASE}/backfill`, { method: 'POST' }), 'Không ghi bù được dữ liệu cũ.');
+  return readJson(await authFetch(`${BASE}/backfill`, { method: 'POST' }), tr('lib.revenue.backfillFailed'));
 }
 
 // ── Nhãn hiển thị ───────────────────────────────────────────────────────────
 
 const LABELS: Record<string, string> = {
-  PREPAID: 'Trả trước (ví)',
-  COD: 'Thu hộ (COD)',
-  STANDARD: 'Tiêu chuẩn',
-  EXPRESS: 'Hoả tốc',
-  DELIVERED: 'Giao thành công',
-  RETURNED: 'Hoàn hàng',
-  UNKNOWN: 'Không rõ',
-  TRIP_FEE: 'Phí cước — giao thành công',
-  RETURN_TRIP_FEE: 'Phí cước — hoàn hàng',
-  WITHDRAWAL_FEE: 'Phí rút tiền',
+  PREPAID: tr('lib.revenue.group.PREPAID'),
+  COD: tr('lib.revenue.group.COD'),
+  STANDARD: tr('enums.serviceType.STANDARD'),
+  EXPRESS: tr('enums.serviceType.EXPRESS'),
+  DELIVERED: tr('lib.revenue.group.DELIVERED'),
+  RETURNED: tr('lib.revenue.group.RETURNED'),
+  UNKNOWN: tr('lib.revenue.group.UNKNOWN'),
+  TRIP_FEE: tr('lib.revenue.group.TRIP_FEE'),
+  RETURN_TRIP_FEE: tr('lib.revenue.group.RETURN_TRIP_FEE'),
+  WITHDRAWAL_FEE: tr('lib.revenue.group.WITHDRAWAL_FEE'),
 };
 
 export const revenueLabel = (key: string | null | undefined) => (key ? LABELS[key] ?? key : '—');
 
 /** "0.1" → "10%" (nhóm theo tỉ lệ phí nền tảng của hạng tài xế). */
-export const feeRateLabel = (key: string) => (key === 'UNKNOWN' ? 'Không rõ' : `Phí ${+(Number(key) * 100).toFixed(2)}%`);
+export const feeRateLabel = (key: string) => (key === 'UNKNOWN' ? tr('lib.revenue.group.UNKNOWN') : tr('lib.revenue.feeRate', { rate: +(Number(key) * 100).toFixed(2) }));
 
 /** Thác tiền của kỳ: từ cước niêm yết tới tổng doanh thu. */
 export function revenueWaterfall(summary: RevenueSummary): { label: string; amount: number; total?: boolean }[] {
   return [
-    { label: 'Cước niêm yết (trước ưu đãi)', amount: summary.grossFare },
-    { label: '− Ưu đãi hạng + voucher (nền tảng chịu)', amount: -summary.promotionSubsidy },
-    { label: 'Cước thực thu', amount: summary.paidFare, total: true },
-    { label: '− Trả tài xế', amount: -summary.driverShare },
-    { label: 'Doanh thu cước', amount: summary.tripRevenue, total: true },
-    { label: '+ Phí rút tiền', amount: summary.withdrawalFees },
-    { label: 'Tổng doanh thu nền tảng', amount: summary.totalRevenue, total: true },
+    { label: tr('lib.revenue.waterfall.grossFare'), amount: summary.grossFare },
+    { label: tr('lib.revenue.waterfall.subsidy'), amount: -summary.promotionSubsidy },
+    { label: tr('lib.revenue.waterfall.paidFare'), amount: summary.paidFare, total: true },
+    { label: tr('lib.revenue.waterfall.driverShare'), amount: -summary.driverShare },
+    { label: tr('lib.revenue.waterfall.tripRevenue'), amount: summary.tripRevenue, total: true },
+    { label: tr('lib.revenue.waterfall.withdrawalFees'), amount: summary.withdrawalFees },
+    { label: tr('lib.revenue.waterfall.totalRevenue'), amount: summary.totalRevenue, total: true },
   ];
 }
 
@@ -207,19 +208,19 @@ export async function buildRevenueXlsx(
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const { summary } = report;
   const summaryRows: Cell[][] = [
-    ['BÁO CÁO DOANH THU NỀN TẢNG', ''],
-    ['Kỳ báo cáo', `${report.fromDate} → ${report.toDate}`],
-    ['Lập lúc', vnDateTime(report.generatedAt)],
+    [tr('lib.revenue.xlsx.title'), ''],
+    [tr('lib.revenue.xlsx.period'), `${report.fromDate} → ${report.toDate}`],
+    [tr('lib.revenue.xlsx.generatedAt'), vnDateTime(report.generatedAt)],
     [],
-    ['Khoản mục', 'VND'],
+    [tr('lib.revenue.xlsx.item'), 'VND'],
     ...revenueWaterfall(summary).map((step) => [step.label, step.amount] as Cell[]),
     [],
-    ['Biên doanh thu cước / cước thực thu', summary.marginRate],
-    ['Số đơn', summary.orderCount],
-    ['— giao thành công', summary.deliveredOrderCount],
-    ['— hoàn hàng', summary.returnedOrderCount],
-    ['Số lệnh rút đã duyệt', summary.withdrawalCount],
-    ['Dòng ghi bù ước tính', summary.estimatedEntryCount],
+    [tr('lib.revenue.xlsx.margin'), summary.marginRate],
+    [tr('lib.revenue.xlsx.orders'), summary.orderCount],
+    [tr('lib.revenue.xlsx.delivered'), summary.deliveredOrderCount],
+    [tr('lib.revenue.xlsx.returned'), summary.returnedOrderCount],
+    [tr('lib.revenue.xlsx.withdrawals'), summary.withdrawalCount],
+    [tr('lib.revenue.xlsx.estimatedRows'), summary.estimatedEntryCount],
   ];
   const summaryData = toSheetData(summaryRows, [0, 4]);
   // Biên là tỉ lệ, không phải tiền.
@@ -228,7 +229,7 @@ export async function buildRevenueXlsx(
   // Các dòng đếm hiện số nguyên, không định dạng tiền vẫn đúng (#,##0).
 
   const seriesRows: Cell[][] = [
-    ['Kỳ', 'Số đơn', 'Cước thực thu', 'Trả tài xế', 'Doanh thu cước', 'Phí rút tiền', 'Tổng doanh thu'],
+    [tr('lib.revenue.xlsx.col.period'), tr('lib.revenue.xlsx.orders'), tr('lib.revenue.waterfall.paidFare'), tr('lib.revenue.xlsx.col.driverShare'), tr('lib.revenue.waterfall.tripRevenue'), tr('lib.revenue.group.WITHDRAWAL_FEE'), tr('lib.revenue.xlsx.col.totalRevenue')],
     ...report.series.map((point) => [
       point.period, point.orderCount, point.paidFare, point.driverShare, point.tripRevenue,
       point.withdrawalFees, point.totalRevenue,
@@ -236,15 +237,15 @@ export async function buildRevenueXlsx(
   ];
 
   const businessRows: Cell[][] = [
-    ['Doanh nghiệp', 'Số đơn', 'Cước thực thu', 'Trả tài xế', 'Doanh thu cước', 'Biên'],
+    [tr('lib.revenue.xlsx.col.business'), tr('lib.revenue.xlsx.orders'), tr('lib.revenue.waterfall.paidFare'), tr('lib.revenue.xlsx.col.driverShare'), tr('lib.revenue.waterfall.tripRevenue'), tr('lib.revenue.xlsx.col.margin')],
     ...report.topBusinesses.map((row) => [
       businessNames[row.key] ?? row.key, row.orderCount, row.paidFare, row.driverShare, row.revenue, row.marginRate,
     ]),
   ];
 
   const entryRows: Cell[][] = [
-    ['Thời điểm', 'Loại', 'Mã đơn / mã lệnh', 'Doanh nghiệp', 'Thanh toán', 'Dịch vụ', 'Cước niêm yết',
-      'Ưu đãi nền tảng chịu', 'Cước thực thu', 'Tỉ lệ phí', 'Trả tài xế', 'Doanh thu nền tảng', 'Ước tính'],
+    [tr('lib.revenue.xlsx.col.time'), tr('lib.revenue.xlsx.col.type'), tr('lib.revenue.xlsx.col.reference'), tr('lib.revenue.xlsx.col.business'), tr('lib.revenue.xlsx.col.payment'), tr('lib.revenue.xlsx.col.service'), tr('lib.revenue.xlsx.col.grossFare'),
+      tr('lib.revenue.xlsx.col.subsidy'), tr('lib.revenue.waterfall.paidFare'), tr('lib.revenue.xlsx.col.feeRate'), tr('lib.revenue.xlsx.col.driverShare'), tr('lib.revenue.xlsx.col.platformRevenue'), tr('lib.revenue.xlsx.col.estimated')],
     ...entries.map((entry) => [
       vnDateTime(entry.occurredAt),
       revenueLabel(entry.kind),
@@ -258,16 +259,16 @@ export async function buildRevenueXlsx(
       entry.feeRate,
       entry.driverShare,
       entry.platformAmount,
-      entry.estimated ? 'Có' : '',
+      entry.estimated ? tr('lib.revenue.xlsx.yes') : '',
     ]),
   ];
 
   const sheets = [
-    { sheet: 'Tổng hợp', data: summaryData, columns: [{ width: 44 }, { width: 24 }] },
-    { sheet: 'Theo kỳ', data: toSheetData(seriesRows), columns: seriesRows[0].map(() => ({ width: 16 })), stickyRowsCount: 1 },
-    { sheet: 'Doanh nghiệp', data: toSheetData(businessRows, [0], [5]), columns: [{ width: 36 }, ...businessRows[0].slice(1).map(() => ({ width: 16 }))] },
+    { sheet: tr('lib.revenue.xlsx.sheet.summary'), data: summaryData, columns: [{ width: 44 }, { width: 24 }] },
+    { sheet: tr('lib.revenue.xlsx.sheet.series'), data: toSheetData(seriesRows), columns: seriesRows[0].map(() => ({ width: 16 })), stickyRowsCount: 1 },
+    { sheet: tr('lib.revenue.xlsx.col.business'), data: toSheetData(businessRows, [0], [5]), columns: [{ width: 36 }, ...businessRows[0].slice(1).map(() => ({ width: 16 }))] },
     {
-      sheet: 'Chi tiết',
+      sheet: tr('lib.revenue.xlsx.sheet.entries'),
       data: toSheetData(entryRows, [0], [9]),
       columns: [{ width: 20 }, { width: 26 }, { width: 22 }, { width: 30 }, { width: 12 }, { width: 12 },
         { width: 14 }, { width: 14 }, { width: 14 }, { width: 10 }, { width: 14 }, { width: 16 }, { width: 10 }],

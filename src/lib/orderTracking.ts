@@ -7,6 +7,7 @@
  *   đơn), rồi tự gửi cho người nhận. Hệ thống không tự nhắn tin/gửi thông báo.
  */
 import { authFetch } from './authFetch';
+import { tr } from '@/i18n/runtime';
 
 export interface PublicTrackingTimelineEntry {
   status: string;
@@ -59,11 +60,11 @@ export async function fetchPublicTracking(token: string, signal?: AbortSignal): 
   // Gateway trả 401 khi token sai định dạng (không khớp đường công khai) — với
   // người nhận thì cũng chỉ là "link không đúng".
   if (response.status === 404 || response.status === 401 || response.status === 400) {
-    throw new TrackingNotFoundError('Không tìm thấy đơn hàng.');
+    throw new TrackingNotFoundError(tr('lib.orderTracking.notFound'));
   }
   const payload = await response.json().catch(() => null);
   if (!response.ok || !payload?.data) {
-    throw new Error(payload?.message || 'Không tải được thông tin đơn hàng.');
+    throw new Error(payload?.message || tr('lib.orderTracking.loadFailed'));
   }
   return payload.data as PublicOrderTracking;
 }
@@ -83,7 +84,7 @@ export async function fetchTrackingLink(orderId: string): Promise<TrackingLink> 
   const response = await authFetch(`/api/v1/orders/${encodeURIComponent(orderId)}/tracking-link`);
   const payload = await response.json().catch(() => null);
   if (!response.ok || !payload?.data?.path) {
-    throw new Error(payload?.message || 'Không lấy được link theo dõi.');
+    throw new Error(payload?.message || tr('lib.orderTracking.linkFailed'));
   }
   const link = payload.data as TrackingLink;
   linkCache.set(orderId, link);
@@ -128,7 +129,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 /** Bước của thanh tiến trình; null = đơn không đi theo luồng thường (huỷ/hoàn). */
-export const TRACKING_STEPS = ['Đã tạo đơn', 'Có tài xế', 'Đã lấy hàng', 'Đang giao', 'Đã giao'] as const;
+export const TRACKING_STEPS = [tr('lib.orderTracking.steps.created'), tr('lib.orderTracking.steps.assigned'), tr('lib.orderTracking.steps.pickedUp'), tr('lib.orderTracking.steps.inTransit'), tr('lib.orderTracking.steps.delivered')];
 
 const STEP_BY_STATUS: Record<string, number> = {
   PAYMENT_PENDING: 0,

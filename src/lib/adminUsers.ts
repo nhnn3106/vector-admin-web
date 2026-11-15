@@ -4,6 +4,7 @@
  */
 import { authFetch } from './authFetch';
 import type { DriverKycResponse, EnterpriseKycResponse, PageResponse, VerifyStatus } from '../types/iam';
+import { tr } from '@/i18n/runtime';
 
 export type AccountType = 'BUSINESS' | 'DRIVER' | 'ADMIN' | 'UNASSIGNED';
 /** LOCKED = admin khoá; TEMP_LOCKED = tự khoá 15 phút do sai mật khẩu 5 lần. */
@@ -78,7 +79,7 @@ async function readJson<T>(response: Response, fallbackMessage: string): Promise
   if (!response.ok) {
     const message =
       response.status === 403 && !payload?.message
-        ? 'Chỉ tài khoản SUPER_ADMIN mới được quản lý tài khoản người dùng.'
+        ? tr('lib.adminUsers.superAdminOnly')
         : payload?.message || fallbackMessage;
     throw new AdminUserApiError(message, response.status);
   }
@@ -94,12 +95,12 @@ export async function fetchAdminUsers(query: AdminUserQuery): Promise<PageRespon
   params.set('page', String(query.page ?? 0));
   params.set('size', String(query.size ?? 20));
   const response = await authFetch(`${BASE}?${params.toString()}`);
-  return readJson(response, 'Không tải được danh sách tài khoản.');
+  return readJson(response, tr('lib.adminUsers.listFailed'));
 }
 
 export async function fetchAdminUser(userId: string): Promise<AdminUserDetail> {
   const response = await authFetch(`${BASE}/${encodeURIComponent(userId)}`);
-  return readJson(response, 'Không tải được chi tiết tài khoản.');
+  return readJson(response, tr('lib.adminUsers.detailFailed'));
 }
 
 export async function lockAdminUser(userId: string, reason: string): Promise<AdminUserDetail> {
@@ -108,7 +109,7 @@ export async function lockAdminUser(userId: string, reason: string): Promise<Adm
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason }),
   });
-  return readJson(response, 'Không khoá được tài khoản.');
+  return readJson(response, tr('lib.adminUsers.lockFailed'));
 }
 
 export async function unlockAdminUser(userId: string, reason?: string): Promise<AdminUserDetail> {
@@ -117,7 +118,7 @@ export async function unlockAdminUser(userId: string, reason?: string): Promise<
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason: reason?.trim() || null }),
   });
-  return readJson(response, 'Không mở khoá được tài khoản.');
+  return readJson(response, tr('lib.adminUsers.unlockFailed'));
 }
 
 /** Trạng thái vận hành bên fleet (AVAILABLE/BUSY/...) để cảnh báo khi khoá tài xế đang chạy chuyến. */

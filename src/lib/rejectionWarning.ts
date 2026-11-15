@@ -7,6 +7,7 @@ import {
   type RejectionWarning,
   type RejectionWarningLifecycle,
 } from '@/types/rejectionWarning';
+import { tr } from '@/i18n/runtime';
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -23,51 +24,51 @@ const BASES: EvidenceBasis[] = ['DRIVER_REPORTED', 'SYSTEM_VERIFIED', 'UNKNOWN']
 const basis = (value: unknown): value is EvidenceBasis => BASES.includes(value as EvidenceBasis);
 
 export const REJECTION_REASON_LABELS: Record<RejectionReasonCode, string> = {
-  UNSPECIFIED: 'Không nêu lý do',
-  PICKUP_ACCESS_DIFFICULT: 'Điểm lấy hàng khó tiếp cận',
-  PICKUP_TOO_FAR: 'Điểm lấy hàng quá xa',
-  DELIVERY_TOO_FAR: 'Điểm giao hàng quá xa',
-  INSUFFICIENT_ESCROW: 'Không đủ tiền ký quỹ',
-  SCHEDULE_CONFLICT: 'Trùng lịch',
-  VEHICLE_CARGO_MISMATCH: 'Xe không phù hợp với hàng',
-  OTHER: 'Khác',
+  UNSPECIFIED: tr('lib.rejection.reason.UNSPECIFIED'),
+  PICKUP_ACCESS_DIFFICULT: tr('lib.rejection.reason.PICKUP_ACCESS_DIFFICULT'),
+  PICKUP_TOO_FAR: tr('lib.rejection.reason.PICKUP_TOO_FAR'),
+  DELIVERY_TOO_FAR: tr('lib.rejection.reason.DELIVERY_TOO_FAR'),
+  INSUFFICIENT_ESCROW: tr('lib.rejection.reason.INSUFFICIENT_ESCROW'),
+  SCHEDULE_CONFLICT: tr('lib.rejection.reason.SCHEDULE_CONFLICT'),
+  VEHICLE_CARGO_MISMATCH: tr('lib.rejection.reason.VEHICLE_CARGO_MISMATCH'),
+  OTHER: tr('lib.rejection.reason.OTHER'),
 };
 export const LIFECYCLE_LABELS: Record<RejectionWarningLifecycle, string> = {
-  ACTIVE: 'Đang diễn ra',
-  RESOLVED: 'Đã có tài xế nhận / đơn đã huỷ',
-  EXHAUSTED: 'Đã hết lượt điều phối lại',
-  SUPERSEDED: 'Đã có cảnh báo hoặc phạm vi kiện mới hơn',
-  STALE: 'Quá 15 phút, không còn mới',
+  ACTIVE: tr('lib.rejection.state.ACTIVE'),
+  RESOLVED: tr('lib.rejection.state.RESOLVED'),
+  EXHAUSTED: tr('lib.rejection.state.EXHAUSTED'),
+  SUPERSEDED: tr('lib.rejection.state.SUPERSEDED'),
+  STALE: tr('lib.rejection.state.STALE'),
 };
 export const BASIS_LABELS: Record<EvidenceBasis, string> = {
-  DRIVER_REPORTED: 'Tài xế báo',
-  SYSTEM_VERIFIED: 'Hệ thống xác minh',
-  UNKNOWN: 'Chưa rõ',
+  DRIVER_REPORTED: tr('lib.rejection.source.DRIVER_REPORTED'),
+  SYSTEM_VERIFIED: tr('lib.rejection.source.SYSTEM_VERIFIED'),
+  UNKNOWN: tr('lib.rejection.source.UNKNOWN'),
 };
 export const DIAGNOSIS_LABELS: Record<string, string> = {
-  REJECTION_CAUSE_UNKNOWN: 'Chưa rõ nguyên nhân (tài xế không nêu lý do)',
-  MIXED_REPORTED_REASONS: 'Tài xế báo các lý do khác nhau',
-  REPEATED_REPORTED_REASON: 'Nhiều tài xế báo cùng một lý do',
+  REJECTION_CAUSE_UNKNOWN: tr('lib.rejection.pattern.REJECTION_CAUSE_UNKNOWN'),
+  MIXED_REPORTED_REASONS: tr('lib.rejection.pattern.MIXED_REPORTED_REASONS'),
+  REPEATED_REPORTED_REASON: tr('lib.rejection.pattern.REPEATED_REPORTED_REASON'),
 };
 export const SUGGESTION_LABELS: Record<string, string> = {
-  VERIFY_PICKUP_ACCESS: 'Kiểm tra khả năng tiếp cận điểm lấy hàng',
-  REVIEW_PICKUP_DISTANCE: 'Xem lại khoảng cách tới điểm lấy hàng',
-  REVIEW_DELIVERY_DISTANCE: 'Xem lại khoảng cách giao hàng',
-  REVIEW_ESCROW_REQUIREMENT: 'Xem lại yêu cầu ký quỹ',
-  REVIEW_SCHEDULE: 'Xem lại thời gian lấy/giao',
-  VERIFY_VEHICLE_CARGO: 'Kiểm tra loại xe so với hàng',
-  ASK_DRIVER_FOR_REASON: 'Hỏi tài xế lý do cụ thể',
-  MANUAL_DISPATCH_REVIEW: 'Cân nhắc điều phối thủ công',
+  VERIFY_PICKUP_ACCESS: tr('lib.rejection.action.VERIFY_PICKUP_ACCESS'),
+  REVIEW_PICKUP_DISTANCE: tr('lib.rejection.action.REVIEW_PICKUP_DISTANCE'),
+  REVIEW_DELIVERY_DISTANCE: tr('lib.rejection.action.REVIEW_DELIVERY_DISTANCE'),
+  REVIEW_ESCROW_REQUIREMENT: tr('lib.rejection.action.REVIEW_ESCROW_REQUIREMENT'),
+  REVIEW_SCHEDULE: tr('lib.rejection.action.REVIEW_SCHEDULE'),
+  VERIFY_VEHICLE_CARGO: tr('lib.rejection.action.VERIFY_VEHICLE_CARGO'),
+  ASK_DRIVER_FOR_REASON: tr('lib.rejection.action.ASK_DRIVER_FOR_REASON'),
+  MANUAL_DISPATCH_REVIEW: tr('lib.rejection.action.MANUAL_DISPATCH_REVIEW'),
 };
 export const FACT_LABELS: Record<string, string> = {
-  ORDER_STATUS: 'Trạng thái đơn',
-  PAYMENT_STATUS: 'Thanh toán',
-  SERVICE_TYPE: 'Loại dịch vụ',
-  DECLARED_VALUE_TOTAL: 'Tổng giá trị khai báo',
-  WALLET_BALANCE: 'Số dư ví tài xế',
-  ESCROW_SUFFICIENCY: 'Đủ ký quỹ hay không',
-  CUSTOMER_RATING: 'Đánh giá khách hàng',
-  PICKUP_ACCESSIBILITY: 'Khả năng tiếp cận điểm lấy',
+  ORDER_STATUS: tr('lib.rejection.evidence.ORDER_STATUS'),
+  PAYMENT_STATUS: tr('lib.rejection.evidence.PAYMENT_STATUS'),
+  SERVICE_TYPE: tr('lib.rejection.evidence.SERVICE_TYPE'),
+  DECLARED_VALUE_TOTAL: tr('lib.rejection.evidence.DECLARED_VALUE_TOTAL'),
+  WALLET_BALANCE: tr('lib.rejection.evidence.WALLET_BALANCE'),
+  ESCROW_SUFFICIENCY: tr('lib.rejection.evidence.ESCROW_SUFFICIENCY'),
+  CUSTOMER_RATING: tr('lib.rejection.evidence.CUSTOMER_RATING'),
+  PICKUP_ACCESSIBILITY: tr('lib.rejection.evidence.PICKUP_ACCESSIBILITY'),
 };
 
 /** Untrusted API input: a malformed response is rejected as a whole, never half-shown. */

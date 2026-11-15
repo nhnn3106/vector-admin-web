@@ -1,5 +1,6 @@
 import { API_CONFIG } from '../config/api';
 import { authFetch } from './authFetch';
+import { tr } from '@/i18n/runtime';
 
 /**
  * Link giả iam-service ghi khi tài xế chưa nộp ảnh (và dữ liệu demo). Không phải
@@ -17,7 +18,7 @@ export async function getKycDocumentViewUrl(fileUrl: string): Promise<string> {
   const query = new URLSearchParams({ fileUrl });
   const res = await authFetch(`${API_CONFIG.apiBaseUrl}/v1/upload/kyc/view-url?${query.toString()}`);
   if (!res.ok) {
-    throw new Error('Không thể lấy đường dẫn xem giấy tờ.');
+    throw new Error(tr('lib.upload.kycUrlFailed'));
   }
   const { url } = await res.json();
   return url as string;

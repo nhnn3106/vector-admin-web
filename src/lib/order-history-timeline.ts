@@ -1,4 +1,5 @@
 import type { OrderHistory } from "@/types/order";
+import { tr } from '@/i18n/runtime';
 
 export type TimelineHistory = OrderHistory & { timestamp?: string };
 
@@ -22,34 +23,34 @@ export interface TimelineDisplayEntry {
 }
 
 export const orderStatusLabels: Record<string, string> = {
-  PAYMENT_PENDING: "Chờ thanh toán cước",
-  CREATED: "Đơn đã được tạo",
-  ASSIGNED: "Đã phân tài xế",
-  PARTIALLY_ASSIGNED: "Đã phân một phần kiện hàng",
-  PICKING_UP: "Tài xế đang đến điểm lấy hàng",
-  PICKED_UP: "Tài xế đã lấy hàng",
-  PARTIALLY_PICKED_UP: "Đã lấy một phần kiện hàng",
-  IN_TRANSIT: "Đang giao hàng",
-  PARTIALLY_IN_TRANSIT: "Một phần kiện hàng đang giao",
-  PARTIALLY_DELIVERED: "Đã giao một phần kiện hàng",
-  DELIVERED: "Đã giao thành công",
-  DELAYED: "Đơn bị chậm trễ",
-  RETURNING: "Đang hoàn hàng",
-  RETURNED: "Đã hoàn hàng",
-  CANCELED: "Đơn đã hủy",
+  PAYMENT_PENDING: tr('lib.orderTimeline.status.PAYMENT_PENDING'),
+  CREATED: tr('lib.orderTimeline.status.CREATED'),
+  ASSIGNED: tr('lib.orderTimeline.status.ASSIGNED'),
+  PARTIALLY_ASSIGNED: tr('lib.orderTimeline.status.PARTIALLY_ASSIGNED'),
+  PICKING_UP: tr('lib.orderTimeline.status.PICKING_UP'),
+  PICKED_UP: tr('lib.orderTimeline.status.PICKED_UP'),
+  PARTIALLY_PICKED_UP: tr('lib.orderTimeline.status.PARTIALLY_PICKED_UP'),
+  IN_TRANSIT: tr('lib.orderTimeline.status.IN_TRANSIT'),
+  PARTIALLY_IN_TRANSIT: tr('lib.orderTimeline.status.PARTIALLY_IN_TRANSIT'),
+  PARTIALLY_DELIVERED: tr('lib.orderTimeline.status.PARTIALLY_DELIVERED'),
+  DELIVERED: tr('lib.orderTimeline.status.DELIVERED'),
+  DELAYED: tr('lib.orderTimeline.status.DELAYED'),
+  RETURNING: tr('lib.orderTimeline.status.RETURNING'),
+  RETURNED: tr('lib.orderTimeline.status.RETURNED'),
+  CANCELED: tr('lib.orderTimeline.status.CANCELED'),
 };
 
 const semanticTitles: Record<string, string> = {
-  "PICKUP:IN_PROGRESS": "Tài xế đang đến điểm lấy hàng",
-  "PICKUP:ARRIVED": "Tài xế đã đến điểm lấy hàng",
-  "PICKUP:COMPLETED": "Đã lấy hàng",
-  "DELIVERY:IN_PROGRESS": "Đang giao hàng",
-  "DELIVERY:ARRIVED": "Tài xế đã đến điểm giao hàng",
-  "DELIVERY:COMPLETED": "Giao hàng thành công",
-  "DELIVERY:FAILED": "Giao không thành công",
-  "RETURN:IN_PROGRESS": "Đang hoàn hàng",
-  "RETURN:ARRIVED": "Tài xế đã đến điểm trả hàng",
-  "RETURN:COMPLETED": "Hoàn hàng thành công",
+  "PICKUP:IN_PROGRESS": tr('lib.orderTimeline.stop.pickupInProgress'),
+  "PICKUP:ARRIVED": tr('lib.orderTimeline.stop.pickupArrived'),
+  "PICKUP:COMPLETED": tr('lib.orderTimeline.stop.pickupCompleted'),
+  "DELIVERY:IN_PROGRESS": tr('lib.orderTimeline.stop.deliveryInProgress'),
+  "DELIVERY:ARRIVED": tr('lib.orderTimeline.stop.deliveryArrived'),
+  "DELIVERY:COMPLETED": tr('lib.orderTimeline.stop.deliveryCompleted'),
+  "DELIVERY:FAILED": tr('lib.orderTimeline.stop.deliveryFailed'),
+  "RETURN:IN_PROGRESS": tr('lib.orderTimeline.stop.returnInProgress'),
+  "RETURN:ARRIVED": tr('lib.orderTimeline.stop.returnArrived'),
+  "RETURN:COMPLETED": tr('lib.orderTimeline.stop.returnCompleted'),
 };
 
 export function resolveTimelineTitle(

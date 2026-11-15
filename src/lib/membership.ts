@@ -4,6 +4,7 @@
  * trang tài khoản và trang tài xế của admin.
  */
 import { authFetch } from './authFetch';
+import { tr } from '@/i18n/runtime';
 
 export type MembershipTier = 'DONG' | 'BAC' | 'VANG' | 'KIM_CUONG';
 
@@ -111,7 +112,7 @@ export async function fetchRatingsForOrders(orderIds: string[]): Promise<DriverR
   const params = new URLSearchParams();
   orderIds.forEach((id) => params.append('orderIds', id));
   const response = await authFetch(`/api/v1/ratings?${params.toString()}`);
-  return (await readData<DriverRating[]>(response, 'Không tải được đánh giá.')) || [];
+  return (await readData<DriverRating[]>(response, tr('lib.membership.loadRatingsFailed'))) || [];
 }
 
 export async function saveDriverRating(
@@ -125,12 +126,12 @@ export async function saveDriverRating(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ stars, comment: comment.trim() || null }),
   });
-  return readData<DriverRating>(response, 'Không lưu được đánh giá.');
+  return readData<DriverRating>(response, tr('lib.membership.saveRatingFailed'));
 }
 
 export async function fetchMyEnterpriseTier(): Promise<EnterpriseTier> {
   const response = await authFetch('/api/v1/tiers/enterprises/me');
-  return readData<EnterpriseTier>(response, 'Không tải được hạng thành viên.');
+  return readData<EnterpriseTier>(response, tr('lib.membership.loadTierFailed'));
 }
 
 export async function fetchDriverTiers(driverIds: string[]): Promise<DriverTier[]> {
@@ -138,7 +139,7 @@ export async function fetchDriverTiers(driverIds: string[]): Promise<DriverTier[
   const params = new URLSearchParams();
   driverIds.forEach((id) => params.append('ids', id));
   const response = await authFetch(`/api/v1/tiers/drivers?${params.toString()}`);
-  return (await readData<DriverTier[]>(response, 'Không tải được hạng tài xế.')) || [];
+  return (await readData<DriverTier[]>(response, tr('lib.membership.loadDriverTiersFailed'))) || [];
 }
 
 /** Khoá tra đánh giá theo (đơn, tài xế). */
