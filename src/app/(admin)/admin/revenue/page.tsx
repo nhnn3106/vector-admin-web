@@ -33,6 +33,7 @@ import {
   type RevenueGroupBy,
   type RevenueSeriesPoint,
 } from '../../../../lib/platformRevenue';
+import { tr } from '@/i18n/runtime';
 
 const VND = new Intl.NumberFormat('vi-VN');
 const COMPACT = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
@@ -45,10 +46,10 @@ const toIsoDate = (date: Date) => {
 };
 
 const PRESETS: { id: string; label: string; range: () => [string, string] }[] = [
-  { id: 'today', label: 'Hôm nay', range: () => [toIsoDate(new Date()), toIsoDate(new Date())] },
+  { id: 'today', label: tr('adminRevenue.preset.today'), range: () => [toIsoDate(new Date()), toIsoDate(new Date())] },
   {
     id: '7d',
-    label: '7 ngày',
+    label: tr('adminRevenue.preset.week'),
     range: () => {
       const from = new Date();
       from.setDate(from.getDate() - 6);
@@ -57,7 +58,7 @@ const PRESETS: { id: string; label: string; range: () => [string, string] }[] = 
   },
   {
     id: 'month',
-    label: 'Tháng này',
+    label: tr('adminRevenue.preset.thisMonth'),
     range: () => {
       const now = new Date();
       return [toIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)), toIsoDate(now)];
@@ -65,7 +66,7 @@ const PRESETS: { id: string; label: string; range: () => [string, string] }[] = 
   },
   {
     id: 'last-month',
-    label: 'Tháng trước',
+    label: tr('adminRevenue.preset.lastMonth'),
     range: () => {
       const now = new Date();
       return [
@@ -78,8 +79,8 @@ const PRESETS: { id: string; label: string; range: () => [string, string] }[] = 
 
 // Hai phần của cột chồng — thứ tự cố định, cặp liền kề phân biệt được cả với người mù màu.
 const SERIES_SEGMENTS = [
-  { key: 'tripRevenue', label: 'Doanh thu cước', color: '#2563eb' },
-  { key: 'withdrawalFees', label: 'Phí rút tiền', color: '#16a34a' },
+  { key: 'tripRevenue', label: tr('lib.revenue.waterfall.tripRevenue'), color: '#2563eb' },
+  { key: 'withdrawalFees', label: tr('lib.revenue.group.WITHDRAWAL_FEE'), color: '#16a34a' },
 ] as const;
 
 const formatPeriod = (period: string, groupBy: RevenueGroupBy) => {
@@ -204,13 +205,13 @@ function RevenueChart({ data, groupBy }: { data: RevenueSeriesPoint[]; groupBy: 
               >
                 <p className="font-bold text-slate-900 dark:text-white">{formatPeriod(hovered.period, groupBy)}</p>
                 <p className="mt-1 text-slate-600 dark:text-slate-300">
-                  Tổng doanh thu: <span className="font-semibold tabular-nums">{formatMoney(hovered.totalRevenue)}</span>
+                  {tr('adminRevenue.hoverTotal')} <span className="font-semibold tabular-nums">{formatMoney(hovered.totalRevenue)}</span>
                 </p>
                 <p className="text-slate-500">
-                  Cước {formatMoney(hovered.tripRevenue)} · Phí rút {formatMoney(hovered.withdrawalFees)}
+                  {tr('adminRevenue.hoverSplit', { trip: formatMoney(hovered.tripRevenue), fees: formatMoney(hovered.withdrawalFees) })}
                 </p>
                 <p className="text-slate-500">
-                  {hovered.orderCount} đơn · cước thực thu {formatMoney(hovered.paidFare)}
+                  {tr('adminRevenue.hoverOrders', { count: hovered.orderCount, paid: formatMoney(hovered.paidFare) })}
                 </p>
               </div>
             )}
@@ -241,16 +242,16 @@ function BreakdownTable({
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <p className="border-b border-slate-100 px-4 py-3 text-sm font-bold dark:border-slate-800">{title}</p>
       {rows.length === 0 ? (
-        <p className="px-4 py-6 text-center text-sm text-slate-500">Chưa có dữ liệu trong kỳ.</p>
+        <p className="px-4 py-6 text-center text-sm text-slate-500">{tr('adminRevenue.noData')}</p>
       ) : (
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-slate-400">
-              <th className="px-4 py-2 font-semibold">Nhóm</th>
-              <th className="px-2 py-2 text-right font-semibold">Đơn</th>
-              <th className="px-2 py-2 text-right font-semibold">Cước thu</th>
+              <th className="px-4 py-2 font-semibold">{tr('adminRevenue.col.group')}</th>
+              <th className="px-2 py-2 text-right font-semibold">{tr('adminRevenue.col.orders')}</th>
+              <th className="px-2 py-2 text-right font-semibold">{tr('adminRevenue.col.paid')}</th>
               <th className="px-2 py-2 text-right font-semibold">Doanh thu</th>
-              <th className="px-4 py-2 text-right font-semibold">Biên</th>
+              <th className="px-4 py-2 text-right font-semibold">{tr('lib.revenue.xlsx.col.margin')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -288,7 +289,7 @@ function RevenueReport() {
     try {
       setReport(await fetchPlatformRevenue(fromDate, toDate, groupBy));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Không tải được báo cáo doanh thu.');
+      setError(loadError instanceof Error ? loadError.message : tr('lib.revenue.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -336,7 +337,7 @@ function RevenueReport() {
       const blob = await buildRevenueXlsx(report, entries, businessNames);
       downloadBlob(blob, `doanh-thu-nen-tang_${report.fromDate}_${report.toDate}.xlsx`);
     } catch (exportError) {
-      toast.error(exportError instanceof Error ? exportError.message : 'Không xuất được file Excel.');
+      toast.error(exportError instanceof Error ? exportError.message : tr('adminRevenue.exportFailed'));
     } finally {
       setExporting(false);
     }
@@ -350,13 +351,13 @@ function RevenueReport() {
         result.tripEntriesAdded + result.returnEntriesAdded + result.withdrawalFeesAdded;
       toast.success(
         added > 0
-          ? `Đã ghi bù ${added} khoản (${result.tripEntriesAdded} đơn giao, ${result.returnEntriesAdded} đơn hoàn, ${result.withdrawalFeesAdded} phí rút${result.estimatedEntriesAdded ? `, ${result.estimatedEntriesAdded} ước tính` : ''}).`
-          : 'Không có khoản cũ nào cần ghi bù.',
+          ? tr('adminRevenue.backfilled', { added, trips: result.tripEntriesAdded, returns: result.returnEntriesAdded, fees: result.withdrawalFeesAdded, estimated: result.estimatedEntriesAdded ? tr('adminRevenue.estimatedSuffix', { count: result.estimatedEntriesAdded }) : '' })
+          : tr('adminRevenue.nothingToBackfill'),
       );
       setBackfillOpen(false);
       await load();
     } catch (backfillError) {
-      toast.error(backfillError instanceof Error ? backfillError.message : 'Không ghi bù được dữ liệu cũ.');
+      toast.error(backfillError instanceof Error ? backfillError.message : tr('lib.revenue.backfillFailed'));
     } finally {
       setBackfilling(false);
     }
@@ -369,8 +370,8 @@ function RevenueReport() {
   return (
     <PageLayout
       variant="admin"
-      title="Doanh thu nền tảng"
-      description="Phần cước nền tảng giữ lại sau khi trả tài xế, cộng phí rút tiền. Tính theo ngày đơn giao hoặc hoàn xong (giờ Việt Nam); đơn đang giao chưa tính, đơn huỷ không tính."
+      title={tr('adminRevenue.title')}
+      description={tr('adminRevenue.description')}
       contentClassName="space-y-6"
       actions={
         <div className="flex flex-wrap gap-2">
@@ -379,7 +380,7 @@ function RevenueReport() {
             onClick={() => setBackfillOpen(true)}
             className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
-            Ghi bù dữ liệu cũ
+            {tr('adminRevenue.backfillOld')}
           </button>
           <button
             type="button"
@@ -387,7 +388,7 @@ function RevenueReport() {
             disabled={loading}
             className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
           >
-            <ArrowClockwise size={16} className={loading ? 'animate-spin' : ''} /> Làm mới
+            <ArrowClockwise size={16} className={loading ? 'animate-spin' : ''} /> {tr('common.actions.refresh')}
           </button>
           <button
             type="button"
@@ -395,7 +396,7 @@ function RevenueReport() {
             disabled={!report || exporting}
             className="flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-50 dark:bg-white dark:text-slate-900"
           >
-            {exporting ? <SpinnerGap size={16} className="animate-spin" /> : <DownloadSimple size={16} />} Xuất Excel
+            {exporting ? <SpinnerGap size={16} className="animate-spin" /> : <DownloadSimple size={16} />} {tr('adminRevenue.exportExcel')}
           </button>
         </div>
       }
@@ -419,7 +420,7 @@ function RevenueReport() {
           ))}
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-500">
-          Từ
+          {tr('adminRevenue.from')}
           <input
             type="date"
             value={fromDate}
@@ -432,7 +433,7 @@ function RevenueReport() {
           />
         </label>
         <label className="flex items-center gap-2 text-sm text-slate-500">
-          đến
+          {tr('adminRevenue.to')}
           <input
             type="date"
             value={toDate}
@@ -456,7 +457,7 @@ function RevenueReport() {
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Theo {value === 'day' ? 'ngày' : 'tháng'}
+              {value === 'day' ? tr('adminRevenue.byDay') : tr('adminRevenue.byMonth')}
             </button>
           ))}
         </div>
@@ -470,69 +471,69 @@ function RevenueReport() {
 
       {loading && !report ? (
         <div className="flex items-center justify-center gap-2 p-16 text-slate-500">
-          <SpinnerGap className="animate-spin" /> Đang tải báo cáo…
+          <SpinnerGap className="animate-spin" /> {tr('adminRevenue.loading')}
         </div>
       ) : report && summary ? (
         <>
           {summary.estimatedEntryCount > 0 && (
             <div className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-200">
               <Info size={20} className="mt-0.5 shrink-0" />
-              {summary.estimatedEntryCount} khoản trong kỳ được ghi bù từ dữ liệu cũ không đủ thông tin, số liệu của các
-              khoản đó là ước tính (phí nền tảng mặc định 10%).
+              {tr('adminRevenue.estimatedNote', { count: summary.estimatedEntryCount })}
+              
             </div>
           )}
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatTile
               icon={CurrencyCircleDollar}
-              label="Tổng doanh thu"
+              label={tr('lib.revenue.xlsx.col.totalRevenue')}
               value={formatMoney(summary.totalRevenue)}
-              hint={`${VND.format(summary.orderCount)} đơn · ${VND.format(summary.withdrawalCount)} lệnh rút`}
+              hint={tr('adminRevenue.totalHint', { orders: VND.format(summary.orderCount), withdrawals: VND.format(summary.withdrawalCount) })}
               emphasis
             />
             <StatTile
               icon={Truck}
-              label="Doanh thu cước"
+              label={tr('lib.revenue.waterfall.tripRevenue')}
               value={formatMoney(summary.tripRevenue)}
-              hint={`${VND.format(summary.deliveredOrderCount)} đơn giao · ${VND.format(summary.returnedOrderCount)} đơn hoàn`}
+              hint={tr('adminRevenue.tripHint', { delivered: VND.format(summary.deliveredOrderCount), returned: VND.format(summary.returnedOrderCount) })}
             />
             <StatTile
               icon={HandCoins}
-              label="Phí rút tiền"
+              label={tr('lib.revenue.group.WITHDRAWAL_FEE')}
               value={formatMoney(summary.withdrawalFees)}
-              hint={`5.500 ₫ / lệnh rút đã duyệt · ${VND.format(summary.withdrawalCount)} lệnh`}
+              hint={tr('adminRevenue.feeHint', { count: VND.format(summary.withdrawalCount) })}
             />
             <StatTile
               icon={Percent}
-              label="Biên trên cước thu"
+              label={tr('adminRevenue.marginLabel')}
               value={formatPercent(summary.marginRate)}
-              hint="Doanh thu cước ÷ cước thực thu"
+              hint={tr('adminRevenue.marginHint')}
             />
-            <StatTile icon={Wallet} label="Cước thực thu" value={formatMoney(summary.paidFare)} hint="Doanh nghiệp / người nhận đã trả" />
-            <StatTile icon={Truck} label="Đã trả tài xế" value={formatMoney(summary.driverShare)} />
+            <StatTile icon={Wallet} label={tr('lib.revenue.waterfall.paidFare')} value={formatMoney(summary.paidFare)} hint={tr('adminRevenue.paidHint')} />
+            <StatTile icon={Truck} label={tr('adminRevenue.paidDrivers')} value={formatMoney(summary.driverShare)} />
             <StatTile
               icon={Tag}
-              label="Nền tảng bù ưu đãi"
+              label={tr('adminRevenue.subsidy')}
               value={formatMoney(summary.promotionSubsidy)}
-              hint="Giảm theo hạng + voucher doanh nghiệp"
+              hint={tr('adminRevenue.subsidyHint')}
             />
-            <StatTile icon={ChartBar} label="Cước niêm yết" value={formatMoney(summary.grossFare)} hint="Trước ưu đãi" />
+            <StatTile icon={ChartBar} label={tr('lib.revenue.xlsx.col.grossFare')} value={formatMoney(summary.grossFare)} hint={tr('adminRevenue.beforeDiscount')} />
           </div>
 
           <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <p className="mb-4 font-bold">Doanh thu theo {groupBy === 'day' ? 'ngày' : 'tháng'}</p>
+              <p className="mb-4 font-bold">{groupBy === 'day' ? tr('adminRevenue.chartByDay') : tr('adminRevenue.chartByMonth')}</p>
               {hasData ? (
                 <RevenueChart data={report.series} groupBy={report.groupBy} />
               ) : (
                 <p className="py-16 text-center text-sm text-slate-500">
-                  Chưa có khoản doanh thu nào trong kỳ. Nếu hệ thống đã có đơn giao xong trước khi có sổ doanh thu, bấm
-                  “Ghi bù dữ liệu cũ”.
+                  {tr('adminRevenue.emptyHint')}
+                  
                 </p>
               )}
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <p className="mb-3 font-bold">Thác tiền của kỳ</p>
+              <p className="mb-3 font-bold">{tr('adminRevenue.waterfall')}</p>
               <div className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
                 {waterfall.map((step) => (
                   <div
@@ -550,39 +551,39 @@ function RevenueReport() {
           </div>
 
           <div className="grid gap-6 2xl:grid-cols-2">
-            <BreakdownTable title="Theo phương thức thanh toán" rows={report.breakdowns.byPaymentMethod} labelOf={revenueLabel} />
-            <BreakdownTable title="Theo loại dịch vụ" rows={report.breakdowns.byServiceType} labelOf={revenueLabel} />
-            <BreakdownTable title="Theo phí hạng tài xế" rows={report.breakdowns.byFeeRate} labelOf={feeRateLabel} />
-            <BreakdownTable title="Giao thành công / hoàn hàng" rows={report.breakdowns.byOutcome} labelOf={revenueLabel} />
+            <BreakdownTable title={tr('adminRevenue.byPayment')} rows={report.breakdowns.byPaymentMethod} labelOf={revenueLabel} />
+            <BreakdownTable title={tr('adminRevenue.byService')} rows={report.breakdowns.byServiceType} labelOf={revenueLabel} />
+            <BreakdownTable title={tr('adminRevenue.byFeeRate')} rows={report.breakdowns.byFeeRate} labelOf={feeRateLabel} />
+            <BreakdownTable title={tr('adminRevenue.byOutcome')} rows={report.breakdowns.byOutcome} labelOf={revenueLabel} />
           </div>
 
           <BreakdownTable
-            title="Top doanh nghiệp theo doanh thu"
+            title={tr('adminRevenue.topBusinesses')}
             rows={report.topBusinesses}
-            labelOf={(key) => businessNames[key] ?? 'Đang tải tên…'}
+            labelOf={(key) => businessNames[key] ?? tr('adminRevenue.loadingName')}
           />
 
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900/60">
-            <p className="font-bold">Đối chiếu (không tính vào doanh thu)</p>
-            <p className="mt-1 text-xs text-slate-500">Số liệu hiện tại, không theo kỳ đã chọn.</p>
+            <p className="font-bold">{tr('adminRevenue.reconcile')}</p>
+            <p className="mt-1 text-xs text-slate-500">{tr('adminRevenue.reconcileNote')}</p>
             <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
               <div>
-                <p className="text-slate-500">Chuyển khoản chưa khớp mã (giữ hộ)</p>
+                <p className="text-slate-500">{tr('adminRevenue.unmatched')}</p>
                 <p className="mt-1 font-bold tabular-nums">{formatMoney(report.reconciliation.unmatchedTransferAmount)}</p>
-                <p className="text-xs text-slate-500">{report.reconciliation.unmatchedTransferCount} giao dịch cần soát</p>
+                <p className="text-xs text-slate-500">{tr('adminRevenue.toReview', { count: report.reconciliation.unmatchedTransferCount })}</p>
               </div>
               <div>
-                <p className="text-slate-500">Ví đang âm (công nợ phải thu)</p>
+                <p className="text-slate-500">{tr('adminRevenue.negative')}</p>
                 <p className="mt-1 font-bold tabular-nums">{formatMoney(report.reconciliation.negativeWalletAmount)}</p>
-                <p className="text-xs text-slate-500">{report.reconciliation.negativeWalletCount} ví</p>
+                <p className="text-xs text-slate-500">{tr('adminRevenue.wallets', { count: report.reconciliation.negativeWalletCount })}</p>
               </div>
               <div>
-                <p className="text-slate-500">Lệnh rút chờ duyệt</p>
+                <p className="text-slate-500">{tr('adminRevenue.pendingWithdrawals')}</p>
                 <p className="mt-1 font-bold tabular-nums">{formatMoney(report.reconciliation.pendingWithdrawalAmount)}</p>
-                <p className="text-xs text-slate-500">{report.reconciliation.pendingWithdrawalCount} lệnh</p>
+                <p className="text-xs text-slate-500">{tr('adminRevenue.requests', { count: report.reconciliation.pendingWithdrawalCount })}</p>
               </div>
               <div>
-                <p className="text-slate-500">Ký quỹ tiền hàng tài xế đang giữ</p>
+                <p className="text-slate-500">{tr('adminRevenue.heldDeposits')}</p>
                 <p className="mt-1 font-bold tabular-nums">{formatMoney(report.reconciliation.driverEscrowHeld)}</p>
               </div>
             </div>
@@ -593,10 +594,10 @@ function RevenueReport() {
       {backfillOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900">
-            <h2 className="text-lg font-black">Ghi bù dữ liệu cũ</h2>
+            <h2 className="text-lg font-black">{tr('adminRevenue.backfillOld')}</h2>
             <p className="mt-2 text-sm text-slate-500">
-              Đọc lại các bút toán chia cước và các lệnh rút đã duyệt phát sinh trước khi có sổ doanh thu, rồi
-              ghi vào sổ. Không thay đổi số dư ví nào. Chạy lại nhiều lần cũng không cộng trùng.
+              {tr('adminRevenue.backfillBody')}
+              
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
@@ -604,7 +605,7 @@ function RevenueReport() {
                 onClick={() => setBackfillOpen(false)}
                 className="rounded-xl border px-4 py-2 text-sm font-semibold"
               >
-                Huỷ
+                {tr('common.actions.cancel')}
               </button>
               <button
                 type="button"
@@ -612,7 +613,7 @@ function RevenueReport() {
                 disabled={backfilling}
                 className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
               >
-                {backfilling ? 'Đang ghi bù…' : 'Ghi bù'}
+                {backfilling ? tr('adminRevenue.backfilling') : tr('adminRevenue.backfill')}
               </button>
             </div>
           </div>

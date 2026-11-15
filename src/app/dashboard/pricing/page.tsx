@@ -6,6 +6,7 @@ import { PageLayout } from '../../../components/layout/PageLayout';
 import { authFetch } from '../../../lib/authFetch';
 import { EnterpriseTier, fetchMyEnterpriseTier, formatPercent } from '../../../lib/membership';
 import { PRICING_SECTION_IDS } from '../../../components/notifications/notificationText';
+import { tr, trValue } from '@/i18n/runtime';
 
 /*
  * Bảng giá cước cho doanh nghiệp: giá đang áp dụng + thay đổi sắp áp dụng (đã
@@ -39,10 +40,10 @@ type PublicPricing = {
 
 type Tier = 'DONG' | 'BAC' | 'VANG' | 'KIM_CUONG';
 const TIERS: { key: Tier; label: string }[] = [
-  { key: 'DONG', label: 'Đồng' },
-  { key: 'BAC', label: 'Bạc' },
-  { key: 'VANG', label: 'Vàng' },
-  { key: 'KIM_CUONG', label: 'Kim cương' },
+  { key: 'DONG', label: tr('enums.tier.DONG') },
+  { key: 'BAC', label: tr('enums.tier.BAC') },
+  { key: 'VANG', label: tr('enums.tier.VANG') },
+  { key: 'KIM_CUONG', label: tr('enums.tier.KIM_CUONG') },
 ];
 type FeePolicy = {
   enterpriseDiscountRates: Record<Tier, number>;
@@ -55,14 +56,14 @@ type FeePolicyView = {
 };
 
 const ROWS: { field: keyof PricingTable; label: string }[] = [
-  { field: 'baseFare', label: 'Cước mở cửa' },
-  { field: 'ratePerKm', label: 'Đơn giá mỗi km' },
-  { field: 'expressMultiplier', label: 'Hệ số EXPRESS' },
-  { field: 'peakHourMultiplier', label: 'Hệ số giờ cao điểm' },
-  { field: 'peakWindows', label: 'Khung giờ cao điểm' },
-  { field: 'rainTiers', label: 'Phụ phí mưa' },
-  { field: 'demandTiers', label: 'Phụ phí cung – cầu' },
-  { field: 'maxSurgeMultiplier', label: 'Trần hệ số phụ phí' },
+  { field: 'baseFare', label: tr('adminPricing.field.baseFare') },
+  { field: 'ratePerKm', label: tr('adminPricing.field.ratePerKm') },
+  { field: 'expressMultiplier', label: tr('adminPricing.field.expressMultiplier') },
+  { field: 'peakHourMultiplier', label: tr('adminPricing.field.peakHourMultiplier') },
+  { field: 'peakWindows', label: tr('adminPricing.field.peakWindows') },
+  { field: 'rainTiers', label: tr('adminPricing.rainTitle') },
+  { field: 'demandTiers', label: tr('adminPricing.demandTitle') },
+  { field: 'maxSurgeMultiplier', label: tr('adminPricing.field.maxSurgeMultiplier') },
 ];
 
 const vnd = (amount: number) => `${Math.round(amount).toLocaleString('vi-VN')}đ`;
@@ -83,15 +84,15 @@ function formatValue(field: keyof PricingTable, value: unknown): string {
       return `×${decimal(Number(value))}`;
     case 'peakWindows': {
       const windows = value as PeakWindow[];
-      return windows.length ? windows.map((w) => `${w.startHour}:00–${w.endHour}:59`).join(', ') : 'Không có';
+      return windows.length ? windows.map((w) => `${w.startHour}:00–${w.endHour}:59`).join(', ') : tr('bizPricing.none');
     }
     case 'rainTiers': {
       const tiers = value as PricingTable['rainTiers'];
-      return tiers.length ? tiers.map((t) => `≥${decimal(t.minMmPerHour)} mm/h: +${percent(t.surcharge)}`).join(' · ') : 'Không áp dụng';
+      return tiers.length ? tiers.map((t) => `≥${decimal(t.minMmPerHour)} mm/h: +${percent(t.surcharge)}`).join(' · ') : tr('bizPricing.notApplied');
     }
     case 'demandTiers': {
       const tiers = value as PricingTable['demandTiers'];
-      return tiers.length ? tiers.map((t) => `cầu/cung ≥${decimal(t.minDemandRatio)}: +${percent(t.surcharge)}`).join(' · ') : 'Không áp dụng';
+      return tiers.length ? tiers.map((t) => tr('bizPricing.demandTier', { ratio: decimal(t.minDemandRatio), surcharge: percent(t.surcharge) })).join(' · ') : tr('bizPricing.notApplied');
     }
     default:
       return String(value);
@@ -118,11 +119,11 @@ export default function BusinessPricingPage() {
     (async () => {
       try {
         const response = await authFetch('/api/v1/pricing/public');
-        if (!response.ok) throw new Error(`Máy chủ trả lỗi ${response.status}.`);
+        if (!response.ok) throw new Error(tr('adminPricing.serverError', { status: response.status }));
         const body = await response.json();
         if (!cancelled) setPricing(body.data as PublicPricing);
       } catch (failure) {
-        if (!cancelled) setError(failure instanceof Error ? failure.message : 'Không tải được bảng giá.');
+        if (!cancelled) setError(failure instanceof Error ? failure.message : tr('bizPricing.loadFailed'));
       }
       try {
         const response = await authFetch('/api/v1/tiers/fee-policy');
@@ -172,8 +173,8 @@ export default function BusinessPricingPage() {
   return (
     <PageLayout
       variant="business"
-      title="Bảng giá cước"
-      description={`Giá đang áp dụng và các thay đổi sắp tới. Mọi thay đổi được báo trước ít nhất ${pricing?.noticeDays ?? 30} ngày.`}
+      title={tr('ui.pricingTabs.rates')}
+      description={tr('bizPricing.description', { days: pricing?.noticeDays ?? 30 })}
       contentClassName="space-y-6"
     >
 
@@ -184,7 +185,7 @@ export default function BusinessPricingPage() {
         )}
         {!pricing && !error && (
           <div className="flex items-center gap-2 p-10 text-slate-500">
-            <Loader2 className="animate-spin" size={18} /> Đang tải bảng giá…
+            <Loader2 className="animate-spin" size={18} /> {tr('adminPricing.loading')}
           </div>
         )}
 
@@ -192,11 +193,11 @@ export default function BusinessPricingPage() {
         {pricing?.upcoming && (
           <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-amber-900 space-y-2">
             <h2 className="flex items-center gap-2 text-base font-bold">
-              <CalendarClock size={20} /> Bảng giá mới áp dụng từ 00:00 ngày {day(pricing.upcoming.effectiveAt)}
+              <CalendarClock size={20} /> {tr('bizPricing.upcoming', { date: day(pricing.upcoming.effectiveAt) })}
             </h2>
-            {pricing.upcoming.reason && <p>Lý do: {pricing.upcoming.reason}</p>}
+            {pricing.upcoming.reason && <p>{tr('adminPricing.reason', { reason: pricing.upcoming.reason })}</p>}
             <p className="text-xs opacity-80">
-              Đơn tạo trước thời điểm này giữ nguyên giá cũ. Thông báo lúc {new Date(pricing.upcoming.announcedAt).toLocaleString('vi-VN')}.
+              {tr('bizPricing.keepOld', { time: new Date(pricing.upcoming.announcedAt).toLocaleString('vi-VN') })}
             </p>
           </section>
         )}
@@ -207,9 +208,9 @@ export default function BusinessPricingPage() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs text-slate-400">
                   <tr>
-                    <th className="px-5 py-3">Khoản</th>
-                    <th className="px-5 py-3">Đang áp dụng</th>
-                    {pricing.upcoming && <th className="px-5 py-3">Từ {day(pricing.upcoming.effectiveAt)}</th>}
+                    <th className="px-5 py-3">{tr('bizPricing.col.item')}</th>
+                    <th className="px-5 py-3">{tr('bizPricing.col.current')}</th>
+                    {pricing.upcoming && <th className="px-5 py-3">{tr('bizPricing.fromDate', { date: day(pricing.upcoming.effectiveAt) })}</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -221,7 +222,7 @@ export default function BusinessPricingPage() {
                         <td className="px-5 py-3 text-slate-600">{formatValue(row.field, pricing.current[row.field])}</td>
                         {pricing.upcoming && (
                           <td className={`px-5 py-3 ${changed ? 'font-bold text-amber-900' : 'text-slate-400'}`}>
-                            {changed ? formatValue(row.field, pricing.upcoming.after[row.field]) : 'Không đổi'}
+                            {changed ? formatValue(row.field, pricing.upcoming.after[row.field]) : tr('bizPricing.unchanged')}
                           </td>
                         )}
                       </tr>
@@ -233,11 +234,11 @@ export default function BusinessPricingPage() {
 
             <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
               <h2 className="font-bold text-slate-800">
-                Ví dụ phí ship
+                {tr('bizPricing.sample')}
                 {tier && discountRate > 0
-                  ? ` (hạng ${tier.tierLabel} của bạn, đã giảm ${formatPercent(discountRate)} cước)`
+                  ? tr('bizPricing.yourTier', { tier: trValue('enums.tier', tier.tier, tier.tierLabel), rate: formatPercent(discountRate) })
                   : tier
-                    ? ` (hạng ${tier.tierLabel})`
+                    ? tr('bizPricing.tierOnly', { tier: trValue('enums.tier', tier.tier, tier.tierLabel) })
                     : ''}
               </h2>
               <div className="divide-y divide-slate-100 text-sm">
@@ -257,8 +258,8 @@ export default function BusinessPricingPage() {
                 ))}
               </div>
               <p className="text-xs text-slate-400">
-                Phí ship = làm tròn 1.000đ của (cước mở cửa + đơn giá km × km) × hệ số dịch vụ × hệ số phụ phí. Giá thực tế
-                còn tuỳ quãng đường, giờ cao điểm, thời tiết và lượng tài xế lúc đặt đơn; báo giá lúc tạo đơn là giá chốt.
+                {tr('bizPricing.formula')}
+                
               </p>
             </section>
           </>
@@ -271,10 +272,10 @@ export default function BusinessPricingPage() {
             className={`overflow-hidden border border-slate-200 bg-white ${highlightClass(highlighted === PRICING_SECTION_IDS.FEE_POLICY)}`}
           >
             <div className="px-5 py-4 border-b border-slate-100">
-              <h2 className="font-bold text-slate-800">Ưu đãi theo hạng & phí hoàn hàng</h2>
+              <h2 className="font-bold text-slate-800">{tr('bizPricing.tierTitle')}</h2>
               {fees.upcoming && (
                 <p className="mt-1 text-sm text-amber-800">
-                  Mức mới áp dụng cho đơn tạo từ 00:00 ngày {day(fees.upcoming.effectiveAt)}
+                  {tr('bizPricing.newRates', { date: day(fees.upcoming.effectiveAt) })}
                   {fees.upcoming.reason ? ` — ${fees.upcoming.reason}` : ''}.
                 </p>
               )}
@@ -282,9 +283,9 @@ export default function BusinessPricingPage() {
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs text-slate-400">
                 <tr>
-                  <th className="px-5 py-3">Hạng</th>
-                  <th className="px-5 py-3">Giảm cước đang áp dụng</th>
-                  {fees.upcoming && <th className="px-5 py-3">Từ {day(fees.upcoming.effectiveAt)}</th>}
+                  <th className="px-5 py-3">{tr('adminFees.col.tier')}</th>
+                  <th className="px-5 py-3">{tr('bizPricing.col.discount')}</th>
+                  {fees.upcoming && <th className="px-5 py-3">{tr('bizPricing.fromDate', { date: day(fees.upcoming.effectiveAt) })}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -296,20 +297,20 @@ export default function BusinessPricingPage() {
                     <tr key={key} className={mine ? 'bg-blue-50/60' : ''}>
                       <td className="px-5 py-3 font-medium text-slate-700">
                         {label}
-                        {mine && <span className="ml-2 text-xs font-semibold text-blue-600">(hạng của bạn)</span>}
+                        {mine && <span className="ml-2 text-xs font-semibold text-blue-600">{tr('bizPricing.yours')}</span>}
                       </td>
                       <td className="px-5 py-3 text-slate-600">{percent(now)}</td>
                       {fees.upcoming && (
                         <td className={`px-5 py-3 ${next !== now ? 'font-bold text-amber-900' : 'text-slate-400'}`}>
-                          {next !== now && next !== undefined ? percent(next) : 'Không đổi'}
+                          {next !== now && next !== undefined ? percent(next) : tr('bizPricing.unchanged')}
                         </td>
                       )}
                     </tr>
                   );
                 })}
                 <tr>
-                  <td className="px-5 py-3 font-medium text-slate-700">Phí hoàn hàng</td>
-                  <td className="px-5 py-3 text-slate-600">{percent(fees.current.returnFeeRate)} cước</td>
+                  <td className="px-5 py-3 font-medium text-slate-700">{tr('adminFees.returnFee')}</td>
+                  <td className="px-5 py-3 text-slate-600">{tr('bizPricing.ofFreight', { rate: percent(fees.current.returnFeeRate) })}</td>
                   {fees.upcoming && (
                     <td
                       className={`px-5 py-3 ${
@@ -317,15 +318,15 @@ export default function BusinessPricingPage() {
                       }`}
                     >
                       {fees.upcoming.after.returnFeeRate !== fees.current.returnFeeRate
-                        ? `${percent(fees.upcoming.after.returnFeeRate)} cước`
-                        : 'Không đổi'}
+                        ? tr('bizPricing.ofFreight', { rate: percent(fees.upcoming.after.returnFeeRate) })
+                        : tr('bizPricing.unchanged')}
                     </td>
                   )}
                 </tr>
               </tbody>
             </table>
             <p className="px-5 py-3 text-xs text-slate-400 border-t border-slate-100">
-              Phí hoàn: thu thêm khi đơn phải hoàn vì không có người nhận. Mỗi đơn tính theo mức hiệu lực lúc tạo đơn.
+              {tr('bizPricing.returnNote')}
             </p>
           </section>
         )}

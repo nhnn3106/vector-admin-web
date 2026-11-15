@@ -15,6 +15,7 @@ import {
   WarningOctagon,
   ArrowRight,
 } from '@phosphor-icons/react';
+import { tr } from '@/i18n/runtime';
 
 export default function AdminOverview() {
   const { data: vehicles = [] } = useGetVehiclesQuery();
@@ -41,42 +42,42 @@ export default function AdminOverview() {
     <div className="space-y-8">
       <PageHeader
         variant="admin"
-        title="Tổng quan nguồn lực và tài sản"
-        description="Theo dõi đội xe, tài xế sẵn sàng, hồ sơ KYC chờ duyệt và sự cố phương tiện."
+        title={tr('adminOverview.title')}
+        description={tr('adminOverview.description')}
       />
 
-      <StatStrip label="Số liệu nguồn lực">
+      <StatStrip label={tr('adminOverview.statsLabel')}>
         <StatItem
           href="/admin/drivers"
-          label="Xe tải khả dụng"
+          label={tr('adminOverview.availableTrucks')}
           value={activeVehicles}
           unit={`/ ${totalVehicles} xe`}
-          notes={[{ text: `${maintenanceVehicles} xe đang bảo dưỡng hoặc hỏng`, tone: maintenanceVehicles > 0 ? 'warning' : 'neutral' }]}
+          notes={[{ text: tr('adminOverview.maintenance', { count: maintenanceVehicles }), tone: maintenanceVehicles > 0 ? 'warning' : 'neutral' }]}
         />
         <StatItem
           href="/admin/drivers"
-          label="Tổng tải trọng đội xe"
+          label={tr('adminOverview.totalPayload')}
           value={(totalCapacityKg / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}
-          unit="tấn"
+          unit={tr('adminOverview.tonnes')}
           notes={[{ text: `${totalCapacityKg.toLocaleString('vi-VN')} kg` }]}
         />
         <StatItem
           href="/admin/kyc"
-          label="Tài xế sẵn sàng"
+          label={tr('adminOverview.readyDrivers')}
           value={availableDrivers}
-          unit={`/ ${totalDrivers} tài xế`}
+          unit={tr('adminOverview.ofDrivers', { total: totalDrivers })}
           notes={[
-            { text: `${pendingKycDrivers} hồ sơ chờ duyệt KYC`, tone: pendingKycDrivers > 0 ? 'warning' : 'neutral' },
-            ...(incidentDrivers > 0 ? [{ text: `${incidentDrivers} tài xế đang khoá do tai nạn`, tone: 'danger' as const }] : []),
+            { text: tr('adminOverview.pendingKyc', { count: pendingKycDrivers }), tone: pendingKycDrivers > 0 ? 'warning' : 'neutral' },
+            ...(incidentDrivers > 0 ? [{ text: tr('adminOverview.lockedDrivers', { count: incidentDrivers }), tone: 'danger' as const }] : []),
           ]}
         />
         <StatItem
           href="/admin/incidents"
-          label="Tai nạn cần xử lý"
+          label={tr('adminOverview.openAccidents')}
           value={activeIncidents}
-          unit="vụ"
+          unit={tr('adminOverview.cases')}
           valueTone={activeIncidents > 0 ? 'danger' : 'neutral'}
-          notes={[{ text: activeIncidents > 0 ? 'Ưu tiên liên hệ tài xế gặp nạn' : 'Không có vụ nào đang mở' }]}
+          notes={[{ text: activeIncidents > 0 ? tr('adminOverview.contactFirst') : tr('adminOverview.noOpen') }]}
         />
       </StatStrip>
 
@@ -87,36 +88,36 @@ export default function AdminOverview() {
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
                 <ShieldCheck size={20} className="text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                Hồ sơ đăng ký chờ kiểm duyệt
+                {tr('adminOverview.kycTitle')}
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Tài xế và phương tiện mới cần xác minh bằng lái và thông số kiểm định.
+                {tr('adminOverview.kycNote')}
               </p>
             </div>
             <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-slate-900 dark:text-amber-300 border border-slate-200 dark:border-slate-700">
-              {pendingKycDrivers} chờ duyệt
+              {tr('adminOverview.pendingBadge', { count: pendingKycDrivers })}
             </span>
           </header>
 
           {drivers.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">Không có hồ sơ nào chờ kiểm duyệt.</p>
+            <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">{tr('adminOverview.kycEmpty')}</p>
           ) : (
             <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
               {drivers.slice(0, 3).map((driver) => (
                 <li key={driver.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                      Bằng lái <span className="font-mono">{driver.licenseNumber}</span>
+                      {tr('adminOverview.license')} <span className="font-mono">{driver.licenseNumber}</span>
                     </p>
                     <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                      Mã IAM <span className="font-mono">{driver.userId.substring(0, 16)}…</span>
+                      {tr('adminOverview.iamId')} <span className="font-mono">{driver.userId.substring(0, 16)}…</span>
                     </p>
                   </div>
                   <Link
                     href="/admin/kyc"
                     className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-blue-700 hover:bg-slate-50 dark:text-blue-400 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    Kiểm duyệt
+                    {tr('adminOverview.review')}
                   </Link>
                 </li>
               ))}
@@ -127,7 +128,7 @@ export default function AdminOverview() {
             href="/admin/kyc"
             className="mt-auto flex items-center gap-1 self-start pt-4 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
           >
-            Mở trang kiểm duyệt KYC
+            {tr('adminOverview.openKyc')}
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </section>
@@ -138,19 +139,19 @@ export default function AdminOverview() {
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
                 <WarningOctagon size={20} className="text-red-600 dark:text-red-400" aria-hidden="true" />
-                Va chạm và tai nạn
+                {tr('adminOverview.incidentsTitle')}
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Do tài xế báo hoặc hệ thống tự phát hiện.
+                {tr('adminOverview.incidentsNote')}
               </p>
             </div>
             <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-red-800 dark:bg-slate-900 dark:text-red-300 border border-slate-200 dark:border-slate-700">
-              {activeIncidents} chưa xử lý
+              {tr('adminOverview.openBadge', { count: activeIncidents })}
             </span>
           </header>
 
           {activeIncidents === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">Không có vụ va chạm hay tai nạn nào đang mở.</p>
+            <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">{tr('adminOverview.incidentsEmpty')}</p>
           ) : (
             <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
               {incidents
@@ -160,7 +161,7 @@ export default function AdminOverview() {
                   <li key={inc.id} className="py-3">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                        {inc.driverName || 'Chưa có tên'}
+                        {inc.driverName || tr('adminOverview.noName')}
                         {inc.vehiclePlateNumber && (
                           <span className="ml-2 font-mono text-xs text-slate-500 dark:text-slate-400">{inc.vehiclePlateNumber}</span>
                         )}
@@ -179,7 +180,7 @@ export default function AdminOverview() {
             href="/admin/incidents"
             className="mt-auto flex items-center gap-1 self-start pt-4 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
           >
-            Mở trang sự cố
+            {tr('adminOverview.openIncidents')}
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </section>

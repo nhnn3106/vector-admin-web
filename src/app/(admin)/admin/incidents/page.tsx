@@ -28,24 +28,25 @@ import { Phone } from 'lucide-react';
 import { useCall } from '../../../../components/call/CallProvider';
 import { IncidentChatPanel } from '../../../../components/chat/IncidentChatPanel';
 import { authFetch } from '../../../../lib/authFetch';
+import { tr } from '@/i18n/runtime';
 
 const VEHICLE_TYPE_LABELS: Record<string, string> = {
   VAN: 'Xe van',
-  TRUCK: 'Xe tải',
+  TRUCK: tr('adminIncidents.vehicle.TRUCK'),
 };
 
 const CONFIRMATION_LABELS: Record<string, string> = {
-  PENDING: 'Đang chờ tài xế xác nhận',
-  CONFIRMED_OK: 'Tài xế đã xác nhận an toàn',
-  CONFIRMED_ACCIDENT: 'Tự động xác nhận tai nạn (tài xế không phản hồi)',
+  PENDING: tr('adminIncidents.confirm.PENDING'),
+  CONFIRMED_OK: tr('adminIncidents.confirm.CONFIRMED_OK'),
+  CONFIRMED_ACCIDENT: tr('adminIncidents.confirm.CONFIRMED_ACCIDENT'),
 };
 
 /** Null driverConfirmationStatus = tài xế tự bấm báo tai nạn trên app. */
 const SOURCE_LABELS: Record<string, string> = {
-  SELF_REPORTED: 'Tài xế tự báo',
-  PENDING: 'Tự phát hiện — chờ tài xế xác nhận',
-  CONFIRMED_ACCIDENT: 'Tự phát hiện — tài xế không phản hồi',
-  CONFIRMED_OK: 'Tự phát hiện — tài xế báo an toàn',
+  SELF_REPORTED: tr('adminIncidents.source.SELF_REPORTED'),
+  PENDING: tr('adminIncidents.source.PENDING'),
+  CONFIRMED_ACCIDENT: tr('adminIncidents.source.CONFIRMED_ACCIDENT'),
+  CONFIRMED_OK: tr('adminIncidents.source.CONFIRMED_OK'),
 };
 
 /** evidenceImages is stored either as a single URL or a JSON array of URLs. */
@@ -134,17 +135,17 @@ export default function IncidentsPage() {
     e.stopPropagation();
     try {
       await updateIncidentStatus({ id, incidentStatus }).unwrap();
-      toast.success('Đã cập nhật trạng thái sự cố!');
+      toast.success(tr('adminIncidents.updated'));
     } catch (err: any) {
-      toast.error(err?.data?.message || 'Không thể cập nhật trạng thái sự cố.');
+      toast.error(err?.data?.message || tr('adminIncidents.updateFailed'));
     }
   };
 
   return (
     <PageLayout
       variant="admin"
-      title="Tai nạn / hỏng xe"
-      description="Các vụ tai nạn, hỏng xe do tài xế báo hoặc hệ thống tự phát hiện khi tài xế mất tín hiệu quá lâu."
+      title={tr('adminIncidents.title')}
+      description={tr('adminIncidents.description')}
       contentClassName="space-y-8"
     >
 
@@ -157,7 +158,7 @@ export default function IncidentsPage() {
         </div>
       ) : incidents.length === 0 ? (
         <div className="bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-12 text-center text-slate-500">
-          Chưa ghi nhận vụ tai nạn / hỏng xe nào.
+          {tr('adminIncidents.empty')}
         </div>
       ) : (
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl overflow-hidden shadow-sm">
@@ -165,14 +166,14 @@ export default function IncidentsPage() {
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
-                  <th className="px-6 py-4">Mã sự cố</th>
-                  <th className="px-6 py-4">Loại</th>
-                  <th className="px-6 py-4">Tài xế khai báo</th>
+                  <th className="px-6 py-4">{tr('adminIncidents.col.code')}</th>
+                  <th className="px-6 py-4">{tr('adminIncidents.col.type')}</th>
+                  <th className="px-6 py-4">{tr('adminIncidents.col.driver')}</th>
                   <th className="px-6 py-4">CCCD</th>
-                  <th className="px-6 py-4">Biển số xe</th>
-                  <th className="px-6 py-4">Nguồn ghi nhận</th>
-                  <th className="px-6 py-4">Trạng thái xử lý</th>
-                  <th className="px-6 py-4 text-right">Thao tác Admin</th>
+                  <th className="px-6 py-4">{tr('adminIncidents.col.plate')}</th>
+                  <th className="px-6 py-4">{tr('adminIncidents.col.source')}</th>
+                  <th className="px-6 py-4">{tr('adminIncidents.col.status')}</th>
+                  <th className="px-6 py-4 text-right">{tr('adminIncidents.col.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -188,9 +189,9 @@ export default function IncidentsPage() {
                         {!!unread[inc.id] && (
                           <span
                             className="rounded-full bg-blue-500 px-1.5 py-0.5 font-sans text-[11px] font-bold text-white"
-                            title="Tài xế có tin nhắn mới"
+                            title={tr('adminIncidents.unreadTitle')}
                           >
-                            {unread[inc.id]} tin mới
+                            {tr('adminIncidents.unread', { count: unread[inc.id] })}
                           </span>
                         )}
                       </span>
@@ -207,13 +208,13 @@ export default function IncidentsPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-slate-700 dark:text-slate-300">
-                      <div className="font-semibold">{inc.driverName || 'Chưa có tên'}</div>
+                      <div className="font-semibold">{inc.driverName || tr('adminOverview.noName')}</div>
                       {inc.driverPhone && (
                         <div className="font-mono text-[11px] text-slate-400 mt-0.5">{inc.driverPhone}</div>
                       )}
                     </td>
                     <td className="px-6 py-4 font-mono text-slate-700 dark:text-slate-300">
-                      {inc.driverNationalId || <span className="text-slate-400">Chưa đồng bộ</span>}
+                      {inc.driverNationalId || <span className="text-slate-400">{tr('adminIncidents.notSynced')}</span>}
                     </td>
                     <td className="px-6 py-4 font-mono">
                       {inc.vehiclePlateNumber ? (
@@ -254,7 +255,7 @@ export default function IncidentsPage() {
                             onClick={(e) => handleStatusUpdate(inc.id, 'PROCESSING', e)}
                             className="px-2.5 py-1 rounded-lg bg-blue-500 text-white font-semibold text-[11px]"
                           >
-                            Tiếp nhận
+                            {tr('adminIncidents.acknowledge')}
                           </button>
                         )}
                         {inc.status === 'PROCESSING' && (
@@ -262,7 +263,7 @@ export default function IncidentsPage() {
                             onClick={(e) => handleStatusUpdate(inc.id, 'RESOLVED', e)}
                             className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-semibold text-[11px]"
                           >
-                            Xác nhận xử lý xong
+                            {tr('adminIncidents.resolve')}
                           </button>
                         )}
                         <button
@@ -302,7 +303,7 @@ export default function IncidentsPage() {
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                   <ShieldWarning size={24} className="text-rose-500" />
-                  Chi tiết va chạm / tai nạn
+                  {tr('adminIncidents.detailTitle')}
                 </h3>
                 <button
                   onClick={() => setIsDetailOpen(false)}
@@ -314,7 +315,7 @@ export default function IncidentsPage() {
 
               {isFetchingDetail ? (
                 <div className="py-12 text-center text-slate-400 animate-pulse">
-                  Đang tải chi tiết...
+                  {tr('adminIncidents.detailLoading')}
                 </div>
               ) : selectedIncident ? (
                 <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -329,7 +330,7 @@ export default function IncidentsPage() {
                   </div>
 
                   <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 space-y-1">
-                    <span className="text-rose-500 font-semibold text-[11px]">Mô tả vụ việc:</span>
+                    <span className="text-rose-500 font-semibold text-[11px]">{tr('adminIncidents.descriptionLabel')}</span>
                     <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm whitespace-pre-line">
                       {selectedIncident.description}
                     </p>
@@ -337,15 +338,15 @@ export default function IncidentsPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
-                      <span className="text-slate-400 font-semibold">Tài xế khai báo:</span>
+                      <span className="text-slate-400 font-semibold">{tr('adminIncidents.driverLabel')}</span>
                       <p className="font-bold text-slate-800 dark:text-slate-200">
-                        {selectedIncident.driverName || 'Chưa có tên'}
+                        {selectedIncident.driverName || tr('adminOverview.noName')}
                       </p>
                       <p className="font-mono text-slate-600 dark:text-slate-400">
-                        SĐT: {selectedIncident.driverPhone || '—'}
+                        {tr('adminIncidents.phone', { phone: selectedIncident.driverPhone || '—' })}
                       </p>
                       <p className="font-mono text-slate-600 dark:text-slate-400">
-                        CCCD: {selectedIncident.driverNationalId || 'Chưa đồng bộ'}
+                        {tr('adminIncidents.nationalId', { id: selectedIncident.driverNationalId || tr('adminIncidents.notSynced') })}
                       </p>
                       {call && selectedIncident.status !== 'RESOLVED' && (
                         <button
@@ -361,13 +362,13 @@ export default function IncidentsPage() {
                           className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-600 disabled:opacity-50"
                         >
                           <Phone size={13} />
-                          {isInCall && call.state.incidentId === selectedIncident.id ? 'Đang trong cuộc gọi' : 'Gọi tài xế'}
+                          {isInCall && call.state.incidentId === selectedIncident.id ? tr('ui.call.inCall') : tr('adminIncidents.callDriver')}
                         </button>
                       )}
                     </div>
 
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
-                      <span className="text-slate-400 font-semibold">Phương tiện:</span>
+                      <span className="text-slate-400 font-semibold">{tr('adminIncidents.vehicleLabel')}</span>
                       {selectedIncident.vehiclePlateNumber ? (
                         <>
                           <p className="font-mono font-bold text-slate-800 dark:text-slate-200">
@@ -391,20 +392,20 @@ export default function IncidentsPage() {
 
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
                       <span className="text-slate-400 font-semibold flex items-center gap-1">
-                        <Clock size={12} /> THỜI GIAN:
+                        <Clock size={12} /> {tr('adminIncidents.timeLabel')}
                       </span>
                       <p className="text-slate-700 dark:text-slate-300">
-                        Ghi nhận: {formatDateTime(selectedIncident.createdAt)}
+                        {tr('adminIncidents.recordedAt', { time: formatDateTime(selectedIncident.createdAt) })}
                       </p>
                       <p className="text-slate-700 dark:text-slate-300">
-                        Xử lý xong: {formatDateTime(selectedIncident.resolvedAt)}
+                        {tr('adminIncidents.resolvedAt', { time: formatDateTime(selectedIncident.resolvedAt) })}
                       </p>
                     </div>
 
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
-                      <span className="text-slate-400 font-semibold">Đơn hàng liên quan:</span>
+                      <span className="text-slate-400 font-semibold">{tr('adminIncidents.orderLabel')}</span>
                       <p className="font-mono text-slate-700 dark:text-slate-300 break-all">
-                        {selectedIncident.orderId || 'Không gắn với đơn nào'}
+                        {selectedIncident.orderId || tr('adminIncidents.noOrder')}
                       </p>
                     </div>
                   </div>
@@ -412,7 +413,7 @@ export default function IncidentsPage() {
                   {selectedIncident.lat != null && selectedIncident.lng != null && (
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
                       <span className="text-slate-400 font-semibold flex items-center gap-1">
-                        <MapPin size={12} /> VỊ TRÍ GHI NHẬN:
+                        <MapPin size={12} /> {tr('adminIncidents.locationLabel')}
                       </span>
                       <a
                         href={`https://www.google.com/maps?q=${selectedIncident.lat},${selectedIncident.lng}`}
@@ -420,33 +421,33 @@ export default function IncidentsPage() {
                         rel="noopener noreferrer"
                         className="font-mono text-blue-500 hover:underline"
                       >
-                        {selectedIncident.lat.toFixed(6)}, {selectedIncident.lng.toFixed(6)} — mở Google Maps
+                        {tr('adminIncidents.openMaps', { lat: selectedIncident.lat.toFixed(6), lng: selectedIncident.lng.toFixed(6) })}
                       </a>
                     </div>
                   )}
 
                   {selectedIncident.driverConfirmationStatus && (
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
-                      <span className="text-slate-400 font-semibold">Xác nhận an toàn của tài xế:</span>
+                      <span className="text-slate-400 font-semibold">{tr('adminIncidents.safetyLabel')}</span>
                       <p className="text-slate-700 dark:text-slate-300">
                         {CONFIRMATION_LABELS[selectedIncident.driverConfirmationStatus]}
                       </p>
                       <p className="text-slate-500">
-                        Hạn phản hồi: {formatDateTime(selectedIncident.driverConfirmationDeadline)}
+                        {tr('adminIncidents.deadline', { time: formatDateTime(selectedIncident.driverConfirmationDeadline) })}
                       </p>
                     </div>
                   )}
 
                   {parseEvidenceImages(selectedIncident.evidenceImages).length > 0 && (
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-2">
-                      <span className="text-slate-400 font-semibold">Hình ảnh bằng chứng:</span>
+                      <span className="text-slate-400 font-semibold">{tr('adminIncidents.evidenceLabel')}</span>
                       <div className="grid grid-cols-2 gap-2">
                         {parseEvidenceImages(selectedIncident.evidenceImages).map((url) => (
                           <a key={url} href={url} target="_blank" rel="noopener noreferrer">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={url}
-                              alt="Bằng chứng sự cố"
+                              alt={tr('adminIncidents.evidenceAlt')}
                               className="w-full h-32 object-cover rounded-lg border border-slate-200 dark:border-slate-800"
                             />
                           </a>

@@ -10,10 +10,11 @@ import {
   useGetMyWithdrawalsQuery,
   useRequestWithdrawalMutation,
 } from '@/store/api/paymentApi';
+import { tr } from '@/i18n/runtime';
 
 /** Mã theo chuẩn VietQR, khớp với mã payment-service dùng khi dựng QR. */
 const BANKS = [
-  { code: 'MB', name: 'MBBank (Ngân Hàng Quân Đội)' },
+  { code: 'MB', name: tr('bizWithdraw.bankMb') },
   { code: 'VCB', name: 'Vietcombank' },
   { code: 'TCB', name: 'Techcombank' },
   { code: 'ACB', name: 'ACB' },
@@ -65,18 +66,18 @@ export function WithdrawSection() {
       setAccountNumber('');
       setAccountHolder('');
       setShowAddForm(false);
-      toast.success('Đã thêm tài khoản nhận tiền.');
+      toast.success(tr('bizWithdraw.accountAdded'));
     } catch (err: any) {
-      toast.error(err?.data?.message || 'Không thêm được tài khoản ngân hàng.');
+      toast.error(err?.data?.message || tr('bizWithdraw.addFailed'));
     }
   };
 
   const handleDeleteAccount = async (id: number) => {
     try {
       await deleteBankAccount(id).unwrap();
-      toast.success('Đã xoá tài khoản.');
+      toast.success(tr('bizWithdraw.accountDeleted'));
     } catch (err: any) {
-      toast.error(err?.data?.message || 'Không xoá được tài khoản.');
+      toast.error(err?.data?.message || tr('bizWithdraw.deleteFailed'));
     }
   };
 
@@ -92,26 +93,26 @@ export function WithdrawSection() {
       }).unwrap();
       setWithdrawAmount('');
       toast.success(
-        `Đã tạo lệnh rút ${result.requestCode}. Số thực nhận ${fmtVnd(result.netAmount)} (đã trừ phí ${fmtVnd(
+        tr('bizWithdraw.created', { code: result.requestCode, net: fmtVnd(result.netAmount), fee: fmtVnd(
           result.feeAmount,
-        )}), chờ kế toán duyệt.`,
+        ) }),
       );
     } catch (err: any) {
-      setWithdrawError(err?.data?.message || 'Không tạo được lệnh rút tiền.');
+      setWithdrawError(err?.data?.message || tr('bizWithdraw.createFailed'));
     }
   };
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 className="text-sm font-bold text-slate-800">Rút tiền về ngân hàng</h2>
+      <h2 className="text-sm font-bold text-slate-800">{tr('bizWithdraw.title')}</h2>
       <p className="text-xs text-slate-500 mt-1">
-        Tạo lệnh rút rồi chờ kế toán duyệt và chuyển khoản thủ công tới tài khoản mặc định bên dưới.
+        {tr('bizWithdraw.hint')}
       </p>
 
       {/* Danh sách tài khoản */}
       <div className="mt-4 space-y-2">
         {isLoadingAccounts && bankAccounts.length === 0 ? (
-          <p className="text-xs text-slate-400 py-2">Đang tải tài khoản…</p>
+          <p className="text-xs text-slate-400 py-2">{tr('bizWithdraw.loadingAccounts')}</p>
         ) : (
           bankAccounts.map((account) => (
             <div
@@ -123,7 +124,7 @@ export function WithdrawSection() {
                   {account.bankName}
                   {account.isDefault && (
                     <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-slate-200">
-                      Mặc định
+                      {tr('account.addressBook.default')}
                     </span>
                   )}
                 </p>
@@ -137,7 +138,7 @@ export function WithdrawSection() {
                     onClick={() => setDefaultBankAccount(account.id)}
                     className="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-700 hover:bg-slate-50 border border-slate-200"
                   >
-                    Đặt mặc định
+                    {tr('bizWithdraw.setDefault')}
                   </button>
                 )}
                 <button
@@ -145,7 +146,7 @@ export function WithdrawSection() {
                   disabled={!!pending}
                   className="px-2 py-1 rounded-lg text-[11px] font-bold text-red-700 hover:bg-slate-50 disabled:opacity-40 border border-slate-200"
                 >
-                  Xoá
+                  {tr('common.actions.delete')}
                 </button>
               </div>
             </div>
@@ -173,14 +174,14 @@ export function WithdrawSection() {
           <input
             type="text"
             inputMode="numeric"
-            placeholder="Số tài khoản"
+            placeholder={tr('adminWithdrawals.field.account')}
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ''))}
             className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400"
           />
           <input
             type="text"
-            placeholder="Tên chủ tài khoản"
+            placeholder={tr('bizWithdraw.holderName')}
             value={accountHolder}
             onChange={(e) => setAccountHolder(e.target.value.toUpperCase())}
             className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400"
@@ -191,13 +192,13 @@ export function WithdrawSection() {
               disabled={!canSaveAccount}
               className="flex-1 rounded-lg bg-blue-600 text-white text-xs font-bold py-1.5 disabled:opacity-50"
             >
-              {isAdding ? 'Đang lưu…' : 'Lưu tài khoản'}
+              {isAdding ? tr('common.state.savingEllipsis') : tr('bizWithdraw.saveAccount')}
             </button>
             <button
               onClick={() => setShowAddForm(false)}
               className="px-3 rounded-lg border border-slate-200 text-xs font-bold text-slate-500"
             >
-              Huỷ
+              {tr('common.actions.cancel')}
             </button>
           </div>
         </div>
@@ -206,7 +207,7 @@ export function WithdrawSection() {
           onClick={() => setShowAddForm(true)}
           className="mt-3 w-full rounded-xl border border-dashed border-slate-300 py-2 text-xs font-bold text-slate-500 hover:border-blue-300 hover:text-blue-600"
         >
-          + Thêm tài khoản nhận tiền
+          {tr('bizWithdraw.addAccount')}
         </button>
       )}
 
@@ -214,19 +215,19 @@ export function WithdrawSection() {
       <div className="mt-5 pt-4 border-t border-slate-100">
         {pending ? (
           <p className="rounded-lg bg-white px-3 py-2 text-xs text-amber-700 border border-slate-200">
-            Lệnh rút <strong className="font-mono">{pending.requestCode}</strong> ({fmtVnd(pending.amount)}) đang
-            chờ kế toán duyệt. Chỉ được tạo lệnh mới sau khi lệnh này xử lý xong.
+            {tr.rich('bizWithdraw.pending', { code: pending.requestCode, amount: fmtVnd(pending.amount), b: (chunks) => <strong className="font-mono">{chunks}</strong> })}
+            
           </p>
         ) : !defaultAccount ? (
-          <p className="text-xs text-slate-400">Thêm tài khoản nhận tiền ở trên trước khi rút.</p>
+          <p className="text-xs text-slate-400">{tr('bizWithdraw.needAccount')}</p>
         ) : (
           <>
-            <label className="text-[11px] text-slate-500">Số tiền muốn rút</label>
+            <label className="text-[11px] text-slate-500">{tr('bizWithdraw.amountLabel')}</label>
             <div className="flex gap-2 mt-1">
               <input
                 type="text"
                 inputMode="numeric"
-                placeholder="Ví dụ 500.000"
+                placeholder={tr('bizWithdraw.amountPlaceholder')}
                 value={withdrawAmount === '' ? '' : new Intl.NumberFormat('vi-VN').format(Number(withdrawAmount))}
                 onChange={(e) => {
                   setWithdrawAmount(e.target.value.replace(/\D/g, ''));
@@ -243,7 +244,7 @@ export function WithdrawSection() {
                 disabled={!parsedAmount || isWithdrawing}
                 className="px-4 rounded-lg bg-slate-800 text-white text-xs font-bold disabled:opacity-40"
               >
-                {isWithdrawing ? 'Đang gửi…' : 'Rút tiền'}
+                {isWithdrawing ? tr('agent.approval.sending') : tr('adminFinance.tx.withdraw')}
               </button>
             </div>
             {withdrawError && (
@@ -252,8 +253,8 @@ export function WithdrawSection() {
               </p>
             )}
             <p className="mt-1 text-xs text-slate-400">
-              Chuyển tới {defaultAccount.bankName} · {defaultAccount.accountNumber}. Phí giao dịch sẽ trừ vào số
-              tiền rút, hiển thị khi tạo lệnh xong.
+              {tr('bizWithdraw.destination', { bank: defaultAccount.bankName, account: defaultAccount.accountNumber })}
+              
             </p>
           </>
         )}
