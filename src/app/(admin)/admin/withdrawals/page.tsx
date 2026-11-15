@@ -10,7 +10,6 @@ import {
   QrCode,
   ShieldCheck,
   CheckCircle,
-  Clock,
   Receipt,
   WarningCircle,
   X,
@@ -23,13 +22,10 @@ import {
 } from '@/store/api/paymentApi';
 import { WithdrawalRequest } from '@/types/payment';
 import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 function fmtVnd(amount: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  return formatVnd(amount);
 }
 
 function fmtDate(iso: string) {
@@ -106,17 +102,12 @@ export default function WithdrawalsPage() {
       description={tr('adminWithdrawals.description')}
       contentClassName="flex flex-col gap-5"
       actions={
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
-          <span className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 flex items-center justify-center">
-            <Clock size={18} weight="bold" />
-          </span>
-          <div>
-            <p className="text-xs font-semibold text-slate-500">{tr('adminWithdrawals.pending')}</p>
-            <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">
-              {fmtVnd(totalPending)}
-              <span className="ml-2 text-xs font-semibold text-slate-400">{tr('adminWithdrawals.count', { count: requests.length })}</span>
-            </p>
-          </div>
+        <div className="text-right">
+          <p className="text-sm text-slate-500 dark:text-slate-400">{tr('adminWithdrawals.pending')}</p>
+          <p className="text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            {fmtVnd(totalPending)}
+            <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">{tr('adminWithdrawals.count', { count: requests.length })}</span>
+          </p>
         </div>
       }
     >

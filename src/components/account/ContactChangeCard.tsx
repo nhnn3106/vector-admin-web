@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
-import { Mail, Phone, CheckCircle2, AlertCircle, Pencil, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Pencil, X } from 'lucide-react';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 
@@ -24,7 +24,6 @@ interface ContactChangeCardProps {
 const RESEND_COOLDOWN_SECONDS = 60;
 
 // Chữ của từng loại nằm ở messages `account.contact.<type>`.
-const ICONS: Record<ContactType, React.ElementType> = { email: Mail, phone: Phone };
 
 export function ContactChangeCard({
   type,
@@ -36,7 +35,6 @@ export function ContactChangeCard({
   onConfirmVerify,
 }: ContactChangeCardProps) {
   const t = useTranslations('account.contact');
-  const Icon = ICONS[type];
   const title = t(`${type}.title`);
   const placeholder = t(`${type}.placeholder`);
   const empty = t(`${type}.empty`);
@@ -129,9 +127,6 @@ export function ContactChangeCard({
     <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center flex-shrink-0">
-            <Icon size={18} className="text-slate-body" />
-          </div>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate-muted">{title}</p>
             <p className="mt-1 text-sm font-medium text-slate-heading truncate">{currentValue || empty}</p>

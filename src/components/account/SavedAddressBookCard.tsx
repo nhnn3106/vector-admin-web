@@ -235,9 +235,6 @@ export function SavedAddressBookCard() {
     <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center flex-shrink-0">
-            <MapPinned size={18} className="text-slate-body" />
-          </div>
           <div>
             <p className="text-xs font-semibold text-slate-muted">{tr('account.addressBook.title')}</p>
             <p className="text-sm text-slate-heading mt-0.5">{tr('account.addressBook.subtitle')}</p>

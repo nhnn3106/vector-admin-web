@@ -77,9 +77,6 @@ export function EnterpriseAddressCard({ enterprise }: EnterpriseAddressCardProps
   return (
     <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center flex-shrink-0">
-          <Building2 size={18} className="text-slate-body" />
-        </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-slate-muted">{tr('account.enterprise.title')}</p>
