@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { tr } from '@/i18n/runtime';
 
 const TABS = [
-  { href: '/admin/pricing', label: 'Bảng giá cước' },
-  { href: '/admin/pricing/fees', label: 'Ưu đãi & phí theo hạng' },
+  { href: '/admin/pricing', label: tr('ui.pricingTabs.rates') },
+  { href: '/admin/pricing/fees', label: tr('ui.pricingTabs.tierFees') },
 ];
 
 /** Hai tab của mục giá: bảng giá cước (ai-routing) và ưu đãi / phí theo hạng (order-service). */

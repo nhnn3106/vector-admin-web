@@ -6,6 +6,7 @@ import { jwtDecode } from 'jwt-decode';
 import { MessageCircle, Send, X, WifiOff, Loader2, Phone, PhoneMissed } from 'lucide-react';
 import { API_CONFIG } from '../../config/api';
 import { authFetch } from '../../lib/authFetch';
+import { tr } from '@/i18n/runtime';
 
 interface ChatMessage {
   _id: string;
@@ -52,18 +53,18 @@ const mergeMessages = (current: ChatMessage[], incoming: ChatMessage[]) => {
 
 const senderLabel = (role: string) => {
   const normalized = role.replace(/^ROLE_/, '');
-  if (normalized === 'DRIVER') return 'Tài xế';
-  if (normalized === 'SUPER_ADMIN' || normalized === 'DISPATCHER') return 'Điều phối viên';
-  return 'Doanh nghiệp';
+  if (normalized === 'DRIVER') return tr('enums.role.DRIVER');
+  if (normalized === 'SUPER_ADMIN' || normalized === 'DISPATCHER') return tr('enums.role.DISPATCHER');
+  return tr('enums.role.BUSINESS');
 };
 
 const formatDuration = (seconds = 0) =>
   `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
 const callLogLabel = (call: NonNullable<ChatMessage['call']>, isMine: boolean) => {
-  if (call.status === 'COMPLETED') return `${isMine ? 'Cuộc gọi đi' : 'Cuộc gọi đến'} · ${formatDuration(call.durationSec)}`;
-  if (call.status === 'REJECTED') return isMine ? 'Tài xế đã từ chối cuộc gọi' : 'Bạn đã từ chối cuộc gọi';
-  return isMine ? 'Tài xế không nghe máy' : 'Cuộc gọi nhỡ';
+  if (call.status === 'COMPLETED') return tr(isMine ? 'chat.order.callOut' : 'chat.order.callIn', { duration: formatDuration(call.durationSec) });
+  if (call.status === 'REJECTED') return isMine ? tr('chat.common.driverDeclined') : tr('chat.order.youDeclined');
+  return isMine ? tr('chat.common.driverNoAnswer') : tr('chat.order.missed');
 };
 
 const formatTime = (iso: string) =>
@@ -108,8 +109,8 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
       if (!response.ok) {
         setHistoryError(
           response.status === 403
-            ? 'Bạn không có quyền xem cuộc trò chuyện của đơn này.'
-            : 'Không tải được tin nhắn. Thử lại sau.',
+            ? tr('chat.order.forbidden')
+            : tr('chat.common.loadFailed'),
         );
         return;
       }
@@ -117,7 +118,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
       const items: ChatMessage[] = payload?.data?.items ?? [];
       setMessages((current) => mergeMessages(current, items));
     } catch {
-      setHistoryError('Không tải được tin nhắn. Thử lại sau.');
+      setHistoryError(tr('chat.common.loadFailed'));
     } finally {
       setIsLoadingHistory(false);
     }
@@ -225,7 +226,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
         className="relative flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-blue-700 transition-colors hover:bg-slate-50"
       >
         <MessageCircle size={18} />
-        Nhắn tin với tài xế
+        {tr('chat.common.title')}
         {unreadCount > 0 && (
           <span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-red-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
             {unreadCount > 99 ? '99+' : unreadCount}
@@ -238,18 +239,18 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
           <div className="flex items-center gap-3 bg-brand-navy px-4 py-3 text-white">
             <MessageCircle size={20} className="shrink-0" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold">Nhắn tin với tài xế</p>
-              {orderCode && <p className="truncate text-xs text-white/70">Đơn {orderCode}</p>}
+              <p className="text-sm font-bold">{tr('chat.common.title')}</p>
+              {orderCode && <p className="truncate text-xs text-white/70">{tr('chat.order.order', { code: orderCode })}</p>}
             </div>
             <span
               className={`h-2.5 w-2.5 shrink-0 rounded-full ${connection === 'joined' ? 'bg-emerald-400' : 'bg-slate-400'}`}
-              title={connection === 'joined' ? 'Đã kết nối' : 'Chưa kết nối'}
+              title={connection === 'joined' ? tr('chat.common.connected') : tr('chat.common.disconnected')}
             />
             <button
               type="button"
               onClick={() => setIsOpen(false)}
               className="rounded-full p-1 transition-colors hover:bg-white/10"
-              aria-label="Đóng khung chat"
+              aria-label={tr('chat.order.close')}
             >
               <X size={18} />
             </button>
@@ -257,7 +258,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
 
           {connection === 'error' && (
             <div className="flex items-center gap-2 bg-white px-4 py-2 text-xs font-semibold text-amber-700">
-              <WifiOff size={14} /> Mất kết nối chat. Tin nhắn chưa gửi được.
+              <WifiOff size={14} /> {tr('chat.common.offline')}
             </div>
           )}
 
@@ -269,7 +270,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
             ) : messages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center px-6 text-center text-sm text-slate-muted">
                 <MessageCircle size={32} className="mb-2 text-slate-300" />
-                {historyError ?? 'Chưa có tin nhắn nào cho đơn này.'}
+                {historyError ?? tr('chat.order.empty')}
               </div>
             ) : (
               messages.map((message) => {
@@ -326,7 +327,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
                   handleSend(event);
                 }
               }}
-              placeholder="Nhập tin nhắn..."
+              placeholder={tr('chat.order.placeholder')}
               rows={1}
               maxLength={1000}
               className="max-h-28 min-h-10 flex-1 resize-none rounded-2xl bg-slate-100 px-4 py-2.5 text-sm text-slate-heading outline-none focus:ring-2 focus:ring-blue-200"
@@ -335,7 +336,7 @@ export function OrderChatWidget({ orderId, orderCode }: OrderChatWidgetProps) {
               type="submit"
               disabled={!canSend}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition-opacity disabled:opacity-40"
-              aria-label="Gửi"
+              aria-label={tr('chat.common.send')}
             >
               {isSending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
             </button>

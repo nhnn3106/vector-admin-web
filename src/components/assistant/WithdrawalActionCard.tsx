@@ -10,15 +10,16 @@ import {
   getAction,
   WithdrawalActionView,
 } from '../../lib/assistant-actions';
+import { tr } from '@/i18n/runtime';
 
 const BADGE: Record<AssistantActionView['status'], { label: string; className: string }> = {
-  PENDING: { label: 'Chờ bạn xác nhận', className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
-  EXECUTING: { label: 'Đang gửi lệnh', className: 'bg-white text-blue-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-blue-400' },
-  PARTIAL: { label: 'Chờ bạn xác nhận', className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
-  DONE: { label: 'Đã gửi lệnh rút', className: 'bg-white text-emerald-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400' },
-  FAILED: { label: 'Không thành công', className: 'bg-white text-red-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400' },
-  CANCELED: { label: 'Đã bỏ', className: 'bg-slate-100 text-slate-500 ring-slate-200' },
-  EXPIRED: { label: 'Hết hạn', className: 'bg-slate-100 text-slate-500 ring-slate-200' },
+  PENDING: { label: tr('assistant.withdrawal.status.PENDING'), className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  EXECUTING: { label: tr('assistant.withdrawal.status.EXECUTING'), className: 'bg-white text-blue-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-blue-400' },
+  PARTIAL: { label: tr('assistant.withdrawal.status.PENDING'), className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  DONE: { label: tr('assistant.withdrawal.status.DONE'), className: 'bg-white text-emerald-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400' },
+  FAILED: { label: tr('assistant.withdrawal.status.FAILED'), className: 'bg-white text-red-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400' },
+  CANCELED: { label: tr('assistant.withdrawal.status.CANCELED'), className: 'bg-slate-100 text-slate-500 ring-slate-200' },
+  EXPIRED: { label: tr('assistant.withdrawal.status.EXPIRED'), className: 'bg-slate-100 text-slate-500 ring-slate-200' },
 };
 
 const digitsOf = (value: string) => value.replace(/\D/g, '');
@@ -67,7 +68,7 @@ export function WithdrawalActionCard({
     <div className="mt-2 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
       <div className="flex items-center gap-2 border-b border-slate-100 px-3.5 py-2.5 dark:border-slate-800">
         <Banknote size={16} className="text-emerald-600" />
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold">Lệnh rút tiền về ngân hàng</p>
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold">{tr('assistant.withdrawal.title')}</p>
         <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${badge.className}`}>
           {badge.label}
         </span>
@@ -75,18 +76,18 @@ export function WithdrawalActionCard({
 
       <div className="space-y-3 px-3.5 py-3 text-sm">
         <dl className="space-y-1 text-[13px]">
-          <Row label="Số tiền rút" value={formatVnd(preview.amount)} />
-          <Row label="Phí rút" value={`−${formatVnd(preview.fee)}`} />
-          <Row label="Thực nhận" value={formatVnd(preview.netAmount)} strong />
+          <Row label={tr('assistant.withdrawal.amount')} value={formatVnd(preview.amount)} />
+          <Row label={tr('assistant.withdrawal.fee')} value={`−${formatVnd(preview.fee)}`} />
+          <Row label={tr('assistant.withdrawal.net')} value={formatVnd(preview.netAmount)} strong />
           <Row
-            label="Tài khoản nhận"
+            label={tr('assistant.withdrawal.account')}
             value={`${preview.bankAccount.bankName || preview.bankAccount.bankCode} •••• ${preview.bankAccount.accountEnding}`}
           />
-          {preview.bankAccount.holder && <Row label="Chủ tài khoản" value={preview.bankAccount.holder} />}
+          {preview.bankAccount.holder && <Row label={tr('assistant.withdrawal.holder')} value={preview.bankAccount.holder} />}
           {open && preview.walletAvailable !== null && (
             <>
-              <Row label="Số dư khả dụng hiện tại" value={formatVnd(preview.walletAvailable)} />
-              <Row label="Còn lại sau khi rút" value={formatVnd(preview.balanceAfter)} />
+              <Row label={tr('assistant.withdrawal.available')} value={formatVnd(preview.walletAvailable)} />
+              <Row label={tr('assistant.withdrawal.after')} value={formatVnd(preview.balanceAfter)} />
             </>
           )}
         </dl>
@@ -94,7 +95,7 @@ export function WithdrawalActionCard({
         {open && preview.blockers.length > 0 && (
           <div className="rounded-xl bg-white px-3 py-2 text-xs text-amber-800 dark:bg-slate-900 dark:text-amber-200 border border-slate-200 dark:border-slate-700">
             <p className="mb-1 flex items-center gap-1.5 font-semibold">
-              <AlertTriangle size={13} /> Chưa gửi được
+              <AlertTriangle size={13} /> {tr('assistant.withdrawal.notSent')}
             </p>
             <ul className="space-y-0.5">
               {preview.blockers.map((blocker) => (
@@ -106,7 +107,7 @@ export function WithdrawalActionCard({
 
         {open && (
           <label className="block text-xs text-slate-600 dark:text-slate-300">
-            Gõ lại số tiền rút để xác nhận
+            {tr('assistant.withdrawal.retype')}
             <input
               inputMode="numeric"
               autoComplete="off"
@@ -120,7 +121,7 @@ export function WithdrawalActionCard({
                   : 'border-slate-200 focus:border-blue-400 dark:border-slate-700'
               }`}
             />
-            {typed !== '' && !matches && <span className="mt-1 block text-red-600">Chưa khớp số tiền trên thẻ.</span>}
+            {typed !== '' && !matches && <span className="mt-1 block text-red-600">{tr('assistant.withdrawal.mismatch')}</span>}
           </label>
         )}
 
@@ -134,14 +135,14 @@ export function WithdrawalActionCard({
           <p className="flex items-start gap-1.5 rounded-xl bg-white px-3 py-2 text-xs text-emerald-800 dark:bg-slate-900 dark:text-emerald-200 border border-slate-200 dark:border-slate-700">
             <CheckCircle2 size={13} className="mt-0.5 flex-shrink-0" />
             <span>
-              Đã gửi lệnh <span className="font-semibold">{result.requestCode}</span>: thực nhận {formatVnd(result.netAmount)}. Tiền
-              được giữ trong ví tới khi quản trị viên duyệt và chuyển khoản — theo dõi ở trang Ví.
+              {tr.rich('assistant.withdrawal.sent', { code: (chunks) => <span className="font-semibold">{chunks}</span>, requestCode: result.requestCode, net: formatVnd(result.netAmount) })}
+              
             </span>
           </p>
         )}
         {action.status === 'CANCELED' && (
           <p className="flex items-center gap-1.5 text-xs text-slate-500">
-            <XCircle size={13} /> Đã bỏ thẻ này, không có lệnh rút nào được gửi.
+            <XCircle size={13} /> {tr('assistant.withdrawal.dismissed')}
           </p>
         )}
       </div>
@@ -154,7 +155,7 @@ export function WithdrawalActionCard({
             disabled={!!busy}
             className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-200/60 disabled:opacity-50 dark:hover:bg-slate-800"
           >
-            Bỏ
+            {tr('assistant.withdrawal.dismiss')}
           </button>
           <div className="flex-1" />
           <button
@@ -164,7 +165,7 @@ export function WithdrawalActionCard({
             className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
           >
             {busy === 'confirm' && <Loader2 size={13} className="animate-spin" />}
-            Gửi lệnh rút
+            {tr('assistant.withdrawal.submit')}
           </button>
         </div>
       )}

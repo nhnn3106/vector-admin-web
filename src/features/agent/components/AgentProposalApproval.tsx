@@ -18,13 +18,14 @@ import {
 } from "@/lib/agentApproval";
 import type { AgentVrpProposal } from "@/types/agent";
 import { agentDisplayTime, agentOfferStatus, type AgentDisplayContext } from "@/lib/agentPresentation";
+import { tr } from '@/i18n/runtime';
 
 /** Human authorization only. Agent snapshots remain immutable and advisory-only. */
 export function AgentProposalApproval({
   proposal,
   decisionId,
   current,
-  driverName = 'tài xế đã chọn',
+  driverName = tr('agent.approval.selectedDriver'),
   context,
 }: {
   proposal: AgentVrpProposal;
@@ -70,7 +71,7 @@ export function AgentProposalApproval({
       setPending(readPendingApproval(sessionStorage, storageName));
     } catch {
       setMessage(
-        "Không thể khôi phục thao tác trước. Hãy kiểm tra lại trạng thái trước khi tiếp tục.",
+        tr('agent.approval.cannotRestore'),
       );
       setStale(true);
     }
@@ -92,12 +93,12 @@ export function AgentProposalApproval({
     readback.isFetching ||
     readback.isError ||
     !readback.isSuccess;
-  const lockReason = expired ? "Đề xuất đã hết hạn. Cần phương án mới."
-    : stale ? "Thông tin chuyến đã thay đổi. Cần phương án mới."
-    : !current ? "Yêu cầu này đã đóng."
-    : busy ? "Đang xử lý…"
-    : readback.isError ? "Chưa kiểm tra được trạng thái. Vui lòng thử lại."
-    : readback.isFetching || !readback.isSuccess ? "Đang kiểm tra trạng thái…"
+  const lockReason = expired ? tr('agent.approval.lock.expired')
+    : stale ? tr('agent.approval.lock.stale')
+    : !current ? tr('agent.approval.lock.closed')
+    : busy ? tr('ui.confirm.pending')
+    : readback.isError ? tr('agent.approval.lock.checkFailed')
+    : readback.isFetching || !readback.isSuccess ? tr('agent.approval.lock.checking')
     : undefined;
   async function submit(action: ApprovalAction) {
     if (inFlight.current || blocked || !actor) return;
@@ -163,7 +164,7 @@ export function AgentProposalApproval({
     }
   }
   if (!allowed) return null;
-  const refreshButton = <button aria-label="Cập nhật trạng thái" title="Cập nhật trạng thái" disabled={busy || readback.isFetching} onClick={() => readback.refetch()} className="inline-flex rounded-lg p-1 text-slate-muted hover:text-primary-blue disabled:opacity-40"><ArrowClockwise size={16} /></button>;
+  const refreshButton = <button aria-label={tr('agent.approval.refresh')} title={tr('agent.approval.refresh')} disabled={busy || readback.isFetching} onClick={() => readback.refetch()} className="inline-flex rounded-lg p-1 text-slate-muted hover:text-primary-blue disabled:opacity-40"><ArrowClockwise size={16} /></button>;
   return (
     <section
       aria-label="Human approval"
@@ -171,22 +172,22 @@ export function AgentProposalApproval({
       className="space-y-2 border-t border-border-strong pt-3"
     >
       {!receipt && lockReason && !readback.isError && <p role="status" className="text-xs text-slate-muted">{lockReason}</p>}
-      {!receipt && !expired && !lockReason && <p className="text-xs text-slate-muted">Có thể chọn trong {Math.max(0, Math.ceil((Date.parse(proposal.expiresAt) - now) / 1000))} giây tới.</p>}
+      {!receipt && !expired && !lockReason && <p className="text-xs text-slate-muted">{tr('agent.approval.secondsLeft', { seconds: Math.max(0, Math.ceil((Date.parse(proposal.expiresAt) - now) / 1000)) })}</p>}
       {receipt ? (
         <div role="status" className="space-y-1">
           <div className="flex items-center justify-between gap-2"><p className="font-semibold">
             {receipt.status === "OFFERED"
-              ? "Đã gửi lời mời"
-              : "Đã bỏ qua phương án"}
+              ? tr('agent.approval.offered')
+              : tr('agent.approval.skipped')}
           </p>{refreshButton}</div>
           {receipt.manifestId && <p className="text-xs">{agentOfferStatus(readback.currentData?.offerStatus)}</p>}
           <p className="text-xs text-slate-muted"><time dateTime={receipt.createdAt}>{agentDisplayTime(receipt.createdAt)}</time></p>
           <details className="pt-1 text-xs text-slate-muted">
-            <summary className="cursor-pointer">Lịch sử xử lý</summary>
+            <summary className="cursor-pointer">{tr('agent.approval.history')}</summary>
             <div className="mt-2 space-y-1">
-              <p>{receipt.status === 'OFFERED' ? `Đã gửi lời mời nhận chuyến cho ${driverName}.` : `Điều phối viên đã bỏ qua phương án của ${driverName}.`}</p>
-              {manifestCode && <p>Chuyến: {manifestCode}</p>}
-              {readback.currentData?.offerUpdatedAt && <p>Trạng thái chuyến cập nhật lúc {agentDisplayTime(readback.currentData.offerUpdatedAt)}.</p>}
+              <p>{receipt.status === 'OFFERED' ? tr('agent.approval.offeredTo', { name: driverName }) : tr('agent.approval.skippedFor', { name: driverName })}</p>
+              {manifestCode && <p>{tr('agent.approval.trip', { code: manifestCode })}</p>}
+              {readback.currentData?.offerUpdatedAt && <p>{tr('agent.approval.tripUpdatedAt', { time: agentDisplayTime(readback.currentData.offerUpdatedAt) })}</p>}
             </div>
           </details>
         </div>
@@ -204,8 +205,8 @@ export function AgentProposalApproval({
           {pending ? (
             <>
               {!busy && <p>
-                {stale ? "Chưa thể xử lý vì thông tin chuyến đã thay đổi."
-                  : "Chưa xác nhận được kết quả thao tác trước."}
+                {stale ? tr('agent.approval.blockedStale')
+                  : tr('agent.approval.unconfirmed')}
               </p>}
               <button
                 disabled={blocked}
@@ -213,7 +214,7 @@ export function AgentProposalApproval({
                 onClick={() => submit(pending.request.action)}
                 className="rounded border border-border-strong px-3 py-2 disabled:opacity-40"
               >
-                Kiểm tra lại
+                {tr('agent.approval.recheck')}
               </button>
             </>
           ) : (
@@ -224,7 +225,7 @@ export function AgentProposalApproval({
                 onClick={() => setConfirm("APPROVE")}
                 className="rounded bg-primary-blue px-3 py-2 text-white disabled:opacity-40"
               >
-                Gửi lời mời
+                {tr('agent.approval.sendOffer')}
               </button>
               <button
                 disabled={blocked}
@@ -232,7 +233,7 @@ export function AgentProposalApproval({
                 onClick={() => setConfirm("REJECT")}
                 className="rounded border border-border-strong px-3 py-2 disabled:opacity-40"
               >
-                Từ chối
+                {tr('agent.approval.reject')}
               </button>
             </div>
           )}
@@ -244,12 +245,12 @@ export function AgentProposalApproval({
             >
               <p>
                 {confirm === "APPROVE"
-                  ? `Gửi lời mời nhận chuyến cho ${driverName}? Chuyến chỉ được giao khi tài xế đồng ý.`
-                  : "Bỏ qua phương án này? Không gửi lời mời cho tài xế."}
+                  ? tr('agent.approval.confirmOffer', { name: driverName })
+                  : tr('agent.approval.confirmSkip')}
               </p>
               {confirm === "REJECT" && (
                 <label className="block">
-                  Lý do (tùy chọn)
+                  {tr('agent.approval.reason')}
                   <textarea
                     maxLength={500}
                     value={reason}
@@ -263,10 +264,10 @@ export function AgentProposalApproval({
                 onClick={() => submit(confirm)}
                 className="mr-2 rounded bg-primary-blue px-3 py-2 text-white disabled:opacity-40"
               >
-                {busy ? "Đang gửi…" : "Xác nhận"}
+                {busy ? tr('agent.approval.sending') : tr('common.actions.confirm')}
               </button>
               <button disabled={busy} onClick={() => setConfirm(null)}>
-                Hủy
+                {tr('agent.approval.cancel')}
               </button>
             </div>
           )}

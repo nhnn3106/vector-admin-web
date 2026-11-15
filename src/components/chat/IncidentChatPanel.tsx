@@ -6,6 +6,7 @@ import { jwtDecode } from 'jwt-decode';
 import { MessageCircle, Send, WifiOff, Loader2, Phone, PhoneMissed, Lock } from 'lucide-react';
 import { API_CONFIG } from '../../config/api';
 import { authFetch } from '../../lib/authFetch';
+import { tr } from '@/i18n/runtime';
 
 interface ChatMessage {
   _id: string;
@@ -56,9 +57,9 @@ const formatDuration = (seconds = 0) =>
 
 /** Admin nào gọi cũng tính là phía admin — chỉ phân biệt tài xế với quản trị viên. */
 const callLogLabel = (call: NonNullable<ChatMessage['call']>, byAdmin: boolean) => {
-  if (call.status === 'COMPLETED') return `${byAdmin ? 'Gọi tài xế' : 'Tài xế gọi'} · ${formatDuration(call.durationSec)}`;
-  if (call.status === 'REJECTED') return byAdmin ? 'Tài xế đã từ chối cuộc gọi' : 'Đã từ chối cuộc gọi của tài xế';
-  return byAdmin ? 'Tài xế không nghe máy' : 'Cuộc gọi nhỡ từ tài xế';
+  if (call.status === 'COMPLETED') return tr(byAdmin ? 'chat.incident.callOut' : 'chat.incident.callIn', { duration: formatDuration(call.durationSec) });
+  if (call.status === 'REJECTED') return byAdmin ? tr('chat.common.driverDeclined') : tr('chat.incident.declinedDriver');
+  return byAdmin ? tr('chat.common.driverNoAnswer') : tr('chat.incident.missedFromDriver');
 };
 
 const formatTime = (iso: string) =>
@@ -99,7 +100,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
       const response = await authFetch(`/api/v1/chat/incidents/${encodeURIComponent(incidentId)}/messages?limit=200`);
       if (!response.ok) {
         setHistoryError(
-          response.status === 403 ? 'Bạn không có quyền xem hội thoại của sự cố này.' : 'Không tải được tin nhắn. Thử lại sau.',
+          response.status === 403 ? tr('chat.incident.forbidden') : tr('chat.common.loadFailed'),
         );
         return;
       }
@@ -108,7 +109,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
       if (payload?.data?.closed) setClosed(true);
       markRead();
     } catch {
-      setHistoryError('Không tải được tin nhắn. Thử lại sau.');
+      setHistoryError(tr('chat.common.loadFailed'));
     } finally {
       setIsLoadingHistory(false);
     }
@@ -187,7 +188,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
           if (saved && 'error' in saved && saved.error === 'CLOSED') {
             setClosed(true);
           } else {
-            setSendError((saved as { message?: string })?.message ?? 'Chưa gửi được tin nhắn. Thử lại sau.');
+            setSendError((saved as { message?: string })?.message ?? tr('chat.incident.sendFailed'));
           }
           return;
         }
@@ -204,17 +205,17 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
       <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-950">
         <MessageCircle size={16} className="text-blue-500" />
         <p className="flex-1 truncate text-xs font-bold text-slate-700 dark:text-slate-200">
-          Nhắn tin với {driverName ? `tài xế ${driverName}` : 'tài xế'}
+          {driverName ? tr('chat.incident.titleNamed', { name: driverName }) : tr('chat.common.title')}
         </p>
         <span
           className={`h-2 w-2 rounded-full ${connection === 'joined' ? 'bg-emerald-400' : 'bg-slate-400'}`}
-          title={connection === 'joined' ? 'Đã kết nối' : 'Chưa kết nối'}
+          title={connection === 'joined' ? tr('chat.common.connected') : tr('chat.common.disconnected')}
         />
       </div>
 
       {connection === 'error' && !closed && (
         <div className="flex items-center gap-2 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-700 dark:bg-slate-900 dark:text-amber-400">
-          <WifiOff size={12} /> Mất kết nối chat. Tin nhắn chưa gửi được.
+          <WifiOff size={12} /> {tr('chat.common.offline')}
         </div>
       )}
 
@@ -226,7 +227,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
         ) : messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center px-4 text-center text-xs text-slate-400">
             <MessageCircle size={28} className="mb-2 text-slate-300" />
-            {historyError ?? 'Chưa có tin nhắn nào với tài xế về sự cố này.'}
+            {historyError ?? tr('chat.incident.empty')}
           </div>
         ) : (
           messages.map((message) => {
@@ -253,7 +254,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
                   }`}
                 >
                   {byAdmin && message.senderId !== myUserId && (
-                    <p className="mb-0.5 text-xs font-bold text-white/80">Quản trị viên khác</p>
+                    <p className="mb-0.5 text-xs font-bold text-white/80">{tr('chat.incident.otherAdmin')}</p>
                   )}
                   <p className="whitespace-pre-wrap break-words">{message.content}</p>
                   <p className={`mt-1 text-right text-xs ${byAdmin ? 'text-white/70' : 'text-slate-400'}`}>
@@ -269,7 +270,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
 
       {closed ? (
         <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-950">
-          <Lock size={12} /> Sự cố đã xử lý xong — hội thoại chỉ còn để xem lại.
+          <Lock size={12} /> {tr('chat.incident.closed')}
         </div>
       ) : (
         <form onSubmit={handleSend} className="border-t border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
@@ -284,7 +285,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
                   handleSend(event);
                 }
               }}
-              placeholder="Nhập tin nhắn cho tài xế..."
+              placeholder={tr('chat.incident.placeholder')}
               rows={1}
               maxLength={1000}
               className="max-h-24 min-h-9 flex-1 resize-none rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-blue-200 dark:bg-slate-800 dark:text-slate-100"
@@ -293,7 +294,7 @@ export function IncidentChatPanel({ incidentId, driverName, closed: closedProp, 
               type="submit"
               disabled={!canSend}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition-opacity disabled:opacity-40"
-              aria-label="Gửi"
+              aria-label={tr('chat.common.send')}
             >
               {isSending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
             </button>

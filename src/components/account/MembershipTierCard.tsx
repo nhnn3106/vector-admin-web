@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Award, Loader2 } from 'lucide-react';
 import { EnterpriseTier, fetchMyEnterpriseTier, formatPercent, TIER_STYLE } from '../../lib/membership';
+import { tr, trValue, dateLocale } from '@/i18n/runtime';
 
 /**
  * Hạng thành viên của doanh nghiệp: xét lại mỗi tuần theo số đơn giao thành
@@ -19,7 +20,7 @@ export function MembershipTierCard() {
         if (isCurrent) setTier(result);
       })
       .catch((err) => {
-        if (isCurrent) setError(err.message || 'Không tải được hạng thành viên.');
+        if (isCurrent) setError(err.message || tr('lib.membership.loadTierFailed'));
       });
     return () => {
       isCurrent = false;
@@ -29,7 +30,7 @@ export function MembershipTierCard() {
   if (error) {
     return (
       <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
-        <p className="text-xs font-semibold text-slate-muted">Hạng thành viên</p>
+        <p className="text-xs font-semibold text-slate-muted">{tr('account.tier.title')}</p>
         <p className="mt-2 text-sm text-red-600">{error}</p>
       </div>
     );
@@ -38,7 +39,7 @@ export function MembershipTierCard() {
   if (!tier) {
     return (
       <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5 flex items-center gap-2 text-sm text-slate-muted">
-        <Loader2 size={16} className="animate-spin" /> Đang tải hạng thành viên...
+        <Loader2 size={16} className="animate-spin" /> {tr('account.tier.loading')}
       </div>
     );
   }
@@ -58,18 +59,18 @@ export function MembershipTierCard() {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-muted">Hạng thành viên</p>
+            <p className="text-xs font-semibold text-slate-muted">{tr('account.tier.title')}</p>
             <span className={`inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full border ${style.badge}`}>
-              {tier.tierLabel}
+              {trValue('enums.tier', tier.tier, tier.tierLabel)}
             </span>
           </div>
           <p className="mt-1 text-sm font-bold text-slate-heading">
             {tier.discountRate > 0
-              ? `Giảm ${formatPercent(tier.discountRate)} cước cho mọi đơn`
-              : 'Chưa có ưu đãi cước'}
+              ? tr('account.tier.discount', { rate: formatPercent(tier.discountRate) })
+              : tr('account.tier.noDiscount')}
           </p>
           <p className="text-xs text-slate-muted mt-0.5">
-            {tier.deliveredOrders.toLocaleString('vi-VN')} đơn giao thành công trong {tier.windowDays} ngày gần nhất
+            {tr('account.tier.delivered', { count: tier.deliveredOrders.toLocaleString('vi-VN'), days: tier.windowDays })}
           </p>
         </div>
       </div>
@@ -80,12 +81,12 @@ export function MembershipTierCard() {
         </div>
         <p className="mt-2 text-xs text-slate-muted">
           {next
-            ? `Còn ${remaining.toLocaleString('vi-VN')} đơn nữa để lên hạng ${next.tierLabel} (giảm ${formatPercent(next.discountRate)} cước).`
-            : 'Bạn đang ở hạng cao nhất.'}
+            ? tr('account.tier.toNext', { count: remaining.toLocaleString(dateLocale), tier: trValue('enums.tier', next.tier, next.tierLabel), rate: formatPercent(next.discountRate) })
+            : tr('account.tier.top')}
           {' '}
           {tier.evaluatedAt
-            ? `Hạng được xét lại mỗi tuần — lần gần nhất ${new Date(tier.evaluatedAt).toLocaleDateString('vi-VN')}.`
-            : 'Hạng được xét lại mỗi tuần.'}
+            ? tr('account.tier.reviewedAt', { date: new Date(tier.evaluatedAt).toLocaleDateString('vi-VN') })
+            : tr('account.tier.reviewedWeekly')}
         </p>
       </div>
     </div>

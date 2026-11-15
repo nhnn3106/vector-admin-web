@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowsOut, ImageBroken, X } from '@phosphor-icons/react';
 import { getEvidenceViewUrl } from '../../lib/evidenceViewUrl';
+import { tr } from '@/i18n/runtime';
 
 interface EvidenceImageProps {
   src: string;
@@ -52,7 +53,7 @@ const EvidenceImageContent = ({ src, alt }: EvidenceImageProps) => {
     <div className="mt-3 w-48 max-w-full">
       {thumbnailState === 'error' ? (
         <div className="aspect-[4/3] rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
-          <ImageFailure message="Không thể tải ảnh bằng chứng." />
+          <ImageFailure message={tr('ui.evidence.loadFailed')} />
         </div>
       ) : (
         <button
@@ -60,14 +61,14 @@ const EvidenceImageContent = ({ src, alt }: EvidenceImageProps) => {
           type="button"
           onClick={openPreview}
           disabled={thumbnailState !== 'loaded'}
-          aria-label={`Xem ảnh lớn: ${alt}`}
+          aria-label={tr('ui.evidence.zoom', { alt })}
           aria-haspopup="dialog"
           aria-busy={thumbnailState === 'loading'}
           className="group relative block aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 text-slate-900 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-blue active:scale-[0.98] disabled:cursor-wait dark:border-slate-700 dark:bg-slate-800"
         >
           {thumbnailState === 'loading' && (
             <span className="absolute inset-0 animate-pulse bg-slate-200 motion-reduce:animate-none dark:bg-slate-700" role="status">
-              <span className="sr-only">Đang tải ảnh bằng chứng…</span>
+              <span className="sr-only">{tr('ui.evidence.loading')}</span>
             </span>
           )}
           {/* Keep storage URLs and signed queries intact; no Next image proxy or global remotePatterns. */}
@@ -114,12 +115,12 @@ const EvidenceImageContent = ({ src, alt }: EvidenceImageProps) => {
         className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-5xl overflow-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       >
         <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
-          <h2 id={titleId} className="text-base font-semibold">Ảnh bằng chứng</h2>
+          <h2 id={titleId} className="text-base font-semibold">{tr('ui.evidence.title')}</h2>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={closePreview}
-            aria-label="Đóng ảnh bằng chứng"
+            aria-label={tr('ui.evidence.close')}
             className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-blue dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <X size={20} aria-hidden="true" />
@@ -129,11 +130,11 @@ const EvidenceImageContent = ({ src, alt }: EvidenceImageProps) => {
           <div className="relative h-[min(65dvh,42rem)] bg-slate-50 dark:bg-slate-950" aria-busy={previewState === 'loading'}>
             {previewState === 'loading' && (
               <div className="absolute inset-0 animate-pulse bg-slate-200 motion-reduce:animate-none dark:bg-slate-800" role="status">
-                <span className="sr-only">Đang tải ảnh lớn…</span>
+                <span className="sr-only">{tr('ui.evidence.loadingLarge')}</span>
               </div>
             )}
             {previewState === 'error' ? (
-              <ImageFailure message="Không thể tải ảnh lớn. Vui lòng đóng và mở lại ảnh." />
+              <ImageFailure message={tr('ui.evidence.largeFailed')} />
             ) : (
               // The original evidence file is displayed directly without attaching API credentials.
               // eslint-disable-next-line @next/next/no-img-element
@@ -185,17 +186,17 @@ export const EvidenceImage = ({ src, alt }: EvidenceImageProps) => {
   }, [imageUrl, isValid]);
 
   if (!imageUrl) return null;
-  if (!isValid) return <InvalidEvidence message="Đường dẫn ảnh bằng chứng không hợp lệ." />;
+  if (!isValid) return <InvalidEvidence message={tr('ui.evidence.invalidUrl')} />;
 
   // Chưa ký xong (hoặc đang ký lại cho nguồn mới): hiện khung chờ.
   if (!signed || signed.source !== imageUrl) {
     return (
       <div className="mt-3 aspect-[4/3] w-48 max-w-full animate-pulse rounded-xl bg-slate-200 motion-reduce:animate-none dark:bg-slate-700" role="status">
-        <span className="sr-only">Đang tải ảnh bằng chứng…</span>
+        <span className="sr-only">{tr('ui.evidence.loading')}</span>
       </div>
     );
   }
-  if (!signed.url) return <InvalidEvidence message="Không thể tải ảnh bằng chứng." />;
+  if (!signed.url) return <InvalidEvidence message={tr('ui.evidence.loadFailed')} />;
 
   // A new row/source starts with its own loading state and cannot retain an old dialog.
   return <EvidenceImageContent key={JSON.stringify([imageUrl, alt])} src={signed.url} alt={alt} />;

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { authFetch } from '@/lib/authFetch';
 import { hasDeliveredUnits } from '@/lib/order';
+import { tr } from '@/i18n/runtime';
 
 interface CancelOrderDialogProps {
   order: any;
@@ -37,15 +38,15 @@ export function CancelOrderDialog({ order, cancelledByUserId, source, onClose, o
       const res = await authFetch(`/api/v1/orders/${order.id}/cancel?${params.toString()}`, { method: 'POST' });
       const result = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(result?.message || 'Không thể huỷ đơn hàng.');
+        throw new Error(result?.message || tr('ui.cancelOrder.failed'));
       }
       toast.success(partial
-        ? `Đã huỷ các kiện chưa giao của đơn ${order.orderCode}.`
-        : `Đã huỷ đơn ${order.orderCode}.`);
+        ? tr('ui.cancelOrder.partialDone', { code: order.orderCode })
+        : tr('ui.cancelOrder.done', { code: order.orderCode }));
       onCancelled(result?.data);
       onClose();
     } catch (error: any) {
-      toast.error(error.message || 'Không thể huỷ đơn hàng.');
+      toast.error(error.message || tr('ui.cancelOrder.failed'));
     } finally {
       setIsCancelling(false);
     }
@@ -66,17 +67,17 @@ export function CancelOrderDialog({ order, cancelledByUserId, source, onClose, o
         onMouseDown={(event) => event.stopPropagation()}
       >
         <h2 className="text-lg font-bold tracking-tight text-slate-900">
-          {partial ? `Huỷ các kiện chưa giao của ${order.orderCode}?` : `Huỷ đơn ${order.orderCode}?`}
+          {partial ? tr('ui.cancelOrder.partialTitle', { code: order.orderCode }) : tr('ui.cancelOrder.title', { code: order.orderCode })}
         </h2>
         {partial ? (
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600">
-            <li>Kiện đã giao giữ nguyên; tài xế đã giao được thanh toán ngay.</li>
-            <li>Kiện chưa lấy sẽ bị huỷ. Kiện đang trên xe được hoàn về điểm lấy.</li>
-            <li>Đơn trả trước (PREPAID): phí ship của các kiện chưa lên xe được hoàn vào ví.</li>
+            <li>{tr('ui.cancelOrder.ruleDelivered')}</li>
+            <li>{tr('ui.cancelOrder.rulePending')}</li>
+            <li>{tr('ui.cancelOrder.rulePrepaid')}</li>
           </ul>
         ) : (
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Đơn sẽ chuyển sang trạng thái Đã huỷ. Nếu đã đặt trước (PREPAID), phí ship đang giữ sẽ được hoàn lại vào ví ngay. Hành động này không thể hoàn tác.
+            {tr('ui.cancelOrder.fullBody')}
           </p>
         )}
         <div className="mt-6 flex justify-end gap-3">
@@ -86,7 +87,7 @@ export function CancelOrderDialog({ order, cancelledByUserId, source, onClose, o
             disabled={isCancelling}
             className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Đóng
+            {tr('common.actions.close')}
           </button>
           <button
             type="button"
@@ -94,7 +95,7 @@ export function CancelOrderDialog({ order, cancelledByUserId, source, onClose, o
             disabled={isCancelling}
             className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isCancelling ? 'Đang huỷ...' : partial ? 'Xác nhận huỷ kiện' : 'Xác nhận huỷ đơn'}
+            {isCancelling ? tr('ui.cancelOrder.cancelling') : partial ? tr('ui.cancelOrder.confirmPartial') : tr('ui.cancelOrder.confirm')}
           </button>
         </div>
       </section>

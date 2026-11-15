@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId } from 'react';
 import { CircleNotch, X } from '@phosphor-icons/react';
+import { tr } from '@/i18n/runtime';
 
 export type ConfirmTone = 'primary' | 'success' | 'warning' | 'danger';
 
@@ -42,7 +43,7 @@ export function ConfirmModal({
   eyebrow,
   confirmLabel,
   pendingLabel,
-  cancelLabel = 'Huỷ',
+  cancelLabel = tr('common.actions.cancel'),
   tone = 'primary',
   icon,
   isPending = false,
@@ -95,7 +96,7 @@ export function ConfirmModal({
             type="button"
             onClick={onClose}
             disabled={isPending}
-            aria-label="Đóng"
+            aria-label={tr('common.actions.close')}
             className="-mr-1 -mt-1 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50 dark:hover:bg-slate-800"
           >
             <X size={18} />
@@ -123,7 +124,7 @@ export function ConfirmModal({
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${CONFIRM_BUTTON[tone]}`}
           >
             {isPending && <CircleNotch size={16} className="animate-spin" />}
-            {isPending ? pendingLabel ?? 'Đang xử lý…' : confirmLabel}
+            {isPending ? pendingLabel ?? tr('ui.confirm.pending') : confirmLabel}
           </button>
         </div>
       </section>

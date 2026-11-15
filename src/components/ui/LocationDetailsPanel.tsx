@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { X, Info } from 'lucide-react';
+import { tr } from '@/i18n/runtime';
 
 interface LocationDetailsPanelProps {
   type: 'pickup' | 'dropoff';
@@ -11,15 +12,15 @@ interface LocationDetailsPanelProps {
 
 export function LocationDetailsPanel({ type, onClose, onSave }: LocationDetailsPanelProps) {
   const isPickup = type === 'pickup';
-  const title = isPickup ? 'Thông tin người gửi' : 'Thông tin người nhận';
-  const personTitle = isPickup ? 'người gửi' : 'người nhận';
+  const title = isPickup ? tr('ui.locationDetails.senderTitle') : tr('ui.locationDetails.receiverTitle');
+  
 
   const locationTags = [
-    'Mặt tiền/mặt phố',
-    'Bãi xe',
-    'Hẻm/ngõ 2m',
-    'Hẻm/ngõ 3m',
-    'Hẻm/ngõ ô tô'
+    tr('ui.locationDetails.tag.street'),
+    tr('ui.locationDetails.tag.parking'),
+    tr('ui.locationDetails.tag.alley2'),
+    tr('ui.locationDetails.tag.alley3'),
+    tr('ui.locationDetails.tag.alleyCar')
   ];
 
   return (
@@ -40,7 +41,7 @@ export function LocationDetailsPanel({ type, onClose, onSave }: LocationDetailsP
         
         {/* Chi tiết địa điểm */}
         <div className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
-          <h3 className="font-semibold text-slate-heading mb-3">Chi tiết địa điểm</h3>
+          <h3 className="font-semibold text-slate-heading mb-3">{tr('ui.locationDetails.placeDetails')}</h3>
           
           <div className="flex flex-wrap gap-2 mb-4">
             {locationTags.map((tag) => (
@@ -54,7 +55,7 @@ export function LocationDetailsPanel({ type, onClose, onSave }: LocationDetailsP
           </div>
 
           <textarea 
-            placeholder="Thêm ghi chú địa chỉ"
+            placeholder={tr('ui.locationDetails.notePlaceholder')}
             className="w-full text-sm border border-gray-200 rounded-lg p-3 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue resize-none h-20 placeholder:text-gray-400"
           />
         </div>
@@ -62,21 +63,21 @@ export function LocationDetailsPanel({ type, onClose, onSave }: LocationDetailsP
         {/* Thông tin người gửi/nhận */}
         <div className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-slate-heading capitalize">Thông tin {personTitle}</h3>
+            <h3 className="font-semibold text-slate-heading capitalize">{title}</h3>
             <button className="text-sm text-primary-blue font-medium hover:underline">
-              Tôi là {personTitle}
+              {isPickup ? tr('ui.locationDetails.iAmSender') : tr('ui.locationDetails.iAmReceiver')}
             </button>
           </div>
 
           <div className="flex flex-col gap-3">
             <input 
               type="text" 
-              placeholder={`Tên ${personTitle} *`}
+              placeholder={isPickup ? tr('ui.locationDetails.senderName') : tr('ui.locationDetails.receiverName')}
               className="w-full text-sm border border-gray-200 rounded-lg p-3 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue placeholder:text-gray-400"
             />
             <input 
               type="text" 
-              placeholder="Số điện thoại *"
+              placeholder={tr('ui.locationDetails.phone')}
               className="w-full text-sm border border-gray-200 rounded-lg p-3 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue placeholder:text-gray-400"
             />
           </div>
@@ -105,13 +106,13 @@ export function LocationDetailsPanel({ type, onClose, onSave }: LocationDetailsP
           onClick={onClose}
           className="flex-1 py-2.5 rounded-lg font-medium text-slate-heading hover:bg-gray-50 transition-colors"
         >
-          Huỷ
+          {tr('common.actions.cancel')}
         </button>
         <button 
           onClick={() => onSave({})}
           className="flex-1 py-2.5 rounded-lg font-medium text-white bg-primary-blue hover:bg-blue-700 transition-colors"
         >
-          Lưu
+          {tr('common.actions.save')}
         </button>
       </div>
     </div>

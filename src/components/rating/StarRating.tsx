@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Star } from 'lucide-react';
+import { tr } from '@/i18n/runtime';
 
 interface StarRatingProps {
   value: number;
@@ -11,7 +12,7 @@ interface StarRatingProps {
 }
 
 const SIZE = { sm: 'h-3.5 w-3.5', md: 'h-5 w-5', lg: 'h-7 w-7' };
-const LABELS = ['Rất tệ', 'Tệ', 'Bình thường', 'Tốt', 'Rất tốt'];
+const LABELS = [tr('ui.stars.l1'), tr('ui.stars.l2'), tr('ui.stars.l3'), tr('ui.stars.l4'), tr('ui.stars.l5')];
 
 /** Năm sao — chỉ hiển thị khi không có onChange, chọn được khi có. */
 export function StarRating({ value, onChange, size = 'md', disabled = false }: StarRatingProps) {
@@ -21,7 +22,7 @@ export function StarRating({ value, onChange, size = 'md', disabled = false }: S
 
   if (!interactive) {
     return (
-      <span className="inline-flex items-center gap-0.5" aria-label={`${value} trên 5 sao`}>
+      <span className="inline-flex items-center gap-0.5" aria-label={tr('ui.stars.outOfFive', { value })}>
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
             key={star}
@@ -40,7 +41,7 @@ export function StarRating({ value, onChange, size = 'md', disabled = false }: S
       <div
         className="inline-flex items-center"
         role="radiogroup"
-        aria-label="Chấm sao"
+        aria-label={tr('ui.stars.rate')}
         onMouseLeave={() => setHovered(0)}
       >
         {[1, 2, 3, 4, 5].map((star) => (

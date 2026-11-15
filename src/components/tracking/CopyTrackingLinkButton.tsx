@@ -4,6 +4,7 @@ import React from 'react';
 import { Check, Link2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { absoluteTrackingUrl, copyToClipboard, fetchTrackingLink } from '../../lib/orderTracking';
+import { tr } from '@/i18n/runtime';
 
 interface CopyTrackingLinkButtonProps {
   orderId: string;
@@ -12,7 +13,7 @@ interface CopyTrackingLinkButtonProps {
   variant?: 'icon' | 'full';
 }
 
-const LABEL = 'Sao chép link theo dõi';
+const LABEL = tr('ui.trackingLink.copy');
 
 /**
  * Doanh nghiệp tự gửi link cho người nhận (Zalo, tin nhắn...) — hệ thống không
@@ -35,15 +36,15 @@ export function CopyTrackingLinkButton({ orderId, orderCode, variant = 'icon' }:
       const url = absoluteTrackingUrl(link.path);
       if (await copyToClipboard(url)) {
         setState('copied');
-        toast.success(`Đã sao chép link theo dõi đơn ${orderCode || link.orderCode}. Gửi link này cho người nhận.`);
+        toast.success(tr('ui.trackingLink.copiedToast', { code: orderCode || link.orderCode }));
       } else {
         setState('idle');
         // Trình duyệt chặn clipboard: đưa link ra để doanh nghiệp tự chép.
-        window.prompt('Sao chép link theo dõi và gửi cho người nhận:', url);
+        window.prompt(tr('ui.trackingLink.prompt'), url);
       }
     } catch (error) {
       setState('idle');
-      toast.error(error instanceof Error ? error.message : 'Không lấy được link theo dõi.');
+      toast.error(error instanceof Error ? error.message : tr('lib.orderTracking.linkFailed'));
     }
   };
 
@@ -59,7 +60,7 @@ export function CopyTrackingLinkButton({ orderId, orderCode, variant = 'icon' }:
         className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-primary-blue border border-slate-200 bg-white rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-60"
       >
         <Icon className={iconClass} />
-        {state === 'copied' ? 'Đã sao chép' : LABEL}
+        {state === 'copied' ? tr('ui.trackingLink.copied') : LABEL}
       </button>
     );
   }

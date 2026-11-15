@@ -9,6 +9,7 @@ import {
   resolveTimelineTitle,
   type TimelineHistory,
 } from "@/lib/order-history-timeline";
+import { tr } from '@/i18n/runtime';
 
 type DispatchAttention = {
   reason: string;
@@ -26,10 +27,10 @@ interface OrderProgressDetailsProps {
 
 
 function formatDate(value?: string): string {
-  if (!value) return "Vừa cập nhật";
+  if (!value) return tr('ui.orderProgress.justUpdated');
   const date = new Date(value);
   return Number.isNaN(date.getTime())
-    ? "Vừa cập nhật"
+    ? tr('ui.orderProgress.justUpdated')
     : new Intl.DateTimeFormat("vi-VN", {
         day: "2-digit",
         month: "2-digit",
@@ -58,12 +59,12 @@ export function OrderProgressDetails({
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <div>
-              <p className="font-bold">Cần điều phối thủ công</p>
+              <p className="font-bold">{tr('ui.orderProgress.manualNeeded')}</p>
               <p className="mt-1 text-sm leading-5">
                 {dispatchAttention.reason}
               </p>
               <p className="mt-1 text-xs text-amber-700">
-                Cập nhật: {formatDate(dispatchAttention.timestamp)}
+                {tr('ui.orderProgress.updatedAt', { time: formatDate(dispatchAttention.timestamp) })}
               </p>
             </div>
           </div>
@@ -72,7 +73,7 @@ export function OrderProgressDetails({
 
       <div className="rounded-xl border border-border-strong/40 bg-white p-4 shadow-sm">
         <h3 className="mb-4 flex items-center gap-2 font-bold text-slate-heading">
-          <Clock3 size={18} className="text-primary-600" /> Tiến trình đơn hàng
+          <Clock3 size={18} className="text-primary-600" /> {tr('ui.orderProgress.title')}
         </h3>
         {displayEntries.length ? (
           <ol className="ml-2 border-l-2 border-slate-200 pl-5">
@@ -114,7 +115,7 @@ export function OrderProgressDetails({
                   )}
                   {entry.affectedUnitCount > 1 && (
                     <p className="mt-1 text-xs text-slate-500">
-                      {entry.affectedUnitCount} kiện hàng bị ảnh hưởng
+                      {tr('ui.orderProgress.affected', { count: entry.affectedUnitCount })}
                     </p>
                   )}
                   <p className="mt-1 text-xs text-slate-400">
@@ -124,7 +125,7 @@ export function OrderProgressDetails({
                     <EvidenceImage
                       key={evidenceImageUrl}
                       src={evidenceImageUrl}
-                      alt={`${isFailure ? "Ảnh hiện trường giao không thành công" : "Bằng chứng giao nhận (POD)"}${order?.orderCode ? ` của đơn ${order.orderCode}` : ""}: ${title}, ${formatDate(entry.createdAt)}`}
+                      alt={`${isFailure ? tr('ui.orderProgress.failurePhoto') : tr('ui.orderProgress.podPhoto')}${order?.orderCode ? tr('ui.orderProgress.ofOrder', { code: order.orderCode }) : ""}: ${title}, ${formatDate(entry.createdAt)}`}
                     />
                   )}
                 </li>
@@ -133,7 +134,7 @@ export function OrderProgressDetails({
           </ol>
         ) : (
           <p className="text-sm text-slate-muted">
-            Chưa có mốc tiến trình để hiển thị.
+            {tr('ui.orderProgress.empty')}
           </p>
         )}
       </div>

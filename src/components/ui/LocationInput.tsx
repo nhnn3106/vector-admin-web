@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { MapPin } from 'lucide-react';
+import { tr } from '@/i18n/runtime';
 
 const MAX_MAPBOX_QUERY_LENGTH = 256;
 const MAX_MAPBOX_QUERY_TOKENS = 20;
@@ -114,7 +115,7 @@ export function LocationInput({
         setResults([]);
         setIsOpen(true);
         setSearchError(
-          `Địa chỉ quá dài. Vui lòng nhập tối đa ${MAX_MAPBOX_QUERY_TOKENS} từ hoặc số.`,
+          tr('ui.locationInput.tooLong', { max: MAX_MAPBOX_QUERY_TOKENS }),
         );
         return;
       }
@@ -155,7 +156,7 @@ export function LocationInput({
         console.error("Error fetching locations:", error);
         setResults([]);
         setIsOpen(true);
-        setSearchError(error instanceof Error ? error.message : 'Không thể tìm kiếm địa điểm.');
+        setSearchError(error instanceof Error ? error.message : tr('ui.locationInput.searchFailed'));
       } finally {
         setIsLoading(false);
       }
@@ -281,7 +282,7 @@ export function LocationInput({
 
       {query.trim() && !hasSelectedLocation && !searchError && (
         <p className="ml-8 mt-1 text-xs text-slate-muted" role="status">
-          Chọn một gợi ý từ Mapbox để xác nhận vị trí.
+          {tr('ui.locationInput.pickSuggestion')}
         </p>
       )}
 
@@ -291,7 +292,7 @@ export function LocationInput({
           {searchError ? (
             <div className="px-4 py-3 text-sm text-red-600" role="alert">{searchError}</div>
           ) : isLoading ? (
-            <div className="px-4 py-3 text-sm text-gray-500 text-center">Đang tìm kiếm...</div>
+            <div className="px-4 py-3 text-sm text-gray-500 text-center">{tr('ui.locationInput.searching')}</div>
           ) : results.length > 0 ? (
             results.map((feature) => (
               <div
@@ -317,7 +318,7 @@ export function LocationInput({
               </div>
             ))
           ) : (
-            <div className="px-4 py-3 text-sm text-gray-500 text-center">Không tìm thấy kết quả phù hợp</div>
+            <div className="px-4 py-3 text-sm text-gray-500 text-center">{tr('ui.locationInput.noResults')}</div>
           )}
         </div>
       )}
