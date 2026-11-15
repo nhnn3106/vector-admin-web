@@ -97,7 +97,7 @@ export default function DriversPage() {
       ) : (
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left border-collapse text-xs">
+            <table className="w-full min-w-[1080px] text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
                   <th className="px-6 py-4">{tr('enums.role.DRIVER')}</th>
@@ -120,10 +120,7 @@ export default function DriversPage() {
                       className="hover:bg-slate-50/70 dark:hover:bg-slate-950/40 transition-colors cursor-pointer"
                     >
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center font-bold">
-                            <SteeringWheel size={18} />
-                          </div>
+                        <div>
                           <div>
                             <p className="font-bold text-slate-800 dark:text-slate-200 hover:text-blue-500">
                               {driver.fullName || tr('adminDrivers.driverFallback', { id: driver.id.substring(0, 6) })}
@@ -169,7 +166,7 @@ export default function DriversPage() {
                       <td className="px-6 py-4 font-mono">
                         {vehicle ? (
                           <>
-                            <span className="px-2 py-1 rounded bg-white text-blue-700 dark:text-blue-400 font-bold border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
+                            <span className="inline-block whitespace-nowrap px-2 py-1 rounded bg-white text-blue-700 dark:text-blue-400 font-bold border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
                               {vehicle.plateNumber}
                             </span>
                             <p className="text-xs text-slate-400 mt-1 font-sans">
@@ -182,7 +179,7 @@ export default function DriversPage() {
                       </td>
                       <td className="px-6 py-4">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                          className={`inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold ${
                             driver.status === 'AVAILABLE'
                               ? 'bg-white border border-slate-200 text-emerald-700 dark:text-emerald-400 dark:bg-slate-900 dark:border-slate-700'
                               : driver.status === 'BUSY'
@@ -196,7 +193,7 @@ export default function DriversPage() {
                       <td className="px-6 py-4">
                         {vehicle ? (
                           <span
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                            className={`inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold ${
                               vehicle.status === 'ACTIVE'
                                 ? 'bg-white border border-slate-200 text-emerald-700 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400'
                                 : vehicle.status === 'MAINTENANCE'
@@ -215,7 +212,7 @@ export default function DriversPage() {
                           {driver.status === 'AVAILABLE' ? (
                             <button
                               onClick={(e) => handleSetStatus(driver.id, 'OFFLINE', e)}
-                              className="px-2.5 py-1 rounded-lg bg-white text-amber-700 border border-slate-200 hover:bg-slate-50 font-semibold dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400"
+                              className="whitespace-nowrap px-2.5 py-1 rounded-lg bg-white text-amber-700 border border-slate-200 hover:bg-slate-50 font-semibold dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400"
                               title={tr('adminDrivers.lockTitle')}
                             >
                               {tr('adminDrivers.lock')}
@@ -223,7 +220,7 @@ export default function DriversPage() {
                           ) : (
                             <button
                               onClick={(e) => handleSetStatus(driver.id, 'AVAILABLE', e)}
-                              className="px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-slate-200 hover:bg-slate-50 font-semibold dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400"
+                              className="whitespace-nowrap px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-slate-200 hover:bg-slate-50 font-semibold dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400"
                               title={tr('adminDrivers.unlockTitle')}
                             >
                               {tr('adminDrivers.unlock')}

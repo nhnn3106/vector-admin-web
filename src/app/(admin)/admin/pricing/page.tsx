@@ -318,7 +318,7 @@ const readError = async (response: Response): Promise<ApiError> => {
 // ---- giao diện -----------------------------------------------------------------
 
 const inputClass =
-  'w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 transition-colors font-mono';
+  'w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 transition-colors tabular-nums';
 
 function Section({
   title,
@@ -1057,7 +1057,7 @@ export default function PricingAdminPage() {
                           {row?.proposed?.isPeakTime && <div className="text-[11px] font-normal text-amber-600">{tr('adminPricing.peak')}</div>}
                         </td>
                         <td
-                          className={`py-2.5 pl-2 text-right font-mono ${
+                          className={`py-2.5 pl-2 text-right tabular-nums ${
                             difference === null || difference === 0
                               ? 'text-slate-400'
                               : difference > 0
