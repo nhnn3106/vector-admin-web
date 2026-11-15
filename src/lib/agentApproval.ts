@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/runtime';
 export type ApprovalAction = "APPROVE" | "REJECT";
 export interface ApprovalRequest {
   decisionId: string;
@@ -124,14 +125,14 @@ export function retainApproval(
 }
 export function approvalErrorMessage(status: unknown, code?: unknown) {
   if (status === 409 && code === "NO_FRESH_LOCATION")
-    return "Vị trí tài xế chưa được cập nhật. Chưa gửi lời mời; cần kiểm tra lại vị trí và đề xuất mới.";
-  if (status === 401) return "Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.";
-  if (status === 403) return "Bạn không có quyền xử lý đề xuất này.";
+    return tr('lib.agentApproval.staleLocation');
+  if (status === 401) return tr('lib.agentApproval.sessionExpired');
+  if (status === 403) return tr('lib.agentApproval.forbidden');
   if (status === 409)
-    return "Đề xuất đã hết hạn hoặc thông tin chuyến đã thay đổi. Cần phương án mới.";
+    return tr('lib.agentApproval.expired');
   if (status === 503)
-    return "Tạm thời chưa thể xử lý. Hãy cập nhật trạng thái trước khi thử lại.";
+    return tr('lib.agentApproval.temporarilyUnavailable');
   if (status === 400 || status === 404)
-    return "Đề xuất này không còn khả dụng. Vui lòng tải lại danh sách.";
-  return "Chưa xác nhận được kết quả do lỗi kết nối. Bấm Kiểm tra lại trước khi thao tác tiếp.";
+    return tr('lib.agentApproval.unavailable');
+  return tr('lib.agentApproval.networkUnknown');
 }

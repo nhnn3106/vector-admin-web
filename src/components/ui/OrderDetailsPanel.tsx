@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import { X, Plus, Trash, Weight, Maximize, Scale, Package, TriangleAlert } from 'lucide-react';
+import { tr } from '@/i18n/runtime';
 
 type NumericField = 'weight' | 'quantity' | 'length' | 'width' | 'height' | 'declaredValue';
 
@@ -29,12 +30,12 @@ interface OrderDetailsPanelProps {
 }
 
 const NUMERIC_RULES: Record<NumericField, { label: string; min: number; integer: boolean }> = {
-  weight: { label: 'Trọng lượng', min: 0.1, integer: false },
-  quantity: { label: 'Số kiện vật lý', min: 1, integer: true },
-  length: { label: 'Chiều dài', min: 1, integer: true },
-  width: { label: 'Chiều rộng', min: 1, integer: true },
-  height: { label: 'Chiều cao', min: 1, integer: true },
-  declaredValue: { label: 'Giá trị khai giá', min: 0, integer: true },
+  weight: { label: tr('ui.orderDetails.field.weight'), min: 0.1, integer: false },
+  quantity: { label: tr('ui.orderDetails.field.quantity'), min: 1, integer: true },
+  length: { label: tr('ui.orderDetails.field.length'), min: 1, integer: true },
+  width: { label: tr('ui.orderDetails.field.width'), min: 1, integer: true },
+  height: { label: tr('ui.orderDetails.field.height'), min: 1, integer: true },
+  declaredValue: { label: tr('ui.orderDetails.field.declaredValue'), min: 0, integer: true },
 };
 
 const toNumber = (raw: string) => Number(String(raw).trim().replace(',', '.'));
@@ -43,13 +44,13 @@ const validateNumericField = (field: NumericField, raw: string): string | null =
   const rule = NUMERIC_RULES[field];
   const value = String(raw ?? '').trim();
 
-  if (!value) return `${rule.label} không được để trống.`;
-  if (!/^\d+([.,]\d+)?$/.test(value)) return `${rule.label} chỉ được nhập số.`;
+  if (!value) return tr('ui.orderDetails.rule.required', { label: rule.label });
+  if (!/^\d+([.,]\d+)?$/.test(value)) return tr('ui.orderDetails.rule.numeric', { label: rule.label });
 
   const num = toNumber(value);
-  if (!Number.isFinite(num)) return `${rule.label} chỉ được nhập số.`;
-  if (rule.integer && !Number.isInteger(num)) return `${rule.label} phải là số nguyên.`;
-  if (num < rule.min) return `${rule.label} phải lớn hơn hoặc bằng ${rule.min}.`;
+  if (!Number.isFinite(num)) return tr('ui.orderDetails.rule.numeric', { label: rule.label });
+  if (rule.integer && !Number.isInteger(num)) return tr('ui.orderDetails.rule.integer', { label: rule.label });
+  if (num < rule.min) return tr('ui.orderDetails.rule.min', { label: rule.label, min: rule.min });
 
   return null;
 };
@@ -58,7 +59,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
   const nextItemId = useRef(0);
   const createItem = (item: Partial<OrderItem> = {}): OrderItem => ({
     id: nextItemId.current++,
-    itemName: 'Kiện tiêu chuẩn',
+    itemName: tr('ui.orderDetails.defaultItemName'),
     weight: '1',
     length: '10',
     width: '10',
@@ -71,7 +72,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
 
   const [items, setItems] = useState<OrderItem[]>(() => {
     if (initialData?.items) return initialData.items.map((item: any, index: number) => createItem({
-      itemName: item.itemName || `Quy cách ${index + 1}`,
+      itemName: item.itemName || tr('ui.orderDetails.specN', { n: index + 1 }),
       weight: String(item.weight ?? ''),
       length: String(item.length ?? ''),
       width: String(item.width ?? ''),
@@ -122,7 +123,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
     } ${extra}`;
 
   const handleAddItem = () => {
-    setItems((prev: OrderItem[]) => [...prev, createItem({ itemName: `Quy cách ${prev.length + 1}` })]);
+    setItems((prev: OrderItem[]) => [...prev, createItem({ itemName: tr('ui.orderDetails.specN', { n: prev.length + 1 }) })]);
   };
 
   const handleRemoveItem = (index: number) => {
@@ -165,7 +166,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-100">
         <h2 className="font-bold text-slate-heading text-lg flex items-center gap-2">
-          <Package className="text-primary-blue" size={20} /> Thông tin đơn hàng
+          <Package className="text-primary-blue" size={20} /> {tr('ui.orderDetails.title')}
         </h2>
         <button
           onClick={onClose}
@@ -180,11 +181,11 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
 
         {/* Dịch vụ */}
         <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
-          <h3 className="font-semibold text-slate-heading mb-3 text-sm">Loại dịch vụ</h3>
+          <h3 className="font-semibold text-slate-heading mb-3 text-sm">{tr('ui.orderDetails.serviceType')}</h3>
           <select value={serviceType} onChange={(e) => setServiceType(e.target.value)}
             className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-blue outline-none text-slate-heading font-medium cursor-pointer">
-            <option value="STANDARD">Giao hàng tiêu chuẩn</option>
-            <option value="EXPRESS">Giao hàng hoả tốc</option>
+            <option value="STANDARD">{tr('ui.orderDetails.standard')}</option>
+            <option value="EXPRESS">{tr('ui.orderDetails.express')}</option>
           </select>
         </div>
 
@@ -192,11 +193,11 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
         <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <div>
-              <h3 className="font-semibold text-slate-heading text-sm">Quy cách kiện hàng</h3>
-              <p className="mt-1 text-xs text-slate-muted">Mỗi quy cách có thể sinh nhiều kiện vật lý cùng kích thước; hệ thống tạo mã riêng cho từng kiện.</p>
+              <h3 className="font-semibold text-slate-heading text-sm">{tr('ui.orderDetails.specs')}</h3>
+              <p className="mt-1 text-xs text-slate-muted">{tr('ui.orderDetails.specsHint')}</p>
             </div>
             <button onClick={handleAddItem} className="text-primary-blue hover:text-blue-700 text-sm flex items-center gap-1 font-medium bg-white px-2 py-1 rounded-md border border-slate-200">
-              <Plus size={16} /> Thêm quy cách
+              <Plus size={16} /> {tr('ui.orderDetails.addSpec')}
             </button>
           </div>
 
@@ -204,7 +205,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
             {items.map((item: OrderItem, idx: number) => (
               <div key={item.id} className="bg-gray-50 p-4 rounded-xl border border-gray-200 relative">
                 <div className="flex justify-between items-center mb-3">
-                  <span className="text-sm font-bold text-slate-heading">Quy cách {idx + 1}</span>
+                  <span className="text-sm font-bold text-slate-heading">{tr('ui.orderDetails.specN', { n: idx + 1 })}</span>
                   {items.length > 1 && (
                     <button onClick={() => handleRemoveItem(idx)} className="text-red-700 hover:text-red-600 p-1 hover:bg-slate-50 rounded border border-slate-200">
                       <Trash size={16} />
@@ -213,15 +214,15 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                 </div>
 
                 <div className="mb-4">
-                  <label className="text-xs text-slate-muted font-medium mb-1.5 block">Tên kiện hàng</label>
+                  <label className="text-xs text-slate-muted font-medium mb-1.5 block">{tr('ui.orderDetails.itemName')}</label>
                   <input type="text" maxLength={100} value={item.itemName || ''} onChange={(e) => handleItemChange(idx, 'itemName', e.target.value)}
-                    className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" placeholder="Ví dụ: Áo thun size M - chị Lan" />
-                  <p className="mt-1 text-xs text-slate-muted">Tài xế thấy tên này khi lấy/giao để nhận đúng kiện.</p>
+                    className="w-full text-sm p-2.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-blue outline-none bg-white" placeholder={tr('ui.orderDetails.itemNamePlaceholder')} />
+                  <p className="mt-1 text-xs text-slate-muted">{tr('ui.orderDetails.itemNameHint')}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 mb-4">
                   <div>
-                    <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Weight size={14}/> Trọng lượng (kg)</label>
+                    <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Weight size={14}/> {tr('ui.orderDetails.weightKg')}</label>
                     <input type="text" inputMode="decimal" value={item.weight}
                       onChange={(e) => handleNumericChange(idx, item, 'weight', e.target.value)}
                       onBlur={() => markTouched(item, 'weight')} onFocus={selectOnFocus}
@@ -229,7 +230,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                     {errorFor(item, 'weight') && <p className="mt-1 text-xs text-red-500">{errorFor(item, 'weight')}</p>}
                   </div>
                   <div>
-                    <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Package size={14}/> Số kiện vật lý</label>
+                    <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Package size={14}/> {tr('ui.orderDetails.field.quantity')}</label>
                     <input type="text" inputMode="numeric" value={item.quantity}
                       onChange={(e) => handleNumericChange(idx, item, 'quantity', e.target.value)}
                       onBlur={() => markTouched(item, 'quantity')} onFocus={selectOnFocus}
@@ -239,7 +240,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                 </div>
 
                 <div className="mb-4">
-                  <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Maximize size={14}/> Kích thước (D x R x C cm)</label>
+                  <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Maximize size={14}/> {tr('ui.orderDetails.dimensions')}</label>
                   <div className="flex items-start gap-2">
                     {([['length', 'D'], ['width', 'R'], ['height', 'C']] as [NumericField, string][]).map(([field, placeholder], fieldIdx) => (
                       <React.Fragment key={field}>
@@ -257,7 +258,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                 </div>
 
                 <div>
-                  <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Scale size={14}/> Giá trị khai giá / kiện (VNĐ)</label>
+                  <label className="text-xs text-slate-muted font-medium mb-1.5 flex items-center gap-1"><Scale size={14}/> {tr('ui.orderDetails.declaredPerParcel')}</label>
                   <input type="text" inputMode="numeric" value={item.declaredValue}
                     onChange={(e) => handleNumericChange(idx, item, 'declaredValue', e.target.value)}
                     onBlur={() => markTouched(item, 'declaredValue')} onFocus={selectOnFocus}
@@ -274,7 +275,7 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                       <div className={`block w-10 h-6 rounded-full transition-colors duration-300 ${item.isFragile ? 'bg-primary-blue' : 'bg-gray-300'}`}></div>
                       <div className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300 ${item.isFragile ? 'translate-x-4' : ''}`}></div>
                     </div>
-                    <span className="ml-3 text-sm font-medium text-slate-heading group-hover:text-primary-blue transition-colors">Hàng dễ vỡ</span>
+                    <span className="ml-3 text-sm font-medium text-slate-heading group-hover:text-primary-blue transition-colors">{tr('ui.orderDetails.fragile')}</span>
                   </label>
                 </div>
               </div>
@@ -287,19 +288,19 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
       {/* Footer Actions */}
       <div className="p-4 border-t border-gray-100 bg-white shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
         {showAllErrors && hasErrors && (
-          <p className="text-xs text-red-500 font-medium mb-3">Vui lòng kiểm tra lại các trường số đang báo đỏ ở trên.</p>
+          <p className="text-xs text-red-500 font-medium mb-3">{tr('ui.orderDetails.fixErrors')}</p>
         )}
         {initialCod !== undefined && initialCod > 0 && !hasErrors && declaredTotal < initialCod && (
           <p className="text-xs text-orange-700 font-medium mb-3 bg-white p-2.5 rounded-lg flex items-start gap-1.5 border border-slate-200">
             <TriangleAlert size={14} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
-            Lưu ý: Tổng giá trị khai giá ({declaredTotal.toLocaleString('vi-VN')}đ) đang thấp hơn tiền thu hộ COD. Nếu xảy ra sự cố, hãng chỉ đền bù tối đa theo giá trị Khai giá.
+            {tr('ui.orderDetails.codWarning', { total: declaredTotal.toLocaleString('vi-VN') })}
           </p>
         )}
         <button
           onClick={handleSave}
           className="w-full py-3.5 rounded-xl font-bold text-white bg-primary-blue hover:bg-blue-700 transition-colors shadow-md shadow-slate-900/10"
         >
-          Xác nhận thông tin đơn
+          {tr('ui.orderDetails.confirm')}
         </button>
       </div>
     </div>

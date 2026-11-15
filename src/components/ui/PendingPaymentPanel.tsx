@@ -5,6 +5,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { Ban, CreditCard, RefreshCw, Truck, Wallet } from 'lucide-react';
 import { authFetch } from '../../lib/authFetch';
+import { tr } from '@/i18n/runtime';
 
 const VND = new Intl.NumberFormat('vi-VN');
 
@@ -34,13 +35,13 @@ export function PendingPaymentPanel({ order, onUpdated }: PendingPaymentPanelPro
     try {
       const response = await authFetch(`/api/v1/orders/${order.id}/payment/${action}`, { method: 'POST' });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.message || 'Không thực hiện được thao tác.');
-      if (response.status === 202) toast(data?.message || 'Đang chờ xác nhận giữ cước.');
-      else toast.success(data?.message || 'Đã cập nhật đơn.');
+      if (!response.ok) throw new Error(data?.message || tr('ui.pendingPayment.failed'));
+      if (response.status === 202) toast(data?.message || tr('ui.pendingPayment.awaitingHold'));
+      else toast.success(data?.message || tr('ui.pendingPayment.updated'));
       if (data?.data) onUpdated(data.data);
       setConfirming(null);
     } catch (error: any) {
-      toast.error(error.message || 'Không thực hiện được thao tác.');
+      toast.error(error.message || tr('ui.pendingPayment.failed'));
     } finally {
       setBusy(null);
     }
@@ -49,22 +50,22 @@ export function PendingPaymentPanel({ order, onUpdated }: PendingPaymentPanelPro
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
       <h3 className="mb-1 flex items-center gap-2 font-semibold text-amber-900">
-        <CreditCard className="h-5 w-5" /> Chưa thanh toán được cước
+        <CreditCard className="h-5 w-5" /> {tr('ui.pendingPayment.title')}
       </h3>
       <p className="text-sm text-amber-800">
-        Ví không đủ tiền để giữ cước <b>{VND.format(fee)} đ</b> nên đơn chưa được điều phối. Nạp thêm tiền rồi thanh
-        toán lại, hoặc chuyển sang người nhận trả (COD).
+        {tr.rich('ui.pendingPayment.insufficient', { fee: VND.format(fee), b: (chunks) => <b>{chunks}</b> })}
+        
       </p>
 
       {confirming === 'switch-to-cod' && (
         <div className="mt-3 rounded-xl border border-amber-300 bg-white p-3 text-sm text-slate-700">
-          Người nhận sẽ trả giá trị khai báo <b>{VND.format(declaredTotal)} đ</b> cộng cước <b>{VND.format(fee)} đ</b> khi
-          nhận hàng. Xác nhận đổi sang COD?
+          {tr.rich('ui.pendingPayment.codConfirm', { declared: VND.format(declaredTotal), fee: VND.format(fee), b: (chunks) => <b>{chunks}</b> })}
+          
         </div>
       )}
       {confirming === 'cancel' && (
         <div className="mt-3 rounded-xl border border-red-200 bg-white p-3 text-sm text-slate-700">
-          Đơn chưa bị trừ tiền nên huỷ không mất phí. Xác nhận huỷ đơn?
+          {tr('ui.pendingPayment.cancelConfirm')}
         </div>
       )}
 
@@ -78,14 +79,14 @@ export function PendingPaymentPanel({ order, onUpdated }: PendingPaymentPanelPro
                 confirming === 'cancel' ? 'bg-red-600 hover:bg-red-700' : 'bg-primary-600 hover:bg-primary-700'
               }`}
             >
-              {busy ? 'Đang xử lý...' : confirming === 'cancel' ? 'Huỷ đơn' : 'Đổi sang COD'}
+              {busy ? tr('common.state.processing') : confirming === 'cancel' ? tr('ui.pendingPayment.cancelOrder') : tr('ui.pendingPayment.switchToCod')}
             </button>
             <button
               onClick={() => setConfirming(null)}
               disabled={busy !== null}
               className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
-              Quay lại
+              {tr('common.actions.back')}
             </button>
           </>
         ) : (
@@ -96,27 +97,27 @@ export function PendingPaymentPanel({ order, onUpdated }: PendingPaymentPanelPro
               className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${busy === 'retry' ? 'animate-spin' : ''}`} />
-              Thanh toán lại bằng ví
+              {tr('ui.pendingPayment.payAgain')}
             </button>
             <Link
               href="/dashboard/wallet"
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-amber-800 hover:bg-slate-50 border border-slate-200"
             >
-              <Wallet className="h-4 w-4" /> Nạp tiền
+              <Wallet className="h-4 w-4" /> {tr('ui.pendingPayment.topUp')}
             </Link>
             <button
               onClick={() => setConfirming('switch-to-cod')}
               disabled={busy !== null}
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
-              <Truck className="h-4 w-4" /> Đổi sang COD
+              <Truck className="h-4 w-4" /> {tr('ui.pendingPayment.switchToCod')}
             </button>
             <button
               onClick={() => setConfirming('cancel')}
               disabled={busy !== null}
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-slate-50 border border-slate-200"
             >
-              <Ban className="h-4 w-4" /> Huỷ đơn
+              <Ban className="h-4 w-4" /> {tr('ui.pendingPayment.cancelOrder')}
             </button>
           </>
         )}

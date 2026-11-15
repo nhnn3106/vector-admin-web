@@ -16,7 +16,7 @@ import {
   type DragEndEvent,
   type DragOverEvent,
 } from '@dnd-kit/core';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import Map, { Source, Layer, Marker, Popup } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 // @ts-ignore
@@ -60,14 +60,14 @@ import { useDispatchRoute } from '@/hooks/useDispatchRoute';
 import { Manifest, ManifestStop, StructuredFailure } from '@/types/dispatch';
 
 const FAILURE_REASON_LABELS: Record<string, string> = {
-  INVALID_PICKUP_COORDINATES: 'Tọa độ lấy hàng không hợp lệ',
-  INVALID_DELIVERY_COORDINATES: 'Tọa độ giao hàng không hợp lệ',
-  NO_DRIVER_IN_RADIUS: 'Không có tài xế phù hợp trong bán kính tìm kiếm',
-  NO_AVAILABLE_DRIVER: 'Chưa có tài xế nào trực tuyến/rảnh trong toàn hệ thống',
-  NO_FRESH_LOCATION: 'Có tài xế trực tuyến nhưng chưa gửi vị trí GPS đủ mới',
-  DEPENDENCY_UNAVAILABLE: 'Dịch vụ phụ thuộc tạm thời không khả dụng',
-  NO_CAPACITY: 'Không đủ sức chứa / không thể xếp tuyến hiện tại',
-  RETRY_EXHAUSTED: 'Đã hết số lần điều phối tự động',
+  INVALID_PICKUP_COORDINATES: tr('adminDispatch.failure.INVALID_PICKUP_COORDINATES'),
+  INVALID_DELIVERY_COORDINATES: tr('adminDispatch.failure.INVALID_DELIVERY_COORDINATES'),
+  NO_DRIVER_IN_RADIUS: tr('adminDispatch.failure.NO_DRIVER_IN_RADIUS'),
+  NO_AVAILABLE_DRIVER: tr('adminDispatch.failure.NO_AVAILABLE_DRIVER'),
+  NO_FRESH_LOCATION: tr('adminDispatch.failure.NO_FRESH_LOCATION'),
+  DEPENDENCY_UNAVAILABLE: tr('adminDispatch.failure.DEPENDENCY_UNAVAILABLE'),
+  NO_CAPACITY: tr('adminDispatch.failure.NO_CAPACITY'),
+  RETRY_EXHAUSTED: tr('adminDispatch.failure.RETRY_EXHAUSTED'),
 };
 import { Order, OrderItem } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
@@ -77,15 +77,16 @@ import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
 import { agentUiMockBlocksWrite } from '@/lib/agentUiMock';
 import { AwaitingHandoffPanel } from '../../../../features/dispatch/components/AwaitingHandoffPanel';
 import { RejectionWarningPanel } from '../../../../features/dispatch/components/RejectionWarningPanel';
+import { tr, trValue } from '@/i18n/runtime';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
 const ZONES = [
-  { id: 'HCM-ALL', name: 'Toàn TP. Hồ Chí Minh' },
-  { id: 'HCM-NORTH', name: 'Khu Bắc (Gò Vấp, Q.12, Bình Thạnh)' },
-  { id: 'HCM-CENTRAL', name: 'Khu Trung Tâm (Q.1, Q.3, Q.10, Phú Nhuận)' },
-  { id: 'HCM-EAST', name: 'Khu Đông (TP. Thủ Đức)' },
-  { id: 'HCM-WEST', name: 'Khu Tây (Tân Bình, Bình Tân, Q.6)' },
+  { id: 'HCM-ALL', name: tr('adminDispatch.zones.all') },
+  { id: 'HCM-NORTH', name: tr('adminDispatch.zones.north') },
+  { id: 'HCM-CENTRAL', name: tr('adminDispatch.zones.central') },
+  { id: 'HCM-EAST', name: tr('adminDispatch.zones.east') },
+  { id: 'HCM-WEST', name: tr('adminDispatch.zones.west') },
 ];
 
 // Xe đã khai báo đủ tải trọng + 3 cạnh thùng (số dương) — điều kiện để được điều phối.
@@ -346,7 +347,7 @@ export default function DispatchBoardPage() {
     setDraggedItem(null);
     if (!drag || !drop) return;
     if (isManualAssigning || manualSubmitInFlight.current) {
-      toast('Một thao tác điều phối đang được xử lý. Vui lòng chờ hoàn tất.');
+      toast(tr('adminDispatch.busy'));
       return;
     }
     const shipmentUnitIds = drag.kind === 'unit' && drag.unitId ? [drag.unitId] : undefined;
@@ -361,9 +362,9 @@ export default function DispatchBoardPage() {
   const dragLabel = (order: Order, shipmentUnitIds?: string[]) => {
     if (shipmentUnitIds?.length) {
       const unit = (order.shipmentUnits || []).find((u) => u.id === shipmentUnitIds[0]);
-      return `kiện ${unit?.unitCode || shipmentUnitIds[0]} (đơn ${order.orderCode})`;
+      return tr('adminDispatch.parcelLabel', { unit: unit?.unitCode || shipmentUnitIds[0], order: order.orderCode });
     }
-    return `đơn ${order.orderCode}`;
+    return tr('adminDispatch.orderLabel', { order: order.orderCode });
   };
 
   const handleAssignToVehicle = async (order: Order, vehicle: Vehicle, shipmentUnitIds?: string[]) => {
@@ -371,31 +372,31 @@ export default function DispatchBoardPage() {
     const label = dragLabel(order, shipmentUnitIds);
     const fit = checkVehicleFit(order, vehicle, shipmentUnitIds?.[0]);
     if (!fit.isActive) {
-      toast.error(`Xe ${vehicle.plateNumber} hiện không hoạt động (${vehicle.status}).`);
+      toast.error(tr('adminDispatch.vehicleInactive', { plate: vehicle.plateNumber, status: trValue('enums.vehicleStatus', vehicle.status) }));
       return;
     }
     if (!fit.hasDriver) {
-      toast.error(`Xe ${vehicle.plateNumber} chưa có tài xế được gán.`);
+      toast.error(tr('adminDispatch.vehicleNoDriver', { plate: vehicle.plateNumber }));
       return;
     }
     if (!fit.capacityDeclared) {
-      toast.error(`Xe ${vehicle.plateNumber} chưa khai báo đủ tải trọng và kích thước thùng nên không thể điều phối.`);
+      toast.error(tr('adminDispatch.vehicleNoSpecs', { plate: vehicle.plateNumber }));
       return;
     }
     if (!fit.fits) {
-      toast.error(`${label} không vừa xe ${vehicle.plateNumber} (vượt tải trọng hoặc kích thước thùng).`);
+      toast.error(tr('adminDispatch.doesNotFit', { label, plate: vehicle.plateNumber }));
       return;
     }
 
     if (manualSubmitInFlight.current) return;
     manualSubmitInFlight.current = true;
     try {
-      toast.loading(`Đang điều phối ${label} vào xe ${vehicle.plateNumber}...`, { id: 'manual-assign' });
+      toast.loading(tr('adminDispatch.assigning', { label, plate: vehicle.plateNumber }), { id: 'manual-assign' });
       const request = { orderId: order.id, vehicleId: vehicle.id, shipmentUnitIds };
       const result = await manualAssignOrder(request).unwrap();
       assertManualOfferResponse(result, request);
       toast.dismiss('manual-assign');
-      toast.success(`Đã gửi lời mời cho ${label} tới tài xế xe ${vehicle.plateNumber}. Chờ tài xế nhận.`);
+      toast.success(tr('adminDispatch.offerSent', { label, plate: vehicle.plateNumber }));
       refetchAllDispatch();
     } catch (error: any) {
       toast.dismiss('manual-assign');
@@ -411,12 +412,12 @@ export default function DispatchBoardPage() {
     if (manualSubmitInFlight.current) return;
     manualSubmitInFlight.current = true;
     try {
-      toast.loading(`Đang đề xuất bổ sung ${label} vào chuyến ${manifest.manifestCode}...`, { id: 'manual-assign' });
+      toast.loading(tr('adminDispatch.addingOn', { label, trip: manifest.manifestCode }), { id: 'manual-assign' });
       const request = { orderId: order.id, targetManifestId: manifest.id, shipmentUnitIds };
       const result = await manualAssignOrder(request).unwrap();
       assertManualOfferResponse(result, request);
       toast.dismiss('manual-assign');
-      toast.success(`Đã gửi đề xuất bổ sung ${label} tới tài xế của chuyến ${manifest.manifestCode}. Chờ tài xế nhận.`);
+      toast.success(tr('adminDispatch.addOnSent', { label, trip: manifest.manifestCode }));
       refetchAllDispatch();
     } catch (error: any) {
       toast.dismiss('manual-assign');
@@ -429,7 +430,7 @@ export default function DispatchBoardPage() {
   const handleAutoDispatch = async () => {
     if (agentUiMockBlocksWrite('POST')) return;
     try {
-      toast.loading('Hệ thống AI OR-Tools đang tính toán tối ưu tuyến...', { id: 'auto-dispatch' });
+      toast.loading(tr('adminDispatch.optimizing'), { id: 'auto-dispatch' });
       const result = await triggerAutoDispatch({
         zoneId: selectedZone === 'HCM-ALL' ? undefined : selectedZone,
         maxOrders: 50,
@@ -437,13 +438,13 @@ export default function DispatchBoardPage() {
 
       toast.dismiss('auto-dispatch');
       const createdCount = result.manifests?.length || result.totalOrdersDispatched || 0;
-      toast.success(`Điều phối tự động hoàn tất: đã tạo ${createdCount} chuyến xe.`);
+      toast.success(tr('adminDispatch.autoDone', { count: createdCount }));
 
       if (result.unassignedOrderIds && result.unassignedOrderIds.length > 0) {
         setUnassignedOrdersList(result.unassignedOrderIds);
         setDispatchFailures(result.failures || []);
         toast(
-          `Có ${result.unassignedOrderIds.length} đơn hàng chưa thể xếp do vượt tải trọng hoặc thiếu xe.`,
+          tr('adminDispatch.unassigned', { count: result.unassignedOrderIds.length }),
           { icon: <WarningCircle size={20} weight="fill" className="text-amber-500" />, duration: 6000 },
         );
       } else {
@@ -460,7 +461,7 @@ export default function DispatchBoardPage() {
     } catch (err: any) {
       toast.dismiss('auto-dispatch');
       console.error('Auto dispatch error:', err);
-      toast.error(err?.data?.message || err?.message || 'Không thể thực hiện điều phối tự động.');
+      toast.error(err?.data?.message || err?.message || tr('adminDispatch.autoFailed'));
     }
   };
 
@@ -598,7 +599,7 @@ export default function DispatchBoardPage() {
     refetchVehicles();
     refetchDrivers();
     refetchRedispatchOrders();
-    toast.success('Dữ liệu điều phối đã được làm mới!');
+    toast.success(tr('adminDispatch.refreshed'));
   };
 
   const avgUtilization = useMemo(() => {
@@ -639,10 +640,10 @@ export default function DispatchBoardPage() {
             <div>
               <h1 className="text-xl font-bold flex items-center gap-2">
                 <Path size={22} />
-                Điều phối tuyến
+                {tr('adminDispatch.title')}
               </h1>
               <p className="text-xs text-blue-200/80 mt-1">
-                Kéo-thả đơn hàng vào xe để điều phối thủ công.
+                {tr('adminDispatch.subtitle')}
               </p>
             </div>
             <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 border border-white/20 flex-shrink-0">
@@ -665,7 +666,7 @@ export default function DispatchBoardPage() {
             <button
               onClick={handleRefreshAll}
               disabled={isManifestsLoading || isOrdersLoading}
-              title="Làm mới dữ liệu"
+              title={tr('adminDispatch.refresh')}
               className="p-2 rounded-lg bg-white/10 border border-white/20 text-white hover:bg-white/20 transition-colors flex-shrink-0"
             >
               <ArrowClockwise size={16} />
@@ -686,12 +687,12 @@ export default function DispatchBoardPage() {
               {isAutoDispatching ? (
                 <>
                   <ArrowsClockwise size={15} className="animate-spin text-white" />
-                  <span>Đang tối ưu lộ trình (AI VRP)...</span>
+                  <span>{tr('adminDispatch.optimizingShort')}</span>
                 </>
               ) : (
                 <>
                   <Lightning size={15} weight="fill" className="text-amber-300" />
-                  <span>Điều phối tự động ({pendingOrders.length} đơn)</span>
+                  <span>{tr('adminDispatch.autoButton', { count: pendingOrders.length })}</span>
                 </>
               )}
             </button>
@@ -701,19 +702,19 @@ export default function DispatchBoardPage() {
         {/* Compact KPI strip */}
         <div className="hidden">
           <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
-            <p className="text-xs text-slate-muted flex items-center gap-1"><Package size={11} /> Chờ điều phối</p>
+            <p className="text-xs text-slate-muted flex items-center gap-1"><Package size={11} /> {tr('adminDispatch.stat.pending')}</p>
             <p className="text-base font-bold text-slate-heading">{pendingOrders.length}</p>
           </div>
           <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
-            <p className="text-xs text-slate-muted flex items-center gap-1"><Car size={11} /> Xe sẵn sàng</p>
+            <p className="text-xs text-slate-muted flex items-center gap-1"><Car size={11} /> {tr('adminDispatch.stat.vehicles')}</p>
             <p className="text-base font-bold text-slate-heading">{availableVehicles.length}<span className="text-xs font-normal text-slate-muted">/{vehicles.length}</span></p>
           </div>
           <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
-            <p className="text-xs text-slate-muted flex items-center gap-1"><Path size={11} /> Chuyến</p>
+            <p className="text-xs text-slate-muted flex items-center gap-1"><Path size={11} /> {tr('adminDispatch.stat.trips')}</p>
             <p className="text-base font-bold text-slate-heading">{manifests.length}</p>
           </div>
           <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
-            <p className="text-xs text-slate-muted flex items-center gap-1"><Scales size={11} /> Tải TB</p>
+            <p className="text-xs text-slate-muted flex items-center gap-1"><Scales size={11} /> {tr('adminDispatch.stat.avgLoad')}</p>
             <p className="text-base font-bold text-slate-heading">{avgUtilization}%</p>
           </div>
           <button
@@ -721,7 +722,7 @@ export default function DispatchBoardPage() {
             onClick={() => setRedispatchPanelOpen(true)}
             className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-amber-400 transition-colors"
           >
-            <p className="text-xs text-amber-700 flex items-center gap-1"><WarningCircle size={11} /> Cần ĐP lại</p>
+            <p className="text-xs text-amber-700 flex items-center gap-1"><WarningCircle size={11} /> {tr('adminDispatch.stat.redispatch')}</p>
             <p className="text-base font-bold text-amber-800">{redispatchOrders.length}</p>
           </button>
         </div>
@@ -734,9 +735,9 @@ export default function DispatchBoardPage() {
               activeTab === 'manifests' ? 'text-primary-blue' : 'text-slate-muted hover:text-slate-body'
             }`}
           >
-            Chuyến hàng ({manifests.length})
+            {tr('adminDispatch.tabTrips', { count: manifests.length })}
             {activeTab === 'manifests' && (
-              <motion.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
+              <m.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
             )}
           </button>
           <button
@@ -745,9 +746,9 @@ export default function DispatchBoardPage() {
               activeTab === 'orders' ? 'text-primary-blue' : 'text-slate-muted hover:text-slate-body'
             }`}
           >
-            Đơn chờ gom ({pendingOrders.length})
+            {tr('adminDispatch.tabOrders', { count: pendingOrders.length })}
             {activeTab === 'orders' && (
-              <motion.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
+              <m.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
             )}
           </button>
           <button
@@ -756,26 +757,26 @@ export default function DispatchBoardPage() {
               activeTab === 'fleet' ? 'text-primary-blue' : 'text-slate-muted hover:text-slate-body'
             }`}
           >
-            Đội xe ({availableVehicles.length})
+            {tr('adminDispatch.tabFleet', { count: availableVehicles.length })}
             {activeTab === 'fleet' && (
-              <motion.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
+              <m.div layoutId="tabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-blue rounded-full" />
             )}
           </button>
         </div>
 
         {/* Search bar inside panel */}
         <div className="p-3 border-b border-border-strong/30 flex-shrink-0">
-          <a href="#dispatcher-agent" onClick={() => { document.getElementById('dispatcher-agent')?.scrollIntoView({ block: 'nearest' }); }} className="mb-2 block text-xs font-semibold text-primary-blue">Xem đề xuất tài xế thay thế</a>
+          <a href="#dispatcher-agent" onClick={() => { document.getElementById('dispatcher-agent')?.scrollIntoView({ block: 'nearest' }); }} className="mb-2 block text-xs font-semibold text-primary-blue">{tr('adminDispatch.viewProposals')}</a>
           <div className="relative">
             <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-muted" />
             <input
               type="text"
               placeholder={
                 activeTab === 'manifests'
-                  ? 'Tìm mã chuyến, khu vực...'
+                  ? tr('adminDispatch.searchTrips')
                   : activeTab === 'orders'
-                  ? 'Tìm mã đơn, địa chỉ...'
-                  : 'Tìm biển số xe, tài xế...'
+                  ? tr('adminDispatch.searchOrders')
+                  : tr('adminDispatch.searchFleet')
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -799,7 +800,7 @@ export default function DispatchBoardPage() {
                 {filteredManifests.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 text-xs">
                     <Path size={36} className="mx-auto mb-2 opacity-40" />
-                    Chưa có chuyến hàng nào được tạo trong khu vực này.
+                    {tr('adminDispatch.noTrips')}
                   </div>
                 ) : (
                   filteredManifests.map((manifest) => {
@@ -835,16 +836,16 @@ export default function DispatchBoardPage() {
                               </span>
                             </div>
                             <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                              <span>Khu vực: <strong>{manifest.zoneId || 'HCM-ALL'}</strong></span>
+                              <span>{tr('adminDispatch.zone')} <strong>{manifest.zoneId || 'HCM-ALL'}</strong></span>
                               <span>•</span>
                               <span>{manifest.createdAt ? new Date(manifest.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                             </p>
                           </div>
                           <div className="text-right">
                             <span className="text-xs font-bold text-blue-600">
-                              {manifest.totalOrders} đơn
+                              {tr('adminDispatch.orders', { count: manifest.totalOrders })}
                             </span>
-                            <p className="text-xs text-slate-400">({stopCount} điểm dừng)</p>
+                            <p className="text-xs text-slate-400">{tr('adminDispatch.stops', { count: stopCount })}</p>
                           </div>
                         </div>
 
@@ -860,14 +861,14 @@ export default function DispatchBoardPage() {
                           </div>
                           <div className="flex items-center gap-1 text-slate-600">
                             <Clock size={14} className="text-slate-400" />
-                            <span>{Math.round(manifest.estimatedDurationMinutes || 0)} phút</span>
+                            <span>{tr('adminDispatch.minutes', { count: Math.round(manifest.estimatedDurationMinutes || 0) })}</span>
                           </div>
                         </div>
 
                         {/* Utilization Bar */}
                         <div className="mt-2.5">
                           <div className="flex justify-between text-[11px] text-slate-500 mb-1">
-                            <span>Tải trọng sử dụng</span>
+                            <span>{tr('adminDispatch.loadUsed')}</span>
                             <span className="font-semibold text-slate-700">
                               {Math.round(manifest.weightUtilizationPercent || 0)}%
                             </span>
@@ -896,25 +897,25 @@ export default function DispatchBoardPage() {
                     <div className="flex items-center justify-between font-bold mb-1">
                       <span className="flex items-center gap-1.5 text-amber-800">
                         <WarningCircle size={15} weight="fill" className="text-amber-600" />
-                        Chưa thể xếp {unassignedOrdersList.length} đơn
+                        {tr('adminDispatch.cannotPlan', { count: unassignedOrdersList.length })}
                       </span>
                       <button
                         type="button"
                         onClick={() => setUnassignedOrdersList([])}
                         className="text-[11px] text-amber-700 hover:text-amber-900 font-semibold underline"
                       >
-                        Bỏ qua
+                        {tr('adminDispatch.dismiss')}
                       </button>
                     </div>
                     <p className="text-xs text-amber-700 leading-relaxed">
-                      Các đơn mang nhãn đỏ không vừa kích thước/tải trọng xe khả dụng hoặc vượt thời gian ca. Có thể kéo-thả thủ công vào xe.
+                      {tr('adminDispatch.cannotPlanNote')}
                     </p>
                   </div>
                 )}
                 {filteredOrders.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 text-xs">
                     <Package size={36} className="mx-auto mb-2 opacity-40" />
-                    Không có đơn hàng nào chờ gom.
+                    {tr('adminDispatch.noOrders')}
                   </div>
                 ) : (
                   filteredOrders.map((order) => {
@@ -934,9 +935,9 @@ export default function DispatchBoardPage() {
                             {isUnassigned && (
                               <span
                                 className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-rose-700 border border-slate-200 max-w-[120px] truncate"
-                                title={failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'Chưa xếp'}
+                                title={failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : tr('adminDispatch.notPlanned')}
                               >
-                                {failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : 'Chưa xếp'}
+                                {failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : tr('adminDispatch.notPlanned')}
                               </span>
                             )}
                             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-amber-700 border border-slate-200">
@@ -951,11 +952,11 @@ export default function DispatchBoardPage() {
                         <div className="space-y-1 text-[11px] text-slate-600">
                           <div className="flex items-start gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-blue-500 mt-1 flex-shrink-0" />
-                            <span className="truncate"><strong>Lấy:</strong> {order.contact?.senderAddress || 'Chưa có địa chỉ'}</span>
+                            <span className="truncate"><strong>{tr('adminDispatch.pickupShort')}</strong> {order.contact?.senderAddress || tr('adminDispatch.noAddress')}</span>
                           </div>
                           <div className="flex items-start gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-orange-500 mt-1 flex-shrink-0" />
-                            <span className="truncate"><strong>Giao:</strong> {order.contact?.receiverAddress || 'Chưa có địa chỉ'}</span>
+                            <span className="truncate"><strong>{tr('adminDispatch.deliveryShort')}</strong> {order.contact?.receiverAddress || tr('adminDispatch.noAddress')}</span>
                           </div>
                         </div>
                       </Draggable>
@@ -967,7 +968,7 @@ export default function DispatchBoardPage() {
                             onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
                             className="w-full flex items-center justify-between text-[11px] font-semibold text-slate-500 hover:text-slate-700 py-1"
                           >
-                            <span className="flex items-center gap-1"><Cube size={12} /> {createdUnits.length} kiện — kéo từng kiện để tách</span>
+                            <span className="flex items-center gap-1"><Cube size={12} /> {tr('adminDispatch.parcelsDrag', { count: createdUnits.length })}</span>
                             <CaretRight size={11} className={`transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
                           </button>
                           {isExpanded && (
@@ -983,7 +984,7 @@ export default function DispatchBoardPage() {
                                   <Cube size={11} className="text-blue-500 flex-shrink-0" />
                                   <span className="font-semibold text-slate-700">{unit.unitCode}</span>
                                   <span className="text-slate-400 ml-auto truncate">
-                                    {(order.items || []).find((item) => item.id === unit.orderItemId)?.itemName || `Kiện #${unit.unitNumber}`}
+                                    {(order.items || []).find((item) => item.id === unit.orderItemId)?.itemName || tr('adminDispatch.parcelN', { n: unit.unitNumber })}
                                   </span>
                                 </Draggable>
                               ))}
@@ -1004,7 +1005,7 @@ export default function DispatchBoardPage() {
                 {vehicles.length === 0 ? (
                   <div className="py-12 text-center text-slate-400 text-xs">
                     <Car size={36} className="mx-auto mb-2 opacity-40" />
-                    Không tìm thấy xe nào trong hệ thống.
+                    {tr('adminDispatch.noVehicles')}
                   </div>
                 ) : (
                   vehicles.map((v) => {
@@ -1040,7 +1041,7 @@ export default function DispatchBoardPage() {
                             <span className="font-bold text-slate-800">
                               {v.plateNumber}
                             </span>
-                            <span className="text-[11px] text-slate-400">({v.vehicleType || 'Xe tải'})</span>
+                            <span className="text-[11px] text-slate-400">({v.vehicleType || tr('adminIncidents.vehicle.TRUCK')})</span>
                           </div>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
@@ -1053,11 +1054,11 @@ export default function DispatchBoardPage() {
                           </span>
                         </div>
                         <div className="flex justify-between text-[11px] text-slate-500">
-                          <span>Tải trọng tối đa: <strong>{v.maxWeight ? `${v.maxWeight} kg` : 'Chưa khai báo'}</strong></span>
-                          <span>Thể tích thùng: <strong>{v.boxLength && v.boxWidth && v.boxHeight ? `${((v.boxLength * v.boxWidth * v.boxHeight) / 1000000).toFixed(1)} m³` : 'Chưa khai báo'}</strong></span>
+                          <span>{tr('adminDispatch.maxPayload')} <strong>{v.maxWeight ? `${v.maxWeight} kg` : tr('adminDispatch.notDeclared')}</strong></span>
+                          <span>{tr('adminDispatch.boxVolume')} <strong>{v.boxLength && v.boxWidth && v.boxHeight ? `${((v.boxLength * v.boxWidth * v.boxHeight) / 1000000).toFixed(1)} m³` : tr('adminDispatch.notDeclared')}</strong></span>
                         </div>
                         <p className="text-xs text-slate-400">
-                          Tài xế: <strong>{driver?.fullName || 'Chưa gán'}</strong>
+                          {tr('adminDispatch.driver')} <strong>{driver?.fullName || tr('adminDispatch.unassignedDriver')}</strong>
                         </p>
 
                         {isOver && fit && (
@@ -1069,30 +1070,30 @@ export default function DispatchBoardPage() {
                             }`}
                           >
                             <div className="flex justify-between">
-                              <span>Kích thước thùng khả dụng:</span>
+                              <span>{tr('adminDispatch.boxAvailable')}</span>
                               <strong>{v.boxLength || 0}×{v.boxWidth || 0}×{v.boxHeight || 0} cm</strong>
                             </div>
                             <div className="flex justify-between">
-                              <span>Tải trọng cần / xe tối đa:</span>
+                              <span>{tr('adminDispatch.payloadNeed')}</span>
                               <strong>{fit.demand.weightKg.toFixed(1)}kg / {fit.maxWeightKg}kg</strong>
                             </div>
                             <div className="flex justify-between">
-                              <span>Thể tích cần / xe tối đa:</span>
+                              <span>{tr('adminDispatch.volumeNeed')}</span>
                               <strong>{fit.demand.volumeCbm.toFixed(2)}m³ / {fit.maxVolumeCbm.toFixed(2)}m³</strong>
                             </div>
                             {draggedItem?.kind === 'unit' && (
-                              <p className="text-slate-500">Đang tách 1 kiện khỏi đơn {draggedItem.order.orderCode}.</p>
+                              <p className="text-slate-500">{tr('adminDispatch.splitting', { order: draggedItem.order.orderCode })}</p>
                             )}
                             {!fit.hasDriver ? (
-                              <p className="font-bold">Xe chưa có tài xế được gán.</p>
+                              <p className="font-bold">{tr('adminDispatch.dropNoDriver')}</p>
                             ) : !fit.isActive ? (
-                              <p className="font-bold">Xe không ở trạng thái hoạt động.</p>
+                              <p className="font-bold">{tr('adminDispatch.dropInactive')}</p>
                             ) : !fit.capacityDeclared ? (
-                              <p className="font-bold">Xe chưa khai báo đủ tải trọng/kích thước thùng.</p>
+                              <p className="font-bold">{tr('adminDispatch.dropNoSpecs')}</p>
                             ) : showRed ? (
-                              <p className="font-bold">✗ Không đủ chỗ chứa kiện hàng này.</p>
+                              <p className="font-bold">{tr('adminDispatch.dropNoRoom')}</p>
                             ) : (
-                              <p className="font-bold">✓ Đủ chỗ — thả để điều phối ngay.</p>
+                              <p className="font-bold">{tr('adminDispatch.dropOk')}</p>
                             )}
                           </div>
                         )}
@@ -1121,46 +1122,46 @@ export default function DispatchBoardPage() {
                   <h3 className="font-bold text-xs text-slate-800 flex items-center gap-2">
                     {selectedManifest.manifestCode}
                     <span className="font-normal text-slate-500 text-[11px]">
-                      ({selectedManifest.stops?.length || 0} điểm dừng)
+                      {tr('adminDispatch.stops', { count: selectedManifest.stops?.length || 0 })}
                     </span>
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Khoảng cách: {selectedManifest.totalDistanceKm?.toFixed(1)} km • Ước tính: {Math.round(selectedManifest.estimatedDurationMinutes)} phút
+                    {tr('adminDispatch.routeMeta', { km: selectedManifest.totalDistanceKm?.toFixed(1) ?? '—', minutes: Math.round(selectedManifest.estimatedDurationMinutes) })}
                   </p>
                 </div>
               </div>
             ) : (
-              <span className="min-w-0 truncate text-xs text-slate-400">Chọn một chuyến hàng để xem chi tiết lộ trình</span>
+              <span className="min-w-0 truncate text-xs text-slate-400">{tr('adminDispatch.pickTrip')}</span>
             )}
 
             {/* Map Style Controls */}
             <div className="flex flex-shrink-0 items-center gap-2">
               <span
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-blue-700"
-                title="Số xe đã duyệt & đang hoạt động đang có vị trí GPS trên bản đồ"
+                title={tr('adminDispatch.vehiclesShownHint')}
               >
                 <Truck size={13} weight="fill" />
-                {Object.keys(fleetLocations).length}/{activeVehiclesWithDriver.length} xe đang hiển thị
+                {tr('adminDispatch.vehiclesShown', { shown: Object.keys(fleetLocations).length, total: activeVehiclesWithDriver.length })}
               </span>
               <button
                 type="button"
                 onClick={() => setRouteDetailsOpen((open) => !open)}
                 className="px-3 py-1.5 rounded-lg bg-brand-navy text-[11px] font-semibold text-white hover:bg-brand-navy-hover transition-colors"
               >
-                Lộ trình
+                {tr('adminDispatch.route')}
               </button>
               <button
                 type="button"
                 onClick={() => setRedispatchPanelOpen((open) => !open)}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-amber-800 hover:bg-slate-50 transition-colors"
               >
-                Cần xử lý ({redispatchOrders.length})
+                {tr('adminDispatch.needsAction', { count: redispatchOrders.length })}
               </button>
               <button
                 onClick={() => setMapStyle(mapStyle === 'streets' ? 'satellite' : 'streets')}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >
-                {mapStyle === 'streets' ? 'Vệ tinh' : 'Đường phố'}
+                {mapStyle === 'streets' ? tr('adminDispatch.satellite') : tr('adminDispatch.streets')}
               </button>
             </div>
           </div>
@@ -1175,7 +1176,7 @@ export default function DispatchBoardPage() {
             >
               <div className="flex items-center gap-2">
                 <WarningCircle size={16} weight="fill" className="text-amber-500" />
-                <span className="text-xs font-bold text-amber-800">Cần điều phối lại</span>
+                <span className="text-xs font-bold text-amber-800">{tr('adminDispatch.redispatch')}</span>
                 <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-bold min-w-[18px] text-center">
                   {redispatchOrders.length}
                 </span>
@@ -1190,7 +1191,7 @@ export default function DispatchBoardPage() {
               <div className="flex-1 overflow-y-auto p-2.5 space-y-2 no-scrollbar">
                 {redispatchOrders.length === 0 ? (
                   <p className="text-center text-xs text-slate-400 py-6 px-2">
-                    Không có đơn nào cần điều phối lại hoặc bị huỷ.
+                    {tr('adminDispatch.noRedispatch')}
                   </p>
                 ) : (
                   redispatchOrders.map((order) => (
@@ -1214,13 +1215,13 @@ export default function DispatchBoardPage() {
                               : 'bg-white text-orange-700 border border-slate-200'
                           }`}
                         >
-                          {order.status === 'CANCELED' ? 'Đã huỷ' : 'Cần điều phối lại'}
+                          {order.status === 'CANCELED' ? tr('adminFees.status.CANCELED') : tr('adminDispatch.redispatch')}
                         </span>
                       </div>
                       <p className="truncate text-slate-500">
-                        {order.contact?.receiverAddress || 'Chưa có địa chỉ giao'}
+                        {order.contact?.receiverAddress || tr('adminDispatch.noDeliveryAddress')}
                       </p>
-                      <p className="mt-1 text-xs text-slate-400">Kéo vào một xe (tab &quot;Đội xe&quot;) hoặc một chuyến đang chạy để điều phối lại</p>
+                      <p className="mt-1 text-xs text-slate-400">{tr('adminDispatch.redispatchHint')}</p>
                     </Draggable>
                   ))
                 )}
@@ -1277,7 +1278,7 @@ export default function DispatchBoardPage() {
 
                 {/* Central Depot Marker */}
                 <Marker longitude={106.6881} latitude={10.8225} anchor="center">
-                  <div className="w-8 h-8 rounded-full bg-slate-900 border-2 border-white text-white flex items-center justify-center shadow-lg text-xs" title="Kho xuất phát (depot)">
+                  <div className="w-8 h-8 rounded-full bg-slate-900 border-2 border-white text-white flex items-center justify-center shadow-lg text-xs" title={tr('adminDispatch.depot')}>
                     <Buildings size={16} weight="fill" aria-hidden="true" />
                   </div>
                 </Marker>
@@ -1371,12 +1372,12 @@ export default function DispatchBoardPage() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-600">
-                        Tài xế:{' '}
+                        {tr('adminDispatch.driver')}{' '}
                         <strong>
-                          {drivers.find((d) => d.id === vehiclePopupInfo.vehicle.currentDriverId)?.fullName || 'Chưa rõ'}
+                          {drivers.find((d) => d.id === vehiclePopupInfo.vehicle.currentDriverId)?.fullName || tr('lib.rejection.source.UNKNOWN')}
                         </strong>
                       </p>
-                      <p className="text-xs text-slate-400">Loại xe: {vehiclePopupInfo.vehicle.vehicleType || 'N/A'}</p>
+                      <p className="text-xs text-slate-400">{tr('adminDispatch.vehicleType', { type: vehiclePopupInfo.vehicle.vehicleType || 'N/A' })}</p>
                     </div>
                   </Popup>
                 )}
@@ -1394,22 +1395,22 @@ export default function DispatchBoardPage() {
                     <div className="p-2 space-y-1.5 min-w-[200px]">
                       <div className="flex items-center justify-between gap-2 border-b pb-1">
                         <span className="font-bold text-slate-800">
-                          Điểm dừng #{popupInfo.sequenceOrder}
+                          {tr('adminDispatch.stopN', { n: popupInfo.sequenceOrder })}
                         </span>
                         <span
                           className={`px-1.5 py-0.2 rounded text-[11px] font-bold text-white ${
                             popupInfo.stopType === 'PICKUP' ? 'bg-emerald-600' : 'bg-orange-500'
                           }`}
                         >
-                          {popupInfo.stopType === 'PICKUP' ? 'Lấy hàng' : 'Giao hàng'}
+                          {popupInfo.stopType === 'PICKUP' ? tr('ui.eta.stop.PICKUP') : tr('ui.eta.stop.DELIVERY')}
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 leading-tight">
-                        {popupInfo.address || 'Không có địa chỉ'}
+                        {popupInfo.address || tr('adminDispatch.noAddressShort')}
                       </p>
                       {popupInfo.orderCode && (
                         <p className="text-xs text-slate-400">
-                          Mã đơn: <strong>{popupInfo.orderCode}</strong>
+                          {tr('adminDispatch.orderCode')} <strong>{popupInfo.orderCode}</strong>
                         </p>
                       )}
                     </div>
@@ -1418,7 +1419,7 @@ export default function DispatchBoardPage() {
               </Map>
             ) : (
               <div className="flex items-center justify-center h-full text-xs text-slate-400">
-                Thiếu NEXT_PUBLIC_MAPBOX_TOKEN để hiển thị bản đồ.
+                {tr('adminDispatch.missingToken')}
               </div>
             )}
           </div>
@@ -1429,10 +1430,10 @@ export default function DispatchBoardPage() {
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <Clock size={16} className="text-blue-500" />
-                  Thứ tự các điểm dừng tối ưu (Sequential Routing Stops)
+                  {tr('adminDispatch.stopOrder')}
                 </span>
                 <span className="text-[11px] text-slate-400">
-                  Ràng buộc: Lấy trước (PICKUP) ➔ Giao sau (DELIVERY)
+                  {tr('adminDispatch.constraint')}
                 </span>
               </div>
 
@@ -1471,11 +1472,11 @@ export default function DispatchBoardPage() {
                                 isPickup ? 'text-emerald-600' : 'text-orange-500'
                               }`}
                             >
-                              {isPickup ? 'Lấy hàng (PICKUP)' : 'Giao hàng (DELIVERY)'}
+                              {isPickup ? tr('adminDispatch.pickupStop') : tr('adminDispatch.deliveryStop')}
                             </span>
                           </div>
                           <p className="text-xs text-slate-700 line-clamp-2 leading-tight">
-                            {stop.address || 'Địa chỉ điểm dừng'}
+                            {stop.address || tr('adminDispatch.stopAddress')}
                           </p>
                           {stop.orderCode && (
                             <span className="text-[11px] text-slate-400 block mt-1">
@@ -1489,7 +1490,7 @@ export default function DispatchBoardPage() {
                 <div className="min-h-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 custom-scrollbar">
                   <ManifestEtaTimeline
                     manifestId={selectedManifest.id}
-                    title="ETA tuyến hiện tại"
+                    title={tr('adminDispatch.etaTitle')}
                     compact
                   />
                 </div>
@@ -1505,8 +1506,8 @@ export default function DispatchBoardPage() {
         <div className="px-3 py-2 rounded-xl bg-primary-blue text-white text-xs font-bold shadow-2xl flex items-center gap-1.5">
           <DotsSixVertical size={14} />
           {draggedItem.kind === 'unit'
-            ? `Kiện ${(draggedItem.order.shipmentUnits || []).find((u) => u.id === draggedItem.unitId)?.unitCode || ''}`
-            : `Đơn ${draggedItem.order.orderCode}`}
+            ? tr('adminDispatch.dragParcel', { code: (draggedItem.order.shipmentUnits || []).find((u) => u.id === draggedItem.unitId)?.unitCode || '' })
+            : tr('adminDispatch.dragOrder', { code: draggedItem.order.orderCode })}
         </div>
       ) : null}
     </DragOverlay>

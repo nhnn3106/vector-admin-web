@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { LocationInput } from '../ui/LocationInput';
 import { MapAddressPicker } from '../ui/MapAddressPicker';
+import { tr } from '@/i18n/runtime';
 
 interface LocationEditorModalProps {
   /** "Vị trí điểm giao" / "Vị trí điểm lấy". */
@@ -61,10 +62,10 @@ export function LocationEditorModal({
           {title}
         </h2>
         <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-body">
-          <span className="font-medium text-slate-heading">Địa chỉ đã ghi:</span> {referenceAddress || '—'}
+          <span className="font-medium text-slate-heading">{tr('assistant.location.recorded')}</span> {referenceAddress || '—'}
         </p>
         <p className="mt-1 text-xs text-slate-muted">
-          Vị trí chọn ở đây dùng để báo giá và điều phối; tài xế vẫn đọc địa chỉ đã ghi.
+          {tr('assistant.location.note')}
         </p>
 
         <div className="mt-4 rounded-lg border border-border-strong/60 bg-white px-4 py-3">
@@ -73,7 +74,7 @@ export function LocationEditorModal({
             dotBgClass="bg-orange-100"
             dotColorClass="bg-orange-500"
             hoverTextClass="group-hover:text-orange-500"
-            placeholder="Tìm địa chỉ hoặc tên địa điểm"
+            placeholder={tr('assistant.location.search')}
             initialValue={referenceAddress}
             externalValue={forcedQuery}
             proximity={proximity ?? null}
@@ -96,7 +97,7 @@ export function LocationEditorModal({
         </div>
         {picked && (
           <p className="mt-2 text-xs text-slate-body">
-            Đã chọn: <span className="font-medium text-slate-heading">{picked.place_name || 'Vị trí trên bản đồ'}</span>{' '}
+            {tr('assistant.location.picked')} <span className="font-medium text-slate-heading">{picked.place_name || tr('assistant.location.mapPoint')}</span>{' '}
             <span className="tabular-nums text-slate-muted">
               ({picked.center[1].toFixed(5)}, {picked.center[0].toFixed(5)})
             </span>
@@ -109,7 +110,7 @@ export function LocationEditorModal({
             onClick={onClose}
             className="rounded-xl border border-border-strong px-4 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50"
           >
-            Huỷ
+            {tr('common.actions.cancel')}
           </button>
           <button
             type="button"
@@ -119,7 +120,7 @@ export function LocationEditorModal({
             }
             className="rounded-xl bg-primary-blue px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300"
           >
-            Dùng vị trí này
+            {tr('assistant.location.use')}
           </button>
         </div>
       </section>

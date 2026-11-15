@@ -15,6 +15,7 @@ import {
   StatementParty,
   statementFileName,
 } from '../../lib/business-statement';
+import { tr } from '@/i18n/runtime';
 
 export interface AssistantReportRef {
   kind: 'STATEMENT';
@@ -51,7 +52,7 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
     authFetch(`/api/v1/orders/statements/me?${params.toString()}`)
       .then(async (response) => {
         const payload = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(payload?.message || 'Không lập được bảng kê đối soát.');
+        if (!response.ok) throw new Error(payload?.message || tr('assistant.report.failed'));
         if (current) setStatement(payload?.data ?? null);
       })
       .catch((failure: Error) => {
@@ -68,7 +69,7 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
     try {
       downloadStatementFile(await buildStatementXlsx(statement, party), statementFileName(statement, 'xlsx'));
     } catch {
-      setError('Không tạo được file Excel, hãy thử xuất CSV.');
+      setError(tr('assistant.report.excelFailed'));
     } finally {
       setExporting(false);
     }
@@ -89,11 +90,11 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
       <div className="flex items-center gap-2 border-b border-slate-100 px-3.5 py-2.5 dark:border-slate-800">
         <ReceiptText size={16} className="text-indigo-600" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">
-          Bảng kê đối soát {formatIsoDay(report.fromDate)} – {formatIsoDay(report.toDate)}
+          {tr('assistant.report.title', { from: formatIsoDay(report.fromDate), to: formatIsoDay(report.toDate) })}
         </p>
         {statement && !statement.periodClosed && (
           <span className="whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400">
-            Kỳ chưa kết thúc
+            {tr('assistant.report.open')}
           </span>
         )}
       </div>
@@ -103,33 +104,33 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
           <p className="rounded-xl bg-white px-3 py-2 text-xs text-red-700 dark:bg-slate-900 dark:text-red-300 border border-slate-200 dark:border-slate-700">{error}</p>
         ) : !statement || !totals ? (
           <p className="flex items-center gap-2 text-xs text-slate-500">
-            <Loader2 size={13} className="animate-spin" /> Đang lập bảng kê…
+            <Loader2 size={13} className="animate-spin" /> {tr('assistant.report.building')}
           </p>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-4">
-              <Stat label="Đơn đã chốt" value={String(totals.orders)} hint={`${totals.delivered} giao · ${totals.returned} hoàn · ${totals.canceled} huỷ`} />
-              <Stat label="Cước sau ưu đãi" value={formatMoney(totals.shippingFee)} hint={`Ưu đãi ${formatMoney(totals.tierDiscount + totals.voucherDiscount)}`} />
-              <Stat label="Đã trừ ví" value={formatMoney(totals.walletCharged)} hint={`Hoàn ${formatMoney(totals.prepaidRefunded)}`} />
+              <Stat label={tr('assistant.report.closedOrders')} value={String(totals.orders)} hint={tr('assistant.report.ordersHint', { delivered: totals.delivered, returned: totals.returned, canceled: totals.canceled })} />
+              <Stat label={tr('assistant.report.netFreight')} value={formatMoney(totals.shippingFee)} hint={tr('assistant.report.discountHint', { amount: formatMoney(totals.tierDiscount + totals.voucherDiscount) })} />
+              <Stat label={tr('assistant.report.walletCharged')} value={formatMoney(totals.walletCharged)} hint={tr('assistant.report.refundHint', { amount: formatMoney(totals.prepaidRefunded) })} />
               <Stat
-                label="COD về ví"
+                label={tr('assistant.report.codToWallet')}
                 value={formatMoney(totals.codCredited)}
-                hint={codPending > 0 ? `Chưa về ${formatMoney(codPending)}` : `Đã thu ${formatMoney(totals.codCollected)}`}
+                hint={codPending > 0 ? tr('assistant.report.codPending', { amount: formatMoney(codPending) }) : tr('assistant.report.codCollected', { amount: formatMoney(totals.codCollected) })}
               />
             </div>
             {wallet?.walletFound && (
               <p className="text-xs text-slate-500">
-                Số dư ví: đầu kỳ {formatMoney(wallet.opening.total)} → cuối kỳ {formatMoney(wallet.closing.total)}
+                {tr('assistant.report.balance', { opening: formatMoney(wallet.opening.total), closing: formatMoney(wallet.closing.total) })}
                 {statement.inProgress.orders > 0 &&
-                  ` · ${statement.inProgress.orders} đơn đang giao (giữ ${formatMoney(statement.inProgress.prepaidAmount)}) chưa tính vào kỳ`}
+                  tr('assistant.report.inProgress', { orders: statement.inProgress.orders, held: formatMoney(statement.inProgress.prepaidAmount) })}
               </p>
             )}
             {(totals.flaggedOrders > 0 || (wallet?.walletFound && !wallet.balanced)) && (
               <p className="flex items-start gap-1.5 rounded-xl bg-white px-3 py-2 text-xs text-amber-800 dark:bg-slate-900 dark:text-amber-200 border border-slate-200 dark:border-slate-700">
                 <AlertTriangle size={13} className="mt-0.5 flex-shrink-0" />
                 {totals.flaggedOrders > 0
-                  ? `${totals.flaggedOrders} đơn bất thường cần đối soát — xem cột "Bất thường" trong file.`
-                  : 'Số dư ví không khớp tổng phát sinh trong kỳ — xem phần đối chiếu trên trang bảng kê.'}
+                  ? tr('assistant.report.flagged', { count: totals.flaggedOrders })
+                  : tr('assistant.report.mismatch')}
               </p>
             )}
           </>
@@ -143,7 +144,7 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
           disabled={!statement || exporting}
           className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
         >
-          {exporting ? <Loader2 size={13} className="animate-spin" /> : <FileSpreadsheet size={13} />} Tải Excel
+          {exporting ? <Loader2 size={13} className="animate-spin" /> : <FileSpreadsheet size={13} />} {tr('assistant.report.downloadExcel')}
         </button>
         <button
           type="button"
@@ -158,7 +159,7 @@ export function AssistantReportCard({ report }: { report: AssistantReportRef }) 
           href={`/dashboard/statements?from=${report.fromDate}&to=${report.toDate}`}
           className="flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
         >
-          Mở trang bảng kê <ExternalLink size={12} />
+          {tr('assistant.report.openPage')} <ExternalLink size={12} />
         </Link>
       </div>
     </div>

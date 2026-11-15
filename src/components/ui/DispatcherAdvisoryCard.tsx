@@ -1,5 +1,6 @@
 import React from 'react';
 import type { DispatcherAdvisoryView } from '../../lib/dispatcher-advisory-demo';
+import { tr } from '@/i18n/runtime';
 
 /** Presentation only: the caller owns data loading and its provenance label. */
 export function DispatcherAdvisoryCard({
@@ -18,8 +19,8 @@ export function DispatcherAdvisoryCard({
         <span className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-bold text-amber-800">{mode}</span>
       </div>
       <p className="text-slate-body">
-        {mode === 'DEMO' ? 'Fixture minh họa, không phải kết quả từ Agent live. ' : ''}
-        Chỉ tham khảo; không tạo offer hoặc reservation.
+        {mode === 'DEMO' ? tr('ui.advisoryCard.demoNote') : ''}
+        {tr('ui.advisoryCard.readOnly')}
       </p>
       <dl className="space-y-2 text-slate-body">
         <div>

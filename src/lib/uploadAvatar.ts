@@ -1,5 +1,6 @@
 import { API_CONFIG } from '@/config/api';
 import { authFetch } from '@/lib/authFetch';
+import { tr } from '@/i18n/runtime';
 
 /**
  * Tải ảnh đại diện lên qua presigned URL của storage-service: xin URL ký sẵn
@@ -15,7 +16,7 @@ export async function uploadAvatar(file: File, userId: string): Promise<string> 
 
   const presignRes = await authFetch(`${API_CONFIG.apiBaseUrl}/v1/upload/account/avatar/presigned-url?${query.toString()}`);
   if (!presignRes.ok) {
-    throw new Error('Không thể tạo đường dẫn tải ảnh lên.');
+    throw new Error(tr('lib.upload.presignFailed'));
   }
   const { uploadUrl, fileUrl } = await presignRes.json();
 
@@ -25,7 +26,7 @@ export async function uploadAvatar(file: File, userId: string): Promise<string> 
     headers: { 'Content-Type': file.type || 'application/octet-stream' },
   });
   if (!uploadRes.ok) {
-    throw new Error('Tải ảnh lên thất bại.');
+    throw new Error(tr('lib.upload.uploadFailed'));
   }
 
   return fileUrl as string;

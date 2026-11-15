@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/runtime';
 // Fleet Management Types
 
 export type VehicleType = 'TRUCK' | 'VAN';
@@ -10,9 +11,9 @@ export type IncidentType = 'ACCIDENT' | 'BREAKDOWN' | 'NETWORK_ISSUE';
 /** Sự cố tài xế tự báo làm xe dừng chạy (cùng luồng huỷ chuyến + bàn giao hàng). */
 export const VEHICLE_STOPPING_INCIDENT_TYPES: IncidentType[] = ['ACCIDENT', 'BREAKDOWN'];
 export const INCIDENT_TYPE_LABELS: Record<IncidentType, string> = {
-  ACCIDENT: 'Tai nạn',
-  BREAKDOWN: 'Hỏng xe',
-  NETWORK_ISSUE: 'Mất tín hiệu',
+  ACCIDENT: tr('enums.incidentType.ACCIDENT'),
+  BREAKDOWN: tr('enums.incidentType.BREAKDOWN'),
+  NETWORK_ISSUE: tr('enums.incidentType.NETWORK_ISSUE'),
 };
 export type IncidentStatus = 'REPORTED' | 'PROCESSING' | 'RESOLVED';
 /** Null on the row = reported directly by the driver, no confirmation window applied. */

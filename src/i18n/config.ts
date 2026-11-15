@@ -1,4 +1,4 @@
-// Cấu hình ngôn ngữ dùng chung cho server (request.ts) và client (LocaleSwitcher).
+// Cấu hình ngôn ngữ dùng chung cho runtime.ts và LocaleSwitcher.
 // Không dùng tiền tố URL: ngôn ngữ lưu trong cookie, URL /admin, /dashboard giữ nguyên.
 export const locales = ['vi', 'en'] as const;
 export type Locale = (typeof locales)[number];

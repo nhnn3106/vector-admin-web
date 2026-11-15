@@ -16,6 +16,7 @@ import {
   type SavedAddress,
   type SavedAddressRequest,
 } from '@/store/api/savedAddressApi';
+import { tr } from '@/i18n/runtime';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
@@ -56,7 +57,7 @@ function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormP
 
   const handleGetCurrentLocation = () => {
     if (!navigator.geolocation) {
-      toast.error('Trình duyệt không hỗ trợ Geolocation');
+      toast.error(tr('account.addressBook.noGeolocation'));
       return;
     }
 
@@ -71,17 +72,17 @@ function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormP
           setDraft((p) => ({ ...p, address: feature.place_name, center: [lng, lat] }));
           setForceAddress(feature.place_name);
         } else {
-          toast.error('Không thể xác định địa chỉ từ toạ độ hiện tại.');
+          toast.error(tr('account.addressBook.reverseFailed'));
         }
       } catch (error) {
         console.error('Error reverse geocoding:', error);
-        toast.error('Có lỗi xảy ra khi lấy địa chỉ.');
+        toast.error(tr('account.addressBook.reverseError'));
       } finally {
         setIsLocating(false);
       }
     }, (error) => {
       setIsLocating(false);
-      toast.error('Không thể lấy vị trí hiện tại: ' + error.message);
+      toast.error(tr('account.addressBook.geoFailed', { error: error.message }));
     }, {
       enableHighAccuracy: true,
       timeout: 10000,
@@ -91,11 +92,11 @@ function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormP
 
   const handleSave = async () => {
     if (!draft.center) {
-      toast.error('Vui lòng chọn địa chỉ từ gợi ý trên bản đồ');
+      toast.error(tr('account.addressBook.pickSuggestion'));
       return;
     }
     if (!draft.recipientName.trim() || !draft.recipientPhone.trim()) {
-      toast.error('Vui lòng nhập tên và số điện thoại người liên hệ');
+      toast.error(tr('account.addressBook.contactRequired'));
       return;
     }
     await onSubmit({
@@ -111,7 +112,7 @@ function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormP
   return (
     <div className="rounded-xl border border-primary-blue/30 bg-blue-50/40 p-4 flex flex-col gap-3 animate-in fade-in slide-in-from-top-1 duration-200">
       <Input
-        placeholder="Đặt tên gợi nhớ (VD: Kho Quận 7, Khách hàng ABC...)"
+        placeholder={tr('account.addressBook.labelPlaceholder')}
         value={draft.label}
         onChange={(e) => setDraft((p) => ({ ...p, label: e.target.value }))}
       />
@@ -121,7 +122,7 @@ function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormP
           dotBgClass="bg-blue-100"
           dotColorClass="bg-blue-600"
           hoverTextClass="group-hover:text-primary-blue"
-          placeholder="Tìm và chọn địa chỉ"
+          placeholder={tr('account.addressBook.searchPlaceholder')}
           initialValue={initial?.address}
           externalValue={forceAddress}
           rightIcon={
@@ -130,7 +131,7 @@ function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormP
               disabled={isLocating}
               onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
               className={`p-1 transition-colors rounded ${isLocating ? 'text-slate-400 bg-white cursor-not-allowed' : 'hover:text-primary-blue hover:bg-slate-100 bg-white text-blue-500'}`}
-              title="Lấy vị trí hiện tại của thiết bị"
+              title={tr('account.addressBook.useCurrent')}
             >
               {isLocating ? <div className="w-4 h-4 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div> : <Locate size={16} />}
             </button>
@@ -151,23 +152,23 @@ function AddressForm({ initial, onCancel, onSubmit, isSubmitting }: AddressFormP
       <div className="grid grid-cols-2 gap-3">
         <Input
           leftAddon={<User size={16} />}
-          placeholder="Tên người liên hệ"
+          placeholder={tr('account.addressBook.contactName')}
           value={draft.recipientName}
           onChange={(e) => setDraft((p) => ({ ...p, recipientName: e.target.value }))}
         />
         <Input
           leftAddon={<Phone size={16} />}
-          placeholder="Số điện thoại"
+          placeholder={tr('account.addressBook.phone')}
           value={draft.recipientPhone}
           onChange={(e) => setDraft((p) => ({ ...p, recipientPhone: e.target.value }))}
         />
       </div>
       <div className="flex items-center gap-2">
         <Button type="button" onClick={handleSave} disabled={isSubmitting}>
-          {isSubmitting ? 'Đang lưu...' : 'Lưu địa chỉ'}
+          {isSubmitting ? tr('common.state.saving') : tr('account.addressBook.save')}
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
-          Huỷ
+          {tr('common.actions.cancel')}
         </Button>
       </div>
     </div>
@@ -189,20 +190,20 @@ export function SavedAddressBookCard() {
   const handleCreate = async (data: SavedAddressRequest) => {
     try {
       await createSavedAddress(data).unwrap();
-      toast.success('Đã lưu địa chỉ');
+      toast.success(tr('account.addressBook.saved'));
       setIsAdding(false);
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Không thể lưu địa chỉ');
+      toast.error(error?.data?.message || tr('account.addressBook.saveFailed'));
     }
   };
 
   const handleUpdate = async (id: string, data: SavedAddressRequest) => {
     try {
       await updateSavedAddress({ id, ...data }).unwrap();
-      toast.success('Đã cập nhật địa chỉ');
+      toast.success(tr('account.addressBook.updated'));
       setEditingId(null);
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Không thể cập nhật địa chỉ');
+      toast.error(error?.data?.message || tr('account.addressBook.updateFailed'));
     }
   };
 
@@ -210,9 +211,9 @@ export function SavedAddressBookCard() {
     setSettingDefaultId(id);
     try {
       await setDefaultSavedAddress(id).unwrap();
-      toast.success('Đã đặt làm địa chỉ mặc định');
+      toast.success(tr('account.addressBook.defaultSet'));
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Không thể đặt làm địa chỉ mặc định');
+      toast.error(error?.data?.message || tr('account.addressBook.defaultFailed'));
     } finally {
       setSettingDefaultId(null);
     }
@@ -222,9 +223,9 @@ export function SavedAddressBookCard() {
     setDeletingId(id);
     try {
       await deleteSavedAddress(id).unwrap();
-      toast.success('Đã xoá địa chỉ');
+      toast.success(tr('account.addressBook.deleted'));
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Không thể xoá địa chỉ');
+      toast.error(error?.data?.message || tr('account.addressBook.deleteFailed'));
     } finally {
       setDeletingId(null);
     }
@@ -234,14 +235,11 @@ export function SavedAddressBookCard() {
     <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center flex-shrink-0">
-            <MapPinned size={18} className="text-slate-body" />
-          </div>
           <div>
-            <p className="text-xs font-semibold text-slate-muted">Sổ địa chỉ</p>
-            <p className="text-sm text-slate-heading mt-0.5">Lưu địa chỉ hay dùng để chọn nhanh khi tạo đơn</p>
+            <p className="text-xs font-semibold text-slate-muted">{tr('account.addressBook.title')}</p>
+            <p className="text-sm text-slate-heading mt-0.5">{tr('account.addressBook.subtitle')}</p>
             <p className="text-xs text-slate-muted mt-0.5">
-              Địa chỉ được đánh dấu <span className="font-semibold text-amber-600">Mặc định</span> sẽ tự điền vào điểm lấy hàng khi tạo đơn.
+              {tr.rich('account.addressBook.defaultNote', { mark: (chunks) => <span className="font-semibold text-amber-600">{chunks}</span> })}
             </p>
           </div>
         </div>
@@ -254,7 +252,7 @@ export function SavedAddressBookCard() {
             }}
             className="flex-shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-primary-blue hover:bg-slate-100 px-3 py-2 rounded-lg transition-colors"
           >
-            <Plus size={14} /> Thêm địa chỉ
+            <Plus size={14} /> {tr('account.addressBook.add')}
           </button>
         )}
       </div>
@@ -267,9 +265,9 @@ export function SavedAddressBookCard() {
 
       <div className="mt-4 flex flex-col gap-2">
         {isLoading ? (
-          <p className="text-sm text-slate-muted py-4 text-center">Đang tải...</p>
+          <p className="text-sm text-slate-muted py-4 text-center">{tr('common.state.loading')}</p>
         ) : addresses.length === 0 && !isAdding ? (
-          <p className="text-sm text-slate-muted py-4 text-center">Chưa có địa chỉ nào được lưu.</p>
+          <p className="text-sm text-slate-muted py-4 text-center">{tr('account.addressBook.empty')}</p>
         ) : (
           addresses.map((addr) =>
             editingId === addr.id ? (
@@ -292,7 +290,7 @@ export function SavedAddressBookCard() {
                     {addr.label && <p className="text-sm font-bold text-slate-heading">{addr.label}</p>}
                     {addr.isDefault && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-white px-2 py-0.5 rounded-full border border-slate-200">
-                        <Star size={11} className="fill-amber-500 text-amber-500" /> Mặc định
+                        <Star size={11} className="fill-amber-500 text-amber-500" /> {tr('account.addressBook.default')}
                       </span>
                     )}
                   </div>
@@ -308,7 +306,7 @@ export function SavedAddressBookCard() {
                       onClick={() => handleSetDefault(addr.id)}
                       disabled={settingDefaultId === addr.id}
                       className="p-2 rounded-lg text-slate-muted hover:text-amber-500 hover:bg-slate-50 transition-colors border border-slate-200"
-                      title="Đặt làm mặc định"
+                      title={tr('account.addressBook.setDefault')}
                     >
                       <Star size={15} />
                     </button>
@@ -320,7 +318,7 @@ export function SavedAddressBookCard() {
                       setEditingId(addr.id);
                     }}
                     className="p-2 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-slate-100 transition-colors"
-                    title="Sửa"
+                    title={tr('common.actions.edit')}
                   >
                     <Pencil size={15} />
                   </button>
@@ -329,7 +327,7 @@ export function SavedAddressBookCard() {
                     onClick={() => handleDelete(addr.id)}
                     disabled={deletingId === addr.id}
                     className="p-2 rounded-lg text-slate-muted hover:text-red-500 hover:bg-slate-50 transition-colors border border-slate-200"
-                    title="Xoá"
+                    title={tr('common.actions.delete')}
                   >
                     <Trash2 size={15} />
                   </button>

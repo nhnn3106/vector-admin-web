@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { AnimatePresence, m } from 'framer-motion';
+import { floatingPanelMotion } from '@/lib/motion';
 import {
   History,
   Loader2,
@@ -30,6 +32,7 @@ import { AssistantMarkdown } from './AssistantMarkdown';
 import { AssistantActionCard } from './AssistantActionCard';
 import { AssistantReportCard, AssistantReportRef } from './AssistantReportCard';
 import { AttachmentPreviewModal } from './AttachmentPreviewModal';
+import { tr } from '@/i18n/runtime';
 
 export type AssistantScope = 'BUSINESS' | 'ADMIN';
 
@@ -63,16 +66,16 @@ const API_BASE = '/api/v1/chat/assistant';
 
 const SUGGESTIONS: Record<AssistantScope, string[]> = {
   BUSINESS: [
-    'Các đơn đang giao của tôi hiện ra sao?',
-    'Tạo đơn: 2 thùng 30x40x50cm 8kg giao chị Lan 0901234567, 12 Nguyễn Trãi Q1, người nhận trả phí',
-    'Tháng này tôi tốn bao nhiêu tiền ship, COD về ví đủ chưa?',
-    'Tổng hợp đơn 7 ngày qua theo ngày',
+    tr('assistant.widget.suggest.biz1'),
+    tr('assistant.widget.suggest.biz2'),
+    tr('assistant.widget.suggest.biz3'),
+    tr('assistant.widget.suggest.biz4'),
   ],
   ADMIN: [
-    'Có đơn nào đang bị trễ (DELAYED) không?',
-    'Liệt kê các lệnh rút tiền đang chờ duyệt',
-    'Đơn mới tạo gần nhất chưa có tài xế',
-    'Duyệt hồ sơ KYC tài xế ở trang nào?',
+    tr('assistant.widget.suggest.admin1'),
+    tr('assistant.widget.suggest.admin2'),
+    tr('assistant.widget.suggest.admin3'),
+    tr('assistant.widget.suggest.admin4'),
   ],
 };
 
@@ -208,7 +211,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
     for (const file of list) {
       const key = `${file.name}-${file.size}-${Date.now()}`;
       if (!TABLE_FILE_PATTERN.test(file.name) && !DOCUMENT_FILE_PATTERN.test(file.name)) {
-        setFileError('Chỉ nhận Excel (.xlsx), CSV, ảnh JPG/PNG/WEBP hoặc PDF.');
+        setFileError(tr('assistant.widget.fileTypes'));
         continue;
       }
       setAttachments((current) => [...current, { key, fileName: file.name, status: 'uploading' }]);
@@ -243,7 +246,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
 
   const send = async (text: string) => {
     const sentAttachments = readyAttachments;
-    const content = text.trim() || (sentAttachments.length ? 'Tôi gửi file này.' : '');
+    const content = text.trim() || (sentAttachments.length ? tr('assistant.widget.sentFile') : '');
     if (!content || isSending || isUploading) return;
     setDraft('');
     setAttachments([]);
@@ -268,7 +271,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
         }),
       });
       if (!response.ok) {
-        throw new Error(await readError(response, 'Trợ lý AI đang bận, vui lòng thử lại.'));
+        throw new Error(await readError(response, tr('assistant.widget.busy')));
       }
       const payload = await response.json();
       const data = payload?.data as {
@@ -304,15 +307,18 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
     }
   };
 
-  const scopeLabel = scope === 'ADMIN' ? 'Hỗ trợ quản trị & điều phối' : 'Hỗ trợ doanh nghiệp';
+  const scopeLabel = scope === 'ADMIN' ? tr('assistant.widget.scopeAdmin') : tr('assistant.widget.scopeBusiness');
 
   return (
     <>
+      <AnimatePresence>
       {isOpen && (
-        <section
+        // Motion giữ opacity/transform (mở, đóng); CSS chỉ transition width/height (phóng to).
+        <m.section
+          {...floatingPanelMotion}
           role="dialog"
-          aria-label="Trợ lý AI Vector"
-          className={`fixed bottom-24 right-4 sm:right-6 z-[60] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl transition-[width,height] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
+          aria-label={tr('assistant.widget.panelAria')}
+          className={`fixed bottom-24 right-4 sm:right-6 z-[60] flex origin-bottom-right flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl transition-[width,height] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
             isExpanded
               ? 'h-[min(760px,calc(100dvh-8rem))] w-[min(720px,calc(100vw-2rem))]'
               : 'h-[min(620px,calc(100dvh-8rem))] w-[min(400px,calc(100vw-2rem))]'
@@ -324,7 +330,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
               <button
                 type="button"
                 onClick={() => setView('chat')}
-                aria-label="Quay lại cuộc trò chuyện"
+                aria-label={tr('assistant.widget.back')}
                 className="rounded-lg p-1.5 hover:bg-white/15"
               >
                 <ChevronLeft size={18} />
@@ -336,7 +342,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
             )}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-tight">
-                {view === 'history' ? 'Lịch sử trò chuyện' : 'Trợ lý Vector'}
+                {view === 'history' ? tr('assistant.widget.history') : tr('assistant.widget.name')}
               </p>
               <p className="truncate text-xs text-white/75">{scopeLabel}</p>
             </div>
@@ -344,8 +350,8 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
               <button
                 type="button"
                 onClick={() => void loadHistory()}
-                aria-label="Lịch sử trò chuyện"
-                title="Lịch sử trò chuyện"
+                aria-label={tr('assistant.widget.history')}
+                title={tr('assistant.widget.history')}
                 className="rounded-lg p-1.5 hover:bg-white/15"
               >
                 <History size={18} />
@@ -354,8 +360,8 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
             <button
               type="button"
               onClick={() => setIsExpanded((value) => !value)}
-              aria-label={isExpanded ? 'Thu nhỏ khung trợ lý' : 'Mở rộng khung trợ lý'}
-              title={isExpanded ? 'Thu nhỏ' : 'Mở rộng'}
+              aria-label={isExpanded ? tr('assistant.widget.collapseAria') : tr('assistant.widget.expandAria')}
+              title={isExpanded ? tr('assistant.widget.collapse') : tr('assistant.widget.expand')}
               className="hidden rounded-lg p-1.5 hover:bg-white/15 sm:block"
             >
               {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
@@ -363,8 +369,8 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
             <button
               type="button"
               onClick={startNewConversation}
-              aria-label="Cuộc trò chuyện mới"
-              title="Cuộc trò chuyện mới"
+              aria-label={tr('assistant.widget.newChat')}
+              title={tr('assistant.widget.newChat')}
               className="rounded-lg p-1.5 hover:bg-white/15"
             >
               <Plus size={18} />
@@ -372,8 +378,8 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              aria-label="Đóng trợ lý"
-              title="Đóng"
+              aria-label={tr('assistant.widget.closeAria')}
+              title={tr('assistant.widget.close')}
               className="rounded-lg p-1.5 hover:bg-white/15"
             >
               <X size={18} />
@@ -388,7 +394,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                 </div>
               ) : conversations.length === 0 ? (
                 <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                  Chưa có cuộc trò chuyện nào.
+                  {tr('assistant.widget.noHistory')}
                 </p>
               ) : (
                 <ul className="space-y-1">
@@ -411,8 +417,8 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                       <button
                         type="button"
                         onClick={() => void deleteConversation(item.id)}
-                        aria-label={`Xoá cuộc trò chuyện ${item.title}`}
-                        title="Xoá"
+                        aria-label={tr('assistant.widget.deleteChat', { title: item.title })}
+                        title={tr('assistant.widget.delete')}
                         className="mr-2 rounded-lg p-1.5 text-slate-400 opacity-0 hover:bg-slate-50 hover:text-red-500 focus:opacity-100 group-hover:opacity-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       >
                         <Trash2 size={15} />
@@ -433,9 +439,9 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                 ) : messages.length === 0 ? (
                   <div className="flex min-h-full flex-col justify-end gap-4">
                     <div>
-                      <p className="text-base font-semibold">Xin chào</p>
+                      <p className="text-base font-semibold">{tr('assistant.widget.hello')}</p>
                       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        Tôi có thể tra cứu dữ liệu thật trên hệ thống và hướng dẫn bạn thao tác. Thử hỏi:
+                        {tr('assistant.widget.intro')}
                       </p>
                     </div>
                     <div className="flex flex-col gap-2">
@@ -459,7 +465,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                     >
                       <div className={message.actionIds?.length || message.reports?.length ? 'w-full' : 'max-w-[85%]'}>
                         {message.role === 'assistant' && !!message.toolsUsed?.length && (
-                          <p className="mb-1 text-xs text-slate-400">Đã tra cứu: {message.toolsUsed.join(', ')}</p>
+                          <p className="mb-1 text-xs text-slate-400">{tr('assistant.widget.toolsUsed')} {message.toolsUsed.join(', ')}</p>
                         )}
                         <div
                           className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
@@ -482,7 +488,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                                   <button
                                     key={file.id}
                                     type="button"
-                                    title="Xem file gốc"
+                                    title={tr('assistant.card.viewOriginal')}
                                     onClick={() => setPreviewFile(file)}
                                     className="inline-flex items-center gap-1 rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] hover:bg-white/30"
                                   >
@@ -507,7 +513,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                             onClick={() => download(file)}
                             className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300"
                           >
-                            <Download size={14} /> Tải {file.fileName}
+                            <Download size={14} /> {tr('assistant.widget.download', { file: file.fileName })}
                           </button>
                         ))}
                         {message.reports?.map((report) => (
@@ -524,7 +530,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                   <div className="flex justify-start">
                     <div
                       className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900"
-                      aria-label="Trợ lý đang trả lời"
+                      aria-label={tr('assistant.widget.typing')}
                     >
                       {[0, 150, 300].map((delay) => (
                         <span
@@ -569,14 +575,14 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                         <span className="truncate">{item.fileName}</span>
                         {item.status === 'ready' && item.file && item.file.kind !== 'DOCUMENT' && (
                           <span className="text-slate-400">
-                            · {item.file.sheets.reduce((sum, sheet) => sum + sheet.rowCount, 0)} dòng
+                            · {tr('assistant.widget.rows', { count: item.file.sheets.reduce((sum, sheet) => sum + sheet.rowCount, 0) })}
                           </span>
                         )}
                         {item.status === 'error' && <span>· {item.error}</span>}
                         <button
                           type="button"
                           onClick={() => setAttachments((current) => current.filter((other) => other.key !== item.key))}
-                          aria-label={`Bỏ file ${item.fileName}`}
+                          aria-label={tr('assistant.widget.removeFile', { file: item.fileName })}
                           className="ml-0.5 rounded p-0.5 hover:bg-black/10"
                         >
                           <X size={11} />
@@ -599,8 +605,8 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={attachments.length >= 3 || isSending}
-                    aria-label="Đính kèm file"
-                    title="Đính kèm Excel/CSV (tối đa 2 MB) hoặc ảnh/PDF phiếu gửi hàng (tối đa 5 MB)"
+                    aria-label={tr('assistant.widget.attach')}
+                    title={tr('assistant.widget.attachHint')}
                     className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 disabled:opacity-40 dark:hover:bg-slate-700"
                   >
                     <Paperclip size={16} />
@@ -612,26 +618,27 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                     onKeyDown={handleKeyDown}
                     rows={1}
                     maxLength={2000}
-                    placeholder="Hỏi trợ lý..."
+                    placeholder={tr('assistant.widget.placeholder')}
                     className="max-h-32 min-h-[24px] flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-slate-400 [field-sizing:content]"
                   />
                   <button
                     type="submit"
                     disabled={(!draft.trim() && !readyAttachments.length) || isSending || isUploading}
-                    aria-label="Gửi"
+                    aria-label={tr('assistant.widget.send')}
                     className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
                   >
                     {isSending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                   </button>
                 </div>
                 <p className="mt-1.5 text-center text-xs text-slate-400">
-                  AI có thể nhầm lẫn — hãy kiểm tra lại số liệu quan trọng.
+                  {tr('assistant.widget.disclaimer')}
                 </p>
               </form>
             </>
           )}
-        </section>
+        </m.section>
       )}
+      </AnimatePresence>
 
       {previewFile && (
         <AttachmentPreviewModal
@@ -644,9 +651,9 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
-        aria-label={isOpen ? 'Đóng trợ lý AI' : 'Mở trợ lý AI'}
+        aria-label={isOpen ? tr('assistant.widget.closeAi') : tr('assistant.widget.openAi')}
         aria-expanded={isOpen}
-        title="Trợ lý AI"
+        title={tr('assistant.widget.aiTitle')}
         className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[60] flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-slate-900/20 transition-[background-color,transform] hover:bg-blue-700 active:scale-95"
       >
         {isOpen ? <X size={24} /> : <Sparkles size={24} />}

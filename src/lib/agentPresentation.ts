@@ -1,4 +1,5 @@
 import type { AgentCaseView, AgentVrpProposal } from '@/types/agent';
+import { tr } from '@/i18n/runtime';
 
 /** Display labels come from existing board data, never from Agent-authored identities. */
 export interface AgentDisplayContext {
@@ -22,7 +23,7 @@ export function agentCaseLabel(item: AgentCaseView, context: AgentDisplayContext
   const parentId = item.decision?.snapshot.vrpSimulation?.proposals[0]?.parentOrderId;
   const orderCode = context.orders?.find((order) => order.id === parentId)?.orderCode
     ?? source?.stops?.find((stop) => stop.orderCode)?.orderCode;
-  return orderCode ? `Đơn ${orderCode}` : source ? `Chuyến ${source.manifestCode}` : 'Chuyến cần tìm tài xế';
+  return orderCode ? tr('lib.agent.orderTitle', { code: orderCode }) : source ? tr('lib.agent.tripTitle', { code: source.manifestCode }) : tr('lib.agent.tripNeedsDriver');
 }
 
 export function agentProposalLabels(proposal: AgentVrpProposal, context: AgentDisplayContext = {}) {
@@ -30,12 +31,12 @@ export function agentProposalLabels(proposal: AgentVrpProposal, context: AgentDi
   const stops = context.manifests?.flatMap((manifest) => manifest.stops ?? [])
     .filter((stop) => stop.orderId === proposal.parentOrderId) ?? [];
   return {
-    driver: context.drivers?.find((item) => item.id === proposal.driverId)?.fullName?.trim() || 'Chưa tải được tên tài xế',
-    vehicle: context.vehicles?.find((item) => item.id === proposal.vehicleId)?.plateNumber || 'Chưa tải được biển số',
-    pickup: order?.contact?.senderAddress || stops.find((stop) => stop.stopType === 'PICKUP')?.address || 'Điểm lấy hàng',
-    delivery: order?.contact?.receiverAddress || stops.find((stop) => stop.stopType === 'DELIVERY')?.address || 'Điểm giao hàng',
+    driver: context.drivers?.find((item) => item.id === proposal.driverId)?.fullName?.trim() || tr('lib.agent.driverNameMissing'),
+    vehicle: context.vehicles?.find((item) => item.id === proposal.vehicleId)?.plateNumber || tr('lib.agent.plateMissing'),
+    pickup: order?.contact?.senderAddress || stops.find((stop) => stop.stopType === 'PICKUP')?.address || tr('lib.agent.pickup'),
+    delivery: order?.contact?.receiverAddress || stops.find((stop) => stop.stopType === 'DELIVERY')?.address || tr('lib.agent.delivery'),
     unitLabel: (unitId: string) => order?.shipmentUnits?.find((unit) => unit.id === unitId)?.unitCode
-      || `Kiện ${proposal.shipmentUnitIds.indexOf(unitId) + 1}`,
+      || tr('lib.agent.parcelN', { n: proposal.shipmentUnitIds.indexOf(unitId) + 1 }),
   };
 }
 
@@ -43,71 +44,71 @@ export function agentDisplayTime(value: string): string {
   const date = new Date(value);
   return Number.isFinite(date.getTime())
     ? new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }).format(date)
-    : 'Chưa rõ thời gian';
+    : tr('lib.agent.timeUnknown');
 }
 
 /** Unknown server codes must never fall through as raw operator-facing text. */
 const CHECK_LABELS: Record<string, string> = {
-  SOURCE_EXHAUSTED: 'Chuyến trước đã hết lượt mời tài xế',
-  ORDER_ELIGIBLE: 'Đơn hàng đủ điều kiện điều phối',
-  UNIT_COVERAGE: 'Lộ trình bao gồm đủ các kiện cần giao',
-  RESERVATION_CLEAR: 'Không trùng với chuyến hoặc lời mời đang chờ',
-  FLEET_ELIGIBLE: 'Tài xế và xe đủ điều kiện hoạt động',
-  PAIRING_VALID: 'Xe thuộc đúng tài xế',
-  LOCATION_FRESH: 'Vị trí tài xế còn mới tại lúc phân tích',
-  CAPACITY_FIT: 'Không vượt tải trọng xe',
-  PARCEL_DIMENSIONS: 'Có đủ kích thước các kiện hàng',
-  PACKING_FIT: 'Các kiện hàng xếp vừa khoang xe',
-  PICKUP_DELIVERY_PRECEDENCE: 'Lấy hàng trước khi giao',
-  TIME_WINDOWS: 'Đáp ứng khung giờ lấy và giao hàng',
-  LOWER_ESTIMATED_TIME: 'Thời gian dự kiến ngắn hơn',
-  SHORTER_DISTANCE: 'Quãng đường ngắn hơn',
-  VERIFIED_CONSTRAINTS: 'Đáp ứng các điều kiện điều phối đã kiểm tra',
-  NO_PREFERENCE: 'Chưa có phương án nổi trội',
-  VRP_PROPOSALS_AVAILABLE: 'Đã tìm được tuyến và tài xế thay thế',
-  SIMULATION_MISSING: 'Chưa có kết quả tính tuyến thay thế',
-  ELIGIBLE_ALTERNATIVE_AFTER_RETRY_EXHAUSTED: 'Tìm tài xế thay thế sau khi chuyến trước hết lượt mời',
-  NO_ELIGIBLE_ALTERNATIVE: 'Chưa có tài xế và xe thay thế đủ điều kiện',
-  NO_FEASIBLE_PLAN: 'Chưa tìm được tuyến đáp ứng đủ điều kiện',
-  SERVICE_TYPE_OUT_OF_SCOPE: 'Loại dịch vụ này chưa được hỗ trợ đề xuất tuyến',
-  ORDER_INELIGIBLE: 'Đơn hàng không còn đủ điều kiện điều phối',
-  UNIT_INELIGIBLE: 'Có kiện hàng không còn đủ điều kiện điều phối',
-  PARCEL_DIMENSIONS_MISSING: 'Chưa đủ thông tin kích thước kiện hàng',
-  FLEET_INELIGIBLE: 'Tài xế hoặc xe chưa đủ điều kiện hoạt động',
-  LOCATION_NOT_FRESH: 'Vị trí tài xế đã cũ hoặc chưa có',
-  RESOURCE_RESERVED: 'Tài xế, xe hoặc đơn đang được giữ cho chuyến khác',
-  CAPACITY_EXCEEDED: 'Kiện hàng vượt tải trọng xe',
-  PACKING_INVALID: 'Chưa xác nhận được các kiện hàng xếp vừa xe',
-  SOURCE_NOT_EXHAUSTED: 'Chuyến trước chưa hết lượt mời tài xế',
-  SOURCE_UNITS_INCOMPLETE: 'Chưa đủ thông tin kiện hàng từ chuyến trước',
-  ORDER_CONTEXT_INCOMPLETE: 'Chưa đủ thông tin điều phối của đơn hàng',
-  ROUTING_UNVERIFIED: 'Chưa xác minh được kết quả tính tuyến',
-  UNIT_COVERAGE_INVALID: 'Lộ trình chưa bao gồm đúng các kiện cần giao',
-  ROUTE_LOCATION_MISMATCH: 'Điểm dừng chưa khớp với địa chỉ đơn hàng',
-  PRECEDENCE_INVALID: 'Thứ tự lấy và giao hàng chưa hợp lệ',
-  TIME_WINDOWS_UNVERIFIED: 'Chưa xác minh được khung giờ lấy và giao',
-  TIME_WINDOWS_INVALID: 'Lộ trình không đáp ứng khung giờ lấy và giao',
-  ORDER_SCOPE_MISMATCH: 'Chưa đối chiếu được đúng đơn hàng',
-  FLEET_SCOPE_MISMATCH: 'Chưa đối chiếu được đúng tài xế và xe',
-  SNAPSHOT_CHANGED: 'Thông tin đã thay đổi trong lúc phân tích',
-  SNAPSHOT_STALE: 'Thông tin phân tích đã quá cũ',
-  DEPENDENCY_UNAVAILABLE: 'Dịch vụ cung cấp dữ liệu đang gián đoạn',
-  MODEL_TIMEOUT: 'Chưa nhận được nhận định bổ sung trong thời gian chờ',
+  SOURCE_EXHAUSTED: tr('lib.agent.check.SOURCE_EXHAUSTED'),
+  ORDER_ELIGIBLE: tr('lib.agent.check.ORDER_ELIGIBLE'),
+  UNIT_COVERAGE: tr('lib.agent.check.UNIT_COVERAGE'),
+  RESERVATION_CLEAR: tr('lib.agent.check.RESERVATION_CLEAR'),
+  FLEET_ELIGIBLE: tr('lib.agent.check.FLEET_ELIGIBLE'),
+  PAIRING_VALID: tr('lib.agent.check.PAIRING_VALID'),
+  LOCATION_FRESH: tr('lib.agent.check.LOCATION_FRESH'),
+  CAPACITY_FIT: tr('lib.agent.check.CAPACITY_FIT'),
+  PARCEL_DIMENSIONS: tr('lib.agent.check.PARCEL_DIMENSIONS'),
+  PACKING_FIT: tr('lib.agent.check.PACKING_FIT'),
+  PICKUP_DELIVERY_PRECEDENCE: tr('lib.agent.check.PICKUP_DELIVERY_PRECEDENCE'),
+  TIME_WINDOWS: tr('lib.agent.check.TIME_WINDOWS'),
+  LOWER_ESTIMATED_TIME: tr('lib.agent.check.LOWER_ESTIMATED_TIME'),
+  SHORTER_DISTANCE: tr('lib.agent.check.SHORTER_DISTANCE'),
+  VERIFIED_CONSTRAINTS: tr('lib.agent.check.VERIFIED_CONSTRAINTS'),
+  NO_PREFERENCE: tr('lib.agent.check.NO_PREFERENCE'),
+  VRP_PROPOSALS_AVAILABLE: tr('lib.agent.check.VRP_PROPOSALS_AVAILABLE'),
+  SIMULATION_MISSING: tr('lib.agent.check.SIMULATION_MISSING'),
+  ELIGIBLE_ALTERNATIVE_AFTER_RETRY_EXHAUSTED: tr('lib.agent.check.ELIGIBLE_ALTERNATIVE_AFTER_RETRY_EXHAUSTED'),
+  NO_ELIGIBLE_ALTERNATIVE: tr('lib.agent.check.NO_ELIGIBLE_ALTERNATIVE'),
+  NO_FEASIBLE_PLAN: tr('lib.agent.check.NO_FEASIBLE_PLAN'),
+  SERVICE_TYPE_OUT_OF_SCOPE: tr('lib.agent.check.SERVICE_TYPE_OUT_OF_SCOPE'),
+  ORDER_INELIGIBLE: tr('lib.agent.check.ORDER_INELIGIBLE'),
+  UNIT_INELIGIBLE: tr('lib.agent.check.UNIT_INELIGIBLE'),
+  PARCEL_DIMENSIONS_MISSING: tr('lib.agent.check.PARCEL_DIMENSIONS_MISSING'),
+  FLEET_INELIGIBLE: tr('lib.agent.check.FLEET_INELIGIBLE'),
+  LOCATION_NOT_FRESH: tr('lib.agent.check.LOCATION_NOT_FRESH'),
+  RESOURCE_RESERVED: tr('lib.agent.check.RESOURCE_RESERVED'),
+  CAPACITY_EXCEEDED: tr('lib.agent.check.CAPACITY_EXCEEDED'),
+  PACKING_INVALID: tr('lib.agent.check.PACKING_INVALID'),
+  SOURCE_NOT_EXHAUSTED: tr('lib.agent.check.SOURCE_NOT_EXHAUSTED'),
+  SOURCE_UNITS_INCOMPLETE: tr('lib.agent.check.SOURCE_UNITS_INCOMPLETE'),
+  ORDER_CONTEXT_INCOMPLETE: tr('lib.agent.check.ORDER_CONTEXT_INCOMPLETE'),
+  ROUTING_UNVERIFIED: tr('lib.agent.check.ROUTING_UNVERIFIED'),
+  UNIT_COVERAGE_INVALID: tr('lib.agent.check.UNIT_COVERAGE_INVALID'),
+  ROUTE_LOCATION_MISMATCH: tr('lib.agent.check.ROUTE_LOCATION_MISMATCH'),
+  PRECEDENCE_INVALID: tr('lib.agent.check.PRECEDENCE_INVALID'),
+  TIME_WINDOWS_UNVERIFIED: tr('lib.agent.check.TIME_WINDOWS_UNVERIFIED'),
+  TIME_WINDOWS_INVALID: tr('lib.agent.check.TIME_WINDOWS_INVALID'),
+  ORDER_SCOPE_MISMATCH: tr('lib.agent.check.ORDER_SCOPE_MISMATCH'),
+  FLEET_SCOPE_MISMATCH: tr('lib.agent.check.FLEET_SCOPE_MISMATCH'),
+  SNAPSHOT_CHANGED: tr('lib.agent.check.SNAPSHOT_CHANGED'),
+  SNAPSHOT_STALE: tr('lib.agent.check.SNAPSHOT_STALE'),
+  DEPENDENCY_UNAVAILABLE: tr('lib.agent.check.DEPENDENCY_UNAVAILABLE'),
+  MODEL_TIMEOUT: tr('lib.agent.check.MODEL_TIMEOUT'),
 };
 
 export function agentCheckLabels(codes: string[]): string[] {
-  return [...new Set(codes.map((code) => CHECK_LABELS[code] ?? 'Một bước kiểm tra chưa có mô tả. Vui lòng kiểm tra lại trước khi xử lý.'))];
+  return [...new Set(codes.map((code) => CHECK_LABELS[code] ?? tr('lib.agent.checkUnknown')))];
 }
 
 export function agentOfferStatus(status?: string | null): string {
   switch (status) {
-    case 'OFFERED': return 'Đang chờ tài xế nhận chuyến.';
+    case 'OFFERED': return tr('lib.agent.offer.OFFERED');
     case 'ASSIGNED':
-    case 'IN_PROGRESS': return 'Tài xế đã nhận chuyến.';
-    case 'COMPLETED': return 'Chuyến đã hoàn tất.';
+    case 'IN_PROGRESS': return tr('lib.agent.offer.IN_PROGRESS');
+    case 'COMPLETED': return tr('lib.agent.offer.COMPLETED');
     case 'REJECTED':
-    case 'EXPIRED': return 'Lời mời không còn hiệu lực.';
-    case 'CANCELED': return 'Chuyến đã hủy.';
-    default: return 'Chưa cập nhật được trạng thái nhận chuyến.';
+    case 'EXPIRED': return tr('lib.agent.offer.EXPIRED');
+    case 'CANCELED': return tr('lib.agent.offer.CANCELED');
+    default: return tr('lib.agent.offer.unknown');
   }
 }

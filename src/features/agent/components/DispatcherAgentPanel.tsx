@@ -11,6 +11,7 @@ import {
   AGENT_UI_MOCK_SCENARIOS,
   selectAgentUiMockScenario,
 } from "@/lib/agentUiMock";
+import { tr } from '@/i18n/runtime';
 
 /** Approval actions are available only on real persisted references, never UI MOCK. */
 export const DispatcherAgentResults = ({
@@ -37,7 +38,7 @@ export const DispatcherAgentResults = ({
         aria-busy="true"
         className="rounded-xl border border-border-strong bg-surface-paper p-4"
       >
-        <p className="text-xs text-slate-body">Đang tìm phương án thay thế…</p>
+        <p className="text-xs text-slate-body">{tr('agent.panel.searching')}</p>
         <div className="mt-3 h-12 animate-pulse rounded-lg bg-border-strong motion-reduce:animate-none" />
       </section>
     );
@@ -50,10 +51,10 @@ export const DispatcherAgentResults = ({
       >
         <p>
           {code === "AGENT_DISABLED"
-            ? "Tính năng đề xuất chưa được bật."
+            ? tr('agent.panel.disabled')
             : code === "AGENT_FORBIDDEN"
-              ? "Bạn không có quyền xem đề xuất điều phối."
-              : "Chưa tải được đề xuất. Vui lòng thử lại sau."}
+              ? tr('agent.panel.forbidden')
+              : tr('agent.panel.loadFailed')}
         </p>
       </section>
     );
@@ -63,7 +64,7 @@ export const DispatcherAgentResults = ({
         aria-label="Dispatcher Agent empty"
         className="rounded-xl border border-border-strong bg-surface-paper p-4 text-xs text-slate-body"
       >
-        <p>Chưa có chuyến cần tìm tài xế thay thế.</p>
+        <p>{tr('agent.panel.empty')}</p>
       </section>
     );
   if (onReview) {
@@ -72,9 +73,9 @@ export const DispatcherAgentResults = ({
     return (
       <section aria-label="Dispatcher Agent results" data-agent-case-results className="space-y-3 rounded-xl border border-border-strong bg-surface-paper p-4">
         <p className="text-sm font-semibold text-slate-heading">{agentCaseLabel(latest, context)}</p>
-        <p className="text-xs text-slate-body">{latest.decision ? proposals ? `Đã phân tích ${proposals} phương án thay thế.` : 'Chưa tìm được phương án phù hợp.' : 'Đang kiểm tra tài xế và tuyến đường.'}</p>
-        <button onClick={() => onReview(latest.caseId)} className="rounded-lg bg-primary-blue px-3 py-2 text-xs font-semibold text-white transition-colors hover:opacity-90">Xem đề xuất</button>
-        {cases.length > 1 && <p className="text-xs text-slate-muted">{cases.length} kết quả gần đây</p>}
+        <p className="text-xs text-slate-body">{latest.decision ? proposals ? tr('agent.panel.analyzed', { count: proposals }) : tr('agent.panel.noneFound') : tr('agent.panel.checking')}</p>
+        <button onClick={() => onReview(latest.caseId)} className="rounded-lg bg-primary-blue px-3 py-2 text-xs font-semibold text-white transition-colors hover:opacity-90">{tr('agent.panel.view')}</button>
+        {cases.length > 1 && <p className="text-xs text-slate-muted">{tr('agent.panel.recent', { count: cases.length })}</p>}
       </section>
     );
   }
@@ -88,8 +89,8 @@ export const DispatcherAgentResults = ({
         const advisory = agentAdvisoryView(item);
         return advisory ? (
           <div key={item.caseId}>
-            <p className="mb-4 text-sm text-slate-body">Chuyến đã hết lượt mời nhận. Bạn có thể xem tài xế thay thế dưới đây.</p>
-            {!item.decision?.snapshot.vrpSimulation && <p className="text-sm text-slate-muted">Chưa đủ thông tin để đề xuất tuyến thay thế.</p>}
+            <p className="mb-4 text-sm text-slate-body">{tr('agent.panel.exhausted')}</p>
+            {!item.decision?.snapshot.vrpSimulation && <p className="text-sm text-slate-muted">{tr('agent.panel.insufficient')}</p>}
             {item.decision?.snapshot.vrpSimulation && (
               <AgentVrpProposals
                 simulation={item.decision.snapshot.vrpSimulation}
@@ -106,13 +107,13 @@ export const DispatcherAgentResults = ({
               />
             )}
             <details className="mt-4 border-t border-border-strong pt-3 text-xs text-slate-muted">
-              <summary className="cursor-pointer">Vì sao có đề xuất này?</summary>
+              <summary className="cursor-pointer">{tr('agent.panel.why')}</summary>
               <div className="mt-2 space-y-1">
-                <p>Chuyến trước đã hết lượt mời nhận nên hệ thống tìm tài xế thay thế.</p>
-                <p>Chuyến trước: {context?.manifests?.find((manifest) => manifest.id === item.sourceManifestId)?.manifestCode ?? 'Chưa tải được mã chuyến'}</p>
+                <p>{tr('agent.panel.whyBody')}</p>
+                <p>{tr('agent.panel.previousTrip', { code: context?.manifests?.find((manifest) => manifest.id === item.sourceManifestId)?.manifestCode ?? tr('agent.panel.tripCodeMissing') })}</p>
                 <p>{agentCheckLabels([item.decision!.snapshot.reason])[0]}</p>
-                <p>Đã lưu kết quả lúc {agentDisplayTime(item.decision!.storedAt)}.</p>
-                <p>Đây là đề xuất tham khảo. Chỉ gửi lời mời khi điều phối viên xác nhận.</p>
+                <p>{tr('agent.panel.storedAt', { time: agentDisplayTime(item.decision!.storedAt) })}</p>
+                <p>{tr('agent.panel.advisoryOnly')}</p>
               </div>
             </details>
           </div>
@@ -123,7 +124,7 @@ export const DispatcherAgentResults = ({
             className="rounded-xl border border-border-strong bg-surface-paper p-3 text-xs text-slate-body"
           >
             <p className="font-semibold text-slate-heading">{agentCaseLabel(item, context)}</p>
-            <p className="mt-2">{['FAILED', 'CANCELED'].includes(item.run?.status ?? '') ? 'Chưa thể phân tích chuyến này. Vui lòng kiểm tra lại sau.' : 'Đang kiểm tra tài xế và tuyến đường.'}</p>
+            <p className="mt-2">{['FAILED', 'CANCELED'].includes(item.run?.status ?? '') ? tr('agent.panel.analysisFailed') : tr('agent.panel.checking')}</p>
           </div>
         );
       })}
@@ -144,8 +145,8 @@ function AgentReviewDialog({ children, onClose }: { children: React.ReactNode; o
   return createPortal(
     <dialog ref={dialog} aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); close(); }} className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border border-border-strong bg-surface-paper p-0 text-slate-heading shadow-xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm">
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border-strong bg-surface-paper px-5 py-4">
-        <h2 id={titleId} className="font-semibold">Chọn tài xế thay thế</h2>
-        <button aria-label="Đóng đề xuất" onClick={close} className="rounded-lg p-2 text-slate-muted hover:bg-border-strong"><X size={20} /></button>
+        <h2 id={titleId} className="font-semibold">{tr('agent.panel.chooseDriver')}</h2>
+        <button aria-label={tr('agent.panel.close')} onClick={close} className="rounded-lg p-2 text-slate-muted hover:bg-border-strong"><X size={20} /></button>
       </div>
       <div className="space-y-4 p-5 sm:p-6">{children}</div>
     </dialog>, document.body,
@@ -158,7 +159,7 @@ export const DispatcherAgentPanel = ({ context }: { context?: AgentDisplayContex
   const selected = result.cases?.find((item) => item.caseId === selectedId);
   return (
     <section id="dispatcher-agent" aria-label="Dispatcher Agent panel" className="scroll-mt-4 space-y-2">
-      <h2 className="text-sm font-bold text-slate-heading">Đề xuất điều phối</h2>
+      <h2 className="text-sm font-bold text-slate-heading">{tr('agent.panel.title')}</h2>
       {process.env.NODE_ENV === "development" &&
         process.env.NEXT_PUBLIC_AGENT_E2E_REALM === "agent-e2e" && (
           <p
@@ -211,13 +212,13 @@ export const DispatcherAgentPanel = ({ context }: { context?: AgentDisplayContex
       />
       {selectedId && <AgentReviewDialog onClose={() => setSelectedId(null)}>
         {selected ? <>
-          <label className="block text-xs text-slate-muted">Chuyến cần xem
-            <select aria-label="Chọn kết quả điều phối" value={selected.caseId} onChange={(event) => setSelectedId(event.target.value)} className="mt-1 w-full rounded-lg border border-border-strong bg-surface-paper p-2 text-sm text-slate-heading">
+          <label className="block text-xs text-slate-muted">{tr('agent.panel.tripToReview')}
+            <select aria-label={tr('agent.panel.chooseResult')} value={selected.caseId} onChange={(event) => setSelectedId(event.target.value)} className="mt-1 w-full rounded-lg border border-border-strong bg-surface-paper p-2 text-sm text-slate-heading">
               {result.cases?.map((item) => <option key={item.caseId} value={item.caseId}>{agentCaseLabel(item, context)} · {agentDisplayTime(item.decision?.storedAt ?? item.run?.createdAt ?? '')}</option>)}
             </select>
           </label>
           <DispatcherAgentResults cases={[selected]} loading={result.loading} unavailable={result.unavailable} code={result.code} approvalEnabled={!result.mockScenario} context={context} />
-        </> : <p role="status">Kết quả này không còn trong danh sách. Vui lòng mở lại đề xuất mới nhất.</p>}
+        </> : <p role="status">{tr('agent.panel.gone')}</p>}
       </AgentReviewDialog>}
     </section>
   );

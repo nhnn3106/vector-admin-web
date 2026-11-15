@@ -1,4 +1,6 @@
 import { authFetch } from './authFetch';
+import { tr } from '@/i18n/runtime';
+import { formatVnd as formatMoney } from '@/lib/money';
 
 /**
  * Thẻ thao tác của trợ lý AI (chat-service `assistant_actions`): AI chỉ soạn
@@ -173,7 +175,7 @@ const readMessage = async (response: Response, fallback: string) => {
 
 async function actionRequest(path: string, init: RequestInit = {}): Promise<AssistantActionView> {
   const response = await authFetch(`${API_BASE}/actions/${path}`, init);
-  if (!response.ok) throw new Error(await readMessage(response, 'Không thực hiện được thao tác trên thẻ.'));
+  if (!response.ok) throw new Error(await readMessage(response, tr('lib.assistantActions.actionFailed')));
   const payload = await response.json();
   return payload.data as AssistantActionView;
 }
@@ -230,12 +232,12 @@ async function shrinkImage(file: File): Promise<File> {
 export async function uploadAttachment(original: File): Promise<AttachmentSummary> {
   const isDocument = DOCUMENT_FILE_PATTERN.test(original.name);
   const file = IMAGE_FILE_PATTERN.test(original.name) ? await shrinkImage(original) : original;
-  if (!isDocument && file.size > MAX_TABLE_BYTES) throw new Error('File Excel/CSV vượt quá 2 MB.');
-  if (isDocument && file.size > MAX_DOCUMENT_BYTES) throw new Error('Ảnh/PDF vượt quá 5 MB.');
+  if (!isDocument && file.size > MAX_TABLE_BYTES) throw new Error(tr('lib.assistantActions.tableTooLarge'));
+  if (isDocument && file.size > MAX_DOCUMENT_BYTES) throw new Error(tr('lib.assistantActions.documentTooLarge'));
   const form = new FormData();
   form.append('file', file, file.name);
   const response = await authFetch(`${API_BASE}/attachments`, { method: 'POST', body: form });
-  if (!response.ok) throw new Error(await readMessage(response, 'Không tải được file lên.'));
+  if (!response.ok) throw new Error(await readMessage(response, tr('lib.assistantActions.uploadFailed')));
   const payload = await response.json();
   return payload.data as AttachmentSummary;
 }
@@ -243,14 +245,14 @@ export async function uploadAttachment(original: File): Promise<AttachmentSummar
 /** Byte của ảnh/PDF đã đính kèm (cần token nên không dùng thẳng URL trong <img>). */
 export async function fetchAssistantFile(id: string): Promise<Blob> {
   const response = await authFetch(`${API_BASE}/files/${encodeURIComponent(id)}/download`);
-  if (!response.ok) throw new Error(await readMessage(response, 'Không mở được file (có thể đã hết hạn 24 giờ).'));
+  if (!response.ok) throw new Error(await readMessage(response, tr('lib.assistantActions.openFailed')));
   return response.blob();
 }
 
 /** Tải file trợ lý tạo ra (cần token nên không dùng thẻ <a href> trực tiếp). */
 export async function downloadAssistantFile(id: string, fileName: string) {
   const response = await authFetch(`${API_BASE}/files/${encodeURIComponent(id)}/download`);
-  if (!response.ok) throw new Error(await readMessage(response, 'Không tải được file (có thể đã hết hạn 24 giờ).'));
+  if (!response.ok) throw new Error(await readMessage(response, tr('lib.assistantActions.downloadFailed')));
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
   link.href = url;
@@ -262,4 +264,4 @@ export async function downloadAssistantFile(id: string, fileName: string) {
 }
 
 export const formatVnd = (value: number | null | undefined) =>
-  value === null || value === undefined ? '—' : `${Math.round(value).toLocaleString('vi-VN')} ₫`;
+  value === null || value === undefined ? '—' : formatMoney(value);

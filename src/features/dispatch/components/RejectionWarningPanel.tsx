@@ -12,9 +12,10 @@ import {
   label,
 } from '../../../lib/rejectionWarning';
 import type { RejectionWarning } from '../../../types/rejectionWarning';
+import { tr } from '@/i18n/runtime';
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN');
-const OUTCOME_LABELS = { DRIVER_REJECTED: 'Từ chối', OFFER_TIMEOUT: 'Hết giờ', ACCEPTED: 'Đã nhận' } as const;
+const OUTCOME_LABELS = { DRIVER_REJECTED: tr('dispatch.rejection.outcome.DRIVER_REJECTED'), OFFER_TIMEOUT: tr('dispatch.rejection.outcome.OFFER_TIMEOUT'), ACCEPTED: tr('dispatch.rejection.outcome.ACCEPTED') } as const;
 
 /** Chẩn đoán của agent đọc riêng theo episode; cảnh báo vẫn hiển thị khi agent tắt, bận hay lỗi. */
 function Diagnosis({ warningId }: { warningId: string }) {
@@ -23,20 +24,20 @@ function Diagnosis({ warningId }: { warningId: string }) {
     skipPollingIfUnfocused: true,
   });
   const status = (error as { status?: number } | undefined)?.status;
-  if (isLoading) return <p className="text-xs text-slate-body">Chẩn đoán: đang tải…</p>;
-  if (status === 404) return <p className="text-xs text-slate-body">Chẩn đoán: chưa có (agent chưa xử lý hoặc đang tắt).</p>;
-  if (error || !data) return <p className="text-xs text-slate-body">Chẩn đoán: tạm thời không đọc được.</p>;
+  if (isLoading) return <p className="text-xs text-slate-body">{tr('dispatch.rejection.diagnosisLoading')}</p>;
+  if (status === 404) return <p className="text-xs text-slate-body">{tr('dispatch.rejection.diagnosisNone')}</p>;
+  if (error || !data) return <p className="text-xs text-slate-body">{tr('dispatch.rejection.diagnosisUnreadable')}</p>;
   if (!data.advisory)
     return (
       <p className="text-xs text-slate-body">
-        Chẩn đoán: {data.runStatus === 'FAILED' || data.runStatus === 'TIMED_OUT' ? 'không hoàn tất được' : 'đang xử lý'}.
+        {tr('dispatch.rejection.diagnosisRun', { state: data.runStatus === 'FAILED' || data.runStatus === 'TIMED_OUT' ? tr('dispatch.rejection.runFailed') : tr('dispatch.rejection.runPending') })}
       </p>
     );
   const { advisory } = data;
   return (
     <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-[11px]">
       <p className="font-semibold text-slate-heading">
-        Chẩn đoán: {label(DIAGNOSIS_LABELS, advisory.diagnosis.code)}
+        {tr('dispatch.rejection.diagnosis', { label: label(DIAGNOSIS_LABELS, advisory.diagnosis.code) })}
         {advisory.diagnosis.reasonCode && advisory.diagnosis.reasonCode !== 'UNSPECIFIED' && (
           <> — {REJECTION_REASON_LABELS[advisory.diagnosis.reasonCode]}</>
         )}{' '}
@@ -44,7 +45,7 @@ function Diagnosis({ warningId }: { warningId: string }) {
       </p>
       {advisory.lifecycleAtCompletion && advisory.lifecycleAtCompletion !== 'ACTIVE' && (
         <p className="mt-0.5 text-slate-body">
-          Lúc chẩn đoán xong, cảnh báo đã ở trạng thái “{LIFECYCLE_LABELS[advisory.lifecycleAtCompletion]}” — chỉ để tham khảo.
+          {tr('dispatch.rejection.lifecycleNote', { state: LIFECYCLE_LABELS[advisory.lifecycleAtCompletion] })}
         </p>
       )}
       <ul className="mt-1 list-disc pl-4 text-slate-heading">
@@ -56,11 +57,11 @@ function Diagnosis({ warningId }: { warningId: string }) {
       </ul>
       {advisory.verifiedFacts.length > 0 && (
         <p className="mt-1 text-slate-body">
-          Hệ thống xác minh: {advisory.verifiedFacts.map((f) => `${label(FACT_LABELS, f.field)}: ${f.value}`).join(' · ')}
+          {tr('dispatch.rejection.verified', { facts: advisory.verifiedFacts.map((f) => `${label(FACT_LABELS, f.field)}: ${f.value}`).join(' · ') })}
         </p>
       )}
       {advisory.unknownFields.length > 0 && (
-        <p className="mt-0.5 text-slate-body">Chưa rõ: {advisory.unknownFields.map((f) => label(FACT_LABELS, f)).join(', ')}</p>
+        <p className="mt-0.5 text-slate-body">{tr('dispatch.rejection.unknown', { fields: advisory.unknownFields.map((f) => label(FACT_LABELS, f)).join(', ') })}</p>
       )}
     </div>
   );
@@ -75,14 +76,14 @@ function WarningRow({ warning, orderCode }: { warning: RejectionWarning; orderCo
         <span className="text-[11px] text-slate-body">{LIFECYCLE_LABELS[warning.lifecycle]}</span>
       </div>
       <p className="mt-1 text-slate-body">
-        {warning.current.rejectionCount} lần từ chối · {warning.current.distinctDriverCount} tài xế
-        {warning.current.timeoutCount > 0 && <> · {warning.current.timeoutCount} lần hết giờ</>}
-        {' · '}lần mời {warning.threshold.offerAttempt}/{warning.threshold.maxRedispatchAttempts + 1}
-        {' · '}từ {timeOf(warning.createdAt)}
+        {tr('dispatch.rejection.counts', { rejections: warning.current.rejectionCount, drivers: warning.current.distinctDriverCount })}
+        {warning.current.timeoutCount > 0 && tr('dispatch.rejection.timeouts', { count: warning.current.timeoutCount })}
+        {' · '}{tr('dispatch.rejection.attempt', { attempt: warning.threshold.offerAttempt, max: warning.threshold.maxRedispatchAttempts + 1 })}
+        {' · '}{tr('dispatch.rejection.since', { time: timeOf(warning.createdAt) })}
       </p>
       {reasons.length > 0 && (
         <p className="mt-1 text-slate-body">
-          Tài xế báo:{' '}
+          {tr('dispatch.rejection.driverReported')}{' '}
           {reasons.map(([code, n]) => `${REJECTION_REASON_LABELS[code as keyof typeof REJECTION_REASON_LABELS]} ×${n}`).join(', ')}
         </p>
       )}
@@ -98,7 +99,7 @@ function WarningRow({ warning, orderCode }: { warning: RejectionWarning; orderCo
       </ol>
       {!warning.lifecycleVerified && (
         <p className="mt-1 text-xs text-amber-700">
-          Chưa xác minh đủ trạng thái hiện tại (quan sát lúc {timeOf(warning.observedAt)}).
+          {tr('dispatch.rejection.unverified', { time: timeOf(warning.observedAt) })}
         </p>
       )}
       <Diagnosis warningId={warning.warningId} />
@@ -118,23 +119,23 @@ export function RejectionWarningPanel({ orderCodes }: { orderCodes?: Record<stri
   });
   const warnings = (data ?? []).filter((w) => w.lifecycle === 'ACTIVE' || !w.lifecycleVerified);
   if (isLoading)
-    return <p className="text-xs text-slate-body">Đang tải cảnh báo từ chối liên tiếp…</p>;
+    return <p className="text-xs text-slate-body">{tr('dispatch.rejection.loading')}</p>;
   if (!data && isError)
     return (
       <p className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-rose-700">
-        Không tải được cảnh báo từ chối liên tiếp{(error as { status?: number })?.status === 503 ? ' (dịch vụ tạm thời không sẵn sàng)' : ''}.
+        {tr('dispatch.rejection.loadFailed', { suffix: (error as { status?: number })?.status === 503 ? tr('dispatch.rejection.unavailable') : '' })}
       </p>
     );
   if (warnings.length === 0) return null;
   return (
-    <section aria-label="Cảnh báo tài xế từ chối liên tiếp" className="rounded-xl border border-slate-200 bg-white p-3">
-      <h2 className="text-xs font-bold text-orange-800">Tài xế từ chối liên tiếp ({warnings.length})</h2>
+    <section aria-label={tr('dispatch.rejection.aria')} className="rounded-xl border border-slate-200 bg-white p-3">
+      <h2 className="text-xs font-bold text-orange-800">{tr('dispatch.rejection.title', { count: warnings.length })}</h2>
       <p className="mt-1 text-xs text-orange-900/80">
-        Nhiều tài xế khác nhau vừa từ chối cùng một nhóm kiện. Hệ thống vẫn tự điều phối lại; lý do là tài xế tự báo.
+        {tr('dispatch.rejection.intro')}
       </p>
       {isError && fulfilledTimeStamp && (
         <p className="mt-1 text-xs text-amber-700">
-          Dữ liệu có thể đã cũ — cập nhật lần cuối lúc {new Date(fulfilledTimeStamp).toLocaleTimeString('vi-VN')}.
+          {tr('dispatch.rejection.staleData', { time: new Date(fulfilledTimeStamp).toLocaleTimeString('vi-VN') })}
         </p>
       )}
       <ul className="mt-2 space-y-2">

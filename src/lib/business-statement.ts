@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/runtime';
 /**
  * Bảng kê đối soát (phiếu đối soát) của doanh nghiệp — kiểu dữ liệu, nhãn và
  * các dòng xuất file. Số liệu do backend tính hết
@@ -147,25 +148,23 @@ export type StatementParty = {
 };
 
 export const NOT_VAT_INVOICE_NOTE =
-  'Bảng kê đối soát nội bộ giữa Vector và doanh nghiệp, không phải hoá đơn giá trị gia tăng (GTGT) và không có giá trị khấu trừ thuế.';
+  tr('statement.notVatNote');
 
-export const DATE_BASIS_NOTE =
-  'Đơn được đưa vào kỳ theo ngày chốt: lúc giao xong với đơn đã giao/giao một phần, lúc cập nhật cuối với đơn hoàn hoặc huỷ. '
-  + 'Đơn còn đang xử lý sẽ có trong bảng kê của kỳ đơn được chốt. Giờ Việt Nam (UTC+7).';
+export const DATE_BASIS_NOTE = tr('statement.dateBasisNote');
 
 export const WALLET_CATEGORY_LABELS: Record<string, string> = {
-  TOP_UP: 'Nạp tiền vào ví',
-  PREPAID_HOLD: 'Tạm giữ phí ship (đơn trả trước)',
-  FEE_SETTLED: 'Tất toán phí ship',
-  FEE_REFUND: 'Hoàn phí ship',
-  COD_CREDIT: 'Tiền thu hộ (COD) ghi có',
-  FAILED_DELIVERY_FEE: 'Cước đơn COD giao không thành công',
-  RETURN_FEE: 'Phí hoàn hàng',
-  WITHDRAWAL_REQUEST: 'Tạo lệnh rút tiền',
-  WITHDRAWAL_PAID: 'Rút tiền đã chuyển khoản',
-  WITHDRAWAL_RETURNED: 'Lệnh rút bị từ chối, trả lại ví',
-  UNRECORDED_ADJUSTMENT: 'Biến động số dư không có chứng từ',
-  OTHER: 'Giao dịch khác (không tính vào số dư)',
+  TOP_UP: tr('statement.walletCategory.TOP_UP'),
+  PREPAID_HOLD: tr('statement.walletCategory.PREPAID_HOLD'),
+  FEE_SETTLED: tr('statement.walletCategory.FEE_SETTLED'),
+  FEE_REFUND: tr('statement.walletCategory.FEE_REFUND'),
+  COD_CREDIT: tr('statement.walletCategory.COD_CREDIT'),
+  FAILED_DELIVERY_FEE: tr('statement.walletCategory.FAILED_DELIVERY_FEE'),
+  RETURN_FEE: tr('statement.walletCategory.RETURN_FEE'),
+  WITHDRAWAL_REQUEST: tr('statement.walletCategory.WITHDRAWAL_REQUEST'),
+  WITHDRAWAL_PAID: tr('statement.walletCategory.WITHDRAWAL_PAID'),
+  WITHDRAWAL_RETURNED: tr('statement.walletCategory.WITHDRAWAL_RETURNED'),
+  UNRECORDED_ADJUSTMENT: tr('statement.walletCategory.UNRECORDED_ADJUSTMENT'),
+  OTHER: tr('statement.walletCategory.OTHER'),
 };
 
 /** Nhóm luôn hiện trên bảng ví (kể cả bằng 0) để người đọc thấy đủ các khoản chính. */
@@ -174,41 +173,41 @@ export const CORE_WALLET_CATEGORIES = [
 ];
 
 export const ORDER_STATUS_LABELS: Record<string, string> = {
-  DELIVERED: 'Đã giao',
-  PARTIALLY_DELIVERED: 'Giao một phần',
-  RETURNED: 'Hoàn hàng',
-  CANCELED: 'Đã huỷ',
+  DELIVERED: tr('statement.orderStatus.DELIVERED'),
+  PARTIALLY_DELIVERED: tr('statement.orderStatus.PARTIALLY_DELIVERED'),
+  RETURNED: tr('statement.orderStatus.RETURNED'),
+  CANCELED: tr('statement.orderStatus.CANCELED'),
 };
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  PREPAID: 'Trả trước (ví)',
-  COD: 'Thu hộ (COD)',
+  PREPAID: tr('statement.paymentMethod.PREPAID'),
+  COD: tr('statement.paymentMethod.COD'),
 };
 
 export const SERVICE_TYPE_LABELS: Record<string, string> = {
-  STANDARD: 'Tiêu chuẩn',
-  EXPRESS: 'Hoả tốc',
+  STANDARD: tr('statement.serviceType.STANDARD'),
+  EXPRESS: tr('statement.serviceType.EXPRESS'),
 };
 
 export const FEE_PAYER_LABELS: Record<string, string> = {
-  BUSINESS_WALLET: 'Doanh nghiệp (ví)',
-  RECIPIENT: 'Người nhận',
-  NONE: 'Không tính',
+  BUSINESS_WALLET: tr('statement.feePayer.BUSINESS_WALLET'),
+  RECIPIENT: tr('statement.feePayer.RECIPIENT'),
+  NONE: tr('statement.feePayer.NONE'),
 };
 
 export const ORDER_FLAG_LABELS: Record<string, string> = {
-  PREPAID_STILL_HELD: 'Tiền giữ chưa tất toán/hoàn',
-  PREPAID_SETTLEMENT_MISMATCH: 'Số tất toán khác cước của đơn',
-  COD_CREDIT_MISMATCH: 'Tiền COD ghi có khác tiền thu hộ',
-  RETURN_FEE_MISSING: 'Chưa thu phí hoàn hàng',
+  PREPAID_STILL_HELD: tr('statement.flag.PREPAID_STILL_HELD'),
+  PREPAID_SETTLEMENT_MISMATCH: tr('statement.flag.PREPAID_SETTLEMENT_MISMATCH'),
+  COD_CREDIT_MISMATCH: tr('statement.flag.COD_CREDIT_MISMATCH'),
+  RETURN_FEE_MISSING: tr('statement.flag.RETURN_FEE_MISSING'),
 };
 
 export const CROSS_CHECK_LABELS: Record<string, string> = {
-  FEE_SETTLED: 'Tất toán phí ship',
-  FEE_REFUND: 'Hoàn phí ship',
-  FAILED_DELIVERY_FEE: 'Cước giao không thành công',
-  RETURN_FEE: 'Phí hoàn hàng',
-  COD_CREDIT: 'Tiền thu hộ ghi có',
+  FEE_SETTLED: tr('statement.crossCheck.FEE_SETTLED'),
+  FEE_REFUND: tr('statement.crossCheck.FEE_REFUND'),
+  FAILED_DELIVERY_FEE: tr('statement.crossCheck.FAILED_DELIVERY_FEE'),
+  RETURN_FEE: tr('statement.crossCheck.RETURN_FEE'),
+  COD_CREDIT: tr('statement.crossCheck.COD_CREDIT'),
 };
 
 const VND = new Intl.NumberFormat('vi-VN');
@@ -278,24 +277,24 @@ const round = (value: number | null | undefined): number | null => (value == nul
 
 export function buildHeaderRows(statement: BusinessStatement, party: StatementParty | null): ExportRow[] {
   return [
-    ['BẢNG KÊ ĐỐI SOÁT'],
-    ['Số bảng kê', statement.statementNumber],
-    ['Doanh nghiệp', party?.companyLegalName ?? ''],
-    ['Mã số thuế', party?.taxCode ?? ''],
-    ['Địa chỉ', party?.streetAddress ?? ''],
-    ['Kỳ đối soát', `${formatIsoDay(statement.fromDate)} – ${formatIsoDay(statement.toDate)}`],
-    ['Lập lúc', formatInstantDateTime(statement.generatedAt)],
-    ['Ghi chú', NOT_VAT_INVOICE_NOTE],
-    ['Cách tính kỳ', DATE_BASIS_NOTE],
+    [tr('statement.heading')],
+    [tr('statement.export.statementNumber'), statement.statementNumber],
+    [tr('statement.business'), party?.companyLegalName ?? ''],
+    [tr('statement.taxCode'), party?.taxCode ?? ''],
+    [tr('statement.address'), party?.streetAddress ?? ''],
+    [tr('statement.period'), `${formatIsoDay(statement.fromDate)} – ${formatIsoDay(statement.toDate)}`],
+    [tr('statement.generatedAt'), formatInstantDateTime(statement.generatedAt)],
+    [tr('statement.export.note'), NOT_VAT_INVOICE_NOTE],
+    [tr('statement.export.dateBasis'), DATE_BASIS_NOTE],
   ];
 }
 
 export const ORDER_EXPORT_HEADER: string[] = [
-  'STT', 'Mã đơn', 'Ngày tạo', 'Ngày chốt', 'Từ quận', 'Đến quận', 'Dịch vụ', 'Trạng thái', 'Thanh toán',
-  'Cước cơ bản', 'Phụ phí cao điểm', 'Phụ phí mưa', 'Phụ phí cung – cầu', 'Cước theo bảng giá',
-  'Ưu đãi hạng', 'Voucher', 'Mã voucher', 'Cước sau ưu đãi', 'Cước kiện huỷ trước khi lấy (không tính)',
-  'Người trả cước', 'Người nhận đã trả', 'Tất toán từ ví', 'Hoàn về ví', 'Cước giao không thành công',
-  'Phí hoàn hàng', 'Tổng trừ ví', 'Còn đang giữ', 'Tiền thu hộ (COD)', 'COD ghi có ví', 'Bất thường',
+  tr('statement.h.no'), tr('statement.col.orderCode'), tr('statement.h.createdAt'), tr('statement.col.finalizedAt'), tr('statement.h.fromDistrict'), tr('statement.h.toDistrict'), tr('statement.h.service'), tr('statement.h.status'), tr('statement.col.payment'),
+  tr('statement.h.baseFare'), tr('statement.h.peak'), tr('statement.h.rain'), tr('statement.h.demand'), tr('statement.h.listPrice'),
+  tr('statement.h.tierDiscount'), 'Voucher', tr('statement.h.voucherCode'), tr('statement.h.feeAfterDiscount'), tr('statement.h.canceledShare'),
+  tr('statement.h.feePayer'), tr('statement.h.recipientPaid'), tr('statement.h.settled'), tr('statement.h.refunded'), tr('statement.h.failedFee'),
+  tr('statement.h.returnFee'), tr('statement.h.walletCharged'), tr('statement.h.stillHeld'), tr('statement.h.codCollected'), tr('statement.h.codCredited'), tr('statement.h.flags'),
 ];
 
 export function buildOrderRows(statement: BusinessStatement): ExportRow[] {
@@ -333,13 +332,13 @@ export function buildOrderRows(statement: BusinessStatement): ExportRow[] {
   ]);
   const totals = statement.orderTotals;
   rows.push([
-    null, 'Tổng (không tính cước đơn huỷ)', null, null, null, null, null, `${totals.orders} đơn`, null,
+    null, tr('statement.export.totalRow'), null, null, null, null, null, tr('statement.export.ordersCount', { count: totals.orders }), null,
     round(totals.baseFare), round(totals.peakSurcharge), round(totals.rainSurcharge), round(totals.demandSurcharge),
     round(totals.listPrice), round(totals.tierDiscount), round(totals.voucherDiscount), null, round(totals.shippingFee),
     null, null, round(totals.recipientPaidShippingFee), round(totals.prepaidSettled), round(totals.prepaidRefunded),
     round(totals.failedDeliveryFee), round(totals.returnFee), round(totals.walletCharged), round(totals.stillHeld),
     round(totals.codCollected), round(totals.codCredited),
-    totals.flaggedOrders > 0 ? `${totals.flaggedOrders} đơn cần xem lại` : '',
+    totals.flaggedOrders > 0 ? tr('statement.export.flagged', { count: totals.flaggedOrders }) : '',
   ]);
   return [ORDER_EXPORT_HEADER, ...rows];
 }
@@ -349,23 +348,23 @@ export function buildWalletRows(statement: BusinessStatement): ExportRow[] {
   const balanceRow = (title: string, balances: StatementBalances): ExportRow =>
     [title, null, round(balances.available), round(balances.held), round(balances.total)];
   const rows: ExportRow[] = [
-    ['Khoản mục', 'Số giao dịch', 'Khả dụng', 'Đang giữ', 'Tổng'],
-    balanceRow('Số dư đầu kỳ', wallet.opening),
+    [tr('statement.col.item'), tr('statement.col.txCount'), tr('statement.col.available'), tr('statement.col.held'), tr('statement.col.total')],
+    balanceRow(tr('statement.opening'), wallet.opening),
     ...visibleWalletCategories(wallet.categories).map((line): ExportRow => [
       label(WALLET_CATEGORY_LABELS, line.category), line.count,
       round(line.availableDelta), round(line.heldDelta), round(line.totalDelta),
     ]),
-    balanceRow('Số dư cuối kỳ (đầu kỳ + phát sinh)', wallet.closing),
-    balanceRow('Số dư cuối kỳ theo ví thực tế', wallet.walletClosing),
-    balanceRow('Chênh lệch', wallet.difference),
-    ['Kết quả đối soát', wallet.balanced ? 'Khớp' : 'KHÔNG KHỚP — cần kiểm tra'],
+    balanceRow(tr('statement.closingComputed'), wallet.closing),
+    balanceRow(tr('statement.walletClosing'), wallet.walletClosing),
+    balanceRow(tr('statement.difference'), wallet.difference),
+    [tr('statement.export.result'), wallet.balanced ? tr('statement.export.matched') : tr('statement.export.mismatchUpper')],
   ];
   return rows;
 }
 
 export function buildMovementRows(statement: BusinessStatement): ExportRow[] {
   return [
-    ['Thời gian', 'Khoản mục', 'Mã đơn', 'Diễn giải', 'Mã tham chiếu', 'Số tiền', 'Khả dụng', 'Đang giữ', 'Tổng'],
+    [tr('statement.col.time'), tr('statement.col.item'), tr('statement.col.orderCode'), tr('statement.col.description'), tr('statement.col.reference'), tr('statement.col.amount'), tr('statement.col.available'), tr('statement.col.held'), tr('statement.col.total')],
     ...statement.wallet.movements.map((movement): ExportRow => [
       formatInstantDateTime(movement.at),
       label(WALLET_CATEGORY_LABELS, movement.category),
@@ -384,21 +383,21 @@ export function buildSummaryRows(statement: BusinessStatement): ExportRow[] {
   const totals = statement.orderTotals;
   const wallet = statement.wallet;
   return [
-    ['Đơn đã chốt trong kỳ', totals.orders],
-    ['Đã giao / giao một phần / hoàn / huỷ',
+    [tr('statement.summary.finalized'), totals.orders],
+    [tr('statement.summary.breakdown'),
       `${totals.delivered} / ${totals.partiallyDelivered} / ${totals.returned} / ${totals.canceled}`],
-    ['Cước theo bảng giá', round(totals.listPrice)],
-    ['Ưu đãi hạng + voucher', round(totals.tierDiscount + totals.voucherDiscount)],
-    ['Cước sau ưu đãi', round(totals.shippingFee)],
-    ['Người nhận đã trả cước (COD)', round(totals.recipientPaidShippingFee)],
-    ['Tổng trừ ví cho các đơn', round(totals.walletCharged)],
-    ['  trong đó phí hoàn hàng', round(totals.returnFee)],
-    ['Tiền thu hộ (COD)', round(totals.codCollected)],
-    ['COD đã ghi có ví', round(totals.codCredited)],
-    ['Số dư ví đầu kỳ', round(wallet.opening.total)],
-    ['Số dư ví cuối kỳ', round(wallet.walletClosing.total)],
-    ['Đối soát ví', wallet.balanced ? 'Khớp' : 'Không khớp'],
-    ['Đơn đang xử lý (chưa chốt, chưa vào bảng kê)', statement.inProgress.orders],
+    [tr('statement.h.listPrice'), round(totals.listPrice)],
+    [tr('statement.summary.discount'), round(totals.tierDiscount + totals.voucherDiscount)],
+    [tr('statement.h.feeAfterDiscount'), round(totals.shippingFee)],
+    [tr('statement.summary.recipientPaid'), round(totals.recipientPaidShippingFee)],
+    [tr('statement.summary.walletCharged'), round(totals.walletCharged)],
+    [tr('statement.summary.ofWhichReturnFee'), round(totals.returnFee)],
+    [tr('statement.h.codCollected'), round(totals.codCollected)],
+    [tr('statement.summary.codCredited'), round(totals.codCredited)],
+    [tr('statement.summary.opening'), round(wallet.opening.total)],
+    [tr('statement.summary.closing'), round(wallet.walletClosing.total)],
+    [tr('statement.summary.walletCheck'), wallet.balanced ? tr('statement.export.matched') : tr('statement.mismatch')],
+    [tr('statement.summary.inProgress'), statement.inProgress.orders],
   ];
 }
 
@@ -414,10 +413,10 @@ const csvCell = (value: ExportCell) => {
 export function buildStatementCsv(statement: BusinessStatement, party: StatementParty | null): string {
   const sections: ExportRow[][] = [
     buildHeaderRows(statement, party),
-    [['TỔNG HỢP'], ...buildSummaryRows(statement)],
-    [['I. BẢNG KÊ ĐƠN HÀNG (VND)'], ...buildOrderRows(statement)],
-    [['II. ĐỐI SOÁT VÍ (VND)'], ...buildWalletRows(statement)],
-    [['III. CHI TIẾT GIAO DỊCH VÍ TRONG KỲ (VND)'], ...buildMovementRows(statement)],
+    [[tr('statement.export.summary')], ...buildSummaryRows(statement)],
+    [[tr('statement.export.sectionOrders')], ...buildOrderRows(statement)],
+    [[tr('statement.export.sectionWallet')], ...buildWalletRows(statement)],
+    [[tr('statement.export.sectionMovements')], ...buildMovementRows(statement)],
   ];
   const lines = sections.map((rows) => rows.map((row) => row.map(csvCell).join(',')).join('\n'));
   return '﻿' + lines.join('\n\n') + '\n';
@@ -442,26 +441,26 @@ function toSheetData(rows: ExportRow[], headerRowIndexes: number[] = [0]) {
 export async function buildStatementXlsx(statement: BusinessStatement, party: StatementParty | null): Promise<Blob> {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const headerRows = buildHeaderRows(statement, party);
-  const summary: ExportRow[] = [...headerRows, [], ['TỔNG HỢP', 'VND'], ...buildSummaryRows(statement)];
+  const summary: ExportRow[] = [...headerRows, [], [tr('statement.export.summary'), 'VND'], ...buildSummaryRows(statement)];
   const sheets = [
     {
-      sheet: 'Tổng hợp',
+      sheet: tr('statement.sheet.summary'),
       data: toSheetData(summary, [0, headerRows.length + 1]),
       columns: [{ width: 42 }, { width: 70 }],
     },
     {
-      sheet: 'Đơn hàng',
+      sheet: tr('statement.sheet.orders'),
       data: toSheetData(buildOrderRows(statement)),
       columns: ORDER_EXPORT_HEADER.map((title) => ({ width: Math.max(12, Math.min(28, title.length + 2)) })),
       stickyRowsCount: 1,
     },
     {
-      sheet: 'Đối soát ví',
+      sheet: tr('statement.sheet.wallet'),
       data: toSheetData(buildWalletRows(statement)),
       columns: [{ width: 42 }, { width: 14 }, { width: 16 }, { width: 16 }, { width: 16 }],
     },
     {
-      sheet: 'Giao dịch ví',
+      sheet: tr('statement.sheet.movements'),
       data: toSheetData(buildMovementRows(statement)),
       columns: [{ width: 18 }, { width: 34 }, { width: 22 }, { width: 60 }, { width: 22 },
         { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }],

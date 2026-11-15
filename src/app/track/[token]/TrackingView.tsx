@@ -21,12 +21,14 @@ import {
   trackingStep,
 } from '../../../lib/orderTracking';
 import { isTerminalOrderStatus } from '../../../lib/order';
+import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 /** Người nhận ở Việt Nam: luôn hiển thị theo giờ VN, kể cả khi máy đặt múi giờ khác. */
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
 const REFRESH_MS = 60_000;
 
-const VND = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+const VND = { format: formatVnd };
 const TIME = new Intl.DateTimeFormat('vi-VN', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' });
 const DAY = new Intl.DateTimeFormat('vi-VN', { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit' });
 const DAY_KEY = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -36,7 +38,7 @@ function formatMoment(value: string | null | undefined): string | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   const sameDay = DAY_KEY.format(date) === DAY_KEY.format(new Date());
-  return sameDay ? `${TIME.format(date)} hôm nay` : `${TIME.format(date)}, ${DAY.format(date)}`;
+  return sameDay ? tr('tracking.today', { time: TIME.format(date) }) : `${TIME.format(date)}, ${DAY.format(date)}`;
 }
 
 type Tone = 'progress' | 'success' | 'warning' | 'danger';
@@ -87,7 +89,7 @@ export function TrackingView({ token }: { token: string }) {
         setRefreshFailed(true);
         setView((current) => current.kind === 'ready'
           ? current
-          : { kind: 'error', message: error instanceof Error ? error.message : 'Không tải được thông tin đơn hàng.' });
+          : { kind: 'error', message: error instanceof Error ? error.message : tr('lib.orderTracking.loadFailed') });
       }
     } finally {
       if (controllerRef.current === controller) setRefreshing(false);
@@ -123,7 +125,7 @@ export function TrackingView({ token }: { token: string }) {
       <header className="bg-surface-main border-b border-border-strong">
         <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
           <span className="text-lg font-extrabold tracking-tight text-gradient">Vector</span>
-          <span className="text-xs font-medium text-slate-muted">Theo dõi đơn hàng</span>
+          <span className="text-xs font-medium text-slate-muted">{tr('tracking.title')}</span>
         </div>
       </header>
 
@@ -133,15 +135,15 @@ export function TrackingView({ token }: { token: string }) {
         {view.kind === 'not-found' && (
           <MessageCard
             icon={Package}
-            title="Không tìm thấy đơn hàng"
-            body="Liên kết không đúng hoặc đã hết hạn. Vui lòng liên hệ người gửi để nhận link theo dõi mới."
+            title={tr('tracking.notFoundTitle')}
+            body={tr('tracking.notFoundBody')}
           />
         )}
 
         {view.kind === 'error' && (
           <MessageCard
             icon={AlertTriangle}
-            title="Chưa tải được thông tin"
+            title={tr('tracking.errorTitle')}
             body={view.message}
             action={(
               <button
@@ -149,7 +151,7 @@ export function TrackingView({ token }: { token: string }) {
                 onClick={() => void load()}
                 className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary-blue px-4 py-2.5 text-sm font-semibold text-white"
               >
-                <RefreshCw className="h-4 w-4" /> Thử lại
+                <RefreshCw className="h-4 w-4" /> {tr('common.actions.retry')}
               </button>
             )}
           />
@@ -196,7 +198,7 @@ function TrackingDetails({
     <>
       {/* Trạng thái hiện tại */}
       <section className="rounded-2xl border border-border-strong bg-surface-main p-5 shadow-sm">
-        <p className="text-xs font-medium text-slate-muted">Mã đơn hàng</p>
+        <p className="text-xs font-medium text-slate-muted">{tr('ui.tracking.orderCode')}</p>
         <p className="mt-0.5 font-mono text-base font-semibold text-slate-heading break-all">{data.orderCode}</p>
 
         <div className="mt-4 flex items-start gap-3">
@@ -206,18 +208,18 @@ function TrackingDetails({
           <div className="min-w-0">
             <h1 className="text-xl font-bold leading-tight text-slate-heading">{data.statusLabel}</h1>
             {data.status === 'DELIVERED' && deliveredAt && (
-              <p className="mt-1 text-sm text-slate-body">Đã giao lúc {deliveredAt}</p>
+              <p className="mt-1 text-sm text-slate-body">{tr('tracking.deliveredAt', { time: deliveredAt })}</p>
             )}
             {eta && data.status !== 'DELIVERED' && (
               <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-primary-blue">
-                <Clock className="h-4 w-4" /> Dự kiến giao: {eta}
+                <Clock className="h-4 w-4" /> {tr('tracking.eta', { eta })}
               </p>
             )}
             {data.status === 'RETURNING' && (
-              <p className="mt-1 text-sm text-slate-body">Đơn không giao được và đang được chuyển trả lại người gửi.</p>
+              <p className="mt-1 text-sm text-slate-body">{tr('tracking.returning')}</p>
             )}
             {data.status === 'DELAYED' && (
-              <p className="mt-1 text-sm text-slate-body">Đơn đang gặp sự cố trên đường đi, chúng tôi đang xử lý để giao sớm nhất.</p>
+              <p className="mt-1 text-sm text-slate-body">{tr('tracking.delayed')}</p>
             )}
           </div>
         </div>
@@ -230,18 +232,18 @@ function TrackingDetails({
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-amber-800">
             <HandCoins className="h-5 w-5" />
-            {data.status === 'DELIVERED' ? 'Đã thanh toán khi nhận hàng' : 'Thanh toán khi nhận hàng'}
+            {data.status === 'DELIVERED' ? tr('tracking.paidOnDelivery') : tr('tracking.payOnDelivery')}
           </div>
           <p className="mt-2 text-2xl font-bold tracking-tight text-slate-heading">{VND.format(cod.totalAmount)}</p>
           <dl className="mt-3 space-y-1.5 text-sm">
             {cod.goodsAmount > 0 && (
               <div className="flex justify-between gap-4">
-                <dt className="text-slate-body">Tiền hàng (thu hộ)</dt>
+                <dt className="text-slate-body">{tr('tracking.goodsValue')}</dt>
                 <dd className="font-medium text-slate-heading">{VND.format(cod.goodsAmount)}</dd>
               </div>
             )}
             <div className="flex justify-between gap-4">
-              <dt className="text-slate-body">Phí giao hàng</dt>
+              <dt className="text-slate-body">{tr('tracking.shippingFee')}</dt>
               <dd className="font-medium text-slate-heading">{VND.format(cod.shippingFee)}</dd>
             </div>
           </dl>
@@ -251,7 +253,7 @@ function TrackingDetails({
       {/* Tài xế đang giao */}
       {data.drivers.length > 0 && (
         <section className="rounded-2xl border border-border-strong bg-surface-main p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-heading">Tài xế đang giao hàng cho bạn</h2>
+          <h2 className="text-sm font-semibold text-slate-heading">{tr('tracking.driverTitle')}</h2>
           <ul className="mt-3 space-y-3">
             {data.drivers.map((driver, index) => (
               <li key={`${driver.plateNumber ?? ''}-${index}`} className="flex items-center gap-3">
@@ -259,9 +261,9 @@ function TrackingDetails({
                   <Truck className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-heading">{driver.name ? `Tài xế ${driver.name}` : 'Tài xế Vector'}</p>
+                  <p className="font-medium text-slate-heading">{driver.name ? tr('tracking.driverNamed', { name: driver.name }) : tr('ui.tracking.defaultDriver')}</p>
                   {driver.plateNumber && (
-                    <p className="font-mono text-sm text-slate-body">Biển số {driver.plateNumber}</p>
+                    <p className="font-mono text-sm text-slate-body">{tr('tracking.plate', { plate: driver.plateNumber })}</p>
                   )}
                 </div>
               </li>
@@ -272,34 +274,34 @@ function TrackingDetails({
 
       {/* Thông tin đơn */}
       <section className="rounded-2xl border border-border-strong bg-surface-main p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-slate-heading">Thông tin đơn hàng</h2>
+        <h2 className="text-sm font-semibold text-slate-heading">{tr('ui.orderDetails.title')}</h2>
         <dl className="mt-3 divide-y divide-border-strong text-sm">
-          <InfoRow icon={MapPin} label="Từ" value={data.pickupArea} />
-          <InfoRow icon={MapPin} label="Đến" value={data.deliveryArea} />
-          <InfoRow icon={User} label="Người gửi" value={data.senderName} />
+          <InfoRow icon={MapPin} label={tr('adminRevenue.from')} value={data.pickupArea} />
+          <InfoRow icon={MapPin} label={tr('tracking.to')} value={data.deliveryArea} />
+          <InfoRow icon={User} label={tr('tracking.sender')} value={data.senderName} />
           <InfoRow
             icon={User}
-            label="Người nhận"
+            label={tr('tracking.recipient')}
             value={[data.receiverNameMasked, data.receiverPhoneMasked].filter(Boolean).join(' · ') || null}
           />
           <InfoRow
             icon={Package}
-            label="Số kiện"
+            label={tr('tracking.parcelCount')}
             value={data.packageCount > 0
               ? data.deliveredPackageCount > 0 && data.deliveredPackageCount < data.packageCount
-                ? `${data.deliveredPackageCount}/${data.packageCount} kiện đã giao`
-                : `${data.packageCount} kiện`
+                ? tr('tracking.partial', { delivered: data.deliveredPackageCount, total: data.packageCount })
+                : tr('tracking.parcels', { count: data.packageCount })
               : null}
           />
-          <InfoRow icon={Truck} label="Dịch vụ" value={data.serviceLabel} />
+          <InfoRow icon={Truck} label={tr('lib.revenue.xlsx.col.service')} value={data.serviceLabel} />
         </dl>
       </section>
 
       {/* Hành trình */}
       <section className="rounded-2xl border border-border-strong bg-surface-main p-5 shadow-sm">
-        <h2 className="text-sm font-semibold text-slate-heading">Hành trình đơn hàng</h2>
+        <h2 className="text-sm font-semibold text-slate-heading">{tr('tracking.journey')}</h2>
         {data.timeline.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-muted">Chưa có cập nhật.</p>
+          <p className="mt-3 text-sm text-slate-muted">{tr('tracking.noUpdates')}</p>
         ) : (
           <ol className="mt-4">
             {data.timeline.map((entry, index) => {
@@ -332,14 +334,14 @@ function TrackingDetails({
           disabled={refreshing}
           className="inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-surface-main px-3 py-1.5 font-medium text-slate-body disabled:opacity-60"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Làm mới
+          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> {tr('common.actions.refresh')}
         </button>
         <p>
-          {lastUpdated ? `Cập nhật lúc ${TIME.format(lastUpdated)}` : null}
-          {autoRefresh ? ' · Tự làm mới mỗi phút' : null}
+          {lastUpdated ? tr('tracking.updatedAt', { time: TIME.format(lastUpdated) }) : null}
+          {autoRefresh ? tr('tracking.autoRefresh') : null}
         </p>
-        {refreshFailed && <p className="text-amber-600">Không làm mới được, đang hiển thị thông tin gần nhất.</p>}
-        <p>Thông tin người nhận đã được rút gọn để bảo vệ quyền riêng tư.</p>
+        {refreshFailed && <p className="text-amber-600">{tr('tracking.refreshFailed')}</p>}
+        <p>{tr('tracking.privacy')}</p>
       </footer>
     </>
   );
@@ -347,7 +349,7 @@ function TrackingDetails({
 
 function ProgressSteps({ current }: { current: number }) {
   return (
-    <ol className="mt-5 grid grid-cols-5 gap-1" aria-label="Tiến trình giao hàng">
+    <ol className="mt-5 grid grid-cols-5 gap-1" aria-label={tr('tracking.progressAria')}>
       {TRACKING_STEPS.map((label, index) => {
         const done = index <= current;
         return (
@@ -399,7 +401,7 @@ function MessageCard({
 
 function LoadingSkeleton() {
   return (
-    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Đang tải thông tin đơn hàng">
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label={tr('tracking.loadingAria')}>
       {[0, 1, 2].map((key) => (
         <div key={key} className="animate-pulse rounded-2xl border border-border-strong bg-surface-main p-5">
           <div className="h-3 w-24 rounded bg-surface-paper" />

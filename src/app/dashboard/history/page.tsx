@@ -22,6 +22,8 @@ import {
   isRatableOrder,
   ratingKey,
 } from '../../../lib/membership';
+import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 // Map order statuses to display formatting
 // Khoá phải khớp enum OrderStatus của order-service: CANCELED một chữ L, và
@@ -29,21 +31,21 @@ import {
 // rơi về nhãn xám mặc định hiển thị nguyên trạng thái tiếng Anh.
 const STATUS_CONFIG: Record<string, { bg: string, text: string, icon: any, label: string }> = {
   // Đơn trả bằng ví đang chờ giữ tiền cước (order-service PAYMENT_PENDING).
-  'PAYMENT_PENDING': { bg: 'bg-slate-100', text: 'text-slate-700', icon: Clock, label: 'Chờ thanh toán' },
-  'CREATED': { bg: 'bg-white border border-slate-200', text: 'text-blue-700', icon: Clock, label: 'Mới tạo' },
-  'PARTIALLY_ASSIGNED': { bg: 'bg-white border border-slate-200', text: 'text-cyan-700', icon: Truck, label: 'Phân tài xế một phần' },
-  'ASSIGNED': { bg: 'bg-white border border-slate-200', text: 'text-cyan-700', icon: Truck, label: 'Đã phân tài xế' },
-  'PICKING_UP': { bg: 'bg-white border border-slate-200', text: 'text-orange-700', icon: Truck, label: 'Đang lấy hàng' },
-  'PARTIALLY_PICKED_UP': { bg: 'bg-white border border-slate-200', text: 'text-orange-700', icon: Truck, label: 'Đã lấy một phần' },
-  'PICKED_UP': { bg: 'bg-white border border-slate-200', text: 'text-orange-700', icon: Truck, label: 'Đã lấy hàng' },
-  'PARTIALLY_IN_TRANSIT': { bg: 'bg-white border border-slate-200', text: 'text-purple-700', icon: Truck, label: 'Một phần đang giao' },
-  'IN_TRANSIT': { bg: 'bg-white border border-slate-200', text: 'text-purple-700', icon: Truck, label: 'Đang giao' },
-  'PARTIALLY_DELIVERED': { bg: 'bg-white border border-slate-200', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao một phần' },
-  'DELIVERED': { bg: 'bg-white border border-slate-200', text: 'text-green-700', icon: CheckCircle, label: 'Đã giao' },
-  'DELAYED': { bg: 'bg-white border border-slate-200', text: 'text-yellow-700', icon: Clock, label: 'Chậm trễ' },
-  'RETURNING': { bg: 'bg-white border border-slate-200', text: 'text-amber-700', icon: Truck, label: 'Đang hoàn hàng' },
-  'RETURNED': { bg: 'bg-white border border-slate-200', text: 'text-amber-700', icon: XCircle, label: 'Đã hoàn hàng' },
-  'CANCELED': { bg: 'bg-white border border-slate-200', text: 'text-red-700', icon: XCircle, label: 'Đã huỷ' },
+  'PAYMENT_PENDING': { bg: 'bg-slate-100', text: 'text-slate-700', icon: Clock, label: tr('enums.orderStatus.PAYMENT_PENDING') },
+  'CREATED': { bg: 'bg-white border border-slate-200', text: 'text-blue-700', icon: Clock, label: tr('enums.orderStatus.CREATED') },
+  'PARTIALLY_ASSIGNED': { bg: 'bg-white border border-slate-200', text: 'text-cyan-700', icon: Truck, label: tr('enums.orderStatus.PARTIALLY_ASSIGNED') },
+  'ASSIGNED': { bg: 'bg-white border border-slate-200', text: 'text-cyan-700', icon: Truck, label: tr('enums.orderStatus.ASSIGNED') },
+  'PICKING_UP': { bg: 'bg-white border border-slate-200', text: 'text-orange-700', icon: Truck, label: tr('enums.orderStatus.PICKING_UP') },
+  'PARTIALLY_PICKED_UP': { bg: 'bg-white border border-slate-200', text: 'text-orange-700', icon: Truck, label: tr('enums.orderStatus.PARTIALLY_PICKED_UP') },
+  'PICKED_UP': { bg: 'bg-white border border-slate-200', text: 'text-orange-700', icon: Truck, label: tr('enums.orderStatus.PICKED_UP') },
+  'PARTIALLY_IN_TRANSIT': { bg: 'bg-white border border-slate-200', text: 'text-purple-700', icon: Truck, label: tr('enums.orderStatus.PARTIALLY_IN_TRANSIT') },
+  'IN_TRANSIT': { bg: 'bg-white border border-slate-200', text: 'text-purple-700', icon: Truck, label: tr('enums.orderStatus.IN_TRANSIT') },
+  'PARTIALLY_DELIVERED': { bg: 'bg-white border border-slate-200', text: 'text-green-700', icon: CheckCircle, label: tr('enums.orderStatus.PARTIALLY_DELIVERED') },
+  'DELIVERED': { bg: 'bg-white border border-slate-200', text: 'text-green-700', icon: CheckCircle, label: tr('enums.orderStatus.DELIVERED') },
+  'DELAYED': { bg: 'bg-white border border-slate-200', text: 'text-yellow-700', icon: Clock, label: tr('enums.orderStatus.DELAYED') },
+  'RETURNING': { bg: 'bg-white border border-slate-200', text: 'text-amber-700', icon: Truck, label: tr('enums.orderStatus.RETURNING') },
+  'RETURNED': { bg: 'bg-white border border-slate-200', text: 'text-amber-700', icon: XCircle, label: tr('enums.orderStatus.RETURNED') },
+  'CANCELED': { bg: 'bg-white border border-slate-200', text: 'text-red-700', icon: XCircle, label: tr('enums.orderStatus.CANCELED') },
 };
 
 const PAGE_SIZE = 20;
@@ -52,23 +54,20 @@ const PAGE_SIZE = 20;
 // bị huỷ", không cần phân biệt 14 trạng thái kỹ thuật của order-service.
 type StatusGroupKey = 'ALL' | 'ACTIVE' | 'DELIVERED' | 'RETURN' | 'CANCELED';
 const STATUS_GROUPS: Record<StatusGroupKey, { label: string; statuses: string[] }> = {
-  ALL: { label: 'Tất cả', statuses: [] },
+  ALL: { label: tr('common.all'), statuses: [] },
   ACTIVE: {
-    label: 'Đang xử lý',
+    label: tr('bizReports.status.inProgress'),
     statuses: [
       'CREATED', 'PARTIALLY_ASSIGNED', 'ASSIGNED', 'PICKING_UP', 'PARTIALLY_PICKED_UP',
       'PICKED_UP', 'PARTIALLY_IN_TRANSIT', 'IN_TRANSIT', 'PARTIALLY_DELIVERED', 'DELAYED',
     ],
   },
-  DELIVERED: { label: 'Đã giao', statuses: ['DELIVERED'] },
-  RETURN: { label: 'Hoàn hàng', statuses: ['RETURNING', 'RETURNED'] },
-  CANCELED: { label: 'Đã huỷ', statuses: ['CANCELED'] },
+  DELIVERED: { label: tr('enums.orderStatus.DELIVERED'), statuses: ['DELIVERED'] },
+  RETURN: { label: tr('lib.revenue.group.RETURNED'), statuses: ['RETURNING', 'RETURNED'] },
+  CANCELED: { label: tr('enums.orderStatus.CANCELED'), statuses: ['CANCELED'] },
 };
 
-const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
-  style: 'currency',
-  currency: 'VND',
-});
+const VND_FORMATTER = { format: formatVnd };
 
 const formatDate = (dateString: string) => {
   if (!dateString) return '';
@@ -141,7 +140,7 @@ export default function OrderHistoryPage() {
               ? driversResult.data.content
               : [];
         setDriverNamesById(Object.fromEntries(
-          drivers.map((driver: any) => [driver.id, driver.fullName || `Tài xế ${driver.id.slice(0, 8)}`]),
+          drivers.map((driver: any) => [driver.id, driver.fullName || tr('bizHistory.driverFallback', { id: driver.id.slice(0, 8) })]),
         ));
       })
       .catch((error) => console.error('Failed to fetch drivers:', error));
@@ -176,7 +175,7 @@ export default function OrderHistoryPage() {
         const result = await res.json().catch(() => null);
         if (!isCurrent) return;
         if (!res.ok) {
-          throw new Error(result?.message || 'Không tải được danh sách đơn hàng.');
+          throw new Error(result?.message || tr('bizHistory.loadFailed'));
         }
         const content = result?.data?.content || [];
         setOrders(content);
@@ -194,7 +193,7 @@ export default function OrderHistoryPage() {
           .catch((error) => console.error('Failed to fetch ratings:', error));
       } catch (error: any) {
         console.error('Failed to fetch orders:', error);
-        if (isCurrent) toast.error(error.message || 'Không tải được danh sách đơn hàng.');
+        if (isCurrent) toast.error(error.message || tr('bizHistory.loadFailed'));
       } finally {
         if (isCurrent) setIsLoading(false);
       }
@@ -278,8 +277,8 @@ export default function OrderHistoryPage() {
     // pt-20 của PageLayout chừa chỗ cho ví + chuông cố định ở góc phải trên.
     <PageLayout
       variant="business"
-      title="Lịch sử đơn hàng"
-      description="Theo dõi tất cả đơn hàng vận chuyển của doanh nghiệp"
+      title={tr('bizHistory.title')}
+      description={tr('bizHistory.description')}
       contentClassName="space-y-6"
       actions={
         <div className="flex items-center gap-3">
@@ -289,8 +288,8 @@ export default function OrderHistoryPage() {
               type="search"
               value={keywordInput}
               onChange={(event) => setKeywordInput(event.target.value)}
-              placeholder="Mã đơn, người nhận, SĐT, địa chỉ..."
-              aria-label="Tìm đơn hàng"
+              placeholder={tr('bizHistory.searchPlaceholder')}
+              aria-label={tr('bizHistory.searchAria')}
               className="pl-10 pr-4 py-2 border border-border-strong rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition w-full md:w-72"
             />
           </div>
@@ -305,7 +304,7 @@ export default function OrderHistoryPage() {
             }`}
           >
             <Filter className="w-4 h-4" />
-            Lọc
+            {tr('bizHistory.filter')}
             {activeFilterCount > 0 && (
               <span className="rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white">{activeFilterCount}</span>
             )}
@@ -317,7 +316,7 @@ export default function OrderHistoryPage() {
         {showFilters && (
           <div className="bg-surface-main rounded-2xl border border-border-strong/50 shadow-sm p-4 flex flex-col gap-4 lg:flex-row lg:items-end">
             <div className="flex-1">
-              <p className="text-xs font-semibold text-slate-muted mb-2">Trạng thái</p>
+              <p className="text-xs font-semibold text-slate-muted mb-2">{tr('adminPromotions.col.status')}</p>
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(STATUS_GROUPS) as StatusGroupKey[]).map((key) => (
                   <button
@@ -338,7 +337,7 @@ export default function OrderHistoryPage() {
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-xs font-semibold text-slate-muted">
-                Từ ngày
+                {tr('bizReports.fromDate')}
                 <input
                   type="date"
                   value={fromDate}
@@ -348,7 +347,7 @@ export default function OrderHistoryPage() {
                 />
               </label>
               <label className="text-xs font-semibold text-slate-muted">
-                Đến ngày
+                {tr('bizReports.toDate')}
                 <input
                   type="date"
                   value={toDate}
@@ -363,7 +362,7 @@ export default function OrderHistoryPage() {
                 disabled={activeFilterCount === 0}
                 className="rounded-xl px-4 py-2 text-sm font-medium text-slate-body hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent"
               >
-                Xoá bộ lọc
+                {tr('bizHistory.clearFilters')}
               </button>
             </div>
           </div>
@@ -375,13 +374,13 @@ export default function OrderHistoryPage() {
             <table className="w-full text-left border-collapse min-w-[950px]">
               <thead>
                 <tr className="border-b border-border-strong/50 bg-slate-50/50">
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Mã đơn</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Ngày tạo</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Tuyến đường</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Cước phí</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Trạng thái</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">Tài xế nhận đơn</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted text-right">Thao tác</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">{tr('bizHistory.col.code')}</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">{tr('adminUsers.col.created')}</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">{tr('bizHistory.col.route')}</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">{tr('bizHistory.col.fee')}</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">{tr('adminPromotions.col.status')}</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted">{tr('bizHistory.col.driver')}</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-muted text-right">{tr('common.actionsCol')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-strong/50">
@@ -408,13 +407,13 @@ export default function OrderHistoryPage() {
                         <FileText className="w-12 h-12 text-slate-300 mb-4" />
                         {keyword || activeFilterCount > 0 ? (
                           <>
-                            <p className="text-lg font-medium text-slate-heading">Không tìm thấy đơn phù hợp</p>
-                            <p className="mt-1">Thử từ khoá khác hoặc bỏ bớt điều kiện lọc.</p>
+                            <p className="text-lg font-medium text-slate-heading">{tr('bizHistory.noMatchTitle')}</p>
+                            <p className="mt-1">{tr('bizHistory.noMatchBody')}</p>
                           </>
                         ) : (
                           <>
-                            <p className="text-lg font-medium text-slate-heading">Chưa có đơn hàng nào</p>
-                            <p className="mt-1">Doanh nghiệp của bạn chưa tạo đơn hàng vận chuyển nào.</p>
+                            <p className="text-lg font-medium text-slate-heading">{tr('bizHistory.emptyTitle')}</p>
+                            <p className="mt-1">{tr('bizHistory.emptyBody')}</p>
                           </>
                         )}
                       </div>
@@ -471,10 +470,10 @@ export default function OrderHistoryPage() {
                             return summary ? (
                               <div className="mt-1.5 flex items-center gap-1.5">
                                 <StarRating value={summary.stars} size="sm" />
-                                {!summary.complete && <span className="text-[11px] text-slate-muted">chưa đủ</span>}
+                                {!summary.complete && <span className="text-[11px] text-slate-muted">{tr('bizHistory.incomplete')}</span>}
                               </div>
                             ) : (
-                              <p className="mt-1.5 text-xs font-medium text-amber-600">Chưa đánh giá</p>
+                              <p className="mt-1.5 text-xs font-medium text-amber-600">{tr('bizHistory.notRated')}</p>
                             );
                           })()}
                         </td>
@@ -488,17 +487,17 @@ export default function OrderHistoryPage() {
                                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                       isActive ? 'bg-white text-cyan-700 border border-slate-200' : 'bg-slate-100 text-slate-500'
                                     }`}
-                                    title={isActive ? `${driverId} — đang phụ trách đơn` : `${driverId} — tài xế trong lịch sử đơn hàng`}
+                                    title={isActive ? tr('bizHistory.activeDriver', { id: driverId }) : tr('bizHistory.pastDriver', { id: driverId })}
                                   >
                                     <Truck className="h-3.5 w-3.5" />
-                                    {driverNamesById[driverId] || `Tài xế ${driverId.slice(0, 8)}`}
-                                    {isActive ? '' : ' (lịch sử)'}
+                                    {driverNamesById[driverId] || tr('bizHistory.driverFallback', { id: driverId.slice(0, 8) })}
+                                    {isActive ? '' : tr('bizHistory.pastSuffix')}
                                   </span>
                                 );
                               })}
                             </div>
                           ) : (
-                            <span className="text-sm text-slate-muted">Chưa phân tài xế</span>
+                            <span className="text-sm text-slate-muted">{tr('bizHistory.unassigned')}</span>
                           )}
                         </td>
                         <td className="px-6 py-4 text-right">
@@ -508,7 +507,7 @@ export default function OrderHistoryPage() {
                               className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary-600 bg-primary-50 rounded-xl hover:bg-primary-100 transition-colors"
                             >
                               <Eye className="w-4 h-4" />
-                              Chi tiết
+                              {tr('adminUsers.col.detail')}
                             </button>
                             <CopyTrackingLinkButton orderId={order.id} orderCode={order.orderCode} />
                             {isRatableOrder(order) && getRatableDriverIds(order).length > 0 && (
@@ -517,7 +516,7 @@ export default function OrderHistoryPage() {
                                 className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-700 bg-white rounded-xl hover:bg-slate-50 transition-colors border border-slate-200"
                               >
                                 <Star className="w-4 h-4" />
-                                Đánh giá
+                                {tr('bizHistory.rate')}
                               </button>
                             )}
                             {order.status === 'PAYMENT_PENDING' && (
@@ -526,7 +525,7 @@ export default function OrderHistoryPage() {
                                 className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-800 bg-white rounded-xl hover:bg-slate-50 transition-colors border border-slate-200"
                               >
                                 <DollarSign className="w-4 h-4" />
-                                Thanh toán
+                                {tr('bizHistory.pay')}
                               </button>
                             )}
                             {isCancellableOrder(order) && (
@@ -535,7 +534,7 @@ export default function OrderHistoryPage() {
                                 className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-700 bg-white rounded-xl hover:bg-slate-50 transition-colors border border-slate-200"
                               >
                                 <Ban className="w-4 h-4" />
-                                {hasDeliveredUnits(order) ? 'Huỷ kiện chưa giao' : 'Huỷ đơn'}
+                                {hasDeliveredUnits(order) ? tr('ui.tracking.cancelPartial') : tr('ui.pendingPayment.cancelOrder')}
                               </button>
                             )}
                           </div>
@@ -552,11 +551,11 @@ export default function OrderHistoryPage() {
           {!isLoading && orders.length > 0 && (
             <div className="px-6 py-4 border-t border-border-strong/50 flex items-center justify-between bg-slate-50/30">
               <p className="text-sm text-slate-muted">
-                Hiển thị{' '}
+                {tr('bizHistory.showing')}{' '}
                 <span className="font-medium text-slate-heading">
                   {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + orders.length}
                 </span>{' '}
-                trên <span className="font-medium text-slate-heading">{pageInfo.totalElements}</span> đơn hàng
+                {tr('bizHistory.of')} <span className="font-medium text-slate-heading">{pageInfo.totalElements}</span> {tr('bizHistory.ofOrders')}
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -565,7 +564,7 @@ export default function OrderHistoryPage() {
                   disabled={page === 0}
                   className="px-3 py-1.5 rounded-lg border border-border-strong text-sm text-slate-heading bg-white hover:bg-slate-50 disabled:opacity-50 disabled:hover:bg-white"
                 >
-                  Trước
+                  {tr('adminUsers.prev')}
                 </button>
                 <span className="text-sm text-slate-muted tabular-nums">
                   {page + 1}/{Math.max(pageInfo.totalPages, 1)}
@@ -590,7 +589,7 @@ export default function OrderHistoryPage() {
             {/* Modal Header */}
             <div className="px-6 py-5 border-b border-border-strong flex justify-between items-center bg-slate-50/50">
               <div className="flex items-center gap-3">
-                <h2 className="text-xl font-bold text-slate-heading">Chi tiết đơn hàng</h2>
+                <h2 className="text-xl font-bold text-slate-heading">{tr('bizHistory.detailTitle')}</h2>
                 <span className="px-3 py-1 bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold tracking-wide">
                   {selectedOrder.orderCode}
                 </span>
@@ -606,13 +605,13 @@ export default function OrderHistoryPage() {
             {/* Modal Content */}
             <div className="p-6 overflow-y-auto no-scrollbar flex flex-col gap-6">
               {isDetailLoading && (
-                <p className="text-sm text-slate-muted">Đang tải tiến trình đơn hàng...</p>
+                <p className="text-sm text-slate-muted">{tr('bizHistory.progressLoading')}</p>
               )}
               
               {/* Route Info */}
               <div className="bg-slate-50 rounded-2xl p-5 border border-border-strong/50">
                 <h3 className="font-semibold text-slate-heading flex items-center gap-2 mb-4">
-                  <MapPin className="w-5 h-5 text-primary-500" /> Tuyến đường
+                  <MapPin className="w-5 h-5 text-primary-500" /> {tr('bizHistory.col.route')}
                 </h3>
                 <div className="relative pl-6 space-y-6">
                   {/* Vertical dashed line */}
@@ -621,7 +620,7 @@ export default function OrderHistoryPage() {
                   {/* Pickup */}
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-blue-500 shadow-sm" />
-                    <p className="text-xs font-semibold text-blue-600 mb-1">Điểm lấy hàng</p>
+                    <p className="text-xs font-semibold text-blue-600 mb-1">{tr('lib.agent.pickup')}</p>
                     {selectedOrder.contact?.senderLabel && (
                       <p className="font-bold text-slate-heading">{selectedOrder.contact.senderLabel}</p>
                     )}
@@ -632,7 +631,7 @@ export default function OrderHistoryPage() {
                   {/* Dropoff */}
                   <div className="relative">
                     <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-white border-[4px] border-orange-500 shadow-sm" />
-                    <p className="text-xs font-semibold text-orange-600 mb-1">Điểm giao hàng</p>
+                    <p className="text-xs font-semibold text-orange-600 mb-1">{tr('lib.agent.delivery')}</p>
                     {selectedOrder.contact?.receiverLabel && (
                       <p className="font-bold text-slate-heading">{selectedOrder.contact.receiverLabel}</p>
                     )}
@@ -649,7 +648,7 @@ export default function OrderHistoryPage() {
               {isRatableOrder(selectedOrder) && getRatableDriverIds(selectedOrder).length > 0 && (
                 <div className="bg-white rounded-2xl p-5 border border-slate-200">
                   <h3 className="font-semibold text-slate-heading flex items-center gap-2 mb-4">
-                    <Star className="w-5 h-5 fill-amber-400 text-amber-400" /> Đánh giá tài xế
+                    <Star className="w-5 h-5 fill-amber-400 text-amber-400" /> {tr('ui.tracking.rateDriver')}
                   </h3>
                   <DriverRatingPanel
                     order={selectedOrder}
@@ -665,7 +664,7 @@ export default function OrderHistoryPage() {
                 {/* Items Info */}
                 <div className="bg-slate-50 rounded-2xl p-5 border border-border-strong/50">
                   <h3 className="font-semibold text-slate-heading flex items-center gap-2 mb-4">
-                    <Package className="w-5 h-5 text-indigo-500" /> Hàng hoá
+                    <Package className="w-5 h-5 text-indigo-500" /> {tr('bizHistory.goods')}
                   </h3>
                   <div className="space-y-3">
                     {selectedOrder.items?.map((item: any, idx: number) => (
@@ -689,16 +688,16 @@ export default function OrderHistoryPage() {
                 {/* Cost Info */}
                 <div className="bg-slate-50 rounded-2xl p-5 border border-border-strong/50">
                   <h3 className="font-semibold text-slate-heading flex items-center gap-2 mb-4">
-                    <DollarSign className="w-5 h-5 text-green-500" /> Thanh toán
+                    <DollarSign className="w-5 h-5 text-green-500" /> {tr('bizHistory.payment')}
                   </h3>
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between items-center pb-3 border-b border-slate-200">
-                      <span className="text-slate-muted">Phương thức</span>
+                      <span className="text-slate-muted">{tr('bizHistory.method')}</span>
                       <span className="font-medium text-slate-heading">{selectedOrder.paymentMethod}</span>
                     </div>
                     {selectedOrder.paymentMethod === 'COD' && (
                       <div className="flex justify-between items-center pb-3 border-b border-slate-200">
-                        <span className="text-slate-muted">Thu hộ (COD)</span>
+                        <span className="text-slate-muted">{tr('bizHistory.cod')}</span>
                         <span className="font-medium text-slate-heading">
                           {VND_FORMATTER.format((selectedOrder.items || []).reduce(
                             (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,
@@ -707,7 +706,7 @@ export default function OrderHistoryPage() {
                       </div>
                     )}
                     <div className="flex justify-between items-center pt-1">
-                      <span className="font-medium text-slate-heading">Cước vận chuyển</span>
+                      <span className="font-medium text-slate-heading">{tr('bizHistory.freight')}</span>
                       <span className="text-lg font-bold text-primary-600">{selectedOrder.shippingFee ? VND_FORMATTER.format(selectedOrder.shippingFee) : '---'}</span>
                     </div>
                   </div>
@@ -725,7 +724,7 @@ export default function OrderHistoryPage() {
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-700 bg-white rounded-xl hover:bg-slate-50 transition-colors border border-slate-200"
                 >
                   <Ban className="w-4 h-4" />
-                  {hasDeliveredUnits(selectedOrder) ? 'Huỷ các kiện chưa giao' : 'Huỷ đơn hàng này'}
+                  {hasDeliveredUnits(selectedOrder) ? tr('bizHistory.cancelPartial') : tr('bizHistory.cancelThis')}
                 </button>
               )}
             </div>
@@ -749,15 +748,15 @@ export default function OrderHistoryPage() {
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold text-amber-700">Đánh giá tài xế</p>
+                <p className="text-xs font-semibold text-amber-700">{tr('ui.tracking.rateDriver')}</p>
                 <h2 id="rating-dialog-title" className="mt-2 text-lg font-bold tracking-tight text-slate-900">
-                  Đơn {ratingTarget.orderCode}
+                  {tr('bizHistory.order', { code: ratingTarget.orderCode })}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setRatingTarget(null)}
-                aria-label="Đóng"
+                aria-label={tr('common.actions.close')}
                 className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
               >
                 <X className="w-5 h-5" />

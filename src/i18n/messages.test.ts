@@ -14,10 +14,11 @@ function flatten(tree: Tree, prefix = ''): Record<string, string> {
   }, {});
 }
 
-// Tên biến {x} và thẻ <x> mà một câu dùng; hai ngôn ngữ phải dùng như nhau.
+// Tên biến {x}, {x, plural, ...} và thẻ <x> mà một câu dùng; hai ngôn ngữ phải dùng như nhau.
 function placeholders(message: string) {
   const names = new Set<string>();
-  for (const match of message.matchAll(/\{(\w+)\}|<(\w+)>/g)) names.add(match[1] ?? `<${match[2]}>`);
+  // {x} lẫn {x, plural, ...}: lấy tên đứng ngay sau dấu mở ngoặc.
+  for (const match of message.matchAll(/\{(\w+)\s*[},]|<(\w+)>/g)) names.add(match[1] ?? `<${match[2]}>`);
   return [...names].sort();
 }
 
