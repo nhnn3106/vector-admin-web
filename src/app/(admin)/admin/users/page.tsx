@@ -3,7 +3,7 @@
 import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
   ArrowSquareOut,
@@ -502,14 +502,14 @@ export default function AdminUsersPage() {
       <AnimatePresence>
         {selectedId && (
           <div className="fixed inset-0 z-50 flex justify-end">
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={closeDetail}
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
-            <motion.aside
+            <m.aside
               initial={{ x: 40, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 40, opacity: 0 }}
@@ -725,7 +725,7 @@ export default function AdminUsersPage() {
                   </div>
                 </div>
               )}
-            </motion.aside>
+            </m.aside>
           </div>
         )}
       </AnimatePresence>
@@ -734,14 +734,14 @@ export default function AdminUsersPage() {
       <AnimatePresence>
         {dialog && account && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => !isSubmitting && setDialog(null)}
               className="absolute inset-0 bg-slate-950/60"
             />
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -827,7 +827,7 @@ export default function AdminUsersPage() {
                   </button>
                 )}
               </div>
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useId } from 'react';
 import { CircleNotch, X } from '@phosphor-icons/react';
+import { AnimatePresence, m } from 'framer-motion';
+import { dialogMotion, overlayMotion } from '@/lib/motion';
 import { tr } from '@/i18n/runtime';
 
 export type ConfirmTone = 'primary' | 'success' | 'warning' | 'danger';
@@ -64,17 +66,19 @@ export function ConfirmModal({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isPending, onClose]);
 
-  if (!isOpen) return null;
-
   return (
-    <div
+    <AnimatePresence>
+    {isOpen && (
+    <m.div
+      {...overlayMotion}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 px-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={() => {
         if (!isPending) onClose();
       }}
     >
-      <section
+      <m.section
+        {...dialogMotion}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -127,7 +131,9 @@ export function ConfirmModal({
             {isPending ? pendingLabel ?? tr('ui.confirm.pending') : confirmLabel}
           </button>
         </div>
-      </section>
-    </div>
+      </m.section>
+    </m.div>
+    )}
+    </AnimatePresence>
   );
 }

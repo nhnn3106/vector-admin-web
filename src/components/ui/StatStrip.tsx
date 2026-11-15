@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { CountUp } from '@/components/motion/CountUp';
 
 /**
  * Dải số liệu dùng chung (tổng quan admin, chi tiết khuyến mãi…): một khối, các ô chia
@@ -73,7 +74,8 @@ export function StatItem({
             valueTone === 'danger' ? 'text-red-700 dark:text-red-400' : 'text-slate-900 dark:text-slate-100'
           }`)}
         >
-          {value}
+          {/* Số nguyên thì đếm lên; chuỗi đã định dạng (tiền, %, '…') in nguyên văn. */}
+          {typeof value === 'number' && Number.isInteger(value) ? <CountUp value={value} /> : value}
         </span>
         {unit && <span className={t('text-sm text-slate-500 dark:text-slate-400')}>{unit}</span>}
       </span>

@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
+import { popoverMotion } from '@/lib/motion';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { Bell } from '@phosphor-icons/react';
@@ -90,10 +92,10 @@ export function NotificationBell() {
         )}
       </button>
 
-      {isOpen && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto no-scrollbar rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 shadow-lg z-50">
+      {isOpen && <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />}
+      <AnimatePresence>
+        {isOpen && (
+          <m.div {...popoverMotion} className="absolute right-0 mt-2 w-80 origin-top-right max-h-96 overflow-y-auto no-scrollbar rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 shadow-lg z-50">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/60 dark:border-slate-800/60">
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{t('title')}</span>
               <button
@@ -147,9 +149,9 @@ export function NotificationBell() {
             >
               {t('viewAll')}
             </button>
-          </div>
-        </>
-      )}
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import {
   ArrowUp,
   Bank,
@@ -219,14 +219,14 @@ export default function WithdrawalsPage() {
       {/* Mã VietQR chuyển khoản tới người rút */}
       <AnimatePresence>
         {qrFor && qrFor.transferQrUrl && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
             onClick={() => setQrFor(null)}
           >
-            <motion.div
+            <m.div
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
@@ -285,8 +285,8 @@ export default function WithdrawalsPage() {
               >
                 {tr('adminWithdrawals.transferred')}
               </button>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
 
@@ -349,14 +349,14 @@ export default function WithdrawalsPage() {
       {/* Hộp thoại từ chối */}
       <AnimatePresence>
         {rejecting && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setRejecting(null)}
           >
-            <motion.div
+            <m.div
               initial={{ scale: 0.95, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 10 }}
@@ -411,8 +411,8 @@ export default function WithdrawalsPage() {
                   {tr('adminWithdrawals.confirmReject')}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </PageLayout>
