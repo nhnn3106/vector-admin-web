@@ -12,17 +12,14 @@ import { PaymentTransaction } from '@/types/payment';
 import { STATUS_TONE_CLASS, walletTransactionStatus } from '../../../lib/walletTransactionStatus';
 import { WithdrawSection } from './WithdrawSection';
 import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 const QUICK_AMOUNTS = [200_000, 500_000, 1_000_000, 5_000_000];
 const MIN_DEPOSIT_AMOUNT = 10_000;
 const CUSTOM_AMOUNT_DEBOUNCE_MS = 500;
 
 function fmtVnd(amount: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  return formatVnd(amount);
 }
 
 /** Đếm ngược tới khi mã ngắn trong nội dung CK hết hạn (xem WalletService#DEPOSIT_CODE_TTL, hiện 24h). */

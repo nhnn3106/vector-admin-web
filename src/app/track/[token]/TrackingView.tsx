@@ -22,12 +22,13 @@ import {
 } from '../../../lib/orderTracking';
 import { isTerminalOrderStatus } from '../../../lib/order';
 import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 /** Người nhận ở Việt Nam: luôn hiển thị theo giờ VN, kể cả khi máy đặt múi giờ khác. */
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
 const REFRESH_MS = 60_000;
 
-const VND = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+const VND = { format: formatVnd };
 const TIME = new Intl.DateTimeFormat('vi-VN', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' });
 const DAY = new Intl.DateTimeFormat('vi-VN', { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit' });
 const DAY_KEY = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
