@@ -5,16 +5,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   ArrowClockwise,
-  ChartBar,
-  CurrencyCircleDollar,
   DownloadSimple,
-  HandCoins,
   Info,
-  Percent,
   SpinnerGap,
-  Truck,
-  Tag,
-  Wallet,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { AuthGuard } from '../../../../components/auth/AuthGuard';
@@ -34,10 +27,12 @@ import {
   type RevenueSeriesPoint,
 } from '../../../../lib/platformRevenue';
 import { tr } from '@/i18n/runtime';
+import { StatItem, StatStrip } from '@/components/ui/StatStrip';
+import { formatVnd } from '@/lib/money';
 
 const VND = new Intl.NumberFormat('vi-VN');
 const COMPACT = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
-const formatMoney = (value: number) => `${VND.format(Math.round(value || 0))} ₫`;
+const formatMoney = (value: number) => formatVnd(value || 0);
 const formatPercent = (ratio: number) => `${(ratio * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
 
 const toIsoDate = (date: Date) => {
@@ -87,37 +82,6 @@ const formatPeriod = (period: string, groupBy: RevenueGroupBy) => {
   const [year, month, day] = period.split('-');
   return groupBy === 'month' ? `${month}/${year}` : `${day}/${month}`;
 };
-
-function StatTile({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  emphasis,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  hint?: string;
-  emphasis?: boolean;
-}) {
-  return (
-    <div
-      className={`rounded-2xl border p-5 shadow-sm ${
-        emphasis
-          ? 'border-blue-500/30 bg-blue-600 text-white'
-          : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
-      }`}
-    >
-      <div className={`flex items-center gap-2 ${emphasis ? 'text-blue-100' : 'text-slate-500'}`}>
-        <Icon size={16} />
-        <p className="text-xs font-semibold">{label}</p>
-      </div>
-      <p className={`mt-3 text-2xl font-black tabular-nums ${emphasis ? '' : 'text-slate-900 dark:text-white'}`}>{value}</p>
-      {hint && <p className={`mt-1 text-xs ${emphasis ? 'text-blue-100' : 'text-slate-500'}`}>{hint}</p>}
-    </div>
-  );
-}
 
 function RevenueChart({ data, groupBy }: { data: RevenueSeriesPoint[]; groupBy: RevenueGroupBy }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -483,41 +447,31 @@ function RevenueReport() {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatTile
-              icon={CurrencyCircleDollar}
-              label={tr('lib.revenue.xlsx.col.totalRevenue')}
-              value={formatMoney(summary.totalRevenue)}
-              hint={tr('adminRevenue.totalHint', { orders: VND.format(summary.orderCount), withdrawals: VND.format(summary.withdrawalCount) })}
-              emphasis
-            />
-            <StatTile
-              icon={Truck}
-              label={tr('lib.revenue.waterfall.tripRevenue')}
-              value={formatMoney(summary.tripRevenue)}
-              hint={tr('adminRevenue.tripHint', { delivered: VND.format(summary.deliveredOrderCount), returned: VND.format(summary.returnedOrderCount) })}
-            />
-            <StatTile
-              icon={HandCoins}
-              label={tr('lib.revenue.group.WITHDRAWAL_FEE')}
-              value={formatMoney(summary.withdrawalFees)}
-              hint={tr('adminRevenue.feeHint', { count: VND.format(summary.withdrawalCount) })}
-            />
-            <StatTile
-              icon={Percent}
-              label={tr('adminRevenue.marginLabel')}
-              value={formatPercent(summary.marginRate)}
-              hint={tr('adminRevenue.marginHint')}
-            />
-            <StatTile icon={Wallet} label={tr('lib.revenue.waterfall.paidFare')} value={formatMoney(summary.paidFare)} hint={tr('adminRevenue.paidHint')} />
-            <StatTile icon={Truck} label={tr('adminRevenue.paidDrivers')} value={formatMoney(summary.driverShare)} />
-            <StatTile
-              icon={Tag}
-              label={tr('adminRevenue.subsidy')}
-              value={formatMoney(summary.promotionSubsidy)}
-              hint={tr('adminRevenue.subsidyHint')}
-            />
-            <StatTile icon={ChartBar} label={tr('lib.revenue.xlsx.col.grossFare')} value={formatMoney(summary.grossFare)} hint={tr('adminRevenue.beforeDiscount')} />
+          <div className="space-y-3">
+            <StatStrip label={tr('adminRevenue.stripMain')}>
+              <StatItem
+                label={tr('lib.revenue.xlsx.col.totalRevenue')}
+                value={formatMoney(summary.totalRevenue)}
+                notes={[{ text: tr('adminRevenue.totalHint', { orders: VND.format(summary.orderCount), withdrawals: VND.format(summary.withdrawalCount) }) }]}
+              />
+              <StatItem
+                label={tr('lib.revenue.waterfall.tripRevenue')}
+                value={formatMoney(summary.tripRevenue)}
+                notes={[{ text: tr('adminRevenue.tripHint', { delivered: VND.format(summary.deliveredOrderCount), returned: VND.format(summary.returnedOrderCount) }) }]}
+              />
+              <StatItem
+                label={tr('lib.revenue.group.WITHDRAWAL_FEE')}
+                value={formatMoney(summary.withdrawalFees)}
+                notes={[{ text: tr('adminRevenue.feeHint', { count: VND.format(summary.withdrawalCount) }) }]}
+              />
+              <StatItem label={tr('adminRevenue.marginLabel')} value={formatPercent(summary.marginRate)} notes={[{ text: tr('adminRevenue.marginHint') }]} />
+            </StatStrip>
+            <StatStrip label={tr('adminRevenue.stripFare')}>
+              <StatItem label={tr('lib.revenue.waterfall.paidFare')} value={formatMoney(summary.paidFare)} notes={[{ text: tr('adminRevenue.paidHint') }]} />
+              <StatItem label={tr('adminRevenue.paidDrivers')} value={formatMoney(summary.driverShare)} />
+              <StatItem label={tr('adminRevenue.subsidy')} value={formatMoney(summary.promotionSubsidy)} notes={[{ text: tr('adminRevenue.subsidyHint') }]} />
+              <StatItem label={tr('lib.revenue.xlsx.col.grossFare')} value={formatMoney(summary.grossFare)} notes={[{ text: tr('adminRevenue.beforeDiscount') }]} />
+            </StatStrip>
           </div>
 
           <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">

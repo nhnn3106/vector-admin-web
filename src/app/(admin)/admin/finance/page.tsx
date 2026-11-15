@@ -5,7 +5,6 @@ import React, { useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   Wallet,
-  CurrencyDollar,
   MagnifyingGlass,
   X,
   Lightning,
@@ -24,11 +23,7 @@ import { PaymentTransaction } from '@/types/payment';
 // ── Helpers ───────────────────────────────────────────────────────────────
 
 function fmtVnd(amount: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  return formatVnd(amount);
 }
 
 function fmtDate(iso: string) {
@@ -170,44 +165,6 @@ const TX_CONFIG: Record<
 
 // ── Sub-components ────────────────────────────────────────────────────────
 
-function StatCard({
-  title,
-  value,
-  sub,
-  icon,
-  accentClass,
-}: {
-  title: string;
-  value: string;
-  sub?: React.ReactNode;
-  icon: React.ReactNode;
-  accentClass: string;
-}) {
-  return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm overflow-hidden relative group">
-      <div
-        className={`absolute -right-4 -bottom-4 w-20 h-20 rounded-full opacity-10 group-hover:scale-150 transition-transform duration-500 ${accentClass}`}
-      />
-      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-        {title}
-      </p>
-      <div className="flex items-end justify-between mt-2">
-        <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 leading-tight">
-          {value}
-        </h3>
-        <div
-          className={`w-9 h-9 rounded-xl flex items-center justify-center bg-opacity-20 ${accentClass}`}
-        >
-          {icon}
-        </div>
-      </div>
-      {sub && (
-        typeof sub === 'string' ? <p className="text-xs text-slate-400 mt-1">{sub}</p> : sub
-      )}
-    </div>
-  );
-}
-
 function TxRow({ tx }: { tx: PaymentTransaction }) {
   const cfg = TX_CONFIG[tx.transactionType] ?? {
     label: tx.transactionType,
@@ -218,7 +175,7 @@ function TxRow({ tx }: { tx: PaymentTransaction }) {
   };
   return (
     <div className="flex items-center gap-3 py-2.5 px-1 border-b border-slate-100 dark:border-slate-800/60 last:border-none hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors rounded-lg">
-      <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${cfg.bg} ${cfg.color}`}>
+      <div className="w-6 flex items-center justify-center flex-shrink-0 text-slate-400 dark:text-slate-500">
         {cfg.icon}
       </div>
       <div className="flex-1 min-w-0">
@@ -237,7 +194,7 @@ function TxRow({ tx }: { tx: PaymentTransaction }) {
         <p className="text-xs text-slate-400">{fmtDate(tx.createdAt)}</p>
       </div>
       <span
-        className={`ml-1 px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 ${
+        className={`ml-1 whitespace-nowrap px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 ${
           tx.status === 'SUCCESS'
             ? 'bg-white text-emerald-700 dark:bg-slate-900 dark:text-emerald-400 border border-slate-200 dark:border-slate-700'
             : tx.status === 'FAILED'
@@ -245,14 +202,16 @@ function TxRow({ tx }: { tx: PaymentTransaction }) {
             : 'bg-white text-amber-700 dark:bg-slate-900 dark:text-amber-400 border border-slate-200 dark:border-slate-700'
         }`}
       >
-        {tx.status}
+        {trValue('enums.txStatus', tx.status)}
       </span>
     </div>
   );
 }
 
 import { Suspense } from 'react';
-import { tr } from '@/i18n/runtime';
+import { tr, trValue } from '@/i18n/runtime';
+import { StatItem, StatStrip } from '@/components/ui/StatStrip';
+import { formatVnd } from '@/lib/money';
 
 // ── Main Page ─────────────────────────────────────────────────────────────
 
@@ -348,9 +307,6 @@ function FinanceContent() {
                         : 'bg-white dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60 hover:border-blue-300 dark:hover:border-blue-700/60'
                     }`}
                   >
-                    <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-slate-500 dark:text-slate-300 flex-shrink-0">
-                      <Truck size={18} weight="duotone" />
-                    </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
                         {driver.fullName || tr('enums.role.DRIVER')} - {driver.phoneNumber || tr('adminFinance.noPhone')}
@@ -361,13 +317,13 @@ function FinanceContent() {
                     </div>
                     <div className="flex flex-col items-end gap-1 flex-shrink-0">
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${
+                        className={`whitespace-nowrap px-1.5 py-0.5 rounded text-[11px] font-bold ${
                           isAvail
                             ? 'bg-white text-emerald-700 dark:bg-slate-900 dark:text-emerald-400 border border-slate-200 dark:border-slate-700'
                             : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                         }`}
                       >
-                        {driver.status}
+                        {trValue('enums.driverStatus', driver.status)}
                       </span>
                       {isSelected && <CaretRight size={12} className="text-blue-500" />}
                     </div>
@@ -393,32 +349,26 @@ function FinanceContent() {
           ) : (
             <>
               {/* Wallet Summary Cards */}
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 flex-shrink-0">
-                <StatCard
-                  title={tr('adminFinance.balance')}
-                  value={walletLoading ? '...' : fmtVnd((wallet?.balance ?? 0) + (wallet?.holdBalance ?? 0))}
-                  sub={
-                    <div className="flex flex-col gap-0.5 mt-1">
-                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">{tr('adminFinance.available', { amount: fmtVnd(wallet?.balance ?? 0) })}</span>
-                      <span className="text-amber-600 dark:text-amber-400 font-medium" title={tr('adminFinance.frozenHint')}>{tr('adminFinance.frozen', { amount: fmtVnd(wallet?.holdBalance ?? 0) })}</span>
-                    </div>
-                  }
-                  icon={<CurrencyDollar size={20} weight="duotone" className="text-emerald-600 dark:text-emerald-400" />}
-                  accentClass="bg-emerald-500"
-                />
+              <div className="flex-shrink-0">
+                <StatStrip label={tr('adminFinance.balance')} columns={3}>
+                  <StatItem label={tr('adminFinance.balance')} value={walletLoading ? '…' : fmtVnd((wallet?.balance ?? 0) + (wallet?.holdBalance ?? 0))} />
+                  <StatItem label={tr('adminFinance.availableLabel')} value={walletLoading ? '…' : fmtVnd(wallet?.balance ?? 0)} />
+                  <StatItem
+                    label={tr('adminFinance.frozenLabel')}
+                    value={walletLoading ? '…' : fmtVnd(wallet?.holdBalance ?? 0)}
+                    notes={[{ text: tr('adminFinance.frozenHint') }]}
+                  />
+                </StatStrip>
               </div>
 
               {/* Driver info strip */}
               <div className="flex items-center gap-3 px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-xl shadow-sm flex-shrink-0">
-                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white flex-shrink-0">
-                  <Truck size={16} weight="duotone" />
-                </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {selectedDriver?.fullName || tr('enums.role.DRIVER')} - {selectedDriver?.phoneNumber || tr('adminFinance.noPhone')}
                   </p>
                   <p className="text-xs text-slate-400 font-mono mt-0.5">
-                    ID: {selectedDriverId} · GPLX: {selectedDriver?.licenseNumber || '—'} · {tr('adminFinance.status', { status: selectedDriver?.status ?? '' })}
+                    ID: {selectedDriverId} · GPLX: {selectedDriver?.licenseNumber || '—'} · {tr('adminFinance.status', { status: trValue('enums.driverStatus', selectedDriver?.status) })}
                   </p>
                 </div>
               </div>
