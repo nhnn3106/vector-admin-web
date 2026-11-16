@@ -3,7 +3,7 @@
 import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
   ArrowSquareOut,
@@ -44,40 +44,42 @@ import {
 } from '../../../../lib/adminUsers';
 import { KycDocumentImage } from '../../../../components/ui/KycDocumentImage';
 import { KycDocumentPdf } from '../../../../components/ui/KycDocumentPdf';
+import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 type TabKey = 'ALL' | 'BUSINESS' | 'DRIVER' | 'STAFF';
 
 const TABS: { key: TabKey; label: string; roles?: RoleFilter[]; icon: React.ElementType }[] = [
-  { key: 'ALL', label: 'Tất cả', icon: UsersThree },
-  { key: 'BUSINESS', label: 'Doanh nghiệp', roles: ['BUSINESS'], icon: Buildings },
-  { key: 'DRIVER', label: 'Tài xế', roles: ['DRIVER'], icon: Truck },
-  { key: 'STAFF', label: 'Nội bộ', roles: ['SUPER_ADMIN'], icon: ShieldCheck },
+  { key: 'ALL', label: tr('common.all'), icon: UsersThree },
+  { key: 'BUSINESS', label: tr('enums.role.BUSINESS'), roles: ['BUSINESS'], icon: Buildings },
+  { key: 'DRIVER', label: tr('enums.role.DRIVER'), roles: ['DRIVER'], icon: Truck },
+  { key: 'STAFF', label: tr('adminUsers.tab.staff'), roles: ['SUPER_ADMIN'], icon: ShieldCheck },
 ];
 
 const ACCOUNT_STATUS_META: Record<AccountStatus, { label: string; className: string }> = {
-  ACTIVE: { label: '● HOẠT ĐỘNG', className: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600' },
-  LOCKED: { label: '● ĐÃ KHOÁ', className: 'bg-rose-500/10 border-rose-500/20 text-rose-600' },
-  TEMP_LOCKED: { label: '● KHOÁ TẠM', className: 'bg-amber-500/10 border-amber-500/20 text-amber-600' },
+  ACTIVE: { label: tr('adminUsers.status.ACTIVE'), className: 'bg-white border-slate-200 text-emerald-700 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400' },
+  LOCKED: { label: tr('adminUsers.status.LOCKED'), className: 'bg-white border-slate-200 text-rose-700 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400' },
+  TEMP_LOCKED: { label: tr('adminUsers.status.TEMP_LOCKED'), className: 'bg-white border-slate-200 text-amber-700 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
 };
 
 const KYC_META: Record<VerifyStatus, { label: string; className: string }> = {
-  PENDING: { label: 'Chờ duyệt', className: 'bg-amber-500/10 border-amber-500/20 text-amber-600' },
-  APPROVED: { label: 'Đã duyệt', className: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600' },
-  REJECTED: { label: 'Từ chối', className: 'bg-rose-500/10 border-rose-500/20 text-rose-600' },
+  PENDING: { label: tr('adminKyc.status.PENDING'), className: 'bg-white border-slate-200 text-amber-700 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  APPROVED: { label: tr('adminKyc.status.APPROVED'), className: 'bg-white border-slate-200 text-emerald-700 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400' },
+  REJECTED: { label: tr('adminKyc.status.REJECTED'), className: 'bg-white border-slate-200 text-rose-700 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400' },
 };
 
 const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
-  BUSINESS: 'Doanh nghiệp',
-  DRIVER: 'Tài xế',
-  ADMIN: 'Quản trị viên',
-  UNASSIGNED: 'Chưa chọn vai trò',
+  BUSINESS: tr('enums.role.BUSINESS'),
+  DRIVER: tr('enums.role.DRIVER'),
+  ADMIN: tr('enums.role.ADMIN'),
+  UNASSIGNED: tr('adminUsers.type.UNASSIGNED'),
 };
 
 const FLEET_STATUS_LABEL: Record<FleetDriverSnapshot['status'], string> = {
-  AVAILABLE: 'Đang nhận chuyến',
-  BUSY: 'Đang chạy chuyến',
-  OFFLINE: 'Ngoại tuyến',
-  INCIDENT: 'Đang có sự cố',
+  AVAILABLE: tr('adminUsers.fleet.AVAILABLE'),
+  BUSY: tr('adminUsers.fleet.BUSY'),
+  OFFLINE: tr('enums.driverStatus.OFFLINE'),
+  INCIDENT: tr('adminUsers.fleet.INCIDENT'),
 };
 
 const PAGE_SIZE = 20;
@@ -86,21 +88,21 @@ const MIN_LOCK_REASON = 5;
 const fmtDateTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN') : '—');
 const fmtDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '—');
 const fmtVnd = (amount: number) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(amount);
+  formatVnd(amount);
 
 /** Tên hiển thị chính của một dòng: tên công ty / họ tên tài xế / tên tài khoản. */
 const primaryName = (user: AdminUserSummary) =>
-  user.companyLegalName || user.driverFullName || user.displayName || user.email || user.phoneNumber || 'Không tên';
+  user.companyLegalName || user.driverFullName || user.displayName || user.email || user.phoneNumber || tr('adminUsers.noName');
 
 const AccountStatusBadge = ({ status }: { status: AccountStatus }) => (
-  <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase whitespace-nowrap ${ACCOUNT_STATUS_META[status].className}`}>
+  <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap ${ACCOUNT_STATUS_META[status].className}`}>
     {ACCOUNT_STATUS_META[status].label}
   </span>
 );
 
 const KycBadge = ({ status }: { status: VerifyStatus | null }) =>
   status ? (
-    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap ${KYC_META[status].className}`}>
+    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${KYC_META[status].className}`}>
       KYC: {KYC_META[status].label}
     </span>
   ) : (
@@ -109,7 +111,7 @@ const KycBadge = ({ status }: { status: VerifyStatus | null }) =>
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="min-w-0">
-    <p className="text-slate-500 text-[11px] font-semibold uppercase tracking-wide">{label}</p>
+    <p className="text-slate-500 text-xs font-semibold">{label}</p>
     <div className="text-slate-800 dark:text-slate-200 text-sm break-words">{children}</div>
   </div>
 );
@@ -170,7 +172,7 @@ export default function AdminUsersPage() {
       .catch((error: unknown) => {
         if (cancelled) return;
         setData(null);
-        setLoadError(error instanceof Error ? error.message : 'Không tải được danh sách tài khoản.');
+        setLoadError(error instanceof Error ? error.message : tr('lib.adminUsers.listFailed'));
         setIsForbidden(error instanceof AdminUserApiError && error.status === 403);
       })
       .finally(() => {
@@ -197,7 +199,7 @@ export default function AdminUsersPage() {
         fetchWalletByUser(userId).then(setWallet).catch(() => setWallet(null));
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Không tải được chi tiết tài khoản.');
+      toast.error(error instanceof Error ? error.message : tr('lib.adminUsers.detailFailed'));
       setSelectedId(null);
     } finally {
       setIsDetailLoading(false);
@@ -220,7 +222,7 @@ export default function AdminUsersPage() {
   const submitLock = async () => {
     if (!detail) return;
     if (reason.trim().length < MIN_LOCK_REASON) {
-      toast.error(`Vui lòng nhập lý do khoá (tối thiểu ${MIN_LOCK_REASON} ký tự).`);
+      toast.error(tr('adminUsers.lockReasonMin', { min: MIN_LOCK_REASON }));
       return;
     }
     setIsSubmitting(true);
@@ -230,7 +232,7 @@ export default function AdminUsersPage() {
       setDialog(null);
       setReason('');
       setReloadKey((value) => value + 1);
-      toast.success('Đã khoá tài khoản và đăng xuất người dùng khỏi mọi thiết bị.');
+      toast.success(tr('adminUsers.locked'));
       if (updated.account.accountType === 'DRIVER') {
         // fleet nhận lệnh khoá bất đồng bộ qua RabbitMQ — đọc lại sau ít giây.
         setTimeout(() => {
@@ -238,7 +240,7 @@ export default function AdminUsersPage() {
         }, 2_000);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Không khoá được tài khoản.');
+      toast.error(error instanceof Error ? error.message : tr('lib.adminUsers.lockFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -255,8 +257,8 @@ export default function AdminUsersPage() {
       setReloadKey((value) => value + 1);
       toast.success(
         updated.account.accountType === 'DRIVER'
-          ? 'Đã mở khoá. Tài xế cần tự đăng nhập và bật nhận chuyến lại.'
-          : 'Đã mở khoá tài khoản.',
+          ? tr('adminUsers.unlockedDriver')
+          : tr('adminUsers.unlocked'),
       );
       if (updated.account.accountType === 'DRIVER') {
         setTimeout(() => {
@@ -264,7 +266,7 @@ export default function AdminUsersPage() {
         }, 2_000);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Không mở khoá được tài khoản.');
+      toast.error(error instanceof Error ? error.message : tr('lib.adminUsers.unlockFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -282,14 +284,11 @@ export default function AdminUsersPage() {
   return (
     <PageLayout
       variant="admin"
-      title="Quản Lý Tài Khoản"
-      description="Tra cứu doanh nghiệp, tài xế và tài khoản nội bộ; khoá tài khoản vi phạm (đăng xuất ngay khỏi mọi thiết bị) hoặc mở khoá lại."
+      title={tr('adminUsers.title')}
+      description={tr('adminUsers.description')}
       contentClassName="space-y-6"
       actions={data && (
-        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Kết quả</p>
-          <p className="text-lg font-black text-slate-800 dark:text-slate-100 tabular-nums">{data.totalElements} tài khoản</p>
-        </div>
+        <p className="text-sm tabular-nums text-slate-500 dark:text-slate-400">{tr('adminUsers.total', { count: data.totalElements })}</p>
       )}
     >
 
@@ -302,9 +301,9 @@ export default function AdminUsersPage() {
               setTab(key);
               setPage(0);
             }}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all select-none whitespace-nowrap ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition select-none whitespace-nowrap ${
               tab === key
-                ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
+                ? 'bg-blue-500 text-white shadow-md shadow-slate-900/10'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -324,7 +323,7 @@ export default function AdminUsersPage() {
               setSearch(event.target.value);
               setPage(0);
             }}
-            placeholder="Tìm theo tên, email, SĐT, tên công ty, mã số thuế..."
+            placeholder={tr('adminUsers.search')}
             className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -335,12 +334,12 @@ export default function AdminUsersPage() {
             setPage(0);
           }}
           className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
-          aria-label="Lọc theo trạng thái tài khoản"
+          aria-label={tr('adminUsers.filterStatus')}
         >
-          <option value="">Mọi trạng thái</option>
-          <option value="ACTIVE">Đang hoạt động</option>
-          <option value="LOCKED">Bị khoá</option>
-          <option value="TEMP_LOCKED">Khoá tạm (sai mật khẩu)</option>
+          <option value="">{tr('adminUsers.anyStatus')}</option>
+          <option value="ACTIVE">{tr('adminUsers.optActive')}</option>
+          <option value="LOCKED">{tr('adminUsers.optLocked')}</option>
+          <option value="TEMP_LOCKED">{tr('adminUsers.optTempLocked')}</option>
         </select>
         <select
           value={kycFilter}
@@ -349,12 +348,12 @@ export default function AdminUsersPage() {
             setPage(0);
           }}
           className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
-          aria-label="Lọc theo trạng thái KYC"
+          aria-label={tr('adminUsers.filterKyc')}
         >
-          <option value="">Mọi trạng thái KYC</option>
-          <option value="PENDING">KYC chờ duyệt</option>
-          <option value="APPROVED">KYC đã duyệt</option>
-          <option value="REJECTED">KYC bị từ chối</option>
+          <option value="">{tr('adminUsers.anyKyc')}</option>
+          <option value="PENDING">{tr('adminUsers.kycPending')}</option>
+          <option value="APPROVED">{tr('adminUsers.kycApproved')}</option>
+          <option value="REJECTED">{tr('adminUsers.kycRejected')}</option>
         </select>
       </div>
 
@@ -363,14 +362,14 @@ export default function AdminUsersPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
-                <th className="px-6 py-4">Tài Khoản</th>
-                <th className="px-6 py-4">Loại</th>
-                <th className="px-6 py-4">Liên Hệ</th>
+              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
+                <th className="px-6 py-4">{tr('adminUsers.col.account')}</th>
+                <th className="px-6 py-4">{tr('adminIncidents.col.type')}</th>
+                <th className="px-6 py-4">{tr('adminUsers.col.contact')}</th>
                 <th className="px-6 py-4">KYC</th>
-                <th className="px-6 py-4">Trạng Thái</th>
-                <th className="px-6 py-4">Ngày Tạo</th>
-                <th className="px-6 py-4 text-center">Chi Tiết</th>
+                <th className="px-6 py-4">{tr('adminPromotions.col.status')}</th>
+                <th className="px-6 py-4">{tr('adminUsers.col.created')}</th>
+                <th className="px-6 py-4 text-center">{tr('adminUsers.col.detail')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -387,7 +386,7 @@ export default function AdminUsersPage() {
                           onClick={() => setReloadKey((value) => value + 1)}
                           className="mt-3 px-3 py-1.5 rounded-lg border text-xs font-semibold text-slate-600"
                         >
-                          Thử lại
+                          {tr('common.actions.retry')}
                         </button>
                       </div>
                     )}
@@ -396,13 +395,13 @@ export default function AdminUsersPage() {
               ) : isLoading && users.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-8 text-center text-slate-400 animate-pulse">
-                    Đang tải danh sách tài khoản...
+                    {tr('adminUsers.loading')}
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
-                    Không có tài khoản nào khớp bộ lọc.
+                    {tr('adminUsers.empty')}
                   </td>
                 </tr>
               ) : (
@@ -419,8 +418,8 @@ export default function AdminUsersPage() {
                         <div
                           className={`w-9 h-9 rounded-full flex items-center justify-center font-bold flex-shrink-0 ${
                             user.accountStatus === 'LOCKED'
-                              ? 'bg-rose-500/10 text-rose-500'
-                              : 'bg-blue-500/10 text-blue-500'
+                              ? 'bg-white text-rose-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400'
+                              : 'bg-white text-blue-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-blue-400'
                           }`}
                         >
                           {user.accountStatus === 'LOCKED' ? (
@@ -437,7 +436,7 @@ export default function AdminUsersPage() {
                           <p className="font-bold text-slate-800 dark:text-slate-100 truncate max-w-[260px]">
                             {primaryName(user)}
                           </p>
-                          {user.taxCode && <p className="text-[10px] text-slate-400 font-mono">MST: {user.taxCode}</p>}
+                          {user.taxCode && <p className="text-xs text-slate-400 font-mono">MST: {user.taxCode}</p>}
                         </div>
                       </div>
                     </td>
@@ -462,7 +461,7 @@ export default function AdminUsersPage() {
                           openDetail(user.id);
                         }}
                         className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition-colors"
-                        aria-label="Xem chi tiết"
+                        aria-label={tr('adminUsers.viewDetail')}
                       >
                         <Eye size={16} />
                       </button>
@@ -485,7 +484,7 @@ export default function AdminUsersPage() {
                 disabled={page === 0 || isLoading}
                 className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40"
               >
-                <CaretLeft size={12} /> Trước
+                <CaretLeft size={12} /> {tr('adminUsers.prev')}
               </button>
               <button
                 onClick={() => setPage((value) => Math.min(totalPages - 1, value + 1))}
@@ -503,14 +502,14 @@ export default function AdminUsersPage() {
       <AnimatePresence>
         {selectedId && (
           <div className="fixed inset-0 z-50 flex justify-end">
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={closeDetail}
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
-            <motion.aside
+            <m.aside
               initial={{ x: 40, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 40, opacity: 0 }}
@@ -519,15 +518,15 @@ export default function AdminUsersPage() {
               <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-4">
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                   <IdentificationCard size={22} className="text-blue-500" />
-                  Chi Tiết Tài Khoản
+                  {tr('adminUsers.detailTitle')}
                 </h3>
-                <button onClick={closeDetail} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Đóng">
+                <button onClick={closeDetail} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label={tr('common.actions.close')}>
                   <X size={20} />
                 </button>
               </div>
 
               {isDetailLoading || !detail || !account ? (
-                <div className="p-8 text-center text-slate-400 animate-pulse">Đang tải chi tiết...</div>
+                <div className="p-8 text-center text-slate-400 animate-pulse">{tr('adminIncidents.detailLoading')}</div>
               ) : (
                 <div className="p-6 space-y-6 text-sm">
                   {/* Tóm tắt */}
@@ -535,56 +534,56 @@ export default function AdminUsersPage() {
                     <div className="min-w-0">
                       <p className="text-xl font-bold text-slate-800 dark:text-slate-100 break-words">{primaryName(account)}</p>
                       <p className="text-xs text-slate-500 mt-1">
-                        {ACCOUNT_TYPE_LABEL[account.accountType]} · Vai trò: {account.roles.join(', ') || '—'}
+                        {tr('adminUsers.typeAndRoles', { type: ACCOUNT_TYPE_LABEL[account.accountType], roles: account.roles.join(', ') || '—' })}
                       </p>
-                      <p className="text-[10px] text-slate-400 font-mono mt-1">ID: {account.id}</p>
+                      <p className="text-xs text-slate-400 font-mono mt-1">ID: {account.id}</p>
                     </div>
                     <AccountStatusBadge status={account.accountStatus} />
                   </div>
 
                   {account.accountStatus === 'LOCKED' && (
-                    <div className="rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-900/60 dark:bg-rose-950/30 p-4 text-rose-800 dark:text-rose-200 text-xs space-y-1">
+                    <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 p-4 text-rose-800 dark:text-rose-200 text-xs space-y-1">
                       <p className="font-bold flex items-center gap-1.5">
-                        <LockSimple size={14} /> Đã khoá lúc {fmtDateTime(account.lockedAt)}
-                        {detail.lockedByName ? ` bởi ${detail.lockedByName}` : ''}
+                        <LockSimple size={14} /> {tr('adminUsers.lockedAt', { time: fmtDateTime(account.lockedAt) })}
+                        {detail.lockedByName ? tr('adminUsers.lockedBy', { name: detail.lockedByName }) : ''}
                       </p>
-                      {account.lockReason && <p>Lý do: {account.lockReason}</p>}
+                      {account.lockReason && <p>{tr('adminUsers.reason', { reason: account.lockReason })}</p>}
                       {account.accountType === 'DRIVER' && fleetDriver?.status === 'BUSY' && (
                         <p className="font-semibold">
-                          Tài xế vẫn còn chuyến dở (BUSY) — chuyến không bị huỷ tự động; điều phối cần liên hệ tài xế để xử lý.
+                          {tr('adminUsers.busyNote')}
                         </p>
                       )}
                     </div>
                   )}
                   {account.accountStatus === 'TEMP_LOCKED' && (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30 p-4 text-amber-800 dark:text-amber-200 text-xs">
-                      Tự khoá do nhập sai mật khẩu {detail.failedLoginAttempts} lần — tự mở lúc {fmtDateTime(account.temporarilyLockedUntil)}.
+                    <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 p-4 text-amber-800 dark:text-amber-200 text-xs">
+                      {tr('adminUsers.tempLocked', { attempts: detail.failedLoginAttempts, time: fmtDateTime(account.temporarilyLockedUntil) })}
                     </div>
                   )}
 
                   {/* Thông tin tài khoản */}
                   <div className="grid grid-cols-2 gap-4">
-                    <Field label="Tên hiển thị">{account.displayName || '—'}</Field>
-                    <Field label="Đăng nhập bằng">{detail.loginType === 'GLOBAL' ? 'Google' : 'Mật khẩu'}</Field>
+                    <Field label={tr('adminUsers.field.displayName')}>{account.displayName || '—'}</Field>
+                    <Field label={tr('adminUsers.field.loginType')}>{detail.loginType === 'GLOBAL' ? 'Google' : tr('adminUsers.password')}</Field>
                     <Field label="Email">
                       {account.email || '—'}
                       {account.email && (
-                        <span className={`ml-1 text-[10px] ${detail.emailVerified ? 'text-emerald-600' : 'text-slate-400'}`}>
-                          {detail.emailVerified ? '(đã xác minh)' : '(chưa xác minh)'}
+                        <span className={`ml-1 text-[11px] ${detail.emailVerified ? 'text-emerald-600' : 'text-slate-400'}`}>
+                          {detail.emailVerified ? tr('adminUsers.verified') : tr('adminUsers.unverified')}
                         </span>
                       )}
                     </Field>
-                    <Field label="Số điện thoại">
+                    <Field label={tr('account.addressBook.phone')}>
                       <span className="font-mono">{account.phoneNumber || '—'}</span>
                       {account.phoneNumber && (
-                        <span className={`ml-1 text-[10px] ${detail.phoneVerified ? 'text-emerald-600' : 'text-slate-400'}`}>
-                          {detail.phoneVerified ? '(đã xác minh)' : '(chưa xác minh)'}
+                        <span className={`ml-1 text-[11px] ${detail.phoneVerified ? 'text-emerald-600' : 'text-slate-400'}`}>
+                          {detail.phoneVerified ? tr('adminUsers.verified') : tr('adminUsers.unverified')}
                         </span>
                       )}
                     </Field>
-                    <Field label="Ngày tạo">{fmtDateTime(account.createdAt)}</Field>
-                    <Field label="Phiên đăng nhập hiện tại">
-                      {detail.activeSessions > 0 ? `Từ ${fmtDateTime(detail.lastLoginAt)}` : 'Không có phiên nào đang mở'}
+                    <Field label={tr('adminUsers.col.created')}>{fmtDateTime(account.createdAt)}</Field>
+                    <Field label={tr('adminUsers.field.session')}>
+                      {detail.activeSessions > 0 ? tr('adminUsers.sessionSince', { time: fmtDateTime(detail.lastLoginAt) }) : tr('adminUsers.noSession')}
                     </Field>
                   </div>
 
@@ -592,27 +591,27 @@ export default function AdminUsersPage() {
                     <div className="grid grid-cols-2 gap-4">
                       {wallet && (
                         <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3">
-                          <p className="text-[11px] font-semibold uppercase text-slate-500 flex items-center gap-1">
-                            <Wallet size={14} /> Số dư ví
+                          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1">
+                            <Wallet size={14} /> {tr('adminFinance.balance')}
                           </p>
                           <p className="text-base font-black text-slate-800 dark:text-slate-100 tabular-nums">{fmtVnd(wallet.balance)}</p>
                           {wallet.holdBalance > 0 && (
-                            <p className="text-[11px] text-slate-500">Đang giữ: {fmtVnd(wallet.holdBalance)}</p>
+                            <p className="text-xs text-slate-500">{tr('adminUsers.holding', { amount: fmtVnd(wallet.holdBalance) })}</p>
                           )}
                           <Link href="/admin/finance" className="text-[11px] text-blue-600 inline-flex items-center gap-1 mt-1">
-                            Ví &amp; đối soát <ArrowSquareOut size={12} />
+                            {tr('adminUsers.walletLink')} <ArrowSquareOut size={12} />
                           </Link>
                         </div>
                       )}
                       {fleetDriver && (
                         <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3">
-                          <p className="text-[11px] font-semibold uppercase text-slate-500 flex items-center gap-1">
-                            <Truck size={14} /> Vận hành (fleet)
+                          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1">
+                            <Truck size={14} /> {tr('adminUsers.fleetOps')}
                           </p>
                           <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{FLEET_STATUS_LABEL[fleetDriver.status] ?? fleetDriver.status}</p>
-                          {fleetDriver.accountLocked && <p className="text-[11px] text-rose-600">Đã chặn nhận chuyến</p>}
+                          {fleetDriver.accountLocked && <p className="text-xs text-rose-600">{tr('adminUsers.blocked')}</p>}
                           <Link href="/admin/drivers" className="text-[11px] text-blue-600 inline-flex items-center gap-1 mt-1">
-                            Tài xế &amp; đội xe <ArrowSquareOut size={12} />
+                            {tr('adminUsers.fleetLink')} <ArrowSquareOut size={12} />
                           </Link>
                         </div>
                       )}
@@ -623,22 +622,22 @@ export default function AdminUsersPage() {
                   {detail.enterprise && (
                     <section className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                       <div className="flex items-center justify-between">
-                        <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                          <Buildings size={16} className="text-blue-500" /> Hồ sơ doanh nghiệp
+                        <p className="text-slate-500 text-xs font-bold flex items-center gap-2">
+                          <Buildings size={16} className="text-blue-500" /> {tr('account.enterprise.title')}
                         </p>
                         <KycBadge status={detail.enterprise.verifyStatus} />
                       </div>
                       <div className="grid grid-cols-2 gap-4">
-                        <Field label="Tên công ty">{detail.enterprise.companyLegalName}</Field>
-                        <Field label="Mã số thuế">
+                        <Field label={tr('adminKyc.companyName')}>{detail.enterprise.companyLegalName}</Field>
+                        <Field label={tr('account.enterprise.taxCode')}>
                           <span className="font-mono">{detail.enterprise.taxCode}</span>
                         </Field>
                       </div>
-                      <Field label="Địa chỉ">{detail.enterprise.streetAddress || '—'}</Field>
+                      <Field label={tr('adminUsers.field.address')}>{detail.enterprise.streetAddress || '—'}</Field>
                       {detail.enterprise.rejectReason && detail.enterprise.verifyStatus === 'REJECTED' && (
-                        <p className="text-xs text-rose-600">Lý do từ chối KYC: {detail.enterprise.rejectReason}</p>
+                        <p className="text-xs text-rose-600">{tr('adminUsers.kycRejectReason', { reason: detail.enterprise.rejectReason })}</p>
                       )}
-                      <KycDocumentPdf label="GIẤY PHÉP KINH DOANH (PDF)" fileUrl={detail.enterprise.businessLicenseUrl} />
+                      <KycDocumentPdf label={tr('adminKyc.licensePdf')} fileUrl={detail.enterprise.businessLicenseUrl} />
                     </section>
                   )}
 
@@ -646,47 +645,47 @@ export default function AdminUsersPage() {
                   {detail.driver && (
                     <section className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                       <div className="flex items-center justify-between">
-                        <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                          <Truck size={16} className="text-blue-500" /> Hồ sơ tài xế
+                        <p className="text-slate-500 text-xs font-bold flex items-center gap-2">
+                          <Truck size={16} className="text-blue-500" /> {tr('adminUsers.driverProfile')}
                         </p>
                         <KycBadge status={detail.driver.verifyStatus} />
                       </div>
                       <div className="grid grid-cols-2 gap-4">
-                        <Field label="Họ tên">{detail.driver.fullName}</Field>
-                        <Field label="Số CCCD">
+                        <Field label={tr('adminUsers.field.fullName')}>{detail.driver.fullName}</Field>
+                        <Field label={tr('adminUsers.field.nationalId')}>
                           <span className="font-mono">{detail.driver.nationalId}</span>
                         </Field>
-                        <Field label={`GPLX (hạng ${detail.driver.licenseClass})`}>
+                        <Field label={tr('adminUsers.licenseField', { cls: detail.driver.licenseClass })}>
                           <span className="font-mono">{detail.driver.licenseNumber}</span>
                         </Field>
-                        <Field label="Biển số xe tự khai">
+                        <Field label={tr('adminKyc.col.declaredPlate')}>
                           <span className="font-mono">{detail.driver.vehiclePlateNumber || '—'}</span>
                           {detail.driver.vehicleType ? ` · ${detail.driver.vehicleType}` : ''}
                         </Field>
                       </div>
                       {detail.driver.rejectReason && detail.driver.verifyStatus === 'REJECTED' && (
-                        <p className="text-xs text-rose-600">Lý do từ chối KYC: {detail.driver.rejectReason}</p>
+                        <p className="text-xs text-rose-600">{tr('adminUsers.kycRejectReason', { reason: detail.driver.rejectReason })}</p>
                       )}
                       <div className="grid grid-cols-2 gap-4">
-                        <KycDocumentImage label="ẢNH CHÂN DUNG" fileUrl={detail.driver.avatarUrl} />
-                        <KycDocumentImage label="ẢNH GPLX (MẶT TRƯỚC)" fileUrl={detail.driver.licenseFrontUrl} />
+                        <KycDocumentImage label={tr('adminKyc.portrait')} fileUrl={detail.driver.avatarUrl} />
+                        <KycDocumentImage label={tr('adminKyc.licenseFront')} fileUrl={detail.driver.licenseFrontUrl} />
                       </div>
                     </section>
                   )}
 
                   {/* Lịch sử khoá */}
                   <section className="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                      <ClockCounterClockwise size={16} className="text-blue-500" /> Lịch sử khoá / mở khoá
+                    <p className="text-slate-500 text-xs font-bold flex items-center gap-2">
+                      <ClockCounterClockwise size={16} className="text-blue-500" /> {tr('adminUsers.history')}
                     </p>
                     {detail.lockHistory.length === 0 ? (
-                      <p className="text-xs text-slate-400">Chưa từng bị khoá.</p>
+                      <p className="text-xs text-slate-400">{tr('adminUsers.neverLocked')}</p>
                     ) : (
                       <ul className="space-y-2">
                         {detail.lockHistory.map((entry, index) => (
                           <li key={`${entry.createdAt}-${index}`} className="text-xs rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3">
                             <p className="font-semibold text-slate-700 dark:text-slate-200">
-                              {entry.action === 'ACCOUNT_LOCKED' ? 'Khoá' : 'Mở khoá'} · {fmtDateTime(entry.createdAt)}
+                              {entry.action === 'ACCOUNT_LOCKED' ? tr('adminUsers.actLock') : tr('adminUsers.actUnlock')} · {fmtDateTime(entry.createdAt)}
                               {entry.actorName ? ` · ${entry.actorName}` : ''}
                             </p>
                             {entry.reason && <p className="text-slate-500 mt-0.5">{entry.reason}</p>}
@@ -699,7 +698,7 @@ export default function AdminUsersPage() {
                   {/* Hành động */}
                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap justify-end gap-3">
                     {account.accountType === 'ADMIN' && (
-                      <p className="text-xs text-slate-400 mr-auto self-center">Không thể khoá tài khoản quản trị viên.</p>
+                      <p className="text-xs text-slate-400 mr-auto self-center">{tr('adminUsers.cannotLockAdmin')}</p>
                     )}
                     {canUnlock && (
                       <button
@@ -709,7 +708,7 @@ export default function AdminUsersPage() {
                         }}
                         className="px-5 py-2.5 rounded-xl bg-emerald-500 text-white font-semibold flex items-center gap-2 hover:bg-emerald-600 transition-colors"
                       >
-                        <LockSimpleOpen size={18} /> Mở Khoá
+                        <LockSimpleOpen size={18} /> {tr('adminUsers.unlock')}
                       </button>
                     )}
                     {canLock && (
@@ -718,15 +717,15 @@ export default function AdminUsersPage() {
                           setReason('');
                           setDialog('LOCK');
                         }}
-                        className="px-5 py-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold flex items-center gap-2 transition-colors"
+                        className="px-5 py-2.5 rounded-xl bg-white text-rose-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400"
                       >
-                        <LockSimple size={18} /> Khoá Tài Khoản
+                        <LockSimple size={18} /> {tr('adminUsers.lock')}
                       </button>
                     )}
                   </div>
                 </div>
               )}
-            </motion.aside>
+            </m.aside>
           </div>
         )}
       </AnimatePresence>
@@ -735,14 +734,14 @@ export default function AdminUsersPage() {
       <AnimatePresence>
         {dialog && account && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => !isSubmitting && setDialog(null)}
               className="absolute inset-0 bg-slate-950/60"
             />
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -751,11 +750,11 @@ export default function AdminUsersPage() {
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 {dialog === 'LOCK' ? (
                   <>
-                    <LockSimple size={22} className="text-rose-500" /> Khoá tài khoản
+                    <LockSimple size={22} className="text-rose-500" /> {tr('adminUsers.lock')}
                   </>
                 ) : (
                   <>
-                    <LockSimpleOpen size={22} className="text-emerald-500" /> Mở khoá tài khoản
+                    <LockSimpleOpen size={22} className="text-emerald-500" /> {tr('adminUsers.unlockAccount')}
                   </>
                 )}
               </h3>
@@ -766,40 +765,40 @@ export default function AdminUsersPage() {
 
               {dialog === 'LOCK' ? (
                 <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                  <p>• Người dùng bị đăng xuất khỏi mọi thiết bị ngay lập tức và không đăng nhập lại được.</p>
-                  <p>• Lý do sẽ hiển thị cho người dùng khi họ đăng nhập.</p>
-                  {account.accountType === 'DRIVER' && <p>• Tài xế không còn được mời nhận chuyến hoặc đơn ghép.</p>}
+                  <p>{tr('adminUsers.lockRule1')}</p>
+                  <p>{tr('adminUsers.lockRule2')}</p>
+                  {account.accountType === 'DRIVER' && <p>{tr('adminUsers.lockRule3')}</p>}
                 </div>
               ) : (
                 <p className="text-xs text-slate-500">
-                  Người dùng đăng nhập lại được ngay.{' '}
-                  {account.accountType === 'DRIVER' && 'Tài xế cần tự bật nhận chuyến lại trên ứng dụng.'}
+                  {tr('adminUsers.unlockRule')}{' '}
+                  {account.accountType === 'DRIVER' && tr('adminUsers.unlockDriverRule')}
                 </p>
               )}
 
               {dialog === 'LOCK' && driverOnTrip && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30 p-3 text-xs text-amber-900 dark:text-amber-200 flex gap-2">
+                <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 p-3 text-xs text-amber-900 dark:text-amber-200 flex gap-2">
                   <WarningCircle size={18} className="flex-shrink-0" />
                   <span>
-                    Tài xế đang chạy chuyến. Chuyến dở <b>không bị huỷ tự động</b> nhưng tài xế sẽ bị đăng xuất khỏi ứng dụng — điều phối
-                    cần liên hệ tài xế để hoàn tất hoặc chuyển đơn.
+                    {tr.rich('adminUsers.busyWarning', { b: (chunks) => <b>{chunks}</b> })}
+                    
                   </span>
                 </div>
               )}
 
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-600 dark:text-slate-400">
-                  {dialog === 'LOCK' ? 'Lý do khoá (bắt buộc)' : 'Ghi chú (không bắt buộc)'}
+                  {dialog === 'LOCK' ? tr('adminUsers.lockReasonLabel') : tr('adminUsers.noteLabel')}
                 </label>
                 <textarea
                   rows={3}
                   maxLength={500}
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
-                  placeholder={dialog === 'LOCK' ? 'Ví dụ: Gian lận tiền thu hộ COD nhiều lần...' : 'Ví dụ: Đã xác minh lại với khách hàng...'}
+                  placeholder={dialog === 'LOCK' ? tr('adminUsers.lockPlaceholder') : tr('adminUsers.unlockPlaceholder')}
                   className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
                 />
-                <p className="text-[10px] text-slate-400 text-right">{reason.length}/500</p>
+                <p className="text-xs text-slate-400 text-right">{reason.length}/500</p>
               </div>
 
               <div className="flex justify-end gap-2">
@@ -808,7 +807,7 @@ export default function AdminUsersPage() {
                   disabled={isSubmitting}
                   className="px-4 py-2 text-slate-500 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                 >
-                  Huỷ
+                  {tr('common.actions.cancel')}
                 </button>
                 {dialog === 'LOCK' ? (
                   <button
@@ -816,7 +815,7 @@ export default function AdminUsersPage() {
                     disabled={isSubmitting || reason.trim().length < MIN_LOCK_REASON}
                     className="px-4 py-2 bg-rose-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50"
                   >
-                    {isSubmitting ? 'Đang khoá...' : 'Xác nhận khoá'}
+                    {isSubmitting ? tr('adminUsers.locking') : tr('adminUsers.confirmLock')}
                   </button>
                 ) : (
                   <button
@@ -824,11 +823,11 @@ export default function AdminUsersPage() {
                     disabled={isSubmitting}
                     className="px-4 py-2 bg-emerald-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50"
                   >
-                    {isSubmitting ? 'Đang mở khoá...' : 'Xác nhận mở khoá'}
+                    {isSubmitting ? tr('adminUsers.unlocking') : tr('adminUsers.confirmUnlock')}
                   </button>
                 )}
               </div>
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>

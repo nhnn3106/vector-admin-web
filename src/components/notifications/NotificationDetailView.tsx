@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowSquareOut, Bell, CircleNotch, WarningOctagon } from '@phosphor-icons/react';
 import { useGetNotificationQuery, useMarkNotificationAsReadMutation } from '../../store/api/notificationApi';
 import { notificationSummary, notificationTarget, notificationTargetLabel, notificationTitle, themed } from './notificationText';
+import { tr } from '@/i18n/runtime';
 
 /**
  * Toàn văn một thông báo. Chuông chỉ hiện 2 dòng tóm tắt; thông báo dài (vd. đổi
@@ -42,21 +43,21 @@ export function NotificationDetailView({
           onClick={() => (window.history.length > 1 ? router.back() : router.push(listPath))}
           className={themed('flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200', allowDark)}
         >
-          <ArrowLeft size={16} /> Quay lại
+          <ArrowLeft size={16} /> {tr('common.actions.back')}
         </button>
 
         {isLoading ? (
           <div className="flex items-center gap-2 p-10 text-slate-500">
-            <CircleNotch className="animate-spin" /> Đang tải thông báo…
+            <CircleNotch className="animate-spin" /> {tr('ui.notificationDetail.loading')}
           </div>
         ) : isError || !notification ? (
-          <div className={themed('flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200', allowDark)}>
-            <WarningOctagon size={22} /> Không tìm thấy thông báo này.
+          <div className={themed('flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-6 text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-200', allowDark)}>
+            <WarningOctagon size={22} /> {tr('ui.notificationDetail.notFound')}
           </div>
         ) : (
           <article className={themed('rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 p-6 md:p-8 space-y-4', allowDark)}>
             <div className="flex items-start gap-3">
-              <span className={themed('mt-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300', allowDark)}>
+              <span className={themed('mt-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white text-blue-700 dark:bg-slate-900 dark:text-blue-300', allowDark)}>
                 <Bell size={18} weight="fill" />
               </span>
               <div className="min-w-0">

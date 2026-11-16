@@ -2,6 +2,9 @@
 
 import React, { useEffect, useId } from 'react';
 import { CircleNotch, X } from '@phosphor-icons/react';
+import { AnimatePresence, m } from 'framer-motion';
+import { dialogMotion, overlayMotion } from '@/lib/motion';
+import { tr } from '@/i18n/runtime';
 
 export type ConfirmTone = 'primary' | 'success' | 'warning' | 'danger';
 
@@ -42,7 +45,7 @@ export function ConfirmModal({
   eyebrow,
   confirmLabel,
   pendingLabel,
-  cancelLabel = 'Huỷ',
+  cancelLabel = tr('common.actions.cancel'),
   tone = 'primary',
   icon,
   isPending = false,
@@ -63,17 +66,19 @@ export function ConfirmModal({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isPending, onClose]);
 
-  if (!isOpen) return null;
-
   return (
-    <div
+    <AnimatePresence>
+    {isOpen && (
+    <m.div
+      {...overlayMotion}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 px-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={() => {
         if (!isPending) onClose();
       }}
     >
-      <section
+      <m.section
+        {...dialogMotion}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -85,7 +90,7 @@ export function ConfirmModal({
           {icon && <div className={`mt-0.5 flex-shrink-0 ${EYEBROW[tone]}`}>{icon}</div>}
           <div className="min-w-0 flex-1">
             {eyebrow && (
-              <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${EYEBROW[tone]}`}>{eyebrow}</p>
+              <p className={`text-xs font-semibold tracking-[0.16em] ${EYEBROW[tone]}`}>{eyebrow}</p>
             )}
             <h2 id={titleId} className={`${eyebrow ? 'mt-2' : ''} text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100`}>
               {title}
@@ -95,7 +100,7 @@ export function ConfirmModal({
             type="button"
             onClick={onClose}
             disabled={isPending}
-            aria-label="Đóng"
+            aria-label={tr('common.actions.close')}
             className="-mr-1 -mt-1 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50 dark:hover:bg-slate-800"
           >
             <X size={18} />
@@ -111,7 +116,7 @@ export function ConfirmModal({
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition duration-200 hover:bg-slate-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {cancelLabel}
           </button>
@@ -120,13 +125,15 @@ export function ConfirmModal({
             onClick={onConfirm}
             disabled={isPending}
             autoFocus
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${CONFIRM_BUTTON[tone]}`}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${CONFIRM_BUTTON[tone]}`}
           >
             {isPending && <CircleNotch size={16} className="animate-spin" />}
-            {isPending ? pendingLabel ?? 'Đang xử lý…' : confirmLabel}
+            {isPending ? pendingLabel ?? tr('ui.confirm.pending') : confirmLabel}
           </button>
         </div>
-      </section>
-    </div>
+      </m.section>
+    </m.div>
+    )}
+    </AnimatePresence>
   );
 }

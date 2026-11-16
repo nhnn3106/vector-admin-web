@@ -7,6 +7,7 @@ import {
   useSetHandoffLocationMutation,
 } from '../../../store/api/dispatchApi';
 import type { AwaitingHandoff } from '../../../types/dispatch';
+import { tr } from '@/i18n/runtime';
 
 /** "10.78, 106.705" (chép từ Google Maps) → toạ độ; sai định dạng / ngoài phạm vi → null. */
 export function parseLatLng(raw: string): { lat: number; lng: number } | null {
@@ -27,9 +28,9 @@ function HandoffRow({ item }: { item: AwaitingHandoff }) {
     if (!parsed) return;
     try {
       await setHandoffLocation({ orderId: item.orderId, ...parsed }).unwrap();
-      toast.success(`Đã lưu điểm bàn giao cho đơn ${item.orderCode ?? ''}, đang tìm tài xế tới lấy.`);
+      toast.success(tr('dispatch.handoff.saved', { code: item.orderCode ?? '' }));
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Không lưu được điểm bàn giao.');
+      toast.error(error?.data?.message || tr('dispatch.handoff.saveFailed'));
     }
   };
 
@@ -37,10 +38,10 @@ function HandoffRow({ item }: { item: AwaitingHandoff }) {
     <li className="rounded-lg border border-amber-300/60 bg-white p-2.5 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono font-bold text-slate-heading">{item.orderCode ?? item.orderId.slice(0, 8)}</span>
-        <span className="text-[10px] text-slate-body">từ {new Date(item.since).toLocaleTimeString('vi-VN')}</span>
+        <span className="text-[11px] text-slate-body">{tr('dispatch.handoff.since', { time: new Date(item.since).toLocaleTimeString('vi-VN') })}</span>
       </div>
       <p className="mt-1 text-slate-body">
-        {item.contactName ?? 'Tài xế cũ'}
+        {item.contactName ?? tr('dispatch.handoff.previousDriver')}
         {item.contactPhone && (
           <>
             {' · '}
@@ -54,10 +55,10 @@ function HandoffRow({ item }: { item: AwaitingHandoff }) {
         <input
           type="text"
           inputMode="decimal"
-          placeholder="Vĩ độ, kinh độ — vd 10.78, 106.705"
+          placeholder={tr('dispatch.handoff.placeholder')}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          aria-label={`Điểm bàn giao đơn ${item.orderCode ?? item.orderId}`}
+          aria-label={tr('dispatch.handoff.inputLabel', { code: item.orderCode ?? item.orderId })}
           className="min-w-0 flex-1 rounded-lg border border-border-strong/60 px-2 py-1.5 font-mono text-[11px] text-slate-heading outline-none focus:ring-1 focus:ring-primary-blue"
         />
         <button
@@ -66,10 +67,10 @@ function HandoffRow({ item }: { item: AwaitingHandoff }) {
           disabled={!parsed || isLoading}
           className="rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-bold text-white disabled:opacity-40"
         >
-          Lưu
+          {tr('common.actions.save')}
         </button>
       </div>
-      {value && !parsed && <p className="mt-1 text-[10px] text-rose-500">Nhập dạng “vĩ độ, kinh độ”.</p>}
+      {value && !parsed && <p className="mt-1 text-xs text-rose-500">{tr('dispatch.handoff.format')}</p>}
     </li>
   );
 }
@@ -84,11 +85,11 @@ export function AwaitingHandoffPanel() {
   if (items.length === 0) return null;
 
   return (
-    <section aria-label="Đơn chờ nhập điểm bàn giao" className="rounded-xl border border-amber-400 bg-amber-50 p-3">
-      <h2 className="text-xs font-bold text-amber-800">Chờ nhập điểm bàn giao ({items.length})</h2>
-      <p className="mt-1 text-[11px] text-amber-900/80">
-        Tài xế báo tai nạn / hỏng xe khi đang chở hàng nhưng không có vị trí GPS. Gọi tài xế cũ hỏi chỗ đang để
-        hàng rồi nhập toạ độ — hệ thống sẽ cử tài xế khác tới lấy.
+    <section aria-label={tr('dispatch.handoff.aria')} className="rounded-xl border border-slate-200 bg-white p-3">
+      <h2 className="text-xs font-bold text-amber-800">{tr('dispatch.handoff.title', { count: items.length })}</h2>
+      <p className="mt-1 text-xs text-amber-900/80">
+        {tr('dispatch.handoff.intro')}
+        
       </p>
       <ul className="mt-2 space-y-2">
         {items.map((item) => (

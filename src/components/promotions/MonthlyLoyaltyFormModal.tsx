@@ -11,6 +11,7 @@ import {
   type MonthlyLoyaltyForm,
   type PromotionCampaign,
 } from '../../lib/promotions';
+import { tr } from '@/i18n/runtime';
 
 interface Props {
   campaign: PromotionCampaign;
@@ -38,10 +39,10 @@ export default function MonthlyLoyaltyFormModal({ campaign, onClose, onSaved }: 
     setSaving(true);
     try {
       const saved = await updatePromotion(campaign.id, monthlyRequestFrom(form));
-      toast.success('Đã lưu. Mốc mới áp dụng từ lần phát voucher tháng kế tiếp.');
+      toast.success(tr('promoForm.monthly.saved'));
       onSaved(saved);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Không lưu được chương trình.');
+      toast.error(error instanceof Error ? error.message : tr('lib.promotions.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -52,32 +53,32 @@ export default function MonthlyLoyaltyFormModal({ campaign, onClose, onSaved }: 
       aria-labelledby="monthly-form-title">
       <div className="my-8 w-full max-w-xl rounded-2xl bg-white shadow-xl dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
-          <h2 id="monthly-form-title" className="text-lg font-bold text-slate-900 dark:text-white">Sửa chương trình tri ân hằng tháng</h2>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <h2 id="monthly-form-title" className="text-lg font-bold text-slate-900 dark:text-white">{tr('promoForm.monthly.title')}</h2>
+          <button type="button" onClick={onClose} aria-label={tr('common.actions.close')} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
             <X size={20} />
           </button>
         </div>
         <div className="space-y-4 px-6 py-5">
           <p className="text-xs text-slate-500">
-            Ngày 1 hằng tháng, doanh nghiệp đạt mốc số đơn giao thành công tháng trước nhận một voucher bằng % cước trung bình của tháng đó.
+            {tr('promoForm.monthly.intro')}
           </p>
-          <label className="block"><span className={labelClass}>Tên</span>
+          <label className="block"><span className={labelClass}>{tr('promoForm.monthly.name')}</span>
             <input className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </label>
           <div>
-            <span className={labelClass}>Mốc số đơn</span>
+            <span className={labelClass}>{tr('promoForm.monthly.milestones')}</span>
             <div className="space-y-2">
               {form.milestones.map((m, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <input className={inputClass} type="number" min={1} aria-label="Số đơn" value={m.orders}
+                  <input className={inputClass} type="number" min={1} aria-label={tr('promoForm.monthly.orders')} value={m.orders}
                     onChange={(e) => setMilestone(index, 'orders', e.target.value)} />
-                  <span className="shrink-0 text-sm text-slate-500">đơn →</span>
-                  <input className={inputClass} type="number" min={1} max={100} aria-label="Phần trăm giảm" value={m.percent}
+                  <span className="shrink-0 text-sm text-slate-500">{tr('promoForm.monthly.ordersArrow')}</span>
+                  <input className={inputClass} type="number" min={1} max={100} aria-label={tr('promoForm.monthly.percent')} value={m.percent}
                     onChange={(e) => setMilestone(index, 'percent', e.target.value)} />
                   <span className="shrink-0 text-sm text-slate-500">%</span>
-                  <button type="button" aria-label="Xoá mốc" disabled={form.milestones.length === 1}
+                  <button type="button" aria-label={tr('promoForm.monthly.removeMilestone')} disabled={form.milestones.length === 1}
                     onClick={() => setForm({ ...form, milestones: form.milestones.filter((_, i) => i !== index) })}
-                    className="rounded-lg p-2 text-red-500 hover:bg-red-50 disabled:opacity-40 dark:hover:bg-red-500/10">
+                    className="rounded-lg p-2 text-red-700 hover:bg-slate-50 disabled:opacity-40 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 dark:text-red-400">
                     <Trash size={16} />
                   </button>
                 </div>
@@ -85,36 +86,36 @@ export default function MonthlyLoyaltyFormModal({ campaign, onClose, onSaved }: 
             </div>
             <button type="button" onClick={() => setForm({ ...form, milestones: [...form.milestones, { orders: '', percent: '' }] })}
               className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline">
-              <Plus size={14} /> Thêm mốc
+              <Plus size={14} /> {tr('promoForm.monthly.addMilestone')}
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block"><span className={labelClass}>Giảm tối đa (₫)</span>
+            <label className="block"><span className={labelClass}>{tr('promoForm.monthly.cap')}</span>
               <input className={inputClass} type="number" min={1000} step={1000} value={form.maxDiscountAmount}
                 onChange={(e) => setForm({ ...form, maxDiscountAmount: e.target.value })} />
             </label>
-            <label className="block"><span className={labelClass}>Hạn dùng (ngày)</span>
+            <label className="block"><span className={labelClass}>{tr('promoForm.monthly.validDays')}</span>
               <input className={inputClass} type="number" min={1} value={form.voucherValidDays}
                 onChange={(e) => setForm({ ...form, voucherValidDays: e.target.value })} />
             </label>
-            <label className="block"><span className={labelClass}>Cước tối thiểu (% trung bình)</span>
+            <label className="block"><span className={labelClass}>{tr('promoForm.monthly.minRatio')}</span>
               <input className={inputClass} type="number" min={1} max={100} value={form.minRedemptionPercent}
                 onChange={(e) => setForm({ ...form, minRedemptionPercent: e.target.value })} />
             </label>
           </div>
           {errors.length > 0 && (
-            <ul role="alert" className="list-disc space-y-1 rounded-lg bg-red-50 py-2 pl-8 pr-3 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
+            <ul role="alert" className="list-disc space-y-1 rounded-lg bg-white py-2 pl-8 pr-3 text-xs text-red-700 dark:bg-slate-900 dark:text-red-300 border border-slate-200 dark:border-slate-700">
               {errors.map((error) => <li key={error}>{error}</li>)}
             </ul>
           )}
         </div>
         <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-            Huỷ
+            {tr('common.actions.cancel')}
           </button>
           <button type="button" onClick={save} disabled={saving}
             className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
-            <FloppyDisk size={16} /> {saving ? 'Đang lưu…' : 'Lưu'}
+            <FloppyDisk size={16} /> {saving ? tr('common.state.savingEllipsis') : tr('common.actions.save')}
           </button>
         </div>
       </div>

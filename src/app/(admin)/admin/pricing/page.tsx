@@ -19,6 +19,7 @@ import {
 } from '@phosphor-icons/react';
 import { authFetch } from '../../../../lib/authFetch';
 import { PricingTabs } from '../../../../components/pricing/PricingTabs';
+import { tr } from '@/i18n/runtime';
 
 /*
  * Bảng giá cước do ai-routing-service tính (xem BaoCao mục 4.2.1 / 7.3).
@@ -107,10 +108,10 @@ type HistoryEntry = {
 };
 
 const HISTORY_ACTIONS: Record<HistoryEntry['action'], { label: string; className: string }> = {
-  SCHEDULE: { label: 'Hẹn thay đổi', className: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300' },
-  CANCEL: { label: 'Huỷ lịch thay đổi', className: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
-  UPDATE: { label: 'Đã áp dụng', className: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' },
-  RESET: { label: 'Đã về mặc định', className: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' },
+  SCHEDULE: { label: tr('adminPricing.action.SCHEDULE'), className: 'bg-white text-amber-800 dark:bg-slate-900 dark:text-amber-300 border border-slate-200 dark:border-slate-700' },
+  CANCEL: { label: tr('adminPricing.action.CANCEL'), className: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
+  UPDATE: { label: tr('adminPricing.action.UPDATE'), className: 'bg-white text-blue-700 dark:bg-slate-900 dark:text-blue-300 border border-slate-200 dark:border-slate-700' },
+  RESET: { label: tr('adminPricing.action.RESET'), className: 'bg-white text-blue-700 dark:bg-slate-900 dark:text-blue-300 border border-slate-200 dark:border-slate-700' },
 };
 
 type PriceBreakdown = {
@@ -147,14 +148,14 @@ type Draft = {
 type ApiError = { message: string; field?: string | null };
 
 const FIELD_LABELS: Record<FieldKey, string> = {
-  baseFare: 'Cước mở cửa',
-  ratePerKm: 'Đơn giá mỗi km',
-  expressMultiplier: 'Hệ số EXPRESS',
-  peakHourMultiplier: 'Hệ số giờ cao điểm',
-  peakWindows: 'Khung giờ cao điểm',
-  demandTiers: 'Bậc phụ phí cung – cầu',
-  maxSurgeMultiplier: 'Trần hệ số phụ phí',
-  rainTiers: 'Bậc phụ phí mưa',
+  baseFare: tr('adminPricing.field.baseFare'),
+  ratePerKm: tr('adminPricing.field.ratePerKm'),
+  expressMultiplier: tr('adminPricing.field.expressMultiplier'),
+  peakHourMultiplier: tr('adminPricing.field.peakHourMultiplier'),
+  peakWindows: tr('adminPricing.field.peakWindows'),
+  demandTiers: tr('adminPricing.field.demandTiers'),
+  maxSurgeMultiplier: tr('adminPricing.field.maxSurgeMultiplier'),
+  rainTiers: tr('adminPricing.field.rainTiers'),
 };
 
 const FIELD_ORDER: FieldKey[] = [
@@ -169,10 +170,10 @@ const FIELD_ORDER: FieldKey[] = [
 ];
 
 const SCENARIOS = [
-  { label: 'Giờ thường (11h), trời khô, đủ xe', hour: 11, rainMmPerHour: null, demandRatio: null },
-  { label: 'Lúc 18h, trời khô, đủ xe', hour: 18, rainMmPerHour: null, demandRatio: null },
-  { label: 'Lúc 11h, mưa vừa 4 mm/h', hour: 11, rainMmPerHour: 4, demandRatio: null },
-  { label: 'Lúc 18h, mưa vừa 4 mm/h, thiếu xe (cầu/cung = 2)', hour: 18, rainMmPerHour: 4, demandRatio: 2 },
+  { label: tr('adminPricing.scenario.normal'), hour: 11, rainMmPerHour: null, demandRatio: null },
+  { label: tr('adminPricing.scenario.peak'), hour: 18, rainMmPerHour: null, demandRatio: null },
+  { label: tr('adminPricing.scenario.rain'), hour: 11, rainMmPerHour: 4, demandRatio: null },
+  { label: tr('adminPricing.scenario.all'), hour: 18, rainMmPerHour: 4, demandRatio: 2 },
 ] as const;
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -215,7 +216,7 @@ const formatFieldValue = (field: FieldKey, value: unknown): string => {
     return typeof value === 'number' ? `×${formatDecimal(value)}` : String(value);
   }
   if (!Array.isArray(value)) return String(value);
-  if (value.length === 0) return 'Tắt';
+  if (value.length === 0) return tr('adminPricing.off');
   if (field === 'peakWindows') {
     return (value as PeakWindow[]).map((window) => `${window.startHour}–${window.endHour}h`).join(', ');
   }
@@ -251,9 +252,9 @@ const toDraft = (table: PricingTable): Draft => ({
 /** Bản nháp → JSON gửi server; chỉ kiểm "đã nhập số chưa", luật thật do server kiểm. */
 const fromDraft = (draft: Draft): { table: PricingTable } | { error: ApiError } => {
   const baseFare = parseVnd(draft.baseFare);
-  if (baseFare === null) return { error: { message: 'Chưa nhập cước mở cửa.', field: 'baseFare' } };
+  if (baseFare === null) return { error: { message: tr('adminPricing.baseFareMissing'), field: 'baseFare' } };
   const ratePerKm = parseVnd(draft.ratePerKm);
-  if (ratePerKm === null) return { error: { message: 'Chưa nhập đơn giá mỗi km.', field: 'ratePerKm' } };
+  if (ratePerKm === null) return { error: { message: tr('adminPricing.ratePerKmMissing'), field: 'ratePerKm' } };
 
   const multipliers: Array<['expressMultiplier' | 'peakHourMultiplier' | 'maxSurgeMultiplier', string]> = [
     ['expressMultiplier', draft.expressMultiplier],
@@ -263,7 +264,7 @@ const fromDraft = (draft: Draft): { table: PricingTable } | { error: ApiError } 
   const parsed: Partial<Record<FieldKey, number>> = {};
   for (const [field, text] of multipliers) {
     const value = parseDecimal(text);
-    if (value === null) return { error: { message: `${FIELD_LABELS[field]} phải là một số.`, field } };
+    if (value === null) return { error: { message: tr('adminPricing.mustBeNumber', { field: FIELD_LABELS[field] }), field } };
     parsed[field] = value;
   }
 
@@ -273,7 +274,7 @@ const fromDraft = (draft: Draft): { table: PricingTable } | { error: ApiError } 
       const threshold = parseDecimal(row.threshold);
       const percent = parseDecimal(row.percent);
       if (threshold === null || percent === null) {
-        return { error: { message: `${FIELD_LABELS[field]}: mỗi bậc cần đủ ngưỡng và phụ phí (%).`, field } };
+        return { error: { message: tr('adminPricing.tierIncomplete', { field: FIELD_LABELS[field] }), field } };
       }
       result.push({ threshold, surcharge: Number((percent / 100).toFixed(6)) });
     }
@@ -310,14 +311,14 @@ const readError = async (response: Response): Promise<ApiError> => {
   const detail = body?.detail;
   if (typeof detail === 'string') return { message: detail };
   if (detail && typeof detail.message === 'string') return { message: detail.message, field: detail.field };
-  if (response.status === 403) return { message: 'Chỉ quản trị viên (SUPER_ADMIN) được sửa bảng giá cước.' };
-  return { message: `Máy chủ trả lỗi ${response.status}.` };
+  if (response.status === 403) return { message: tr('adminPricing.superAdminOnly') };
+  return { message: tr('adminPricing.serverError', { status: response.status }) };
 };
 
 // ---- giao diện -----------------------------------------------------------------
 
 const inputClass =
-  'w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 transition-colors font-mono';
+  'w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 transition-colors tabular-nums';
 
 function Section({
   title,
@@ -360,7 +361,7 @@ function TierEditor({
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   return (
     <div className="space-y-2">
-      {rows.length === 0 && <p className="text-xs italic text-slate-400">Không có bậc nào — phụ phí này đang tắt.</p>}
+      {rows.length === 0 && <p className="text-xs italic text-slate-400">{tr('adminPricing.noTiers')}</p>}
       {rows.map((row, index) => (
         <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
           <label className="text-xs text-slate-500">
@@ -373,7 +374,7 @@ function TierEditor({
             />
           </label>
           <label className="text-xs text-slate-500">
-            Phụ phí cộng thêm (%)
+            {tr('adminPricing.surchargePercent')}
             <input
               className={inputClass}
               inputMode="decimal"
@@ -385,8 +386,8 @@ function TierEditor({
             type="button"
             onClick={() => onChange(rows.filter((_, i) => i !== index))}
             className="mt-4 p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-            aria-label="Xoá bậc"
-            title="Xoá bậc"
+            aria-label={tr('adminPricing.removeTier')}
+            title={tr('adminPricing.removeTier')}
           >
             <Trash size={16} />
           </button>
@@ -398,7 +399,7 @@ function TierEditor({
         onClick={() => onChange([...rows, { threshold: '', percent: '' }])}
         className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 disabled:opacity-40"
       >
-        <Plus size={14} weight="bold" /> Thêm bậc
+        <Plus size={14} weight="bold" /> {tr('adminPricing.addTier')}
       </button>
     </div>
   );
@@ -426,14 +427,14 @@ function ConfirmDialog({
       <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-black text-slate-900 dark:text-white">{title}</h2>
-          <button onClick={onCancel} className="p-1 rounded-lg text-slate-400 hover:text-slate-600" aria-label="Đóng">
+          <button onClick={onCancel} className="p-1 rounded-lg text-slate-400 hover:text-slate-600" aria-label={tr('common.actions.close')}>
             <X size={20} />
           </button>
         </div>
         {children}
         <div className="flex justify-end gap-2 pt-2">
           <button onClick={onCancel} className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold">
-            Quay lại
+            {tr('common.actions.back')}
           </button>
           <button
             onClick={onConfirm}
@@ -450,11 +451,11 @@ function ConfirmDialog({
 }
 
 const LOCKED_PRICE_NOTE = (
-  <div className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+  <div className="flex gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-200">
     <Info size={20} className="flex-shrink-0 mt-0.5" />
     <span>
-      <b>Áp dụng từ ngày đã hẹn, chỉ cho báo giá mới.</b> Đơn tạo trước ngày đó giữ nguyên phí ship; báo giá đã gửi
-      cho doanh nghiệp vẫn giữ giá cũ tới khi hết hạn (10 phút).
+      {tr.rich('adminPricing.scheduleNote', { b: (chunks) => <b>{chunks}</b> })}
+      
     </span>
   </div>
 );
@@ -504,7 +505,7 @@ export default function PricingAdminPage() {
       setLoadError(null);
       await loadHistory();
     } catch {
-      setLoadError({ message: 'Không kết nối được máy chủ.' });
+      setLoadError({ message: tr('adminPricing.noConnection') });
     } finally {
       setIsLoading(false);
     }
@@ -645,8 +646,8 @@ export default function PricingAdminPage() {
       setMode('view');
       toast.success(
         dialog === 'cancel'
-          ? 'Đã huỷ thay đổi đang chờ. Doanh nghiệp và tài xế sẽ nhận thông báo huỷ.'
-          : `Đã hẹn thay đổi, áp dụng từ ${formatDay(body.data.schedule.effectiveAt)}. Đang gửi thông báo cho doanh nghiệp và tài xế.`,
+          ? tr('adminPricing.pendingCanceled')
+          : tr('adminPricing.scheduled', { date: formatDay(body.data.schedule.effectiveAt) }),
         { duration: 6000 },
       );
       closeDialog();
@@ -654,7 +655,7 @@ export default function PricingAdminPage() {
       // Thông báo do job nền phát ngay sau đó: tải lại để thẻ lịch đang chờ hiện "đã báo".
       setTimeout(() => void refreshPending(), 4000);
     } catch {
-      toast.error('Không kết nối được máy chủ.');
+      toast.error(tr('adminPricing.noConnection'));
     } finally {
       setIsSubmitting(false);
     }
@@ -666,20 +667,20 @@ export default function PricingAdminPage() {
   if (isLoading && !view) {
     return (
       <div className="flex items-center justify-center gap-2 p-16 text-slate-500">
-        <CircleNotch className="animate-spin" /> Đang tải bảng giá…
+        <CircleNotch className="animate-spin" /> {tr('adminPricing.loading')}
       </div>
     );
   }
 
   if (loadError && !view) {
     return (
-      <div className="max-w-xl mx-auto mt-12 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+      <div className="max-w-xl mx-auto mt-12 rounded-2xl border border-slate-200 bg-white p-6 text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-200">
         <div className="flex items-center gap-2 font-bold">
-          <WarningOctagon size={22} /> Không mở được bảng giá cước
+          <WarningOctagon size={22} /> {tr('adminPricing.loadFailed')}
         </div>
         <p className="mt-2 text-sm">{loadError.message}</p>
         <button onClick={() => void loadConfig()} className="mt-4 rounded-xl border px-4 py-2 text-sm font-semibold">
-          Thử lại
+          {tr('common.actions.retry')}
         </button>
       </div>
     );
@@ -693,8 +694,8 @@ export default function PricingAdminPage() {
   return (
     <PageLayout
       variant="admin"
-      title="Bảng Giá Cước"
-      description="Phí ship = làm tròn 1.000đ của (cước mở cửa + đơn giá km × km) × hệ số dịch vụ × hệ số phụ phí, với hệ số phụ phí = min(trần, 1 + phụ phí cao điểm + phụ phí mưa + phụ phí cung – cầu). Ưu đãi hạng doanh nghiệp, phí nền tảng và phí hoàn sửa ở tab “Ưu đãi & phí theo hạng”."
+      title={tr('ui.pricingTabs.rates')}
+      description={tr('adminPricing.description')}
       contentClassName="space-y-6"
       actions={
         <div className="flex gap-2 flex-shrink-0">
@@ -705,13 +706,13 @@ export default function PricingAdminPage() {
                 disabled={!view.overridden && !view.overrideError}
                 className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
               >
-                <ArrowCounterClockwise size={16} /> Khôi phục mặc định
+                <ArrowCounterClockwise size={16} /> {tr('adminPricing.restoreDefaults')}
               </button>
               <button
                 onClick={startEditing}
-                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/10"
+                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10"
               >
-                <PencilSimple size={16} weight="bold" /> Sửa
+                <PencilSimple size={16} weight="bold" /> {tr('common.actions.edit')}
               </button>
             </>
           ) : (
@@ -720,15 +721,15 @@ export default function PricingAdminPage() {
                 onClick={() => (changes.length > 0 ? setDialog('discard') : discardEditing())}
                 className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold"
               >
-                Huỷ
+                {tr('common.actions.cancel')}
               </button>
               <button
                 onClick={() => openSchedule('save')}
                 disabled={!canSave}
-                title={changes.length === 0 ? 'Chưa sửa mục nào so với bảng giá đang áp dụng' : undefined}
-                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={changes.length === 0 ? tr('adminPricing.nothingChanged') : undefined}
+                className="flex items-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <CheckCircle size={16} weight="bold" /> Xác nhận sửa
+                <CheckCircle size={16} weight="bold" /> {tr('adminPricing.confirmEdit')}
               </button>
             </>
           )}
@@ -739,33 +740,33 @@ export default function PricingAdminPage() {
 
       {/* Trạng thái */}
       {view.overrideError && (
-        <div className="flex gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-200">
           <WarningOctagon size={20} className="flex-shrink-0" />
-          <span>{view.overrideError} Lưu lại một bảng giá hợp lệ hoặc bấm “Khôi phục mặc định”.</span>
+          <span>{tr('adminPricing.overrideErrorHint', { error: view.overrideError ?? '' })}</span>
         </div>
       )}
       <div className="rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 p-4 text-sm text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-6 gap-y-1">
         <span>
-          Nguồn:{' '}
+          {tr('adminPricing.source')}{' '}
           <b className={view.overridden ? 'text-blue-600 dark:text-blue-400' : ''}>
-            {view.overridden ? 'Bảng giá do quản trị viên chỉnh' : 'Mặc định của hệ thống (biến môi trường)'}
+            {view.overridden ? tr('adminPricing.sourceAdmin') : tr('adminPricing.sourceDefault')}
           </b>
         </span>
         {view.overridden && (
           <span>
-            Sửa lần cuối: <b>{view.updatedByName || view.updatedBy?.slice(0, 8) || '—'}</b> lúc {formatDateTime(view.updatedAt)}
+            {tr.rich('adminPricing.lastEdited', { name: view.updatedByName || view.updatedBy?.slice(0, 8) || '—', time: formatDateTime(view.updatedAt), b: (chunks) => <b>{chunks}</b> })}
           </span>
         )}
-        <span>Phiên bản: {view.version}</span>
+        <span>{tr('adminPricing.version', { version: view.version })}</span>
       </div>
 
       {view.pending && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100 space-y-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-amber-900 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-100 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2 font-bold text-base">
               <CalendarCheck size={22} />
-              Thay đổi đang chờ: áp dụng từ 00:00 ngày {formatDay(view.pending.effectiveAt)} (còn{' '}
-              {daysUntil(view.pending.effectiveAt)} ngày)
+              {tr('adminPricing.pendingBanner', { date: formatDay(view.pending.effectiveAt), days: daysUntil(view.pending.effectiveAt) })}
+              
             </div>
             <button
               onClick={() => {
@@ -775,11 +776,11 @@ export default function PricingAdminPage() {
               disabled={mode === 'edit'}
               className="rounded-xl border border-amber-400 px-3 py-1.5 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-900/40 disabled:opacity-40"
             >
-              Huỷ thay đổi
+              {tr('adminPricing.cancelChange')}
             </button>
           </div>
           <div className="space-y-1">
-            {view.pending.changes.length === 0 && <div>Quay về bảng giá mặc định.</div>}
+            {view.pending.changes.length === 0 && <div>{tr('adminPricing.backToDefault')}</div>}
             {view.pending.changes.map((change) => (
               <div key={change.field}>
                 <span className="font-semibold">{change.label}:</span>{' '}
@@ -789,45 +790,45 @@ export default function PricingAdminPage() {
             ))}
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs opacity-90">
-            <span>Lý do: {view.pending.reason || '—'}</span>
+            <span>{tr('adminPricing.reason', { reason: view.pending.reason || '—' })}</span>
             <span>
-              Người hẹn: {view.pending.createdByName || '—'} lúc {formatDateTime(view.pending.createdAt)}
+              {tr('adminPricing.scheduledBy', { name: view.pending.createdByName || '—', time: formatDateTime(view.pending.createdAt) })}
             </span>
             <span className="flex items-center gap-1">
               <BellRinging size={14} />
               {view.pending.notices?.SCHEDULED
-                ? `Đã báo DN + tài xế lúc ${formatDateTime(view.pending.notices.SCHEDULED)}`
-                : 'Đang gửi thông báo…'}
-              {view.pending.notices?.REMINDER && ` · đã nhắc lúc ${formatDateTime(view.pending.notices.REMINDER)}`}
+                ? tr('adminPricing.notifiedAt', { time: formatDateTime(view.pending.notices.SCHEDULED) })
+                : tr('adminPricing.notifying')}
+              {view.pending.notices?.REMINDER && tr('adminPricing.remindedAt', { time: formatDateTime(view.pending.notices.REMINDER) })}
             </span>
           </div>
         </div>
       )}
 
       {mode === 'edit' ? (
-        <div className="flex gap-2 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+        <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-blue-900 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-200">
           <PencilSimple size={20} className="flex-shrink-0" />
           <span>
-            <b>Đang sửa.</b> Chưa có gì thay đổi cho tới khi bấm “Xác nhận sửa” và xác nhận lần nữa trong hộp kiểm tra. Giá mới
-            áp dụng sớm nhất sau {view.noticeDays} ngày.
-            {view.pending && ' Xác nhận sẽ thay thế thay đổi đang chờ (có thông báo huỷ thay đổi cũ).'}
+            {tr.rich('adminPricing.editingNote', { days: view.noticeDays, b: (chunks) => <b>{chunks}</b> })}
+            
+            {view.pending && tr('adminPricing.replacePending')}
           </span>
         </div>
       ) : (
         <div className="flex gap-2 rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 p-4 text-sm text-slate-600 dark:text-slate-300">
           <Info size={20} className="flex-shrink-0 text-slate-400" />
           <span>
-            Đang xem bảng giá đang áp dụng. Bấm <b>Sửa</b> để soạn thay đổi; thay đổi phải báo trước ít nhất{' '}
-            {view.noticeDays} ngày và được thông báo cho doanh nghiệp, tài xế qua chuông và thông báo đẩy.
+            {tr.rich('adminPricing.viewingNote', { days: view.noticeDays, b: (chunks) => <b>{chunks}</b> })}
+            
           </span>
         </div>
       )}
 
       {mode === 'edit' && validationError && (
-        <div className="flex gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-200">
           <WarningOctagon size={20} className="flex-shrink-0" />
           <span>
-            <b>Chưa xác nhận được:</b> {validationError.message}
+            {tr.rich('adminPricing.notConfirmed', { message: validationError.message, b: (chunks) => <b>{chunks}</b> })}
           </span>
         </div>
       )}
@@ -837,8 +838,8 @@ export default function PricingAdminPage() {
         <fieldset disabled={mode === 'view'} className={`space-y-4 min-w-0 ${mode === 'view' ? 'opacity-80' : ''}`}>
           <div className="grid gap-4 md:grid-cols-2">
             <Section
-              title="Cước mở cửa"
-              hint={`Khoản cố định cộng vào mọi đơn, bất kể quãng đường. Tối đa ${formatVnd(limits.maxBaseFare)}.`}
+              title={tr('adminPricing.field.baseFare')}
+              hint={tr('adminPricing.baseFareHint', { max: formatVnd(limits.maxBaseFare) })}
               invalid={invalidField === 'baseFare'}
             >
               <div className="relative">
@@ -852,8 +853,8 @@ export default function PricingAdminPage() {
               </div>
             </Section>
             <Section
-              title="Đơn giá mỗi km"
-              hint={`Nhân với số km đường đi thực tế (OSRM, ngoài bản đồ thì Mapbox). Tối đa ${formatVnd(limits.maxRatePerKm)}/km.`}
+              title={tr('adminPricing.field.ratePerKm')}
+              hint={tr('adminPricing.ratePerKmHint', { max: formatVnd(limits.maxRatePerKm) })}
               invalid={invalidField === 'ratePerKm'}
             >
               <div className="relative">
@@ -867,8 +868,8 @@ export default function PricingAdminPage() {
               </div>
             </Section>
             <Section
-              title="Hệ số EXPRESS"
-              hint="Nhân thêm cho đơn EXPRESS (chuyến riêng, đi ngay). 1,5 = đắt hơn STANDARD 50%. STANDARD luôn là 1."
+              title={tr('adminPricing.field.expressMultiplier')}
+              hint={tr('adminPricing.expressHint')}
               invalid={invalidField === 'expressMultiplier'}
             >
               <input
@@ -879,8 +880,8 @@ export default function PricingAdminPage() {
               />
             </Section>
             <Section
-              title="Trần hệ số phụ phí"
-              hint="Hệ số phụ phí (cao điểm + mưa + cung – cầu) không vượt quá số này; khi chạm trần, cung – cầu bị cắt trước, rồi mưa. Trần không áp lên hệ số EXPRESS: đơn EXPRESS tối đa = hệ số EXPRESS × trần."
+              title={tr('adminPricing.field.maxSurgeMultiplier')}
+              hint={tr('adminPricing.capHint')}
               invalid={invalidField === 'maxSurgeMultiplier'}
             >
               <input
@@ -893,18 +894,18 @@ export default function PricingAdminPage() {
           </div>
 
           <Section
-            title="Giờ cao điểm"
+            title={tr('adminPricing.peakTitle')}
             hint={
               <>
-                Trong khung giờ cao điểm, cộng (hệ số − 1) vào hệ số phụ phí: 1,5 = +50%, đặt 1 để tắt. Giờ Việt Nam, so theo
-                giờ nguyên và tính cả hai đầu: khung 7–9 nghĩa là 7:00–9:59. Khung qua nửa đêm tách làm hai (22–23 và 0–1).
-                Không có khung nào = không thu phụ phí cao điểm.
+                {tr('adminPricing.peakHint')}
+                
+                
               </>
             }
             invalid={invalidField === 'peakWindows' || invalidField === 'peakHourMultiplier'}
           >
             <label className="block text-xs text-slate-500 max-w-[12rem]">
-              Hệ số giờ cao điểm
+              {tr('adminPricing.field.peakHourMultiplier')}
               <input
                 className={inputClass}
                 inputMode="decimal"
@@ -914,11 +915,11 @@ export default function PricingAdminPage() {
             </label>
             <div className="space-y-2">
               {draft.peakWindows.length === 0 && (
-                <p className="text-xs italic text-slate-400">Không có khung giờ cao điểm nào.</p>
+                <p className="text-xs italic text-slate-400">{tr('adminPricing.noWindows')}</p>
               )}
               {draft.peakWindows.map((window, index) => (
                 <div key={index} className="flex items-center gap-2 text-sm">
-                  <span className="text-slate-500 w-14">Từ</span>
+                  <span className="text-slate-500 w-14">{tr('adminRevenue.from')}</span>
                   <select
                     className={`${inputClass} max-w-[6rem]`}
                     value={window.startHour}
@@ -935,7 +936,7 @@ export default function PricingAdminPage() {
                       </option>
                     ))}
                   </select>
-                  <span className="text-slate-500">đến hết</span>
+                  <span className="text-slate-500">{tr('adminPricing.through')}</span>
                   <select
                     className={`${inputClass} max-w-[6rem]`}
                     value={window.endHour}
@@ -956,8 +957,8 @@ export default function PricingAdminPage() {
                     type="button"
                     onClick={() => setField('peakWindows', draft.peakWindows.filter((_, i) => i !== index))}
                     className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    aria-label="Xoá khung giờ"
-                    title="Xoá khung giờ"
+                    aria-label={tr('adminPricing.removeWindow')}
+                    title={tr('adminPricing.removeWindow')}
                   >
                     <Trash size={16} />
                   </button>
@@ -969,32 +970,32 @@ export default function PricingAdminPage() {
                 onClick={() => setField('peakWindows', [...draft.peakWindows, { startHour: 11, endHour: 12 }])}
                 className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 disabled:opacity-40"
               >
-                <Plus size={14} weight="bold" /> Thêm khung giờ
+                <Plus size={14} weight="bold" /> {tr('adminPricing.addWindow')}
               </button>
             </div>
           </Section>
 
           <Section
-            title="Phụ phí mưa"
-            hint="Theo cường độ mưa (mm/h) lớn nhất trong các điểm của đơn, lấy từ Open-Meteo. Lấy bậc cao nhất mà lượng mưa đạt tới. Tham khảo: mưa nhỏ < 2,5 · mưa vừa 2,5–7,6 · mưa to > 7,6 mm/h. Không lấy được dữ liệu thời tiết thì không thu. Không có bậc nào = tắt."
+            title={tr('adminPricing.rainTitle')}
+            hint={tr('adminPricing.rainHint')}
             invalid={invalidField === 'rainTiers'}
           >
             <TierEditor
               rows={draft.rainTiers}
-              thresholdLabel="Mưa (mm/h)"
+              thresholdLabel={tr('adminPricing.rainThreshold')}
               maxRows={limits.maxTiers}
               onChange={(rows) => setField('rainTiers', rows)}
             />
           </Section>
 
           <Section
-            title="Phụ phí cung – cầu"
-            hint="Tỉ lệ cầu/cung = (đơn chờ + 2 × đơn đang thiếu tài xế) / (tài xế online + 1) trong bán kính 3 km quanh điểm lấy. Tỉ lệ ≥ 1 nghĩa là mỗi tài xế có ít nhất một đơn đang chờ. Lấy bậc cao nhất đạt tới; ngưỡng phải tăng dần và phụ phí không giảm. Không có bậc nào = tắt."
+            title={tr('adminPricing.demandTitle')}
+            hint={tr('adminPricing.demandHint')}
             invalid={invalidField === 'demandTiers'}
           >
             <TierEditor
               rows={draft.demandTiers}
-              thresholdLabel="Tỉ lệ cầu/cung"
+              thresholdLabel={tr('adminPricing.demandThreshold')}
               maxRows={limits.maxTiers}
               onChange={(rows) => setField('demandTiers', rows)}
             />
@@ -1005,12 +1006,12 @@ export default function PricingAdminPage() {
         <div className="space-y-4">
           <div className="rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 p-5 space-y-4 xl:sticky xl:top-24">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-800 dark:text-slate-100">Giá mẫu: trước và sau khi đổi</h3>
+              <h3 className="font-bold text-slate-800 dark:text-slate-100">{tr('adminPricing.sampleTitle')}</h3>
               {isPreviewing && <CircleNotch size={16} className="animate-spin text-slate-400" />}
             </div>
             <div className="flex flex-wrap gap-3">
               <label className="text-xs text-slate-500">
-                Quãng đường (km)
+                {tr('adminPricing.distance')}
                 <input
                   className={`${inputClass} max-w-[7rem]`}
                   inputMode="decimal"
@@ -1019,7 +1020,7 @@ export default function PricingAdminPage() {
                 />
               </label>
               <label className="text-xs text-slate-500">
-                Dịch vụ
+                {tr('lib.revenue.xlsx.col.service')}
                 <select
                   className={inputClass}
                   value={serviceType}
@@ -1032,12 +1033,12 @@ export default function PricingAdminPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="text-slate-400 uppercase tracking-wider">
+                <thead className="text-slate-400">
                   <tr className="border-b border-slate-200 dark:border-slate-800">
-                    <th className="py-2 pr-2">Tình huống</th>
-                    <th className="py-2 px-2 text-right">Hiện tại</th>
-                    <th className="py-2 px-2 text-right">Sau khi đổi</th>
-                    <th className="py-2 pl-2 text-right">Chênh</th>
+                    <th className="py-2 pr-2">{tr('adminPricing.col.scenario')}</th>
+                    <th className="py-2 px-2 text-right">{tr('adminPricing.col.current')}</th>
+                    <th className="py-2 px-2 text-right">{tr('adminPricing.col.proposed')}</th>
+                    <th className="py-2 pl-2 text-right">{tr('adminPricing.col.diff')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -1047,16 +1048,16 @@ export default function PricingAdminPage() {
                     return (
                       <tr key={scenario.label}>
                         <td className="py-2.5 pr-2 text-slate-600 dark:text-slate-300">{scenario.label}</td>
-                        <td className="py-2.5 px-2 text-right font-mono">
+                        <td className="py-2.5 px-2 text-right tabular-nums">
                           {row ? formatVnd(row.current.shippingFee) : '—'}
-                          {row?.current.isPeakTime && <div className="text-[10px] text-amber-600">cao điểm</div>}
+                          {row?.current.isPeakTime && <div className="text-[11px] text-amber-600">{tr('adminPricing.peak')}</div>}
                         </td>
-                        <td className="py-2.5 px-2 text-right font-mono font-bold text-slate-800 dark:text-slate-100">
+                        <td className="py-2.5 px-2 text-right tabular-nums font-bold text-slate-800 dark:text-slate-100">
                           {row?.proposed ? formatVnd(row.proposed.shippingFee) : '—'}
-                          {row?.proposed?.isPeakTime && <div className="text-[10px] font-normal text-amber-600">cao điểm</div>}
+                          {row?.proposed?.isPeakTime && <div className="text-[11px] font-normal text-amber-600">{tr('adminPricing.peak')}</div>}
                         </td>
                         <td
-                          className={`py-2.5 pl-2 text-right font-mono ${
+                          className={`py-2.5 pl-2 text-right tabular-nums ${
                             difference === null || difference === 0
                               ? 'text-slate-400'
                               : difference > 0
@@ -1072,9 +1073,9 @@ export default function PricingAdminPage() {
                 </tbody>
               </table>
             </div>
-            <p className="text-[11px] leading-relaxed text-slate-400">
-              Giá trước ưu đãi hạng doanh nghiệp. “Hiện tại” là bảng giá đang áp dụng cho báo giá mới; “Sau khi đổi” là
-              bảng giá đang soạn (chưa xác nhận).
+            <p className="text-xs leading-relaxed text-slate-400">
+              {tr('adminPricing.sampleNote')}
+              
             </p>
             {LOCKED_PRICE_NOTE}
           </div>
@@ -1085,20 +1086,20 @@ export default function PricingAdminPage() {
       <div className="rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-slate-200/60 dark:border-slate-800/60">
           <ClockCounterClockwise size={20} className="text-slate-400" />
-          <h3 className="font-bold text-slate-800 dark:text-slate-100">Lịch sử thay đổi</h3>
+          <h3 className="font-bold text-slate-800 dark:text-slate-100">{tr('adminPricing.history')}</h3>
         </div>
         {history.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-500">Chưa có thay đổi nào — đang dùng bảng giá mặc định.</p>
+          <p className="p-8 text-center text-sm text-slate-500">{tr('adminPricing.historyEmpty')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
+              <thead className="text-slate-400 bg-slate-50/50 dark:bg-slate-950/40">
                 <tr>
-                  <th className="px-5 py-3">Thời gian</th>
-                  <th className="px-5 py-3">Người sửa</th>
-                  <th className="px-5 py-3">Thao tác</th>
-                  <th className="px-5 py-3">Thay đổi (cũ → mới)</th>
-                  <th className="px-5 py-3">Lý do</th>
+                  <th className="px-5 py-3">{tr('adminPricing.col.time')}</th>
+                  <th className="px-5 py-3">{tr('adminPricing.col.editor')}</th>
+                  <th className="px-5 py-3">{tr('common.actionsCol')}</th>
+                  <th className="px-5 py-3">{tr('adminPricing.col.changes')}</th>
+                  <th className="px-5 py-3">{tr('adminPricing.col.reason')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 align-top">
@@ -1106,11 +1107,11 @@ export default function PricingAdminPage() {
                   <tr key={entry.id}>
                     <td className="px-5 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
                       {formatDateTime(entry.changedAt)}
-                      <div className="text-[10px] text-slate-400">phiên bản {entry.id}</div>
+                      <div className="text-[11px] text-slate-400">{tr('adminPricing.versionRow', { id: entry.id })}</div>
                     </td>
                     <td className="px-5 py-3 text-slate-700 dark:text-slate-200">
                       {entry.changedByName || '—'}
-                      <div className="font-mono text-[10px] text-slate-400">{entry.changedBy.slice(0, 8)}</div>
+                      <div className="font-mono text-[11px] text-slate-400">{entry.changedBy.slice(0, 8)}</div>
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap">
                       <span
@@ -1121,11 +1122,11 @@ export default function PricingAdminPage() {
                         {(HISTORY_ACTIONS[entry.action] ?? HISTORY_ACTIONS.UPDATE).label}
                       </span>
                       {entry.effectiveAt && (
-                        <div className="mt-1 text-[10px] text-slate-400">áp dụng từ {formatDay(entry.effectiveAt)}</div>
+                        <div className="mt-1 text-[11px] text-slate-400">{tr('adminPricing.effectiveFrom', { date: formatDay(entry.effectiveAt) })}</div>
                       )}
                     </td>
                     <td className="px-5 py-3 space-y-1">
-                      {entry.changes.length === 0 && <span className="text-slate-400">Không đổi giá trị nào</span>}
+                      {entry.changes.length === 0 && <span className="text-slate-400">{tr('adminPricing.noValueChanged')}</span>}
                       {entry.changes.map((change) => (
                         <div key={change.field}>
                           <span className="font-semibold text-slate-700 dark:text-slate-200">{change.label}:</span>{' '}
@@ -1145,17 +1146,17 @@ export default function PricingAdminPage() {
 
       {(dialog === 'save' || dialog === 'reset') && (
         <ConfirmDialog
-          title={dialog === 'save' ? 'Xác nhận sửa bảng giá' : 'Xác nhận khôi phục bảng giá mặc định'}
-          confirmLabel="Xác nhận và gửi thông báo"
+          title={dialog === 'save' ? tr('adminPricing.confirmSaveTitle') : tr('adminPricing.confirmResetTitle')}
+          confirmLabel={tr('adminPricing.confirmAndNotify')}
           busy={isSubmitting}
           disabled={!reasonOk || !dateOk}
           onCancel={closeDialog}
           onConfirm={() => void submit()}
         >
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Kiểm tra lại từng mục. Sau khi xác nhận, bảng giá <b>không đổi ngay</b> mà được hẹn áp dụng từ ngày bạn chọn;
-            doanh nghiệp và tài xế được báo ngay, nhắc lại {view.reminderDays} ngày trước và vào ngày áp dụng.
-            {view.pending && ' Thay đổi đang chờ hiện tại sẽ bị huỷ và thay bằng thay đổi này.'}
+            {tr.rich('adminPricing.reviewNote', { days: view.reminderDays, b: (chunks) => <b>{chunks}</b> })}
+            
+            {view.pending && tr('adminPricing.replacePending2')}
           </p>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 text-sm">
             {(dialog === 'save' ? changes : resetChanges).map((change) => (
@@ -1168,13 +1169,13 @@ export default function PricingAdminPage() {
               </div>
             ))}
             {dialog === 'reset' && resetChanges.length === 0 && (
-              <p className="px-4 py-2 text-slate-500">Bảng giá hiện tại đã trùng với mặc định.</p>
+              <p className="px-4 py-2 text-slate-500">{tr('adminPricing.alreadyDefault')}</p>
             )}
           </div>
           {dialog === 'save' && preview && (
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs space-y-1">
               <div className="font-semibold text-slate-600 dark:text-slate-300">
-                Giá mẫu {distanceKm} km {serviceType} (trước ưu đãi hạng):
+                {tr('adminPricing.sampleLine', { km: distanceKm, service: serviceType })}
               </div>
               {SCENARIOS.map((scenario, index) => {
                 const row = preview[index];
@@ -1182,7 +1183,7 @@ export default function PricingAdminPage() {
                 return (
                   <div key={scenario.label} className="flex justify-between gap-3">
                     <span className="text-slate-500">{scenario.label}</span>
-                    <span className="font-mono">
+                    <span className="tabular-nums">
                       {formatVnd(row.current.shippingFee)} → <b>{formatVnd(row.proposed.shippingFee)}</b>
                     </span>
                   </div>
@@ -1191,7 +1192,7 @@ export default function PricingAdminPage() {
             </div>
           )}
           <label className="block text-xs font-semibold text-slate-500">
-            Ngày áp dụng (từ 00:00 giờ Việt Nam, sớm nhất {formatDay(view.minimumEffectiveAt)})
+            {tr('adminPricing.effectiveLabel', { date: formatDay(view.minimumEffectiveAt) })}
             <input
               type="date"
               value={effectiveDate}
@@ -1201,35 +1202,35 @@ export default function PricingAdminPage() {
             />
             {!dateOk && (
               <span className="mt-1 block text-rose-600">
-                Phải báo trước ít nhất {view.noticeDays} ngày: chọn từ {formatDay(view.minimumEffectiveAt)} trở đi.
+                {tr('adminPricing.noticeRule', { days: view.noticeDays, date: formatDay(view.minimumEffectiveAt) })}
               </span>
             )}
           </label>
           <label className="block text-xs font-semibold text-slate-500">
-            Lý do thay đổi (bắt buộc, gửi kèm thông báo cho doanh nghiệp và tài xế)
+            {tr('adminPricing.reasonLabel')}
             <textarea
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               maxLength={200}
               rows={3}
               className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-transparent p-3 text-sm outline-none focus:border-blue-500"
-              placeholder="VD: Giá xăng tăng, điều chỉnh đơn giá km"
+              placeholder={tr('adminPricing.reasonPlaceholder')}
             />
           </label>
-          <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-100 space-y-1">
+          <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-blue-900 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-100 space-y-1">
             <div className="flex items-center gap-1.5 font-bold">
-              <BellRinging size={14} /> Thông báo sẽ gửi (chuông, thông báo đẩy)
+              <BellRinging size={14} /> {tr('adminPricing.noticePreview')}
             </div>
             <div>
-              <b>Tiêu đề:</b> Bảng giá cước thay đổi từ {effectiveDate ? formatDay(`${effectiveDate}T00:00:00+07:00`) : '…'}
+              {tr.rich('adminPricing.noticeTitle', { date: effectiveDate ? formatDay(`${effectiveDate}T00:00:00+07:00`) : '…', b: (chunks) => <b>{chunks}</b> })}
             </div>
             <div>
-              <b>Nội dung:</b> từng mục cũ → mới ở trên{reasonOk ? `, lý do “${reason.trim()}”` : ''}, và ví dụ giá theo hạng
-              của người nhận: doanh nghiệp thấy phí ship sau giảm cước theo hạng, tài xế thấy thu nhập sau phí nền tảng theo
-              hạng.
+              {tr.rich('adminPricing.noticeBody', { reason: reasonOk ? tr('adminPricing.noticeReason', { reason: reason.trim() }) : '', b: (chunks) => <b>{chunks}</b> })}
+              
+              
             </div>
             <div>
-              <b>Người nhận:</b> mọi doanh nghiệp không bị khoá và mọi tài xế đã duyệt hồ sơ.
+              {tr.rich('adminPricing.noticeRecipients', { b: (chunks) => <b>{chunks}</b> })}
             </div>
           </div>
           {LOCKED_PRICE_NOTE}
@@ -1238,25 +1239,25 @@ export default function PricingAdminPage() {
 
       {dialog === 'cancel' && view.pending && (
         <ConfirmDialog
-          title={`Huỷ thay đổi áp dụng từ ${formatDay(view.pending.effectiveAt)}?`}
-          confirmLabel="Huỷ thay đổi và gửi thông báo"
+          title={tr('adminPricing.cancelTitle', { date: formatDay(view.pending.effectiveAt) })}
+          confirmLabel={tr('adminPricing.cancelAndNotify')}
           busy={isSubmitting}
           disabled={!reasonOk}
           onCancel={closeDialog}
           onConfirm={() => void submit()}
         >
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Bảng giá hiện hành giữ nguyên. Doanh nghiệp và tài xế đã được báo về thay đổi này sẽ nhận thông báo huỷ.
+            {tr('adminPricing.cancelBody')}
           </p>
           <label className="block text-xs font-semibold text-slate-500">
-            Lý do huỷ (bắt buộc, gửi kèm thông báo)
+            {tr('adminPricing.cancelReasonLabel')}
             <textarea
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               maxLength={200}
               rows={3}
               className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-transparent p-3 text-sm outline-none focus:border-blue-500"
-              placeholder="VD: Nhập nhầm đơn giá"
+              placeholder={tr('adminPricing.cancelReasonPlaceholder')}
             />
           </label>
         </ConfirmDialog>
@@ -1264,14 +1265,14 @@ export default function PricingAdminPage() {
 
       {dialog === 'discard' && (
         <ConfirmDialog
-          title="Bỏ các chỉnh sửa chưa xác nhận?"
-          confirmLabel="Bỏ chỉnh sửa"
+          title={tr('adminPricing.discardTitle')}
+          confirmLabel={tr('adminPricing.discard')}
           busy={false}
           onCancel={closeDialog}
           onConfirm={discardEditing}
         >
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Bạn đã sửa {changes.length} mục. Bảng giá đang áp dụng không bị ảnh hưởng.
+            {tr('adminPricing.discardBody', { count: changes.length })}
           </p>
         </ConfirmDialog>
       )}

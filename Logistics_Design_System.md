@@ -7,12 +7,18 @@ Tài liệu này tổng hợp các đề xuất về thiết kế Dashboard, Ki�
 Dựa trên logo và yêu cầu thiết kế giao diện hiện đại, sạch sẽ, dưới đây là bảng màu chi tiết:
 
 ### 1.1. Màu Thương Hiệu (Brand Colors)
-Được trích xuất từ logo, dùng để tạo độ nhận diện thương hiệu.
+Lấy mẫu trực tiếp từ logo (11/2026): dải chuyển từ xanh dương `#116DBE` (hue 252) qua xanh trời `#33BEF2`, xanh ngọc `#83F6FA` tới xanh lá mạ `#A8F48E` (hue 138). Bản trước ghi `#0056D2` / `#00D26A` nhưng hai màu đó lệch tông logo (hue 260, ngả tím) nên đã thay.
 
-| Vai trò | Tên màu | Mã HEX | Mã RGB | Ứng dụng thực tế |
+Token nằm ở `src/app/globals.css`: thang `blue-*` và `green-*` của Tailwind bị ghi đè bằng dải OKLCH theo hue của logo, `emerald-*` và `indigo-*` trỏ về hai thang đó. Dùng class Tailwind như bình thường (`bg-blue-600`, `text-emerald-700`), không viết mã hex.
+
+| Vai trò | Token | Mã HEX | Tương phản | Ứng dụng thực tế |
 | :--- | :--- | :--- | :--- | :--- |
-| **Primary Blue** | Xanh Tốc Độ | `#0056D2` | `rgb(0, 86, 210)` | Nút bấm chính (CTA), Header, Tiêu đề lớn, Link nội dung. |
-| **Primary Green** | Xanh Năng Động | `#00D26A` | `rgb(0, 210, 106)` | Điểm nhấn logo, Trạng thái "Giao thành công", Icon, Badge. |
+| **Primary Blue** | `blue-600` / `primary-blue` | `#0072BE` | chữ trắng 5.1:1 | Nút bấm chính, mục menu đang chọn, link. Hover: `blue-700` `#065DA0`. |
+| **Brand Navy** | `blue-900` / `brand-navy` | `#14365D` | chữ trắng 12.2:1 | Header của panel điều hướng (đặt đơn, điều phối, theo dõi đơn, cuộc gọi). |
+| **Success Green** | `green-700` (`emerald-700`) | `#1B7943` | trên trắng 5.4:1 | Chữ trạng thái "Giao thành công", "Sẵn sàng". Nền nhạt: `green-50`. |
+| **Brand Lime** | `brand-lime` | `#AFF586` | trên navy 9.5:1 | Điểm nhấn nhỏ trên nền navy. Không làm nền cho chữ trên trắng. |
+
+**Quy tắc dùng màu (giao diện vận hành):** màu thương hiệu chỉ đánh dấu hành động chính, mục đang chọn và trạng thái. Không gradient xanh → tím, không bóng phát sáng màu (glow), không emoji thay icon, không nhãn CHỮ HOA giãn chữ trên bảng và thẻ.
 
 ### 1.2. Màu Nền & Giao Diện (Background & Surfaces)
 Màu trung tính giúp làm nổi bật màu thương hiệu mà không gây chói mắt.

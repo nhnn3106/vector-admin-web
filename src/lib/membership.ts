@@ -4,6 +4,7 @@
  * trang tài khoản và trang tài xế của admin.
  */
 import { authFetch } from './authFetch';
+import { tr } from '@/i18n/runtime';
 
 export type MembershipTier = 'DONG' | 'BAC' | 'VANG' | 'KIM_CUONG';
 
@@ -51,10 +52,10 @@ export interface DriverTier {
 
 /** Màu huy hiệu theo hạng — giữ cùng một bảng ở mọi màn. */
 export const TIER_STYLE: Record<MembershipTier, { badge: string; ring: string; accent: string }> = {
-  DONG: { badge: 'bg-orange-50 text-orange-800 border-orange-200', ring: 'ring-orange-200', accent: 'bg-orange-400' },
-  BAC: { badge: 'bg-slate-100 text-slate-700 border-slate-300', ring: 'ring-slate-300', accent: 'bg-slate-400' },
-  VANG: { badge: 'bg-amber-50 text-amber-800 border-amber-300', ring: 'ring-amber-300', accent: 'bg-amber-400' },
-  KIM_CUONG: { badge: 'bg-sky-50 text-sky-800 border-sky-300', ring: 'ring-sky-300', accent: 'bg-sky-500' },
+  DONG: { badge: 'bg-white text-orange-800 border-slate-200', ring: 'ring-orange-200', accent: 'bg-orange-400' },
+  BAC: { badge: 'bg-white text-slate-700 border-slate-200', ring: 'ring-slate-300', accent: 'bg-slate-400' },
+  VANG: { badge: 'bg-white text-amber-800 border-slate-200', ring: 'ring-amber-300', accent: 'bg-amber-400' },
+  KIM_CUONG: { badge: 'bg-white text-sky-800 border-slate-200', ring: 'ring-sky-300', accent: 'bg-sky-500' },
 };
 
 export const formatPercent = (rate: number | null | undefined, digits = 0) =>
@@ -111,7 +112,7 @@ export async function fetchRatingsForOrders(orderIds: string[]): Promise<DriverR
   const params = new URLSearchParams();
   orderIds.forEach((id) => params.append('orderIds', id));
   const response = await authFetch(`/api/v1/ratings?${params.toString()}`);
-  return (await readData<DriverRating[]>(response, 'Không tải được đánh giá.')) || [];
+  return (await readData<DriverRating[]>(response, tr('lib.membership.loadRatingsFailed'))) || [];
 }
 
 export async function saveDriverRating(
@@ -125,12 +126,12 @@ export async function saveDriverRating(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ stars, comment: comment.trim() || null }),
   });
-  return readData<DriverRating>(response, 'Không lưu được đánh giá.');
+  return readData<DriverRating>(response, tr('lib.membership.saveRatingFailed'));
 }
 
 export async function fetchMyEnterpriseTier(): Promise<EnterpriseTier> {
   const response = await authFetch('/api/v1/tiers/enterprises/me');
-  return readData<EnterpriseTier>(response, 'Không tải được hạng thành viên.');
+  return readData<EnterpriseTier>(response, tr('lib.membership.loadTierFailed'));
 }
 
 export async function fetchDriverTiers(driverIds: string[]): Promise<DriverTier[]> {
@@ -138,7 +139,7 @@ export async function fetchDriverTiers(driverIds: string[]): Promise<DriverTier[
   const params = new URLSearchParams();
   driverIds.forEach((id) => params.append('ids', id));
   const response = await authFetch(`/api/v1/tiers/drivers?${params.toString()}`);
-  return (await readData<DriverTier[]>(response, 'Không tải được hạng tài xế.')) || [];
+  return (await readData<DriverTier[]>(response, tr('lib.membership.loadDriverTiersFailed'))) || [];
 }
 
 /** Khoá tra đánh giá theo (đơn, tài xế). */

@@ -3,7 +3,7 @@
 import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import {
   useGetDriversQuery,
   useUpdateDriverStatusMutation,
@@ -22,6 +22,7 @@ import {
 } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import { DriverTier, fetchDriverTiers, formatPercent, TIER_STYLE } from '../../../../lib/membership';
+import { tr, trValue } from '@/i18n/runtime';
 
 export default function DriversPage() {
   const router = useRouter();
@@ -65,17 +66,17 @@ export default function DriversPage() {
     if (e) e.stopPropagation();
     try {
       await updateDriverStatus({ id, status: newStatus }).unwrap();
-      toast.success(`Đã đổi trạng thái tài xế thành ${newStatus}`);
+      toast.success(tr('adminDrivers.statusChanged', { status: trValue('enums.driverStatus', newStatus) }));
     } catch (err: any) {
-      toast.error(err?.data?.message || 'Không thể cập nhật trạng thái tài xế.');
+      toast.error(err?.data?.message || tr('adminDrivers.updateFailed'));
     }
   };
 
   return (
     <PageLayout
       variant="admin"
-      title="Quản Lý Tài Xế & Đội Xe"
-      description="Mỗi tài xế freelancer gắn với đúng một xe — xem cả hai trong cùng một dòng, không cần chuyển trang."
+      title={tr('adminDrivers.title')}
+      description={tr('adminDrivers.description')}
       contentClassName="space-y-8"
     >
 
@@ -91,21 +92,21 @@ export default function DriversPage() {
         </div>
       ) : drivers.length === 0 ? (
         <div className="bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-12 text-center text-slate-500">
-          Chưa có hồ sơ tài xế nào trong hệ thống.
+          {tr('adminDrivers.empty')}
         </div>
       ) : (
         <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left border-collapse text-xs">
+            <table className="w-full min-w-[1080px] text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
-                  <th className="px-6 py-4">Tài Xế</th>
-                  <th className="px-6 py-4">Hạng · Đánh Giá</th>
-                  <th className="px-6 py-4">Số Bằng Lái</th>
-                  <th className="px-6 py-4">Xe Phụ Trách</th>
-                  <th className="px-6 py-4">Trạng Thái Tài Xế</th>
-                  <th className="px-6 py-4">Trạng Thái Xe</th>
-                  <th className="px-6 py-4 text-right">Thao Tác</th>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
+                  <th className="px-6 py-4">{tr('enums.role.DRIVER')}</th>
+                  <th className="px-6 py-4">{tr('adminDrivers.col.tier')}</th>
+                  <th className="px-6 py-4">{tr('adminDrivers.col.license')}</th>
+                  <th className="px-6 py-4">{tr('adminDrivers.col.vehicle')}</th>
+                  <th className="px-6 py-4">{tr('adminDrivers.col.driverStatus')}</th>
+                  <th className="px-6 py-4">{tr('adminDrivers.col.vehicleStatus')}</th>
+                  <th className="px-6 py-4 text-right">{tr('common.actionsCol')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -119,15 +120,12 @@ export default function DriversPage() {
                       className="hover:bg-slate-50/70 dark:hover:bg-slate-950/40 transition-colors cursor-pointer"
                     >
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center font-bold">
-                            <SteeringWheel size={18} />
-                          </div>
+                        <div>
                           <div>
                             <p className="font-bold text-slate-800 dark:text-slate-200 hover:text-blue-500">
-                              {driver.fullName || `Tài Xế #${driver.id.substring(0, 6)}`}
+                              {driver.fullName || tr('adminDrivers.driverFallback', { id: driver.id.substring(0, 6) })}
                             </p>
-                            <p className="text-[10px] text-slate-400 font-mono">
+                            <p className="text-xs text-slate-400 font-mono">
                               ID: {driver.id.substring(0, 8)}
                             </p>
                           </div>
@@ -139,16 +137,16 @@ export default function DriversPage() {
                           if (!tier) return <span className="text-slate-400">—</span>;
                           return (
                             <div>
-                              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${TIER_STYLE[tier.tier].badge}`}>
-                                {tier.tierLabel}
+                              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold ${TIER_STYLE[tier.tier].badge}`}>
+                                {trValue('enums.tier', tier.tier, tier.tierLabel)}
                               </span>
                               <p className="mt-1 flex items-center gap-1 text-slate-600 dark:text-slate-300">
                                 <Star size={12} weight="fill" className="text-amber-400" />
                                 <span className="font-semibold">{Number(tier.avgRating).toFixed(2).replace('.', ',')}</span>
-                                <span className="text-[10px] text-slate-400">({tier.ratingCount})</span>
+                                <span className="text-[11px] text-slate-400">({tier.ratingCount})</span>
                               </p>
-                              <p className="text-[10px] text-slate-400">
-                                Phí {formatPercent(tier.platformFeeRate)} · giao OK {formatPercent(tier.successRate)}
+                              <p className="text-xs text-slate-400">
+                                {tr('adminDrivers.tierLine', { fee: formatPercent(tier.platformFeeRate), success: formatPercent(tier.successRate) })}
                               </p>
                             </div>
                           );
@@ -159,51 +157,51 @@ export default function DriversPage() {
                           {driver.licenseNumber}
                         </p>
                         {driver.licenseClass && (
-                          <p className="text-[10px] text-slate-400 mt-0.5">
-                            Hạng {driver.licenseClass}
-                            {driver.licenseExpiryDate ? ` · hết hạn ${driver.licenseExpiryDate}` : ''}
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            {tr('adminDrivers.licenseClass', { cls: driver.licenseClass })}
+                            {driver.licenseExpiryDate ? tr('adminDrivers.expires', { date: driver.licenseExpiryDate }) : ''}
                           </p>
                         )}
                       </td>
                       <td className="px-6 py-4 font-mono">
                         {vehicle ? (
                           <>
-                            <span className="px-2 py-1 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold">
+                            <span className="inline-block whitespace-nowrap px-2 py-1 rounded bg-white text-blue-700 dark:text-blue-400 font-bold border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
                               {vehicle.plateNumber}
                             </span>
-                            <p className="text-[10px] text-slate-400 mt-1 font-sans">
-                              {vehicle.vehicleType ?? 'Chưa rõ loại'}
+                            <p className="text-xs text-slate-400 mt-1 font-sans">
+                              {vehicle.vehicleType ?? tr('adminDrivers.unknownType')}
                             </p>
                           </>
                         ) : (
-                          <span className="text-slate-400 italic font-sans">Chưa gán xe</span>
+                          <span className="text-slate-400 italic font-sans">{tr('adminDrivers.noVehicle')}</span>
                         )}
                       </td>
                       <td className="px-6 py-4">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                          className={`inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold ${
                             driver.status === 'AVAILABLE'
-                              ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                              ? 'bg-white border border-slate-200 text-emerald-700 dark:text-emerald-400 dark:bg-slate-900 dark:border-slate-700'
                               : driver.status === 'BUSY'
-                              ? 'bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400'
+                              ? 'bg-white border border-slate-200 text-blue-700 dark:text-blue-400 dark:bg-slate-900 dark:border-slate-700'
                               : 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400'
                           }`}
                         >
-                          ● {driver.status === 'AVAILABLE' ? 'SẴN SÀNG' : driver.status === 'BUSY' ? 'ĐANG CHẠY' : 'OFFLINE / KHÓA'}
+                          {driver.status === 'AVAILABLE' ? tr('enums.driverStatus.AVAILABLE') : driver.status === 'BUSY' ? tr('enums.driverStatus.BUSY') : tr('adminDrivers.offlineOrLocked')}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         {vehicle ? (
                           <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                            className={`inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold ${
                               vehicle.status === 'ACTIVE'
-                                ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-500'
+                                ? 'bg-white border border-slate-200 text-emerald-700 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400'
                                 : vehicle.status === 'MAINTENANCE'
-                                ? 'bg-amber-500/10 border border-amber-500/20 text-amber-500'
-                                : 'bg-rose-500/10 border border-rose-500/20 text-rose-500'
+                                ? 'bg-white border border-slate-200 text-amber-700 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400'
+                                : 'bg-white border border-slate-200 text-rose-700 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400'
                             }`}
                           >
-                            {vehicle.status}
+                            {trValue('enums.vehicleStatus', vehicle.status)}
                           </span>
                         ) : (
                           <span className="text-slate-400">—</span>
@@ -214,24 +212,24 @@ export default function DriversPage() {
                           {driver.status === 'AVAILABLE' ? (
                             <button
                               onClick={(e) => handleSetStatus(driver.id, 'OFFLINE', e)}
-                              className="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-500/20 hover:bg-amber-500/20 font-semibold"
-                              title="Tạm khóa / Cho nghỉ"
+                              className="whitespace-nowrap px-2.5 py-1 rounded-lg bg-white text-amber-700 border border-slate-200 hover:bg-slate-50 font-semibold dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400"
+                              title={tr('adminDrivers.lockTitle')}
                             >
-                              Tạm Khóa
+                              {tr('adminDrivers.lock')}
                             </button>
                           ) : (
                             <button
                               onClick={(e) => handleSetStatus(driver.id, 'AVAILABLE', e)}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 hover:bg-emerald-500/20 font-semibold"
-                              title="Kích hoạt sẵn sàng"
+                              className="whitespace-nowrap px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-slate-200 hover:bg-slate-50 font-semibold dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400"
+                              title={tr('adminDrivers.unlockTitle')}
                             >
-                              Mở Khóa
+                              {tr('adminDrivers.unlock')}
                             </button>
                           )}
                           <button
                             onClick={() => handleRowClick(driver.id)}
                             className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                            title="Xem chi tiết tài xế và xe"
+                            title={tr('adminDrivers.viewDetail')}
                           >
                             <Eye size={16} />
                           </button>
@@ -250,7 +248,7 @@ export default function DriversPage() {
       <AnimatePresence>
         {isDetailModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -258,7 +256,7 @@ export default function DriversPage() {
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
 
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -267,7 +265,7 @@ export default function DriversPage() {
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                   <SteeringWheel size={22} className="text-blue-500" />
-                  Hồ Sơ Tài Xế & Xe
+                  {tr('adminDrivers.detailTitle')}
                 </h3>
                 <button
                   onClick={() => setIsDetailModalOpen(false)}
@@ -279,15 +277,15 @@ export default function DriversPage() {
 
               {isFetchingDetail ? (
                 <div className="py-12 text-center text-slate-400 animate-pulse">
-                  Đang tải dữ liệu từ API...
+                  {tr('common.state.loadingData2')}
                 </div>
               ) : selectedDriver ? (
                 <div className="space-y-6 text-xs">
                   {/* DRIVER SECTION */}
                   <div className="space-y-3">
-                    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Thông Tin Tài Xế</p>
+                    <p className="text-slate-500 text-xs font-bold">{tr('adminDrivers.driverInfo')}</p>
                     <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-1">
-                      <span className="text-slate-400 font-semibold">TÀI KHOẢN IAM LINK:</span>
+                      <span className="text-slate-400 font-semibold">{tr('adminDrivers.iamAccount')}</span>
                       <p className="font-mono text-slate-800 dark:text-slate-200 font-bold">
                         {selectedDriver.userId}
                       </p>
@@ -295,18 +293,18 @@ export default function DriversPage() {
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                        <span className="text-slate-400 font-semibold">SỐ BẰNG LÁI:</span>
+                        <span className="text-slate-400 font-semibold">{tr('adminDrivers.licenseNo')}</span>
                         <p className="font-mono font-bold text-blue-500 text-sm mt-1">
                           {selectedDriver.licenseNumber}
                         </p>
                         {selectedDriver.licenseClass && (
-                          <p className="text-slate-400 text-[10px] mt-1">Hạng {selectedDriver.licenseClass}</p>
+                          <p className="text-slate-400 text-xs mt-1">{tr('adminDrivers.licenseClass', { cls: selectedDriver.licenseClass })}</p>
                         )}
                       </div>
 
                       <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                        <span className="text-slate-400 font-semibold">TRẠNG THÁI:</span>
-                        <p className="font-bold text-emerald-500 mt-1 uppercase">
+                        <span className="text-slate-400 font-semibold">{tr('adminDrivers.status')}</span>
+                        <p className="font-bold text-emerald-500 mt-1">
                           {selectedDriver.status}
                         </p>
                       </div>
@@ -314,16 +312,16 @@ export default function DriversPage() {
 
                     {(selectedDriver.licenseIssueDate || selectedDriver.licenseExpiryDate || selectedDriver.licenseFrontImageUrl) && (
                       <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                        <span className="text-slate-400 font-semibold">GIẤY PHÉP LÁI XE:</span>
+                        <span className="text-slate-400 font-semibold">{tr('adminDrivers.license')}</span>
                         <div className="flex flex-wrap items-center gap-2 mt-2">
                           {selectedDriver.licenseIssueDate && (
-                            <span className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[10px] text-slate-600 dark:text-slate-300">
-                              Cấp: {selectedDriver.licenseIssueDate}
+                            <span className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                              {tr('adminDrivers.issued', { date: selectedDriver.licenseIssueDate })}
                             </span>
                           )}
                           {selectedDriver.licenseExpiryDate && (
-                            <span className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[10px] text-slate-600 dark:text-slate-300">
-                              Hết hạn: {selectedDriver.licenseExpiryDate}
+                            <span className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                              {tr('adminDrivers.expiry', { date: selectedDriver.licenseExpiryDate })}
                             </span>
                           )}
                           {selectedDriver.licenseFrontImageUrl && (
@@ -331,9 +329,9 @@ export default function DriversPage() {
                               href={selectedDriver.licenseFrontImageUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="px-2 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-semibold text-[10px] hover:bg-blue-500/20"
+                              className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-blue-700 dark:text-blue-400 font-semibold text-[11px] hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-700"
                             >
-                              Xem ảnh GPLX
+                              {tr('adminDrivers.viewLicense')}
                             </a>
                           )}
                         </div>
@@ -343,22 +341,22 @@ export default function DriversPage() {
 
                   {/* VEHICLE SECTION */}
                   <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                    <p className="text-slate-500 text-xs font-bold flex items-center gap-2">
                       <Car size={16} className="text-blue-500" />
-                      Thông Tin Xe
+                      {tr('adminDrivers.vehicleInfo')}
                     </p>
 
                     {selectedVehicle ? (
                       <div className="space-y-3">
                         <div className="grid grid-cols-2 gap-4">
                           <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                            <span className="text-slate-400 font-semibold">BIỂN SỐ:</span>
+                            <span className="text-slate-400 font-semibold">{tr('adminDrivers.plate')}</span>
                             <p className="font-mono font-bold text-slate-800 dark:text-slate-200 text-sm mt-1">
                               {selectedVehicle.plateNumber}
                             </p>
                           </div>
                           <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                            <span className="text-slate-400 font-semibold">LOẠI / HÃNG:</span>
+                            <span className="text-slate-400 font-semibold">{tr('adminDrivers.typeBrand')}</span>
                             <p className="font-bold text-slate-800 dark:text-slate-200 mt-1">
                               {selectedVehicle.vehicleType ?? '—'}{selectedVehicle.brand ? ` · ${selectedVehicle.brand}` : ''}
                             </p>
@@ -367,14 +365,14 @@ export default function DriversPage() {
 
                         <div className="grid grid-cols-2 gap-4">
                           <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                            <span className="text-slate-400 font-semibold">TẢI TRỌNG:</span>
-                            <p className="font-mono font-bold text-slate-700 dark:text-slate-300 mt-1">
+                            <span className="text-slate-400 font-semibold">{tr('adminDrivers.payload')}</span>
+                            <p className="font-bold tabular-nums text-slate-700 dark:text-slate-300 mt-1">
                               {selectedVehicle.maxWeight != null ? `${selectedVehicle.maxWeight.toLocaleString()} kg` : '—'}
                             </p>
                           </div>
                           <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                            <span className="text-slate-400 font-semibold">KÍCH THƯỚC THÙNG:</span>
-                            <p className="font-mono font-bold text-slate-700 dark:text-slate-300 mt-1">
+                            <span className="text-slate-400 font-semibold">{tr('adminDrivers.boxSize')}</span>
+                            <p className="font-bold tabular-nums text-slate-700 dark:text-slate-300 mt-1">
                               {selectedVehicle.boxLength != null && selectedVehicle.boxWidth != null && selectedVehicle.boxHeight != null
                                 ? `${selectedVehicle.boxLength}x${selectedVehicle.boxWidth}x${selectedVehicle.boxHeight} cm`
                                 : '—'}
@@ -384,11 +382,11 @@ export default function DriversPage() {
 
                         {(selectedVehicle.inspectionExpiryDate || selectedVehicle.registrationCertificateFrontImageUrl || selectedVehicle.inspectionCertificateImageUrl) && (
                           <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl">
-                            <span className="text-slate-400 font-semibold">GIẤY TỜ XE:</span>
+                            <span className="text-slate-400 font-semibold">{tr('adminDrivers.papers')}</span>
                             <div className="flex flex-wrap items-center gap-2 mt-2">
                               {selectedVehicle.inspectionExpiryDate && (
-                                <span className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[10px] text-slate-600 dark:text-slate-300">
-                                  Hạn kiểm định: {selectedVehicle.inspectionExpiryDate}
+                                <span className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                                  {tr('adminDrivers.inspection', { date: selectedVehicle.inspectionExpiryDate })}
                                 </span>
                               )}
                               {selectedVehicle.registrationCertificateFrontImageUrl && (
@@ -396,9 +394,9 @@ export default function DriversPage() {
                                   href={selectedVehicle.registrationCertificateFrontImageUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="px-2 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-semibold text-[10px] hover:bg-blue-500/20"
+                                  className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-blue-700 dark:text-blue-400 font-semibold text-[11px] hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-700"
                                 >
-                                  Xem cà vẹt xe
+                                  {tr('adminDrivers.viewRegistration')}
                                 </a>
                               )}
                               {selectedVehicle.inspectionCertificateImageUrl && (
@@ -406,9 +404,9 @@ export default function DriversPage() {
                                   href={selectedVehicle.inspectionCertificateImageUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="px-2 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-semibold text-[10px] hover:bg-blue-500/20"
+                                  className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-blue-700 dark:text-blue-400 font-semibold text-[11px] hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-700"
                                 >
-                                  Xem giấy đăng kiểm
+                                  {tr('adminDrivers.viewInspection')}
                                 </a>
                               )}
                             </div>
@@ -416,23 +414,23 @@ export default function DriversPage() {
                         )}
 
                         <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl flex items-center justify-between">
-                          <span className="text-slate-400 font-semibold">TRẠNG THÁI XE:</span>
+                          <span className="text-slate-400 font-semibold">{tr('adminDrivers.vehicleStatus')}</span>
                           <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                            className={`inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold ${
                               selectedVehicle.status === 'ACTIVE'
-                                ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-500'
+                                ? 'bg-white border border-slate-200 text-emerald-700 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400'
                                 : selectedVehicle.status === 'MAINTENANCE'
-                                ? 'bg-amber-500/10 border border-amber-500/20 text-amber-500'
-                                : 'bg-rose-500/10 border border-rose-500/20 text-rose-500'
+                                ? 'bg-white border border-slate-200 text-amber-700 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400'
+                                : 'bg-white border border-slate-200 text-rose-700 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400'
                             }`}
                           >
-                            {selectedVehicle.status}
+                            {trValue('enums.vehicleStatus', selectedVehicle.status)}
                           </span>
                         </div>
                       </div>
                     ) : (
                       <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">
-                        Tài xế chưa có xe được gán.
+                        {tr('adminDrivers.noVehicleAssigned')}
                       </div>
                     )}
                   </div>
@@ -440,15 +438,15 @@ export default function DriversPage() {
                   <div className="pt-2">
                     <button
                       onClick={() => router.push(`/admin/finance?driverId=${selectedDriver.id}`)}
-                      className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white font-bold shadow-md shadow-violet-500/20 transition-all active:scale-[0.98]"
+                      className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm transition-colors active:scale-[0.98]"
                     >
                       <Wallet size={18} weight="fill" />
-                      Xem Ví & Thanh Toán Tài Xế
+                      {tr('adminDrivers.viewWallet')}
                     </button>
                   </div>
                 </div>
               ) : null}
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>

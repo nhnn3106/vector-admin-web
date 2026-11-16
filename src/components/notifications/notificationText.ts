@@ -1,19 +1,19 @@
 import type { AppNotification } from '../../store/api/notificationApi';
-import { t } from '../../lib/messages';
+import { tr, dateLocale } from '@/i18n/runtime';
 
 /** Tiêu đề/nội dung hiển thị (một số loại thông báo lưu khoá thay vì chữ). */
 export function notificationTitle(notification: AppNotification): string {
   return notification.messageKey === 'notifications.loyaltyVoucherIssued'
-    ? t('notifications.loyaltyVoucherIssuedTitle')
+    ? tr('notifications.loyaltyVoucherIssuedTitle')
     : notification.title;
 }
 
 export function notificationSummary(notification: AppNotification): string {
   if (notification.messageKey === 'notifications.loyaltyVoucherIssued') {
     const params = notification.messageParams ?? {};
-    return t('notifications.loyaltyVoucherIssued', {
+    return tr('notifications.loyaltyVoucherIssued', {
       code: params.code ?? '',
-      amount: Number(params.amount ?? 0).toLocaleString(),
+      amount: Number(params.amount ?? 0).toLocaleString(dateLocale),
     });
   }
   return notification.body;
@@ -42,19 +42,19 @@ export function notificationTarget(notification: NotificationLink): string | nul
 /** Chữ trên nút đi tới trang của thông báo. */
 export function notificationTargetLabel(notification: NotificationLink): string {
   if (notification.type === 'PRICING_CHANGE' || notification.data?.kind === 'PRICING_CHANGE') {
-    return notification.data?.scope === 'FEE_POLICY' ? 'Xem ưu đãi & phí theo hạng' : 'Xem bảng giá cước';
+    return notification.data?.scope === 'FEE_POLICY' ? tr('lib.notificationText.viewTierFees') : tr('lib.notificationText.viewPricing');
   }
-  return 'Mở';
+  return tr('lib.notificationText.open');
 }
 
 export function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return 'Vừa xong';
-  if (minutes < 60) return `${minutes} phút trước`;
+  if (minutes < 1) return tr('lib.notificationText.justNow');
+  if (minutes < 60) return tr('lib.notificationText.minutesAgo', { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} giờ trước`;
-  return `${Math.floor(hours / 24)} ngày trước`;
+  if (hours < 24) return tr('lib.notificationText.hoursAgo', { count: hours });
+  return tr('lib.notificationText.daysAgo', { count: Math.floor(hours / 24) });
 }
 
 /** /admin/... hay /dashboard/... — trang chi tiết thông báo nằm cùng khu với người đang xem. */

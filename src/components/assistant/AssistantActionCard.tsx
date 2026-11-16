@@ -12,6 +12,7 @@ import {
   Merge,
   Package,
   RefreshCw,
+  TriangleAlert,
   XCircle,
 } from 'lucide-react';
 import {
@@ -31,29 +32,30 @@ import { AttachmentPreviewModal } from './AttachmentPreviewModal';
 import { LocationEditorModal } from './LocationEditorModal';
 import { WithdrawalActionCard } from './WithdrawalActionCard';
 import { packageDefaultsLabel } from '../../lib/packageDefaultsLabel';
+import { tr, dateLocale } from '@/i18n/runtime';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 const POLL_MS = 1_500;
 
 const STATUS_BADGE: Record<AssistantActionView['status'], { label: string; className: string }> = {
-  PENDING: { label: 'Chờ bạn xác nhận', className: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  EXECUTING: { label: 'Đang tạo đơn', className: 'bg-blue-50 text-blue-700 ring-blue-200' },
-  PARTIAL: { label: 'Đã tạo một phần', className: 'bg-amber-50 text-amber-700 ring-amber-200' },
-  DONE: { label: 'Đã tạo xong', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  FAILED: { label: 'Không thành công', className: 'bg-red-50 text-red-700 ring-red-200' },
-  CANCELED: { label: 'Đã bỏ', className: 'bg-slate-100 text-slate-500 ring-slate-200' },
-  EXPIRED: { label: 'Hết hạn', className: 'bg-slate-100 text-slate-500 ring-slate-200' },
+  PENDING: { label: tr('assistant.card.status.PENDING'), className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  EXECUTING: { label: tr('assistant.card.status.EXECUTING'), className: 'bg-white text-blue-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-blue-400' },
+  PARTIAL: { label: tr('assistant.card.status.PARTIAL'), className: 'bg-white text-amber-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  DONE: { label: tr('assistant.card.status.DONE'), className: 'bg-white text-emerald-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400' },
+  FAILED: { label: tr('assistant.card.status.FAILED'), className: 'bg-white text-red-700 ring-slate-200 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400' },
+  CANCELED: { label: tr('assistant.card.status.CANCELED'), className: 'bg-slate-100 text-slate-500 ring-slate-200' },
+  EXPIRED: { label: tr('assistant.card.status.EXPIRED'), className: 'bg-slate-100 text-slate-500 ring-slate-200' },
 };
 
 const LOCATION_LABEL: Record<DraftLocation['status'], string> = {
-  OK: 'Đã có vị trí',
-  NEEDS_CONFIRM: 'Vị trí gần đúng — cần ghim lại',
-  FAILED: 'Chưa có vị trí — cần ghim',
-  PENDING: 'Đang tìm vị trí',
+  OK: tr('assistant.card.location.OK'),
+  NEEDS_CONFIRM: tr('assistant.card.location.NEEDS_CONFIRM'),
+  FAILED: tr('assistant.card.location.FAILED'),
+  PENDING: tr('assistant.card.location.PENDING'),
 };
 
 const paymentLabel = (method: DraftOrderView['paymentMethod']) =>
-  method === 'PREPAID' ? 'Trừ ví doanh nghiệp' : method === 'COD' ? 'Người nhận trả (COD)' : '—';
+  method === 'PREPAID' ? tr('assistant.card.payment.PREPAID') : method === 'COD' ? tr('assistant.card.payment.COD') : '—';
 
 /** Ảnh bản đồ tĩnh hai điểm lấy (A) – giao (B); sửa vị trí thì mở cửa sổ bản đồ tương tác. */
 function staticMapUrl(pickup?: DraftLocation, dropoff?: DraftLocation | null) {
@@ -136,9 +138,9 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
 
   const confirmLabel = isBatch
     ? action.status === 'PARTIAL'
-      ? `Tạo tiếp ${pendingCount} đơn còn lại`
-      : `Tạo ${pendingCount} đơn`
-    : 'Tạo đơn';
+      ? tr('assistant.card.createRemaining', { count: pendingCount })
+      : tr('assistant.card.createN', { count: pendingCount })
+    : tr('assistant.card.createOne');
 
   return (
     <div className="mt-2 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
@@ -146,10 +148,10 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
         <Package size={16} className="text-blue-600" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">
           {isBatch
-            ? `Nháp ${preview.totals.orders} đơn${preview.source ? ` từ ${preview.source.fileName}` : ''}`
+            ? (preview.source ? tr('assistant.card.batchDraftFrom', { count: preview.totals.orders, file: preview.source.fileName }) : tr('assistant.card.batchDraft', { count: preview.totals.orders }))
             : fromDocument
-              ? `Nháp đơn từ ${preview.source?.fileName}`
-              : 'Nháp đơn giao hàng'}
+              ? tr('assistant.card.draftFrom', { file: preview.source?.fileName ?? '' })
+              : tr('assistant.card.draft')}
         </p>
         <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${badge.className}`}>
           {badge.label}
@@ -193,21 +195,21 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
         )}
 
         {open && preview.blockers.length > 0 && (
-          <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          <div className="rounded-xl bg-white px-3 py-2 text-xs text-amber-800 dark:bg-slate-900 dark:text-amber-200 border border-slate-200 dark:border-slate-700">
             <p className="mb-1 flex items-center gap-1.5 font-semibold">
-              <AlertTriangle size={13} /> Cần xử lý trước khi tạo
+              <AlertTriangle size={13} /> {tr('assistant.card.blockersTitle')}
             </p>
             <ul className="space-y-0.5">
               {preview.blockers.slice(0, 6).map((blocker, index) => (
                 <li key={`${blocker.code}-${blocker.orderId ?? index}`}>• {blocker.message}</li>
               ))}
-              {preview.blockers.length > 6 && <li>• … và {preview.blockers.length - 6} vấn đề khác</li>}
+              {preview.blockers.length > 6 && <li>• {tr('assistant.card.moreBlockers', { count: preview.blockers.length - 6 })}</li>}
             </ul>
           </div>
         )}
 
         {(action.error || error) && (
-          <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
+          <p className="rounded-xl bg-white px-3 py-2 text-xs text-red-700 dark:bg-slate-900 dark:text-red-300 border border-slate-200 dark:border-slate-700">
             {error ?? action.error}
           </p>
         )}
@@ -224,8 +226,7 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
             onChange={(event) => setReviewed(event.target.checked)}
           />
           <span>
-            <span className="font-semibold">Đã kiểm tra:</span> tôi đã đối chiếu tên, SĐT, địa chỉ, cân nặng, kích thước trên thẻ với
-            file gốc.
+            <span className="font-semibold">{tr('assistant.card.reviewedTitle')}</span> {tr('assistant.card.reviewedText')}
           </span>
         </label>
       )}
@@ -238,16 +239,16 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
             disabled={!!busy}
             className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-200/60 disabled:opacity-50 dark:hover:bg-slate-800"
           >
-            Bỏ
+            {tr('assistant.card.discard')}
           </button>
           <button
             type="button"
             onClick={() => patch('requote', { op: 'requote' })}
             disabled={!!busy}
-            title="Báo giá lại"
+            title={tr('assistant.card.requote')}
             className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-200/60 disabled:opacity-50 dark:hover:bg-slate-800"
           >
-            <RefreshCw size={13} className={busy === 'requote' ? 'animate-spin' : ''} /> Báo giá lại
+            <RefreshCw size={13} className={busy === 'requote' ? 'animate-spin' : ''} /> {tr('assistant.card.requote')}
           </button>
           <div className="flex-1" />
           <button
@@ -263,15 +264,15 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
       )}
       {action.status === 'EXECUTING' && (
         <div className="flex items-center gap-2 border-t border-slate-100 px-3.5 py-2.5 text-xs text-blue-700 dark:border-slate-800">
-          <Loader2 size={13} className="animate-spin" /> Đang tạo đơn — đã xong {preview.totals.created}/
-          {preview.totals.included}. Có thể đóng khung chat, việc tạo vẫn tiếp tục.
+          <Loader2 size={13} className="animate-spin" />{' '}
+          {tr('assistant.card.executing', { created: preview.totals.created, included: preview.totals.included })}
         </div>
       )}
 
       {editing && (
         <LocationEditorModal
-          kicker={editing.kind === 'pickup' ? 'Vị trí điểm lấy' : 'Vị trí điểm giao'}
-          title={editing.kind === 'pickup' ? 'Chọn vị trí lấy hàng' : `Chọn vị trí giao cho ${editing.order.receiverName || 'người nhận'}`}
+          kicker={editing.kind === 'pickup' ? tr('assistant.card.pickupKicker') : tr('assistant.card.dropoffKicker')}
+          title={editing.kind === 'pickup' ? tr('assistant.card.pickPickup') : tr('assistant.card.pickDropoff', { name: editing.order.receiverName || tr('assistant.card.recipient') })}
           referenceAddress={editing.kind === 'pickup' ? preview.pickup.address : editing.order.receiverAddress}
           initial={locationOf(editing.kind === 'pickup' ? preview.pickup.location : editing.order.location)}
           proximity={proximity}
@@ -296,18 +297,18 @@ function OrderActionCard({ action, onChange }: { action: OrderActionView; onChan
 function DocumentSource({ fileId, fileName }: { fileId: string; fileName: string }) {
   const [viewing, setViewing] = React.useState(false);
   return (
-    <div className="rounded-xl bg-violet-50 px-3 py-2 text-xs text-violet-800 dark:bg-violet-500/10 dark:text-violet-200">
+    <div className="rounded-xl bg-white px-3 py-2 text-xs text-violet-800 dark:bg-slate-900 dark:text-violet-200 border border-slate-200 dark:border-slate-700">
       <p className="flex items-center gap-1.5">
         <FileImage size={13} className="flex-shrink-0" />
         <span className="min-w-0 flex-1">
-          AI đọc từ <span className="font-semibold">{fileName}</span> — có thể đọc nhầm chữ viết tay.
+          {tr('assistant.card.aiReadFrom')} <span className="font-semibold">{fileName}</span> {tr('assistant.card.handwriting')}
         </span>
         <button
           type="button"
           onClick={() => setViewing(true)}
           className="flex flex-shrink-0 items-center gap-1 font-semibold hover:underline"
         >
-          <ExternalLink size={12} /> Xem file gốc
+          <ExternalLink size={12} /> {tr('assistant.card.viewOriginal')}
         </button>
       </p>
       {viewing && <AttachmentPreviewModal fileId={fileId} fileName={fileName} onClose={() => setViewing(false)} />}
@@ -321,7 +322,7 @@ const locationOf = (location: DraftLocation | null | undefined) =>
     : null;
 
 function LocationBadge({ location }: { location: DraftLocation | null }) {
-  if (!location) return <span className="text-[11px] text-amber-600">Chưa có vị trí</span>;
+  if (!location) return <span className="text-[11px] text-amber-600">{tr('assistant.card.noLocation')}</span>;
   const ok = location.status === 'OK';
   return (
     <span className={`text-[11px] font-medium ${ok ? 'text-emerald-600' : 'text-amber-600'}`}>
@@ -342,17 +343,17 @@ function PickupRow({
   const needsPin = pickup.location.status !== 'OK';
   return (
     <div className="flex items-start gap-2">
-      <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
+      <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-blue-700 dark:bg-slate-900 dark:text-blue-400">
         A
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-slate-500">
-          Lấy hàng{pickup.label ? ` · ${pickup.label}` : ''}
+          {tr('assistant.card.pickup')}{pickup.label ? ` · ${pickup.label}` : ''}
           {pickup.origin === 'DEFAULT' && (
-            <span className="ml-1 rounded bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-700">địa chỉ mặc định</span>
+            <span className="ml-1 rounded bg-white px-1 py-px text-[11px] font-semibold text-amber-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400">{tr('assistant.card.defaultAddress')}</span>
           )}
         </p>
-        <p className="line-clamp-2 text-[13px]">{pickup.address || pickup.location.message || 'Chưa có địa chỉ lấy hàng'}</p>
+        <p className="line-clamp-2 text-[13px]">{pickup.address || pickup.location.message || tr('assistant.card.noPickupAddress')}</p>
         {needsPin && <LocationBadge location={pickup.location} />}
       </div>
       {editable && (needsPin || pickup.location.source !== 'SAVED_ADDRESS') && (
@@ -369,11 +370,11 @@ function PinButton({ onClick, highlight }: { onClick: () => void; highlight?: bo
       onClick={onClick}
       className={`flex flex-shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${
         highlight
-          ? 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+          ? 'bg-white text-amber-800 hover:bg-slate-50 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400'
           : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
       }`}
     >
-      <MapPin size={12} /> Ghim lại
+      <MapPin size={12} /> {tr('assistant.card.repin')}
     </button>
   );
 }
@@ -395,19 +396,19 @@ function SingleSection({
   return (
     <>
       <div className="flex items-start gap-2">
-        <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-orange-100 text-[10px] font-bold text-orange-700">
+        <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-orange-700 dark:bg-slate-900 dark:text-orange-400">
           B
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs text-slate-500">
-            Giao cho <span className="font-semibold text-slate-800 dark:text-slate-100">{order.receiverName}</span> ·{' '}
+            {tr('assistant.card.deliverTo')} <span className="font-semibold text-slate-800 dark:text-slate-100">{order.receiverName}</span> ·{' '}
             {order.receiverPhone}
             {order.receiverLabel ? ` · ${order.receiverLabel}` : ''}
           </p>
           <p className="line-clamp-2 text-[13px]">{order.receiverAddress}</p>
           {(needsPin || order.location?.source === 'GEOCODE') && <LocationBadge location={order.location} />}
           {order.location?.status === 'NEEDS_CONFIRM' && order.location.matchedAddress && (
-            <p className="text-[11px] text-slate-400">Bản đồ khớp: {order.location.matchedAddress}</p>
+            <p className="text-xs text-slate-400">{tr('assistant.card.mapMatched')} {order.location.matchedAddress}</p>
           )}
         </div>
         {open && order.editable && <PinButton onClick={onPin} highlight={needsPin} />}
@@ -415,7 +416,7 @@ function SingleSection({
 
       {mapUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={mapUrl} alt="Bản đồ điểm lấy (A) và điểm giao (B)" className="h-32 w-full rounded-xl object-cover" />
+        <img src={mapUrl} alt={tr('assistant.card.mapAlt')} className="h-32 w-full rounded-xl object-cover" />
       )}
 
       <div className="rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
@@ -423,7 +424,7 @@ function SingleSection({
           <p key={item.line} className="flex justify-between gap-2 text-[13px]">
             <span className="min-w-0 truncate">
               {item.quantity} × {item.itemName}
-              {item.isFragile ? ' · dễ vỡ' : ''}
+              {item.isFragile ? tr('assistant.card.fragile') : ''}
             </span>
             <span className="whitespace-nowrap text-xs text-slate-500">
               {item.weight} kg · {item.length}×{item.width}×{item.height} cm
@@ -431,45 +432,45 @@ function SingleSection({
           </p>
         ))}
         <p className="mt-1 text-xs text-slate-500">
-          {order.packageCount} kiện · {order.totalWeightKg} kg · {order.serviceType === 'EXPRESS' ? 'Hoả tốc' : 'Tiêu chuẩn'} ·{' '}
+          {tr('assistant.card.packages', { count: order.packageCount })} · {order.totalWeightKg} kg · {order.serviceType === 'EXPRESS' ? tr('statement.serviceType.EXPRESS') : tr('statement.serviceType.STANDARD')} ·{' '}
           {paymentLabel(order.paymentMethod)}
         </p>
         {packageDefaultsLabel(order) && (
-          <p className="mt-1 w-fit rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
+          <p className="mt-1 w-fit rounded bg-white px-1.5 py-0.5 text-xs font-semibold text-amber-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400">
             {packageDefaultsLabel(order)}
           </p>
         )}
-        {order.note && <p className="mt-0.5 text-xs text-slate-500">Ghi chú: {order.note}</p>}
+        {order.note && <p className="mt-0.5 text-xs text-slate-500">{tr('assistant.card.noteLabel')} {order.note}</p>}
       </div>
 
       <dl className="space-y-1 text-[13px]">
         {quote ? (
           <>
             {quote.baseShippingFee !== undefined && quote.baseShippingFee !== quote.shippingFee && (
-              <Line label="Cước gốc" value={formatVnd(quote.baseShippingFee)} />
+              <Line label={tr('assistant.card.baseFee')} value={formatVnd(quote.baseShippingFee)} />
             )}
-            {(quote.surgeFee ?? 0) > 0 && <Line label="Phụ phí cao điểm/thời tiết" value={formatVnd(quote.surgeFee)} />}
+            {(quote.surgeFee ?? 0) > 0 && <Line label={tr('assistant.card.surge')} value={formatVnd(quote.surgeFee)} />}
             {(quote.tierDiscountAmount ?? 0) > 0 && (
-              <Line label={`Ưu đãi hạng ${quote.tierLabel ?? ''}`} value={`−${formatVnd(quote.tierDiscountAmount)}`} />
+              <Line label={tr('assistant.card.tierDiscount', { tier: quote.tierLabel ?? '' })} value={`−${formatVnd(quote.tierDiscountAmount)}`} />
             )}
-            <Line label="Phí ship" value={formatVnd(quote.shippingFee)} strong />
-            {order.codAmount > 0 && <Line label="Người nhận trả tiền hàng (COD)" value={formatVnd(order.codAmount)} />}
-            <p className="text-[11px] text-slate-400">
+            <Line label={tr('assistant.card.shippingFee')} value={formatVnd(quote.shippingFee)} strong />
+            {order.codAmount > 0 && <Line label={tr('assistant.card.codAmount')} value={formatVnd(order.codAmount)} />}
+            <p className="text-xs text-slate-400">
               {quote.distanceKm !== undefined ? `${quote.distanceKm.toFixed(1)} km` : ''}
               {open &&
-                `${quote.distanceKm !== undefined ? ' · ' : ''}Giữ giá đến ${new Date(quote.quoteExpiresAt).toLocaleTimeString('vi-VN', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })} (hết hạn thì tự báo giá lại khi bấm tạo)`}
+                `${quote.distanceKm !== undefined ? ' · ' : ''}${tr('assistant.card.quoteHold', {
+                  time: new Date(quote.quoteExpiresAt).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' }),
+                })}`}
             </p>
           </>
         ) : (
-          <p className="text-xs text-slate-500">{order.quoteError ?? 'Chưa có báo giá — cần đủ vị trí lấy và giao.'}</p>
+          <p className="text-xs text-slate-500">{order.quoteError ?? tr('assistant.card.noQuote')}</p>
         )}
       </dl>
       {order.warnings.map((warning) => (
-        <p key={warning} className="text-xs text-amber-700">
-          ⚠ {warning}
+        <p key={warning} className="flex items-start gap-1.5 text-xs text-amber-700">
+          <TriangleAlert size={13} className="mt-px flex-shrink-0" aria-hidden="true" />
+          {warning}
         </p>
       ))}
     </>
@@ -486,16 +487,16 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
 }
 
 function rowState(order: DraftOrderView): { label: string; tone: string } {
-  if (order.create.status === 'CREATED') return { label: order.create.orderCode ?? 'Đã tạo', tone: 'text-emerald-600' };
+  if (order.create.status === 'CREATED') return { label: order.create.orderCode ?? tr('assistant.card.row.created'), tone: 'text-emerald-600' };
   if (order.create.status !== 'IDLE') {
     const bad = ['FAILED', 'NEEDS_REVIEW', 'SKIPPED', 'PRICE_CHANGED', 'UNKNOWN'].includes(order.create.status);
     return { label: order.create.statusLabel, tone: bad ? 'text-red-600' : 'text-blue-600' };
   }
-  if (!order.included) return { label: 'Bỏ qua', tone: 'text-slate-400' };
-  if (order.errors.length) return { label: 'Lỗi', tone: 'text-red-600' };
-  if (order.location?.status !== 'OK') return { label: 'Cần ghim', tone: 'text-amber-600' };
-  if (!order.quote) return { label: 'Chưa báo giá', tone: 'text-amber-600' };
-  return { label: 'Hợp lệ', tone: 'text-emerald-600' };
+  if (!order.included) return { label: tr('assistant.card.row.skipped'), tone: 'text-slate-400' };
+  if (order.errors.length) return { label: tr('assistant.card.row.error'), tone: 'text-red-600' };
+  if (order.location?.status !== 'OK') return { label: tr('assistant.card.row.needPin'), tone: 'text-amber-600' };
+  if (!order.quote) return { label: tr('assistant.card.row.notQuoted'), tone: 'text-amber-600' };
+  return { label: tr('assistant.card.row.valid'), tone: 'text-emerald-600' };
 }
 
 function BatchSection({
@@ -521,7 +522,7 @@ function BatchSection({
       {preview.source?.mapping && (
         <details className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
           <summary className="cursor-pointer font-semibold">
-            File khác mẫu — trợ lý đã ghép {preview.source.mapping.length} cột (bấm để soát)
+            {tr('assistant.card.mapping', { count: preview.source.mapping.length })}
           </summary>
           <ul className="mt-1 grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2">
             {preview.source.mapping.map((entry) => (
@@ -530,31 +531,30 @@ function BatchSection({
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-slate-400">Ghép sai thì nhắn trợ lý cột đúng để soạn lại.</p>
+          <p className="mt-1 text-slate-400">{tr('assistant.card.mappingHint')}</p>
         </details>
       )}
       {preview.fileErrors.length > 0 && (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{preview.fileErrors.join(' ')}</p>
+        <p className="rounded-xl bg-white px-3 py-2 text-xs text-red-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400">{preview.fileErrors.join(' ')}</p>
       )}
       <div className="flex flex-wrap gap-1.5 text-[11px]">
-        <Chip>{totals.included}/{totals.orders} đơn được chọn</Chip>
-        {totals.invalid > 0 && <Chip tone="red">{totals.invalid} lỗi</Chip>}
-        {totals.needPin > 0 && <Chip tone="amber">{totals.needPin} cần ghim</Chip>}
-        {totals.created > 0 && <Chip tone="green">{totals.created} đã tạo</Chip>}
-        <Chip>Phí còn lại {formatVnd(totals.pendingFee)}</Chip>
+        <Chip>{tr('assistant.card.chipSelected', { included: totals.included, orders: totals.orders })}</Chip>
+        {totals.invalid > 0 && <Chip tone="red">{tr('assistant.card.chipInvalid', { count: totals.invalid })}</Chip>}
+        {totals.needPin > 0 && <Chip tone="amber">{tr('assistant.card.chipNeedPin', { count: totals.needPin })}</Chip>}
+        {totals.created > 0 && <Chip tone="green">{tr('assistant.card.chipCreated', { count: totals.created })}</Chip>}
+        <Chip>{tr('assistant.card.chipPendingFee', { amount: formatVnd(totals.pendingFee) })}</Chip>
         {totals.prepaidFee > 0 && (
           <Chip tone={totals.walletAvailable !== null && totals.prepaidFee > totals.walletAvailable ? 'red' : undefined}>
-            Trừ ví {formatVnd(totals.prepaidFee)} / khả dụng {formatVnd(totals.walletAvailable)}
+            {tr('assistant.card.chipWallet', { fee: formatVnd(totals.prepaidFee), available: formatVnd(totals.walletAvailable) })}
           </Chip>
         )}
       </div>
 
       {open && mergeGroups.length > 0 && (
-        <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:bg-blue-500/10 dark:text-blue-200">
+        <div className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs text-blue-800 dark:bg-slate-900 dark:text-blue-200 border border-slate-200 dark:border-slate-700">
           <Merge size={14} className="flex-shrink-0" />
           <p className="flex-1">
-            {mergeGroups.length} nhóm đơn cùng người nhận (VD: {mergeGroups[0].receiverName}) có thể gộp thành đơn nhiều kiện để tiết
-            kiệm phí.
+            {tr('assistant.card.mergeHint', { count: mergeGroups.length, name: mergeGroups[0].receiverName })}
           </p>
           <button
             type="button"
@@ -562,7 +562,7 @@ function BatchSection({
             disabled={!!busy}
             className="rounded-lg bg-blue-600 px-2.5 py-1 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {busy === 'merge' ? <Loader2 size={12} className="animate-spin" /> : 'Gộp'}
+            {busy === 'merge' ? <Loader2 size={12} className="animate-spin" /> : tr('assistant.card.merge')}
           </button>
         </div>
       )}
@@ -572,11 +572,11 @@ function BatchSection({
           <thead className="sticky top-0 bg-slate-50 text-[11px] text-slate-500 dark:bg-slate-800">
             <tr>
               <th className="w-6 px-2 py-1.5" />
-              <th className="px-2 py-1.5">Dòng</th>
-              <th className="px-2 py-1.5">Người nhận</th>
-              <th className="px-2 py-1.5">Kiện</th>
-              <th className="px-2 py-1.5 text-right">Phí</th>
-              <th className="px-2 py-1.5">Trạng thái</th>
+              <th className="px-2 py-1.5">{tr('assistant.card.col.line')}</th>
+              <th className="px-2 py-1.5">{tr('assistant.card.col.recipient')}</th>
+              <th className="px-2 py-1.5">{tr('assistant.card.col.packages')}</th>
+              <th className="px-2 py-1.5 text-right">{tr('assistant.card.col.fee')}</th>
+              <th className="px-2 py-1.5">{tr('assistant.card.col.status')}</th>
             </tr>
           </thead>
           <tbody>
@@ -589,7 +589,7 @@ function BatchSection({
                   <td className="px-2 py-1.5">
                     <input
                       type="checkbox"
-                      aria-label={`Chọn đơn dòng ${order.lines[0]}`}
+                      aria-label={tr('assistant.card.selectRow', { line: order.lines[0] })}
                       checked={order.included}
                       disabled={!open || !order.editable || !!busy}
                       onChange={() => onToggle(order)}
@@ -598,17 +598,17 @@ function BatchSection({
                   <td className="whitespace-nowrap px-2 py-1.5 tabular-nums text-slate-500">{order.lines.join(', ')}</td>
                   <td className="px-2 py-1.5">
                     <p className="font-medium">{order.receiverName || '—'}</p>
-                    <p className="line-clamp-1 text-[11px] text-slate-400">{order.receiverAddress}</p>
-                    {detail && <p className="text-[11px] text-slate-500">{detail}</p>}
+                    <p className="line-clamp-1 text-xs text-slate-400">{order.receiverAddress}</p>
+                    {detail && <p className="text-xs text-slate-500">{detail}</p>}
                   </td>
                   <td className="whitespace-nowrap px-2 py-1.5">
-                    {order.packageCount} · {order.paymentMethod === 'PREPAID' ? 'Ví' : 'COD'}
+                    {order.packageCount} · {order.paymentMethod === 'PREPAID' ? tr('assistant.card.walletShort') : 'COD'}
                     {packageDefaultsLabel(order) && (
                       <span
                         title={packageDefaultsLabel(order) ?? undefined}
-                        className="mt-0.5 block w-fit rounded bg-amber-50 px-1 text-[10px] font-semibold text-amber-700"
+                        className="mt-0.5 block w-fit rounded bg-white px-1 text-[11px] font-semibold text-amber-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400"
                       >
-                        Quy cách chung
+                        {tr('assistant.card.sharedSpec')}
                       </span>
                     )}
                   </td>
@@ -623,7 +623,7 @@ function BatchSection({
                         onClick={() => onPin(order)}
                         className="ml-1 text-[11px] font-semibold text-blue-600 hover:underline"
                       >
-                        Ghim
+                        {tr('assistant.card.pin')}
                       </button>
                     )}
                   </td>
@@ -640,11 +640,11 @@ function BatchSection({
 function Chip({ children, tone }: { children: React.ReactNode; tone?: 'red' | 'amber' | 'green' }) {
   const toneClass =
     tone === 'red'
-      ? 'bg-red-50 text-red-700'
+      ? 'bg-white text-red-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-red-400'
       : tone === 'amber'
-        ? 'bg-amber-50 text-amber-700'
+        ? 'bg-white text-amber-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400'
         : tone === 'green'
-          ? 'bg-emerald-50 text-emerald-700'
+          ? 'bg-white text-emerald-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400'
           : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
   return <span className={`rounded-full px-2 py-0.5 font-medium ${toneClass}`}>{children}</span>;
 }
@@ -657,25 +657,27 @@ function ResultSection({ action }: { action: OrderActionView }) {
     if (action.status === 'CANCELED') {
       return (
         <p className="flex items-center gap-1.5 text-xs text-slate-500">
-          <XCircle size={13} /> Đã bỏ thẻ này, không có đơn nào được tạo.
+          <XCircle size={13} /> {tr('assistant.card.canceledNote')}
         </p>
       );
     }
     return null;
   }
   return (
-    <div className="space-y-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+    <div className="space-y-1.5 rounded-xl bg-white px-3 py-2 text-xs text-emerald-800 dark:bg-slate-900 dark:text-emerald-200 border border-slate-200 dark:border-slate-700">
       {created.length > 0 && (
         <p className="flex items-start gap-1.5">
           <CheckCircle2 size={13} className="mt-0.5 flex-shrink-0" />
           <span>
-            Đã tạo {created.length} đơn:{' '}
-            {created
-              .slice(0, 8)
-              .map((order) => order.orderCode)
-              .filter(Boolean)
-              .join(', ')}
-            {created.length > 8 ? '…' : ''}. Theo dõi ở trang Tổng quan hoặc Lịch sử đơn.
+            {tr('assistant.card.createdList', {
+              count: created.length,
+              codes: created
+                .slice(0, 8)
+                .map((order) => order.orderCode)
+                .filter(Boolean)
+                .join(', '),
+              more: created.length > 8 ? '…' : '',
+            })}
           </span>
         </p>
       )}
@@ -685,7 +687,7 @@ function ResultSection({ action }: { action: OrderActionView }) {
           onClick={() => downloadAssistantFile(file.id, file.fileName).catch((failure) => setDownloadError(failure.message))}
           className="flex items-center gap-1.5 font-semibold hover:underline"
         >
-          <Download size={13} /> Tải file kết quả ({file.fileName})
+          <Download size={13} /> {tr('assistant.card.downloadResult', { file: file.fileName })}
         </button>
       )}
       {downloadError && <p className="text-red-600">{downloadError}</p>}

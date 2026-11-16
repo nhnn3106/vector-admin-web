@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowSquareOut } from '@phosphor-icons/react';
 import { getKycDocumentViewUrl, isPlaceholderDocumentUrl } from '../../lib/kycDocumentViewUrl';
+import { tr } from '@/i18n/runtime';
 
 interface KycDocumentPdfProps {
   label: string;
@@ -35,19 +36,19 @@ export function KycDocumentPdf({ label, fileUrl }: KycDocumentPdfProps) {
             href={viewUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1 text-blue-500 hover:text-blue-600 text-[10px] font-semibold"
+            className="flex items-center gap-1 text-blue-500 hover:text-blue-600 text-[11px] font-semibold"
           >
             <ArrowSquareOut size={14} />
-            Mở trong tab mới
+            {tr('ui.kycDoc.openNewTab')}
           </a>
         )}
       </div>
       {!hasDocument ? (
         <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">
-          Doanh nghiệp chưa nộp giấy phép kinh doanh
+          {tr('ui.kycDoc.noLicense')}
         </div>
       ) : failed ? (
-        <div className="p-4 bg-rose-50 dark:bg-rose-950/30 text-rose-500 rounded-lg text-center">Không tải được giấy phép</div>
+        <div className="p-4 bg-white dark:bg-slate-900 text-rose-700 rounded-lg text-center border border-slate-200 dark:border-slate-700 dark:text-rose-400">{tr('ui.kycDoc.licenseFailed')}</div>
       ) : viewUrl ? (
         <iframe
           src={viewUrl}
@@ -55,7 +56,7 @@ export function KycDocumentPdf({ label, fileUrl }: KycDocumentPdfProps) {
           className="w-full h-[500px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white"
         />
       ) : (
-        <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center animate-pulse">Đang tải...</div>
+        <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center animate-pulse">{tr('common.state.loading')}</div>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { tr, trValue } from '@/i18n/runtime';
 export interface LoyaltyVoucher {
   id: string;
   code: string;
@@ -17,13 +18,13 @@ export interface LoyaltyVoucher {
 }
 
 const VND = new Intl.NumberFormat('vi-VN');
-const SERVICE_NAMES: Record<string, string> = { STANDARD: 'Tiêu chuẩn', EXPRESS: 'Hoả tốc' };
+const SERVICE_NAMES: Record<string, string> = { STANDARD: tr('enums.serviceType.STANDARD'), EXPRESS: tr('enums.serviceType.EXPRESS') };
 
 /** "−20.000đ" hoặc "Giảm 20%, tối đa 30.000đ". */
 export function voucherDiscountText(voucher: Pick<LoyaltyVoucher, 'voucherAmount' | 'discountType' | 'discountRate'>): string {
   if (voucher.discountType === 'PERCENT' && voucher.discountRate != null) {
     const percent = Math.round(voucher.discountRate * 1000) / 10;
-    return `Giảm ${percent.toLocaleString('vi-VN')}%, tối đa ${VND.format(voucher.voucherAmount)}đ`;
+    return tr('lib.loyaltyOrder.percentOff', { percent: percent.toLocaleString('vi-VN'), max: VND.format(voucher.voucherAmount) });
   }
   return `−${VND.format(voucher.voucherAmount)}đ`;
 }
@@ -38,7 +39,7 @@ export function voucherServiceMismatch(
 ): string | null {
   const allowed = voucher.serviceTypes ?? [];
   if (!allowed.length || !serviceType || allowed.includes(serviceType)) return null;
-  return `Chỉ áp dụng cho dịch vụ ${allowed.map((s) => SERVICE_NAMES[s] ?? s).join(', ')}`;
+  return tr('lib.loyaltyOrder.serviceOnly', { services: allowed.map((s) => SERVICE_NAMES[s] ?? s).join(', ') });
 }
 
 export interface PricingQuoteData {
@@ -176,13 +177,13 @@ export function formatPriceBreakdown(quote: PricingQuoteData): PriceBreakdownLin
 
   const baseFare = quote.baseShippingFee ?? quote.shippingFee;
   lines.push({
-    label: 'Cước vận chuyển gốc',
+    label: tr('lib.loyaltyOrder.baseFare'),
     amount: baseFare,
   });
 
   if ((quote.surgeMultiplier ?? 1) > 1 && (quote.surgeFee ?? 0) > 0) {
     lines.push({
-      label: `Phụ phí giờ cao điểm ×${quote.surgeMultiplier}`,
+      label: tr('lib.loyaltyOrder.surge', { multiplier: quote.surgeMultiplier ?? 1 }),
       amount: quote.surgeFee!,
       isSurge: true,
     });
@@ -191,7 +192,7 @@ export function formatPriceBreakdown(quote: PricingQuoteData): PriceBreakdownLin
   if ((quote.tierDiscountAmount ?? 0) > 0) {
     const ratePercent = quote.tierDiscountRate ? Math.round(quote.tierDiscountRate * 100) : 0;
     lines.push({
-      label: `Ưu đãi hạng ${quote.tierLabel || 'thành viên'} −${ratePercent}%`,
+      label: tr('lib.loyaltyOrder.tierDiscount', { tier: trValue('enums.tier', quote.tier, quote.tierLabel) || tr('lib.loyaltyOrder.tierFallback'), rate: ratePercent }),
       amount: quote.tierDiscountAmount!,
       isDiscount: true,
     });
@@ -199,14 +200,14 @@ export function formatPriceBreakdown(quote: PricingQuoteData): PriceBreakdownLin
 
   if ((quote.loyaltyVoucherAmount ?? 0) > 0) {
     lines.push({
-      label: `Voucher khách hàng thân thiết${quote.loyaltyVoucherCode ? ` (${quote.loyaltyVoucherCode})` : ''}`,
+      label: `${tr('lib.loyaltyOrder.loyaltyVoucher')}${quote.loyaltyVoucherCode ? ` (${quote.loyaltyVoucherCode})` : ''}`,
       amount: quote.loyaltyVoucherAmount!,
       isDiscount: true,
     });
   }
 
   lines.push({
-    label: 'Tổng thanh toán',
+    label: tr('lib.loyaltyOrder.total'),
     amount: quote.shippingFee,
     isTotal: true,
   });
@@ -236,7 +237,7 @@ export function handleCreateOrderError(
     isTerminalFailure,
     shouldRefreshVouchers: isVoucherConflict,
     shouldResetSubmissionKey: isTerminalFailure,
-    userMessage: message || (isVoucherConflict ? 'Voucher không còn khả dụng, vui lòng chọn voucher khác.' : 'Không thể tạo đơn hàng.'),
+    userMessage: message || (isVoucherConflict ? tr('lib.loyaltyOrder.voucherUnavailable') : tr('lib.loyaltyOrder.createFailed')),
   };
 }
 

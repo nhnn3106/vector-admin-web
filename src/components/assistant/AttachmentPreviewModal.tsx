@@ -3,6 +3,7 @@
 import React from 'react';
 import { Loader2, X } from 'lucide-react';
 import { fetchAssistantFile } from '../../lib/assistant-actions';
+import { tr } from '@/i18n/runtime';
 
 /**
  * Xem ảnh/PDF đã đính kèm ngay trong trang (không mở tab mới — trình duyệt hay
@@ -63,7 +64,7 @@ export function AttachmentPreviewModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={tr('common.actions.close')}
             className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X size={16} />

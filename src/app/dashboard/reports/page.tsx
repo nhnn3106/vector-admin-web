@@ -4,8 +4,10 @@ import { PageLayout } from '../../../components/layout/PageLayout';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { Download, Package, CheckCircle, Wallet, HandCoins, Timer, BadgePercent, MapPin, RefreshCw, FileText } from 'lucide-react';
+import { Download, MapPin, RefreshCw, FileText } from 'lucide-react';
+import { StatItem, StatStrip } from '../../../components/ui/StatStrip';
 import { authFetch } from '../../../lib/authFetch';
+import { tr } from '@/i18n/runtime';
 
 type DailyPoint = {
   date: string;
@@ -38,18 +40,18 @@ type OrderStats = {
 type Metric = 'orders' | 'shippingFee';
 
 const PRESETS = [
-  { days: 7, label: '7 ngày' },
-  { days: 30, label: '30 ngày' },
-  { days: 90, label: '90 ngày' },
+  { days: 7, label: tr('adminRevenue.preset.week') },
+  { days: 30, label: tr('bizReports.preset.d30') },
+  { days: 90, label: tr('bizReports.preset.d90') },
 ];
 
 // Thứ tự cố định để cặp liền kề phân biệt được cả với người mù màu
 // (đã chạy validate_palette: đỏ không đứng cạnh cam).
 const STATUS_SEGMENTS = [
-  { key: 'deliveredOrders', label: 'Đã giao', color: '#16a34a' },
-  { key: 'returnedOrders', label: 'Hoàn hàng', color: '#d97706' },
-  { key: 'inProgressOrders', label: 'Đang xử lý', color: '#2563eb' },
-  { key: 'canceledOrders', label: 'Đã huỷ', color: '#dc2626' },
+  { key: 'deliveredOrders', label: tr('bizReports.status.delivered'), color: '#16a34a' },
+  { key: 'returnedOrders', label: tr('lib.revenue.group.RETURNED'), color: '#d97706' },
+  { key: 'inProgressOrders', label: tr('bizReports.status.inProgress'), color: '#2563eb' },
+  { key: 'canceledOrders', label: tr('adminFees.status.CANCELED'), color: '#dc2626' },
 ] as const;
 
 const VND = new Intl.NumberFormat('vi-VN');
@@ -75,41 +77,18 @@ const formatMoney = (value: number) => `${VND.format(Math.round(value || 0))}đ`
 
 const formatDuration = (minutes: number | null) => {
   if (minutes == null) return '—';
-  if (minutes < 60) return `${Math.round(minutes)} phút`;
+  if (minutes < 60) return tr('bizReports.minutes', { count: Math.round(minutes) });
   const hours = Math.floor(minutes / 60);
   const rest = Math.round(minutes % 60);
-  if (hours < 24) return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
+  if (hours < 24) return rest ? tr('bizReports.hoursMinutes', { hours, minutes: rest }) : tr('bizReports.hours', { hours });
   const days = Math.floor(hours / 24);
-  return `${days} ngày ${hours % 24} giờ`;
+  return tr('bizReports.daysHours', { days, hours: hours % 24 });
 };
 
 const csvCell = (value: string | number) => {
   const text = String(value);
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
-
-function StatTile({
-  icon: Icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-border-strong/50 bg-surface-main p-5 shadow-sm">
-      <div className="flex items-center gap-2 text-slate-muted">
-        <Icon className="h-4 w-4" />
-        <p className="text-xs font-semibold uppercase tracking-wider">{label}</p>
-      </div>
-      <p className="mt-3 text-2xl font-bold text-slate-heading tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-slate-muted">{hint}</p>}
-    </div>
-  );
-}
 
 function DailyChart({ data, metric }: { data: DailyPoint[]; metric: Metric }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -189,12 +168,12 @@ function DailyChart({ data, metric }: { data: DailyPoint[]; metric: Metric }) {
             >
               <p className="font-semibold text-slate-heading">{formatDay(hovered.date)}</p>
               <p className="mt-1 text-slate-body whitespace-nowrap">
-                Số đơn: <span className="font-semibold tabular-nums">{hovered.orders}</span>
-                {' · '}Đã giao: <span className="font-semibold tabular-nums">{hovered.delivered}</span>
-                {' · '}Huỷ: <span className="font-semibold tabular-nums">{hovered.canceled}</span>
+                {tr('bizReports.hover.orders')} <span className="font-semibold tabular-nums">{hovered.orders}</span>
+                {' · '}{tr('bizReports.hover.delivered')} <span className="font-semibold tabular-nums">{hovered.delivered}</span>
+                {' · '}{tr('bizReports.hover.canceled')} <span className="font-semibold tabular-nums">{hovered.canceled}</span>
               </p>
               <p className="text-slate-body whitespace-nowrap">
-                Chi phí: <span className="font-semibold tabular-nums">{formatMoney(hovered.shippingFee)}</span>
+                {tr('bizReports.hover.cost')} <span className="font-semibold tabular-nums">{formatMoney(hovered.shippingFee)}</span>
               </p>
             </div>
           )}
@@ -234,7 +213,7 @@ export default function ReportsPage() {
     authFetch(`/api/v1/orders/stats/me?${params.toString()}`)
       .then(async (response) => {
         const result = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(result?.message || 'Không tải được báo cáo.');
+        if (!response.ok) throw new Error(result?.message || tr('bizReports.loadFailed'));
         if (isCurrent) setStats(result?.data ?? null);
       })
       .catch((fetchError: Error) => {
@@ -262,10 +241,10 @@ export default function ReportsPage() {
   const exportCsv = () => {
     if (!stats) return;
     const rows = [
-      ['Ngày', 'Số đơn', 'Đã giao', 'Đã huỷ', 'Chi phí vận chuyển (VND)'],
+      [tr('bizReports.col.day'), tr('bizReports.col.orders'), tr('bizReports.status.delivered'), tr('adminFees.status.CANCELED'), tr('bizReports.csvCost')],
       ...stats.daily.map((point) => [point.date, point.orders, point.delivered, point.canceled, Math.round(point.shippingFee)]),
       [],
-      ['Tổng', stats.totalOrders, stats.deliveredOrders, stats.canceledOrders, Math.round(stats.totalShippingFee)],
+      [tr('bizReports.total'), stats.totalOrders, stats.deliveredOrders, stats.canceledOrders, Math.round(stats.totalShippingFee)],
     ];
     const csv = rows.map((row) => row.map(csvCell).join(',')).join('\n');
     // BOM để Excel đọc đúng tiếng Việt.
@@ -276,7 +255,7 @@ export default function ReportsPage() {
     link.download = `bao-cao-don-hang_${stats.fromDate}_${stats.toDate}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success('Đã xuất file CSV.');
+    toast.success(tr('bizReports.exported'));
   };
 
   const invalidRange = fromDate > toDate;
@@ -284,8 +263,8 @@ export default function ReportsPage() {
   return (
     <PageLayout
       variant="business"
-      title="Báo cáo"
-      description="Hiệu quả giao hàng và chi phí vận chuyển của doanh nghiệp"
+      title={tr('bizReports.title')}
+      description={tr('bizReports.description')}
       contentClassName="space-y-6"
       actions={
         <div className="flex flex-wrap items-end gap-2">
@@ -312,7 +291,7 @@ export default function ReportsPage() {
             value={fromDate}
             max={toDate}
             onChange={(event) => setFromDate(event.target.value)}
-            aria-label="Từ ngày"
+            aria-label={tr('bizReports.fromDate')}
             className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
           />
           <span className="pb-2 text-slate-muted">–</span>
@@ -322,7 +301,7 @@ export default function ReportsPage() {
             min={fromDate}
             max={toIsoDate(new Date())}
             onChange={(event) => setToDate(event.target.value)}
-            aria-label="Đến ngày"
+            aria-label={tr('bizReports.toDate')}
             className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-primary-500/20"
           />
           <button
@@ -332,7 +311,7 @@ export default function ReportsPage() {
             className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-4 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
-            Xuất CSV
+            {tr('bizReports.exportCsv')}
           </button>
           {/* Bảng kê đối soát cùng khoảng ngày: đơn theo ngày chốt + đối soát ví, xuất Excel/PDF. */}
           <Link
@@ -343,83 +322,64 @@ export default function ReportsPage() {
             }`}
           >
             <FileText className="h-4 w-4" />
-            Bảng kê đối soát
+            {tr('bizReports.statement')}
           </Link>
         </div>
       }
     >
 
         {invalidRange && (
-          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Ngày bắt đầu phải trước ngày kết thúc.</p>
+          <p className="rounded-xl bg-white px-4 py-3 text-sm text-amber-800 border border-slate-200">{tr('bizReports.rangeInvalid')}</p>
         )}
 
         {error && !isLoading && (
-          <div className="flex items-center justify-between rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm text-red-700 border border-slate-200" role="alert">
             <span>{error}</span>
             <button
               type="button"
               onClick={() => setReloadKey((key) => key + 1)}
               className="inline-flex items-center gap-1.5 font-semibold hover:underline"
             >
-              <RefreshCw className="h-4 w-4" /> Thử lại
+              <RefreshCw className="h-4 w-4" /> {tr('common.actions.retry')}
             </button>
           </div>
         )}
 
         {isLoading && !stats ? (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
-            ))}
+          <div className="space-y-3">
+            <div className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
+            <div className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
           </div>
         ) : stats ? (
           <div className={`space-y-6 transition-opacity ${isLoading ? 'opacity-60' : ''}`}>
-            <section className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-              <StatTile
-                icon={Package}
-                label="Tổng đơn"
-                value={VND.format(stats.totalOrders)}
-                hint={`${stats.inProgressOrders} đơn đang xử lý`}
-              />
-              <StatTile
-                icon={CheckCircle}
-                label="Tỷ lệ giao thành công"
+            <StatStrip label={tr('bizReports.stripLabel')} columns={3} lightOnly>
+              <StatItem lightOnly label={tr('bizReports.stat.total')} value={VND.format(stats.totalOrders)} notes={[{ text: tr('bizReports.inProgress', { count: stats.inProgressOrders }) }]} />
+              <StatItem
+                lightOnly
+                label={tr('bizReports.stat.successRate')}
                 value={deliveryRate == null ? '—' : `${deliveryRate.toLocaleString('vi-VN')}%`}
-                hint={`${stats.deliveredOrders}/${finishedOrders} đơn đã kết thúc`}
+                notes={[{ text: tr('bizReports.finished', { delivered: stats.deliveredOrders, finished: finishedOrders }) }]}
               />
-              <StatTile
-                icon={Wallet}
-                label="Chi phí vận chuyển"
-                value={formatMoney(stats.totalShippingFee)}
-                hint="Không tính đơn đã huỷ"
-              />
-              <StatTile
-                icon={HandCoins}
-                label="Tiền thu hộ (COD)"
+              <StatItem lightOnly label={tr('bizReports.stat.cost')} value={formatMoney(stats.totalShippingFee)} notes={[{ text: tr('bizReports.stat.costHint') }]} />
+            </StatStrip>
+            <StatStrip label={tr('bizReports.stripLabel2')} columns={3} lightOnly>
+              <StatItem
+                lightOnly
+                label={tr('bizReports.stat.cod')}
                 value={formatMoney(stats.collectedCodValue)}
-                hint={`Đã thu trên ${formatMoney(stats.totalCodValue)} · ${stats.codOrders} đơn COD`}
+                notes={[{ text: tr('bizReports.codHint', { total: formatMoney(stats.totalCodValue), count: stats.codOrders }) }]}
               />
-              <StatTile
-                icon={Timer}
-                label="Thời gian giao TB"
-                value={formatDuration(stats.averageDeliveryMinutes)}
-                hint="Từ lúc tạo đơn tới khi giao xong"
-              />
-              <StatTile
-                icon={BadgePercent}
-                label="Tiết kiệm nhờ hạng"
-                value={formatMoney(stats.totalTierDiscount)}
-                hint="Ưu đãi cước theo hạng thành viên"
-              />
-            </section>
+              <StatItem lightOnly label={tr('bizReports.stat.avgTime')} value={formatDuration(stats.averageDeliveryMinutes)} notes={[{ text: tr('bizReports.stat.avgTimeHint') }]} />
+              <StatItem lightOnly label={tr('bizReports.stat.saved')} value={formatMoney(stats.totalTierDiscount)} notes={[{ text: tr('bizReports.stat.savedHint') }]} />
+            </StatStrip>
 
             <section className="rounded-2xl border border-border-strong/50 bg-surface-main p-5 shadow-sm">
               <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-semibold text-slate-heading">
-                  {metric === 'orders' ? 'Số đơn theo ngày' : 'Chi phí vận chuyển theo ngày'}
+                  {metric === 'orders' ? tr('bizReports.chartOrders') : tr('bizReports.chartCost')}
                 </h2>
                 <div className="flex rounded-xl bg-slate-100 p-1 text-sm">
-                  {([['orders', 'Số đơn'], ['shippingFee', 'Chi phí']] as const).map(([key, label]) => (
+                  {([['orders', tr('bizReports.col.orders')], ['shippingFee', tr('bizReports.col.cost')]] as const).map(([key, label]) => (
                     <button
                       key={key}
                       type="button"
@@ -440,18 +400,18 @@ export default function ReportsPage() {
                 onClick={() => setShowTable((value) => !value)}
                 className="mt-4 text-sm font-medium text-primary-600 hover:underline"
               >
-                {showTable ? 'Ẩn bảng số liệu' : 'Xem bảng số liệu'}
+                {showTable ? tr('bizReports.hideTable') : tr('bizReports.showTable')}
               </button>
               {showTable && (
                 <div className="mt-3 max-h-72 overflow-auto rounded-xl border border-border-strong/50">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wider text-slate-muted">
+                    <thead className="sticky top-0 bg-slate-50 text-left text-xs text-slate-muted">
                       <tr>
-                        <th className="px-4 py-2 font-semibold">Ngày</th>
-                        <th className="px-4 py-2 text-right font-semibold">Số đơn</th>
-                        <th className="px-4 py-2 text-right font-semibold">Đã giao</th>
-                        <th className="px-4 py-2 text-right font-semibold">Đã huỷ</th>
-                        <th className="px-4 py-2 text-right font-semibold">Chi phí</th>
+                        <th className="px-4 py-2 font-semibold">{tr('bizReports.col.day')}</th>
+                        <th className="px-4 py-2 text-right font-semibold">{tr('bizReports.col.orders')}</th>
+                        <th className="px-4 py-2 text-right font-semibold">{tr('bizReports.status.delivered')}</th>
+                        <th className="px-4 py-2 text-right font-semibold">{tr('adminFees.status.CANCELED')}</th>
+                        <th className="px-4 py-2 text-right font-semibold">{tr('bizReports.col.cost')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-strong/40 tabular-nums">
@@ -472,9 +432,9 @@ export default function ReportsPage() {
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <section className="rounded-2xl border border-border-strong/50 bg-surface-main p-5 shadow-sm">
-                <h2 className="mb-4 font-semibold text-slate-heading">Cơ cấu trạng thái đơn</h2>
+                <h2 className="mb-4 font-semibold text-slate-heading">{tr('bizReports.statusBreakdown')}</h2>
                 {stats.totalOrders === 0 ? (
-                  <p className="text-sm text-slate-muted">Chưa có đơn nào trong khoảng thời gian này.</p>
+                  <p className="text-sm text-slate-muted">{tr('bizReports.noOrders')}</p>
                 ) : (
                   <>
                     <div className="flex h-4 w-full gap-[2px] overflow-hidden rounded-full" role="img"
@@ -507,10 +467,10 @@ export default function ReportsPage() {
 
               <section className="rounded-2xl border border-border-strong/50 bg-surface-main p-5 shadow-sm">
                 <h2 className="mb-4 flex items-center gap-2 font-semibold text-slate-heading">
-                  <MapPin className="h-4 w-4 text-slate-muted" /> Quận giao nhiều nhất
+                  <MapPin className="h-4 w-4 text-slate-muted" /> {tr('bizReports.topAreas')}
                 </h2>
                 {stats.topDestinations.length === 0 ? (
-                  <p className="text-sm text-slate-muted">Chưa có dữ liệu quận.</p>
+                  <p className="text-sm text-slate-muted">{tr('bizReports.noAreas')}</p>
                 ) : (
                   <ul className="space-y-3">
                     {stats.topDestinations.map((area) => (
@@ -518,7 +478,7 @@ export default function ReportsPage() {
                         <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                           <span className="truncate text-slate-heading" title={area.area}>{area.area}</span>
                           <span className="shrink-0 text-slate-muted tabular-nums">
-                            <span className="font-semibold text-slate-heading">{area.orders}</span> đơn · {formatMoney(area.shippingFee)}
+                            <span className="font-semibold text-slate-heading">{area.orders}</span> {tr('bizReports.areaLine')} · {formatMoney(area.shippingFee)}
                           </span>
                         </div>
                         <div className="h-2 w-full rounded-full bg-slate-100">
@@ -531,9 +491,9 @@ export default function ReportsPage() {
                     ))}
                   </ul>
                 )}
-                <p className="mt-4 text-[11px] leading-4 text-slate-muted">
-                  Quận xác định theo toạ độ điểm giao đã chọn trên bản đồ.
-                  Nguồn: geoBoundaries (CC BY 3.0 IGO), OCHA ROAP / Chính phủ Việt Nam.
+                <p className="mt-4 text-xs leading-4 text-slate-muted">
+                  {tr('bizReports.areaNote')}
+                  {tr('bizReports.areaSource')}
                 </p>
               </section>
             </div>

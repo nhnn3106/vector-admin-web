@@ -2,13 +2,14 @@
 
 import { AccountView } from '@/components/account/AccountView';
 import { PageLayout } from '../../../components/layout/PageLayout';
+import { tr } from '@/i18n/runtime';
 
 export default function DashboardAccountPage() {
   return (
     <PageLayout
       variant="business"
-      title="Tài khoản của tôi"
-      description="Quản lý thông tin cá nhân, liên hệ và hồ sơ doanh nghiệp."
+      title={tr('account.page.title')}
+      description={tr('account.page.businessDescription')}
     >
       <AccountView />
     </PageLayout>

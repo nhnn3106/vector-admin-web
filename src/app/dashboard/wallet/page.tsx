@@ -11,17 +11,15 @@ import {
 import { PaymentTransaction } from '@/types/payment';
 import { STATUS_TONE_CLASS, walletTransactionStatus } from '../../../lib/walletTransactionStatus';
 import { WithdrawSection } from './WithdrawSection';
+import { tr } from '@/i18n/runtime';
+import { formatVnd } from '@/lib/money';
 
 const QUICK_AMOUNTS = [200_000, 500_000, 1_000_000, 5_000_000];
 const MIN_DEPOSIT_AMOUNT = 10_000;
 const CUSTOM_AMOUNT_DEBOUNCE_MS = 500;
 
 function fmtVnd(amount: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  return formatVnd(amount);
 }
 
 /** Đếm ngược tới khi mã ngắn trong nội dung CK hết hạn (xem WalletService#DEPOSIT_CODE_TTL, hiện 24h). */
@@ -69,13 +67,13 @@ function fmtDate(iso: string) {
  * tài xế).
  */
 const TX_META: Record<string, { label: string; sign: '+' | '-' | '' }> = {
-  DEPOSIT: { label: 'Nạp tiền vào ví', sign: '+' },
-  PAYMENT: { label: 'Giữ tiền phí ship', sign: '-' },
-  REFUND: { label: 'Hoàn tiền phí ship', sign: '+' },
-  COD_REMITTANCE_TO_BUSINESS: { label: 'Nhận tiền hàng thu hộ', sign: '+' },
-  WITHDRAWAL: { label: 'Rút tiền', sign: '-' },
-  SHIPPING_FEE_CHARGE: { label: 'Thu cước đơn giao không thành công', sign: '-' },
-  RETURN_FEE_CHARGE: { label: 'Phí hoàn hàng', sign: '-' },
+  DEPOSIT: { label: tr('bizWallet.tx.DEPOSIT'), sign: '+' },
+  PAYMENT: { label: tr('adminFinance.tx.holdShipping'), sign: '-' },
+  REFUND: { label: tr('adminFinance.tx.refundShipping'), sign: '+' },
+  COD_REMITTANCE_TO_BUSINESS: { label: tr('bizWallet.tx.COD_REMITTANCE'), sign: '+' },
+  WITHDRAWAL: { label: tr('adminFinance.tx.withdraw'), sign: '-' },
+  SHIPPING_FEE_CHARGE: { label: tr('bizWallet.tx.SHIPPING_FEE_CHARGE'), sign: '-' },
+  RETURN_FEE_CHARGE: { label: tr('adminFees.returnFee'), sign: '-' },
 };
 
 /**
@@ -86,7 +84,7 @@ const TX_META: Record<string, { label: string; sign: '+' | '-' | '' }> = {
  */
 function txMeta(tx: PaymentTransaction) {
   if (tx.transactionType === 'PAYMENT' && tx.status === 'SUCCESS') {
-    return { label: 'Tất toán phí ship', sign: '' as const };
+    return { label: tr('bizWallet.tx.settled'), sign: '' as const };
   }
   return TX_META[tx.transactionType] ?? { label: tx.transactionType, sign: '+' as const };
 }
@@ -124,7 +122,7 @@ export default function EnterpriseWalletPage() {
     const parsed = Number(customAmountInput);
     const timer = setTimeout(() => {
       if (!Number.isFinite(parsed) || parsed < MIN_DEPOSIT_AMOUNT) {
-        setCustomAmountError(`Số tiền tối thiểu ${fmtVnd(MIN_DEPOSIT_AMOUNT)}`);
+        setCustomAmountError(tr('bizWallet.minAmount', { amount: fmtVnd(MIN_DEPOSIT_AMOUNT) }));
         return;
       }
       setCustomAmountError(null);
@@ -159,35 +157,35 @@ export default function EnterpriseWalletPage() {
   }, [transactions]);
 
   if (!userId) {
-    return <div className="p-8 text-sm text-slate-500">Đang tải hồ sơ doanh nghiệp…</div>;
+    return <div className="p-8 text-sm text-slate-500">{tr('bizWallet.loadingProfile')}</div>;
   }
 
   return (
     <PageLayout
       variant="business"
-      title="Ví Doanh Nghiệp"
-      description="Nạp tiền trước để đơn được điều phối ngay khi tạo, không phải chờ đối soát."
+      title={tr('bizWallet.title')}
+      description={tr('bizWallet.description')}
     >
 
       {/* Số dư */}
       <section className="grid gap-4 sm:grid-cols-2 mb-8">
-        <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-100">Số dư khả dụng</p>
+        <div className="rounded-2xl bg-brand-navy text-white p-5">
+          <p className="text-xs font-semibold text-blue-100">{tr('bizWallet.available')}</p>
           <p className="text-2xl font-black mt-2 tabular-nums">
             {walletLoading && !wallet ? '…' : fmtVnd(wallet?.balance ?? 0)}
           </p>
-          <p className="text-[11px] text-blue-100 mt-2">
-            Đang giữ cho đơn chưa xong: {fmtVnd(wallet?.holdBalance ?? 0)}
+          <p className="text-xs text-blue-100 mt-2">
+            {tr('bizWallet.holding', { amount: fmtVnd(wallet?.holdBalance ?? 0) })}
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Cước đã chi tháng này
+          <p className="text-xs font-semibold text-slate-500">
+            {tr('bizWallet.spentThisMonth')}
           </p>
           <p className="text-2xl font-black mt-2 text-slate-800 tabular-nums">{fmtVnd(spentThisMonth)}</p>
-          <p className="text-[11px] text-slate-400 mt-2">
-            {transactions.filter(isFeeSpent).length} lượt thanh toán
+          <p className="text-xs text-slate-400 mt-2">
+            {tr('bizWallet.payments', { count: transactions.filter(isFeeSpent).length })}
           </p>
         </div>
       </section>
@@ -196,9 +194,9 @@ export default function EnterpriseWalletPage() {
         <div className="flex flex-col gap-6">
         {/* Nạp tiền */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 h-fit">
-          <h2 className="text-sm font-bold text-slate-800">Nạp tiền vào ví</h2>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Chuyển khoản đúng nội dung bên dưới, hệ thống ghi có tự động trong vài giây.
+          <h2 className="text-sm font-bold text-slate-800">{tr('bizWallet.tx.DEPOSIT')}</h2>
+          <p className="text-xs text-slate-500 mt-1">
+            {tr('bizWallet.topUpHint')}
           </p>
 
           <div className="flex flex-wrap gap-2 mt-4">
@@ -223,14 +221,14 @@ export default function EnterpriseWalletPage() {
 
           <div className="mt-3">
             <label className="text-[11px] text-slate-500" htmlFor="custom-deposit-amount">
-              Hoặc nhập số tiền khác
+              {tr('bizWallet.otherAmount')}
             </label>
             <div className="relative mt-1">
               <input
                 id="custom-deposit-amount"
                 type="text"
                 inputMode="numeric"
-                placeholder={`Từ ${new Intl.NumberFormat('vi-VN').format(MIN_DEPOSIT_AMOUNT)}`}
+                placeholder={tr('bizWallet.fromAmount', { amount: new Intl.NumberFormat('vi-VN').format(MIN_DEPOSIT_AMOUNT) })}
                 value={customAmountInput === '' ? '' : new Intl.NumberFormat('vi-VN').format(Number(customAmountInput))}
                 onChange={(e) => handleCustomAmountChange(e.target.value)}
                 className={`w-full rounded-lg border px-3 py-1.5 pr-10 text-xs font-bold text-slate-700 outline-none transition-colors focus:border-blue-400 ${
@@ -242,7 +240,7 @@ export default function EnterpriseWalletPage() {
               </span>
             </div>
             {customAmountError && (
-              <p className="mt-1 text-[11px] text-red-500">{customAmountError}</p>
+              <p className="mt-1 text-xs text-red-500">{customAmountError}</p>
             )}
           </div>
 
@@ -252,18 +250,18 @@ export default function EnterpriseWalletPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={depositQr.qrImageUrl}
-                  alt={`Mã VietQR nạp ${fmtVnd(depositAmount)}`}
+                  alt={tr('bizWallet.qrAlt', { amount: fmtVnd(depositAmount) })}
                   className="w-52 h-52 object-contain"
                 />
               </div>
 
               <dl className="mt-4 space-y-2 text-xs">
                 {[
-                  ['Số tiền', fmtVnd(Number(depositQr.suggestedAmount) || depositAmount)],
-                  ['Ngân hàng', depositQr.bankName],
-                  ['Số tài khoản', depositQr.accountNumber],
-                  ['Chủ tài khoản', depositQr.accountHolder],
-                  ['Nội dung', depositQr.transferContent],
+                  [tr('adminWithdrawals.field.amount'), fmtVnd(Number(depositQr.suggestedAmount) || depositAmount)],
+                  [tr('adminWithdrawals.field.bank'), depositQr.bankName],
+                  [tr('adminWithdrawals.field.account'), depositQr.accountNumber],
+                  [tr('adminWithdrawals.field.holder'), depositQr.accountHolder],
+                  [tr('adminWithdrawals.field.content'), depositQr.transferContent],
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between gap-3">
                     <dt className="text-slate-400 flex-shrink-0">{label}</dt>
@@ -272,24 +270,24 @@ export default function EnterpriseWalletPage() {
                 ))}
               </dl>
 
-              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
-                Giữ nguyên nội dung <strong className="font-mono">{depositQr.transferContent}</strong>.
-                Sai nội dung thì tiền vẫn về công ty nhưng không tự vào ví của bạn.
+              <p className="mt-3 rounded-lg bg-white px-3 py-2 text-xs text-amber-700 border border-slate-200">
+                {tr.rich('bizWallet.keepContent', { content: depositQr.transferContent, b: (chunks) => <strong className="font-mono">{chunks}</strong> })}
+                
               </p>
 
               {depositRemainingMs !== null && (
                 <p
                   className={`mt-2 rounded-lg px-3 py-2 text-[11px] ${
-                    depositRemainingMs > 0 ? 'bg-slate-50 text-slate-500' : 'bg-red-50 text-red-600'
+                    depositRemainingMs > 0 ? 'bg-slate-50 text-slate-500' : 'bg-white text-red-700 border border-slate-200'
                   }`}
                 >
                   {depositRemainingMs > 0 ? (
                     <>
-                      Mã hết hạn sau <strong className="font-mono tabular-nums">{fmtCountdown(depositRemainingMs)}</strong>.
-                      Quét/chuyển sau mốc này sẽ không tự vào ví.
+                      {tr.rich('bizWallet.expiresIn', { time: fmtCountdown(depositRemainingMs), b: (chunks) => <strong className="font-mono">{chunks}</strong> })}
+                      
                     </>
                   ) : (
-                    'Mã đã hết hạn. Chọn lại một mức tiền (hoặc nhập lại số tiền khác) để tạo mã mới.'
+                    tr('bizWallet.expired')
                   )}
                 </p>
               )}
@@ -302,13 +300,13 @@ export default function EnterpriseWalletPage() {
 
         {/* Sổ giao dịch */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-slate-800 mb-3">Sổ giao dịch</h2>
+          <h2 className="text-sm font-bold text-slate-800 mb-3">{tr('bizWallet.ledger')}</h2>
 
           {txLoading && transactions.length === 0 ? (
-            <p className="py-12 text-center text-xs text-slate-400">Đang tải giao dịch…</p>
+            <p className="py-12 text-center text-xs text-slate-400">{tr('bizWallet.ledgerLoading')}</p>
           ) : transactions.length === 0 ? (
             <p className="py-12 text-center text-xs text-slate-400">
-              Chưa có giao dịch nào. Nạp tiền để bắt đầu.
+              {tr('bizWallet.ledgerEmpty')}
             </p>
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -333,7 +331,7 @@ function TransactionRow({ tx }: { tx: PaymentTransaction }) {
     <li className="flex items-center gap-3 py-3">
       <div className="flex-1 min-w-0">
         <p className="text-xs font-semibold text-slate-700">{meta.label}</p>
-        <p className="text-[11px] text-slate-400 truncate">
+        <p className="text-xs text-slate-400 truncate">
           {tx.description || tx.referenceCode || '—'}
         </p>
       </div>
@@ -342,9 +340,9 @@ function TransactionRow({ tx }: { tx: PaymentTransaction }) {
           {meta.sign}
           {fmtVnd(tx.amount)}
         </p>
-        <p className="text-[11px] text-slate-400">{fmtDate(tx.createdAt)}</p>
+        <p className="text-xs text-slate-400">{fmtDate(tx.createdAt)}</p>
       </div>
-      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold flex-shrink-0 ${STATUS_TONE_CLASS[status.tone]}`}>
+      <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 ${STATUS_TONE_CLASS[status.tone]}`}>
         {status.label}
       </span>
     </li>

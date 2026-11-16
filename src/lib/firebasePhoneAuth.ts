@@ -7,6 +7,7 @@ import {
   type Auth,
   type ConfirmationResult,
 } from 'firebase/auth';
+import { tr } from '@/i18n/runtime';
 
 /**
  * Xác minh SĐT bằng Firebase Phone Auth: Firebase gửi SMS và kiểm mã, web chỉ lấy
@@ -27,7 +28,7 @@ let recaptchaVerifier: RecaptchaVerifier | null = null;
 
 function firebaseAuth(): Auth {
   if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
-    throw phoneAuthError('Chưa cấu hình Firebase (NEXT_PUBLIC_FIREBASE_*)');
+    throw phoneAuthError(tr('lib.phoneAuth.notConfigured'));
   }
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -41,23 +42,23 @@ function phoneAuthError(message: string) {
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
-  'auth/invalid-phone-number': 'Số điện thoại không hợp lệ',
-  'auth/invalid-verification-code': 'Mã xác thực không đúng',
-  'auth/code-expired': 'Mã xác thực đã hết hạn, vui lòng gửi lại mã',
-  'auth/too-many-requests': 'Bạn đã yêu cầu quá nhiều lần, vui lòng thử lại sau',
-  'auth/quota-exceeded': 'Hệ thống đã hết hạn mức gửi SMS hôm nay, vui lòng thử lại sau',
-  'auth/captcha-check-failed': 'Xác minh reCAPTCHA thất bại, vui lòng thử lại',
-  'auth/operation-not-allowed': 'Firebase chưa bật đăng nhập bằng số điện thoại',
-  'auth/billing-not-enabled': 'Dự án Firebase chưa bật thanh toán để gửi SMS',
+  'auth/invalid-phone-number': tr('lib.phoneAuth.invalidPhone'),
+  'auth/invalid-verification-code': tr('lib.phoneAuth.invalidCode'),
+  'auth/code-expired': tr('lib.phoneAuth.codeExpired'),
+  'auth/too-many-requests': tr('lib.phoneAuth.tooManyRequests'),
+  'auth/quota-exceeded': tr('lib.phoneAuth.quotaExceeded'),
+  'auth/captcha-check-failed': tr('lib.phoneAuth.captchaFailed'),
+  'auth/operation-not-allowed': tr('lib.phoneAuth.notAllowed'),
+  'auth/billing-not-enabled': tr('lib.phoneAuth.billingDisabled'),
 };
 
 function toFriendlyError(error: unknown) {
   const { code, message } = (error ?? {}) as { code?: string; message?: string };
   console.warn('[firebase phone auth]', code, message);
   if (code === 'auth/operation-not-allowed' && message?.includes('region')) {
-    return phoneAuthError('Firebase chưa cho phép gửi SMS tới Việt Nam (Authentication > Settings > SMS region policy)');
+    return phoneAuthError(tr('lib.phoneAuth.regionBlocked'));
   }
-  return phoneAuthError((code && ERROR_MESSAGES[code]) || 'Không thể xác minh số điện thoại, vui lòng thử lại');
+  return phoneAuthError((code && ERROR_MESSAGES[code]) || tr('lib.phoneAuth.verifyFailed'));
 }
 
 /** 0912345678 -> +84912345678 (Firebase cần định dạng E.164). */
@@ -98,7 +99,7 @@ export async function sendPhoneCode(phone: string): Promise<ConfirmationResult> 
 /** Kiểm mã người dùng nhập, trả về Firebase ID token để gửi cho iam-service. */
 export async function confirmPhoneCode(confirmation: ConfirmationResult | null, code: string): Promise<string> {
   if (!confirmation) {
-    throw phoneAuthError('Vui lòng gửi mã xác thực trước');
+    throw phoneAuthError(tr('lib.phoneAuth.sendCodeFirst'));
   }
   const auth = firebaseAuth();
   try {

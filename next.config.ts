@@ -49,4 +49,5 @@ const nextConfig: NextConfig = {
   },
 };
 
+// i18n không cần plugin next-intl: ngôn ngữ chọn ở client (src/i18n/runtime.ts) để trang là static.
 export default nextConfig;

@@ -36,6 +36,7 @@ import {
   type StatementBalances,
   type StatementParty,
 } from '../../../lib/business-statement';
+import { tr } from '@/i18n/runtime';
 
 type Mode = 'month' | 'range';
 
@@ -69,9 +70,9 @@ const tdNum = 'px-2 py-1.5 align-top text-right tabular-nums whitespace-nowrap';
 function SummaryTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-xl border border-border-strong bg-white p-3 break-inside-avoid">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-muted">{label}</p>
+      <p className="text-xs font-semibold text-slate-muted">{label}</p>
       <p className="mt-1 text-lg font-bold tabular-nums text-slate-heading">{value}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-slate-muted">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-slate-muted">{hint}</p>}
     </div>
   );
 }
@@ -138,7 +139,7 @@ export default function StatementsPage() {
     authFetch(`/api/v1/orders/statements/me?${params.toString()}`)
       .then(async (response) => {
         const result = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(result?.message || 'Không lập được bảng kê đối soát.');
+        if (!response.ok) throw new Error(result?.message || tr('statement.loadFailed'));
         if (isCurrent) setStatement(result?.data ?? null);
       })
       .catch((fetchError: Error) => {
@@ -156,7 +157,7 @@ export default function StatementsPage() {
     if (!statement) return;
     const blob = new Blob([buildStatementCsv(statement, party)], { type: 'text/csv;charset=utf-8' });
     downloadStatementFile(blob, statementFileName(statement, 'csv'));
-    toast.success('Đã xuất file CSV.');
+    toast.success(tr('statement.csvExported'));
   };
 
   const exportXlsx = async () => {
@@ -165,9 +166,9 @@ export default function StatementsPage() {
     try {
       const blob = await buildStatementXlsx(statement, party);
       downloadStatementFile(blob, statementFileName(statement, 'xlsx'));
-      toast.success('Đã xuất file Excel.');
+      toast.success(tr('statement.xlsxExported'));
     } catch {
-      toast.error('Không tạo được file Excel, hãy thử xuất CSV.');
+      toast.error(tr('statement.xlsxFailed'));
     } finally {
       setIsExporting(false);
     }
@@ -179,14 +180,14 @@ export default function StatementsPage() {
   return (
     <PageLayout
       variant="business"
-      title="Bảng kê đối soát"
-      description="Đơn đã chốt, cước phí và biến động ví trong kỳ. Không phải hoá đơn GTGT."
+      title={tr('statement.title')}
+      description={tr('statement.description')}
       headerClassName="print:hidden"
       contentClassName="space-y-6"
       actions={
         <div className="flex flex-wrap items-end gap-2">
           <div className="flex rounded-xl border border-border-strong bg-white p-1 text-sm">
-            {([['month', 'Theo tháng'], ['range', 'Khoảng ngày']] as const).map(([key, label]) => (
+            {([['month', tr('statement.byMonth')], ['range', tr('statement.byRange')]] as const).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -206,7 +207,7 @@ export default function StatementsPage() {
               value={month}
               max={today.slice(0, 7)}
               onChange={(event) => event.target.value && setMonth(event.target.value)}
-              aria-label="Tháng đối soát"
+              aria-label={tr('statement.monthAria')}
               className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           ) : (
@@ -216,7 +217,7 @@ export default function StatementsPage() {
                 value={rangeFrom}
                 max={rangeTo}
                 onChange={(event) => setRangeFrom(event.target.value)}
-                aria-label="Từ ngày"
+                aria-label={tr('statement.fromDate')}
                 className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
               <span className="pb-2 text-slate-muted">–</span>
@@ -225,7 +226,7 @@ export default function StatementsPage() {
                 value={rangeTo}
                 min={rangeFrom}
                 onChange={(event) => setRangeTo(event.target.value)}
-                aria-label="Đến ngày"
+                aria-label={tr('statement.toDate')}
                 className="rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-slate-heading focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </>
@@ -236,7 +237,7 @@ export default function StatementsPage() {
             disabled={!statement || isLoading || isExporting}
             className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 disabled:opacity-50"
           >
-            <FileSpreadsheet className="h-4 w-4" /> Xuất Excel
+            <FileSpreadsheet className="h-4 w-4" /> {tr('statement.exportXlsx')}
           </button>
           <button
             type="button"
@@ -244,16 +245,16 @@ export default function StatementsPage() {
             disabled={!statement || isLoading}
             className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm font-medium text-slate-heading hover:bg-slate-50 disabled:opacity-50"
           >
-            <Download className="h-4 w-4" /> Xuất CSV
+            <Download className="h-4 w-4" /> {tr('statement.exportCsv')}
           </button>
           <button
             type="button"
             onClick={() => window.print()}
             disabled={!statement || isLoading}
-            title='Chọn "Lưu dưới dạng PDF" trong hộp thoại in'
+            title={tr('statement.printHint')}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            <Printer className="h-4 w-4" /> In / Lưu PDF
+            <Printer className="h-4 w-4" /> {tr('statement.print')}
           </button>
         </div>
       }
@@ -261,20 +262,20 @@ export default function StatementsPage() {
       <style>{PRINT_CSS}</style>
 
         {invalidRange && (
-          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 print:hidden">
-            Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.
+          <p className="rounded-xl bg-white px-4 py-3 text-sm text-amber-800 print:hidden border border-slate-200">
+            {tr('statement.invalidRange')}
           </p>
         )}
 
         {error && !isLoading && (
-          <div className="flex items-center justify-between rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 print:hidden" role="alert">
+          <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm text-red-700 print:hidden border border-slate-200" role="alert">
             <span>{error}</span>
             <button
               type="button"
               onClick={() => setReloadKey((key) => key + 1)}
               className="inline-flex items-center gap-1.5 font-semibold hover:underline"
             >
-              <RefreshCw className="h-4 w-4" /> Thử lại
+              <RefreshCw className="h-4 w-4" /> {tr('statement.retry')}
             </button>
           </div>
         )}
@@ -294,94 +295,94 @@ export default function StatementsPage() {
             {/* ── Đầu bảng kê ── */}
             <section className="flex flex-col gap-4 border-b border-border-strong pb-4 md:flex-row md:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">Vector Logistics</p>
-                <h2 className="mt-1 text-xl font-bold text-slate-heading">BẢNG KÊ ĐỐI SOÁT</h2>
-                <p className="text-slate-muted">Số: <span className="font-mono font-semibold text-slate-heading">{statement.statementNumber}</span></p>
-                <p className="mt-2 max-w-xl rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{NOT_VAT_INVOICE_NOTE}</p>
+                <p className="text-xs font-semibold text-blue-700">Vector Logistics</p>
+                <h2 className="mt-1 text-xl font-bold text-slate-heading">{tr('statement.heading')}</h2>
+                <p className="text-slate-muted">{tr('statement.numberLabel')} <span className="font-mono font-semibold text-slate-heading">{statement.statementNumber}</span></p>
+                <p className="mt-2 max-w-xl rounded-lg bg-white px-3 py-2 text-xs text-amber-800 border border-slate-200">{NOT_VAT_INVOICE_NOTE}</p>
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm md:min-w-[360px]">
-                <dt className="text-slate-muted">Doanh nghiệp</dt>
+                <dt className="text-slate-muted">{tr('statement.business')}</dt>
                 <dd className="font-semibold text-slate-heading">{party?.companyLegalName || '—'}</dd>
-                <dt className="text-slate-muted">Mã số thuế</dt>
+                <dt className="text-slate-muted">{tr('statement.taxCode')}</dt>
                 <dd className="text-slate-heading">{party?.taxCode || '—'}</dd>
-                <dt className="text-slate-muted">Địa chỉ</dt>
+                <dt className="text-slate-muted">{tr('statement.address')}</dt>
                 <dd className="text-slate-heading">{party?.streetAddress || '—'}</dd>
-                <dt className="text-slate-muted">Liên hệ</dt>
+                <dt className="text-slate-muted">{tr('statement.contact')}</dt>
                 <dd className="text-slate-heading">{[party?.email, party?.phoneNumber].filter(Boolean).join(' · ') || '—'}</dd>
-                <dt className="text-slate-muted">Kỳ đối soát</dt>
+                <dt className="text-slate-muted">{tr('statement.period')}</dt>
                 <dd className="font-semibold text-slate-heading">
                   {formatIsoDay(statement.fromDate)} – {formatIsoDay(statement.toDate)}
                 </dd>
-                <dt className="text-slate-muted">Lập lúc</dt>
+                <dt className="text-slate-muted">{tr('statement.generatedAt')}</dt>
                 <dd className="text-slate-heading">{formatInstantDateTime(statement.generatedAt)}</dd>
               </dl>
             </section>
 
             {!statement.periodClosed && (
-              <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">
-                Kỳ chưa kết thúc: số liệu tính đến thời điểm lập bảng kê và có thể thay đổi khi có thêm đơn được chốt.
+              <p className="rounded-lg bg-white px-3 py-2 text-xs text-blue-800 border border-slate-200">
+                {tr('statement.periodOpen')}
               </p>
             )}
 
             {/* ── Tổng hợp ── */}
             <section className="grid grid-cols-2 gap-3 lg:grid-cols-6">
               <SummaryTile
-                label="Đơn đã chốt"
+                label={tr('statement.tile.finalized')}
                 value={String(totals.orders)}
-                hint={`${totals.delivered + totals.partiallyDelivered} giao · ${totals.returned} hoàn · ${totals.canceled} huỷ`}
+                hint={tr('statement.tile.finalizedHint', { delivered: totals.delivered + totals.partiallyDelivered, returned: totals.returned, canceled: totals.canceled })}
               />
               <SummaryTile
-                label="Cước sau ưu đãi"
+                label={tr('statement.h.feeAfterDiscount')}
                 value={formatMoney(totals.shippingFee)}
-                hint={`Ưu đãi ${formatMoney(totals.tierDiscount + totals.voucherDiscount)}`}
+                hint={tr('statement.tile.discountHint', { amount: formatMoney(totals.tierDiscount + totals.voucherDiscount) })}
               />
               <SummaryTile
-                label="Đã trừ ví cho đơn"
+                label={tr('statement.tile.walletCharged')}
                 value={formatMoney(totals.walletCharged)}
-                hint={`Gồm phí hoàn ${formatMoney(totals.returnFee)}`}
+                hint={tr('statement.tile.walletChargedHint', { amount: formatMoney(totals.returnFee) })}
               />
               <SummaryTile
-                label="Người nhận trả cước"
+                label={tr('statement.tile.recipientPaid')}
                 value={formatMoney(totals.recipientPaidShippingFee)}
-                hint="Đơn COD, trả trực tiếp tài xế"
+                hint={tr('statement.tile.recipientPaidHint')}
               />
               <SummaryTile
-                label="COD ghi có ví"
+                label={tr('statement.h.codCredited')}
                 value={formatMoney(totals.codCredited)}
-                hint={`Thu hộ ${formatMoney(totals.codCollected)}`}
+                hint={tr('statement.tile.codHint', { amount: formatMoney(totals.codCollected) })}
               />
               <SummaryTile
-                label="Số dư ví cuối kỳ"
+                label={tr('statement.summary.closing')}
                 value={formatMoney(wallet.walletClosing.total)}
-                hint={`Đầu kỳ ${formatMoney(wallet.opening.total)}`}
+                hint={tr('statement.tile.openingHint', { amount: formatMoney(wallet.opening.total) })}
               />
             </section>
 
             {/* ── I. Đơn hàng ── */}
             <section className="space-y-2">
-              <h3 className="text-base font-bold text-slate-heading">I. Bảng kê đơn hàng</h3>
+              <h3 className="text-base font-bold text-slate-heading">{tr('statement.sectionOrders')}</h3>
               {statement.orders.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-border-strong px-4 py-6 text-center text-slate-muted">
-                  Không có đơn nào được chốt trong kỳ này.
+                  {tr('statement.noOrders')}
                 </p>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-border-strong print:overflow-visible">
                   <table className="w-full text-xs">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-muted">
+                    <thead className="bg-slate-50 text-[11px] text-slate-muted">
                       <tr>
                         <th className={thClass}>#</th>
-                        <th className={thClass}>Mã đơn</th>
-                        <th className={thClass}>Ngày chốt</th>
-                        <th className={thClass}>Tuyến (quận)</th>
-                        <th className={thClass}>Dịch vụ / Trạng thái</th>
-                        <th className={thClass}>Thanh toán</th>
-                        <th className={thNum}>Cước bảng giá</th>
-                        <th className={thNum}>Ưu đãi</th>
-                        <th className={thNum}>Cước tính</th>
-                        <th className={thNum}>Phí hoàn</th>
-                        <th className={thNum}>Trừ ví</th>
-                        <th className={thNum}>COD thu hộ</th>
-                        <th className={thNum}>COD ghi có</th>
+                        <th className={thClass}>{tr('statement.col.orderCode')}</th>
+                        <th className={thClass}>{tr('statement.col.finalizedAt')}</th>
+                        <th className={thClass}>{tr('statement.col.route')}</th>
+                        <th className={thClass}>{tr('statement.col.serviceStatus')}</th>
+                        <th className={thClass}>{tr('statement.col.payment')}</th>
+                        <th className={thNum}>{tr('statement.col.listPrice')}</th>
+                        <th className={thNum}>{tr('statement.col.discount')}</th>
+                        <th className={thNum}>{tr('statement.col.fee')}</th>
+                        <th className={thNum}>{tr('statement.col.returnFee')}</th>
+                        <th className={thNum}>{tr('statement.col.walletCharged')}</th>
+                        <th className={thNum}>{tr('statement.col.codCollected')}</th>
+                        <th className={thNum}>{tr('statement.col.codCredited')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-strong/70">
@@ -395,7 +396,7 @@ export default function StatementsPage() {
                             <td className={tdClass}>
                               <p className="font-mono font-semibold text-slate-heading">{line.orderCode}</p>
                               {line.flags.length > 0 && (
-                                <p className="mt-0.5 flex items-start gap-1 text-[11px] text-amber-700">
+                                <p className="mt-0.5 flex items-start gap-1 text-xs text-amber-700">
                                   <AlertTriangle className="mt-px h-3 w-3 shrink-0" />
                                   {line.flags.map((flag) => ORDER_FLAG_LABELS[flag] ?? flag).join('; ')}
                                 </p>
@@ -405,17 +406,17 @@ export default function StatementsPage() {
                             <td className={tdClass}>{routeLabel(line)}</td>
                             <td className={tdClass}>
                               <p>{SERVICE_TYPE_LABELS[line.serviceType ?? ''] ?? line.serviceType ?? '—'}</p>
-                              <p className="text-[11px] text-slate-muted">{ORDER_STATUS_LABELS[line.status] ?? line.status}</p>
+                              <p className="text-xs text-slate-muted">{ORDER_STATUS_LABELS[line.status] ?? line.status}</p>
                             </td>
                             <td className={tdClass}>
                               <p>{PAYMENT_METHOD_LABELS[line.paymentMethod ?? ''] ?? line.paymentMethod ?? '—'}</p>
-                              <p className="text-[11px] text-slate-muted">Cước: {FEE_PAYER_LABELS[line.shippingFeePayer]}</p>
+                              <p className="text-xs text-slate-muted">{tr('statement.feeLabel')} {FEE_PAYER_LABELS[line.shippingFeePayer]}</p>
                             </td>
                             <td className={tdNum}>
                               <p>{formatMoney(line.listPrice)}</p>
                               {line.baseFare != null && (
-                                <p className="text-[11px] text-slate-muted">
-                                  {formatMoney(line.baseFare)}{surcharges ? ` + phụ phí ${formatMoney(surcharges)}` : ''}
+                                <p className="text-xs text-slate-muted">
+                                  {formatMoney(line.baseFare)}{surcharges ? ` + ${tr('statement.surcharge', { amount: formatMoney(surcharges) })}` : ''}
                                 </p>
                               )}
                             </td>
@@ -427,7 +428,7 @@ export default function StatementsPage() {
                             <td className={tdNum}>
                               <p>{line.walletCharged ? formatMoney(line.walletCharged) : '—'}</p>
                               {line.prepaidRefunded > 0 && (
-                                <p className="text-[11px] text-emerald-700">hoàn {formatMoney(line.prepaidRefunded)}</p>
+                                <p className="text-xs text-emerald-700">{tr('statement.refunded', { amount: formatMoney(line.prepaidRefunded) })}</p>
                               )}
                             </td>
                             <td className={tdNum}>{line.paymentMethod === 'COD' ? formatMoney(line.codCollected) : '—'}</td>
@@ -438,7 +439,7 @@ export default function StatementsPage() {
                     </tbody>
                     <tfoot className="bg-slate-50 font-semibold text-slate-heading">
                       <tr>
-                        <td className={tdClass} colSpan={6}>Tổng ({totals.orders} đơn, không tính cước đơn huỷ)</td>
+                        <td className={tdClass} colSpan={6}>{tr('statement.totalRow', { count: totals.orders })}</td>
                         <td className={tdNum}>{formatMoney(totals.listPrice)}</td>
                         <td className={tdNum}>−{formatMoney(totals.tierDiscount + totals.voucherDiscount)}</td>
                         <td className={tdNum}>{formatMoney(totals.shippingFee)}</td>
@@ -451,16 +452,19 @@ export default function StatementsPage() {
                   </table>
                 </div>
               )}
-              <p className="text-[11px] text-slate-muted">
-                Cước bảng giá = cước cơ bản (mở cửa + theo km, đã nhân hệ số dịch vụ) + phụ phí cao điểm/mưa/cung – cầu
-                ({formatMoney(totals.peakSurcharge)} / {formatMoney(totals.rainSurcharge)} / {formatMoney(totals.demandSurcharge)} trong kỳ).
-                Ưu đãi gồm ưu đãi hạng thành viên và voucher. &quot;Trừ ví&quot; là số đã thực trừ theo sổ ví: tất toán phí ship,
-                cước đơn COD giao không thành công và phí hoàn hàng. File Excel có đủ từng cột chi tiết.
+              <p className="text-xs text-slate-muted">
+                {tr('statement.priceNote', {
+                  peak: formatMoney(totals.peakSurcharge),
+                  rain: formatMoney(totals.rainSurcharge),
+                  demand: formatMoney(totals.demandSurcharge),
+                })}
               </p>
               {statement.inProgress.orders > 0 && (
-                <p className="text-[11px] text-slate-muted">
-                  Còn {statement.inProgress.orders} đơn tạo trước cuối kỳ đang xử lý (đang giữ {formatMoney(statement.inProgress.prepaidAmount)} phí ship trả trước) —
-                  chưa có trong bảng kê này.
+                <p className="text-xs text-slate-muted">
+                  {tr('statement.inProgressNote', {
+                    count: statement.inProgress.orders,
+                    amount: formatMoney(statement.inProgress.prepaidAmount),
+                  })}
                 </p>
               )}
             </section>
@@ -468,51 +472,53 @@ export default function StatementsPage() {
             {/* ── II. Đối soát ví ── */}
             <section className="space-y-2 break-inside-avoid">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-base font-bold text-slate-heading">II. Đối soát ví doanh nghiệp</h3>
+                <h3 className="text-base font-bold text-slate-heading">{tr('statement.sectionWallet')}</h3>
                 {wallet.balanced ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Khớp: đầu kỳ + phát sinh = cuối kỳ
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 border border-slate-200">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {tr('statement.balancedBadge')}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
-                    <AlertTriangle className="h-3.5 w-3.5" /> Không khớp
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-red-700 border border-slate-200">
+                    <AlertTriangle className="h-3.5 w-3.5" /> {tr('statement.mismatch')}
                   </span>
                 )}
               </div>
               {!wallet.balanced && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800" role="alert">
-                  <p className="font-semibold">Số dư ví không khớp với sổ giao dịch.</p>
+                <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-red-800" role="alert">
+                  <p className="font-semibold">{tr('statement.mismatchTitle')}</p>
                   {wallet.difference.total !== 0 && (
                     <p>
-                      Số dư cuối kỳ theo ví thực tế lệch {formatSignedMoney(wallet.difference.total)} so với đầu kỳ + phát sinh
-                      (khả dụng {formatSignedMoney(wallet.difference.available)}, đang giữ {formatSignedMoney(wallet.difference.held)}).
+                      {tr('statement.differenceNote', {
+                        total: formatSignedMoney(wallet.difference.total),
+                        available: formatSignedMoney(wallet.difference.available),
+                        held: formatSignedMoney(wallet.difference.held),
+                      })}
                     </p>
                   )}
                   {wallet.unrecordedAdjustments !== 0 && (
                     <p>
-                      Trong kỳ có {formatSignedMoney(wallet.unrecordedAdjustments)} biến động số dư không có bút toán đi kèm
-                      (phát hiện qua số dư ghi trước giao dịch).
+                      {tr('statement.unrecordedNote', { amount: formatSignedMoney(wallet.unrecordedAdjustments) })}
                     </p>
                   )}
-                  <p>Vui lòng liên hệ Vector để được kiểm tra trước khi dùng bảng kê này.</p>
+                  <p>{tr('statement.contactVector')}</p>
                 </div>
               )}
               {!wallet.walletFound && (
-                <p className="text-xs text-slate-muted">Doanh nghiệp chưa có ví — mọi số dư bằng 0.</p>
+                <p className="text-xs text-slate-muted">{tr('statement.noWallet')}</p>
               )}
               <div className="overflow-x-auto rounded-xl border border-border-strong">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-muted">
+                  <thead className="bg-slate-50 text-[11px] text-slate-muted">
                     <tr>
-                      <th className={thClass}>Khoản mục</th>
-                      <th className={thNum}>Số giao dịch</th>
-                      <th className={thNum}>Khả dụng</th>
-                      <th className={thNum}>Đang giữ</th>
-                      <th className={thNum}>Tổng</th>
+                      <th className={thClass}>{tr('statement.col.item')}</th>
+                      <th className={thNum}>{tr('statement.col.txCount')}</th>
+                      <th className={thNum}>{tr('statement.col.available')}</th>
+                      <th className={thNum}>{tr('statement.col.held')}</th>
+                      <th className={thNum}>{tr('statement.col.total')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-strong/70">
-                    <BalanceRow label={`Số dư đầu kỳ (${formatIsoDay(statement.fromDate)})`} balances={wallet.opening} strong />
+                    <BalanceRow label={tr('statement.openingOn', { date: formatIsoDay(statement.fromDate) })} balances={wallet.opening} strong />
                     {visibleWalletCategories(wallet.categories).map((line) => (
                       <tr key={line.category} className={line.category === 'UNRECORDED_ADJUSTMENT' ? 'bg-red-50' : ''}>
                         <td className={tdClass}>{WALLET_CATEGORY_LABELS[line.category] ?? line.category}</td>
@@ -522,30 +528,29 @@ export default function StatementsPage() {
                         <td className={tdNum}>{formatSignedMoney(line.totalDelta)}</td>
                       </tr>
                     ))}
-                    <BalanceRow label="Số dư cuối kỳ (đầu kỳ + phát sinh)" balances={wallet.closing} strong />
+                    <BalanceRow label={tr('statement.closingComputed')} balances={wallet.closing} strong />
                     <BalanceRow
-                      label={statement.periodClosed ? `Số dư cuối kỳ theo ví thực tế (${formatIsoDay(statement.toDate)})` : 'Số dư ví thực tế lúc lập'}
+                      label={statement.periodClosed ? tr('statement.walletClosingOn', { date: formatIsoDay(statement.toDate) }) : tr('statement.walletNow')}
                       balances={wallet.walletClosing}
                       strong
                     />
-                    {!wallet.balanced && <BalanceRow label="Chênh lệch" balances={wallet.difference} />}
+                    {!wallet.balanced && <BalanceRow label={tr('statement.difference')} balances={wallet.difference} />}
                   </tbody>
                 </table>
               </div>
-              <p className="text-[11px] text-slate-muted">
-                &quot;Đang giữ&quot; là phí ship trả trước của đơn chưa chốt và lệnh rút chờ duyệt. Tạm giữ, hoàn phí và tạo lệnh rút chỉ
-                chuyển tiền giữa hai cột nên không đổi tổng số dư.
+              <p className="text-xs text-slate-muted">
+                {tr('statement.heldNote')}
               </p>
 
               {statement.crossCheck.length > 0 && (
                 <div className="overflow-x-auto rounded-xl border border-border-strong">
                   <table className="w-full text-xs">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-muted">
+                    <thead className="bg-slate-50 text-[11px] text-slate-muted">
                       <tr>
-                        <th className={thClass}>Đối chiếu đơn ↔ ví</th>
-                        <th className={thNum}>Theo đơn trong bảng kê</th>
-                        <th className={thNum}>Phát sinh ví trong kỳ</th>
-                        <th className={thNum}>Chênh lệch</th>
+                        <th className={thClass}>{tr('statement.col.crossCheck')}</th>
+                        <th className={thNum}>{tr('statement.col.fromOrders')}</th>
+                        <th className={thNum}>{tr('statement.col.fromWallet')}</th>
+                        <th className={thNum}>{tr('statement.difference')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-strong/70">
@@ -559,9 +564,8 @@ export default function StatementsPage() {
                       ))}
                     </tbody>
                   </table>
-                  <p className="border-t border-border-strong px-3 py-2 text-[11px] text-slate-muted">
-                    Chỉ để tham khảo: chênh lệch là bình thường khi tiền của một đơn được ghi sổ khác kỳ với ngày chốt đơn
-                    (vd. khách chuyển khoản COD trước khi đơn chốt) hoặc thuộc đơn chưa chốt.
+                  <p className="border-t border-border-strong px-3 py-2 text-xs text-slate-muted">
+                    {tr('statement.crossCheckNote')}
                   </p>
                 </div>
               )}
@@ -569,20 +573,20 @@ export default function StatementsPage() {
 
             {/* ── III. Giao dịch ví ── */}
             <section className="space-y-2">
-              <h3 className="text-base font-bold text-slate-heading">III. Chi tiết biến động ví trong kỳ</h3>
+              <h3 className="text-base font-bold text-slate-heading">{tr('statement.sectionMovements')}</h3>
               {wallet.movements.length === 0 ? (
-                <p className="text-xs text-slate-muted">Không có biến động nào trong kỳ.</p>
+                <p className="text-xs text-slate-muted">{tr('statement.noMovements')}</p>
               ) : (
                 <div className="max-h-[480px] overflow-auto rounded-xl border border-border-strong print:max-h-none print:overflow-visible">
                   <table className="w-full text-xs">
-                    <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-muted">
+                    <thead className="sticky top-0 bg-slate-50 text-[11px] text-slate-muted">
                       <tr>
-                        <th className={thClass}>Thời gian</th>
-                        <th className={thClass}>Khoản mục</th>
-                        <th className={thClass}>Đơn</th>
-                        <th className={thClass}>Diễn giải</th>
-                        <th className={thNum}>Khả dụng</th>
-                        <th className={thNum}>Đang giữ</th>
+                        <th className={thClass}>{tr('statement.col.time')}</th>
+                        <th className={thClass}>{tr('statement.col.item')}</th>
+                        <th className={thClass}>{tr('statement.col.order')}</th>
+                        <th className={thClass}>{tr('statement.col.description')}</th>
+                        <th className={thNum}>{tr('statement.col.available')}</th>
+                        <th className={thNum}>{tr('statement.col.held')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-strong/70">
@@ -609,7 +613,7 @@ export default function StatementsPage() {
             <section className="space-y-1 border-t border-border-strong pt-3 text-[11px] text-slate-muted">
               <p>{DATE_BASIS_NOTE}</p>
               <p>{NOT_VAT_INVOICE_NOTE}</p>
-              <p>Bảng kê do hệ thống Vector lập tự động từ sổ đơn hàng và sổ ví; số tiền tính bằng đồng Việt Nam (VND).</p>
+              <p>{tr('statement.footer')}</p>
             </section>
           </article>
         ) : null}

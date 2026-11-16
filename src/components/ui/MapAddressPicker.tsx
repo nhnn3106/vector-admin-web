@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Map, { Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import { tr } from '@/i18n/runtime';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 const DEFAULT_CENTER: [number, number] = [106.6297, 10.8231]; // Trung tâm TP.HCM
@@ -57,7 +58,7 @@ export function MapAddressPicker({ center, onPick, height = 220 }: MapAddressPic
         className="rounded-lg border border-dashed border-border-strong/60 bg-surface-paper flex items-center justify-center text-xs text-slate-muted text-center px-4"
         style={{ height }}
       >
-        Thiếu cấu hình bản đồ (NEXT_PUBLIC_MAPBOX_TOKEN)
+        {tr('ui.mapPicker.missingToken')}
       </div>
     );
   }
@@ -73,15 +74,15 @@ export function MapAddressPicker({ center, onPick, height = 220 }: MapAddressPic
         mapboxAccessToken={MAPBOX_TOKEN}
         style={{ width: '100%', height: '100%' }}
       >
-        {center && <Marker longitude={center[0]} latitude={center[1]} color="#0056d2" />}
+        {center && <Marker longitude={center[0]} latitude={center[1]} color="#0072be" /* --color-blue-600 */ />}
       </Map>
       {isResolving && (
         <div className="absolute inset-0 bg-white/70 flex items-center justify-center text-xs text-slate-body">
-          Đang xác định địa chỉ...
+          {tr('ui.mapPicker.resolving')}
         </div>
       )}
-      <p className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] bg-white/90 px-2 py-0.5 rounded-full text-slate-muted pointer-events-none shadow-sm">
-        Nhấp vào bản đồ để chọn vị trí
+      <p className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-xs bg-white/90 px-2 py-0.5 rounded-full text-slate-muted pointer-events-none shadow-sm">
+        {tr('ui.mapPicker.hint')}
       </p>
     </div>
   );

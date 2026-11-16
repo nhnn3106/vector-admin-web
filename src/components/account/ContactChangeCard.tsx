@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Mail, Phone, CheckCircle2, AlertCircle, Pencil, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { CheckCircle2, AlertCircle, Pencil, X } from 'lucide-react';
 import { Input } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 
@@ -22,10 +23,7 @@ interface ContactChangeCardProps {
 // Chờ giữa 2 lần gửi lại mã SMS (Firebase cũng tự chặn khi gửi dồn dập).
 const RESEND_COOLDOWN_SECONDS = 60;
 
-const LABELS: Record<ContactType, { title: string; icon: React.ElementType; placeholder: string; empty: string }> = {
-  email: { title: 'Email', icon: Mail, placeholder: 'Nhập email mới', empty: 'Chưa có email' },
-  phone: { title: 'Số điện thoại', icon: Phone, placeholder: 'Nhập số điện thoại mới', empty: 'Chưa có số điện thoại' },
-};
+// Chữ của từng loại nằm ở messages `account.contact.<type>`.
 
 export function ContactChangeCard({
   type,
@@ -36,7 +34,10 @@ export function ContactChangeCard({
   onRequestVerify,
   onConfirmVerify,
 }: ContactChangeCardProps) {
-  const { title, icon: Icon, placeholder, empty } = LABELS[type];
+  const t = useTranslations('account.contact');
+  const title = t(`${type}.title`);
+  const placeholder = t(`${type}.placeholder`);
+  const empty = t(`${type}.empty`);
   const [mode, setMode] = useState<'view' | 'edit' | 'otp' | 'verify'>('view');
   const [newValue, setNewValue] = useState('');
   const [otp, setOtp] = useState('');
@@ -62,12 +63,12 @@ export function ContactChangeCard({
     setIsSubmitting(true);
     try {
       const res = await onRequestVerify();
-      toast.success(res.message || 'Đã gửi mã xác thực');
+      toast.success(res.message || t('codeSent'));
       setOtp('');
       setMode('verify');
       setResendIn(RESEND_COOLDOWN_SECONDS);
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Không thể gửi mã xác thực');
+      toast.error(error?.data?.message || t('sendFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -76,16 +77,16 @@ export function ContactChangeCard({
   const handleConfirmVerify = async () => {
     if (!onConfirmVerify) return;
     if (otp.trim().length !== 6) {
-      toast.error('Mã xác thực gồm 6 chữ số');
+      toast.error(t('codeLength'));
       return;
     }
     setIsSubmitting(true);
     try {
       await onConfirmVerify(otp.trim());
-      toast.success(`Đã xác thực ${title.toLowerCase()}`);
+      toast.success(t(`${type}.verified`));
       reset();
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Mã xác thực không đúng hoặc đã hết hạn');
+      toast.error(error?.data?.message || t('codeInvalid'));
     } finally {
       setIsSubmitting(false);
     }
@@ -96,10 +97,10 @@ export function ContactChangeCard({
     setIsSubmitting(true);
     try {
       const res = await onRequestChange(newValue.trim());
-      toast.success(res.message || 'Đã gửi mã xác thực');
+      toast.success(res.message || t('codeSent'));
       setMode('otp');
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Không thể gửi mã xác thực');
+      toast.error(error?.data?.message || t('sendFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -107,16 +108,16 @@ export function ContactChangeCard({
 
   const handleConfirm = async () => {
     if (otp.trim().length !== 6) {
-      toast.error('Mã xác thực gồm 6 chữ số');
+      toast.error(t('codeLength'));
       return;
     }
     setIsSubmitting(true);
     try {
       const res = await onConfirmChange(newValue.trim(), otp.trim());
-      toast.success(res.message || `Cập nhật ${title.toLowerCase()} thành công`);
+      toast.success(res.message || t(`${type}.updated`));
       reset();
     } catch (error: any) {
-      toast.error(error?.data?.message || 'Mã xác thực không đúng hoặc đã hết hạn');
+      toast.error(error?.data?.message || t('codeInvalid'));
     } finally {
       setIsSubmitting(false);
     }
@@ -126,16 +127,13 @@ export function ContactChangeCard({
     <div className="bg-surface-main rounded-2xl border border-border-strong/60 p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center flex-shrink-0">
-            <Icon size={18} className="text-slate-body" />
-          </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-muted">{title}</p>
+            <p className="text-xs font-semibold text-slate-muted">{title}</p>
             <p className="mt-1 text-sm font-medium text-slate-heading truncate">{currentValue || empty}</p>
             {currentValue && (
               <span className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${verified ? 'text-emerald-600' : 'text-amber-600'}`}>
                 {verified ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />}
-                {verified ? 'Đã xác thực' : 'Chưa xác thực'}
+                {verified ? t('statusVerified') : t('statusUnverified')}
               </span>
             )}
             {canVerify && mode === 'view' && (
@@ -145,7 +143,7 @@ export function ContactChangeCard({
                 disabled={isSubmitting}
                 className="ml-2 text-xs font-semibold text-primary-blue hover:underline disabled:opacity-50"
               >
-                {isSubmitting ? 'Đang gửi mã...' : 'Xác minh ngay'}
+                {isSubmitting ? t('sendingCode') : t('verifyNow')}
               </button>
             )}
           </div>
@@ -154,8 +152,8 @@ export function ContactChangeCard({
           <button
             type="button"
             onClick={() => setMode('edit')}
-            className="flex-shrink-0 p-2 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-blue-50 transition-colors"
-            title={`Đổi ${title.toLowerCase()}`}
+            className="flex-shrink-0 p-2 rounded-lg text-slate-muted hover:text-primary-blue hover:bg-slate-100 transition-colors"
+            title={t(`${type}.change`)}
           >
             <Pencil size={16} />
           </button>
@@ -164,8 +162,8 @@ export function ContactChangeCard({
           <button
             type="button"
             onClick={reset}
-            className="flex-shrink-0 p-2 rounded-lg text-slate-muted hover:text-red-500 hover:bg-red-50 transition-colors"
-            title="Huỷ"
+            className="flex-shrink-0 p-2 rounded-lg text-slate-muted hover:text-red-500 hover:bg-slate-50 transition-colors border border-slate-200"
+            title={t('cancel')}
           >
             <X size={16} />
           </button>
@@ -182,7 +180,7 @@ export function ContactChangeCard({
             autoFocus
           />
           <Button type="button" onClick={handleRequest} disabled={isSubmitting || !newValue.trim()} className="self-start">
-            {isSubmitting ? 'Đang gửi...' : 'Gửi mã xác thực'}
+            {isSubmitting ? t('sending') : t('sendCode')}
           </Button>
         </div>
       )}
@@ -190,22 +188,22 @@ export function ContactChangeCard({
       {mode === 'verify' && (
         <div className="mt-4 flex flex-col gap-3 animate-in fade-in slide-in-from-top-1 duration-200">
           <p className="text-xs text-slate-muted">
-            Mã xác thực đã được gửi tới <span className="font-medium text-slate-heading">{currentValue}</span>
+            {t.rich('codeSentTo', { target: currentValue ?? '', strong: (chunks) => <span className="font-medium text-slate-heading">{chunks}</span> })}
           </p>
           <Input
             inputMode="numeric"
             maxLength={6}
-            placeholder="Nhập mã 6 chữ số"
+            placeholder={t('codePlaceholder')}
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
             autoFocus
           />
           <div className="flex items-center gap-2">
             <Button type="button" onClick={handleConfirmVerify} disabled={isSubmitting || otp.length !== 6}>
-              {isSubmitting ? 'Đang xác nhận...' : 'Xác nhận'}
+              {isSubmitting ? t('confirming') : t('confirm')}
             </Button>
             <Button type="button" variant="ghost" onClick={handleRequestVerify} disabled={isSubmitting || resendIn > 0}>
-              {resendIn > 0 ? `Gửi lại mã (${resendIn}s)` : 'Gửi lại mã'}
+              {resendIn > 0 ? t('resendIn', { seconds: resendIn }) : t('resend')}
             </Button>
           </div>
         </div>
@@ -214,22 +212,22 @@ export function ContactChangeCard({
       {mode === 'otp' && (
         <div className="mt-4 flex flex-col gap-3 animate-in fade-in slide-in-from-top-1 duration-200">
           <p className="text-xs text-slate-muted">
-            Mã xác thực đã được gửi tới <span className="font-medium text-slate-heading">{newValue}</span>
+            {t.rich('codeSentTo', { target: newValue, strong: (chunks) => <span className="font-medium text-slate-heading">{chunks}</span> })}
           </p>
           <Input
             inputMode="numeric"
             maxLength={6}
-            placeholder="Nhập mã 6 chữ số"
+            placeholder={t('codePlaceholder')}
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
             autoFocus
           />
           <div className="flex items-center gap-2">
             <Button type="button" onClick={handleConfirm} disabled={isSubmitting || otp.length !== 6}>
-              {isSubmitting ? 'Đang xác nhận...' : 'Xác nhận'}
+              {isSubmitting ? t('confirming') : t('confirm')}
             </Button>
             <Button type="button" variant="ghost" onClick={handleRequest} disabled={isSubmitting}>
-              Gửi lại mã
+              {t("resend")}
             </Button>
           </div>
         </div>

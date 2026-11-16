@@ -6,6 +6,7 @@ import { Mic, MicOff, Phone, PhoneIncoming, PhoneOff } from 'lucide-react';
 import { API_CONFIG } from '../../config/api';
 import { CallClient, CallState } from '../../lib/call/callClient';
 import { createBrowserCallMedia } from '../../lib/call/browserCallMedia';
+import { tr } from '@/i18n/runtime';
 
 /** Tài xế nhắn/gọi trong hội thoại sự cố — chỉ admin nhận (phòng support_admins của chat-service). */
 export interface IncidentMessageEvent {
@@ -137,31 +138,31 @@ function useElapsed(connectedAt: number | null) {
 
 function CallOverlay({ client, state }: { client: CallClient; state: CallState }) {
   const elapsed = useElapsed(state.connectedAt);
-  const peer = state.peerName ? `Tài xế ${state.peerName}` : 'Tài xế';
+  const peer = state.peerName ? tr('ui.call.driverNamed', { name: state.peerName }) : tr('ui.call.driver');
 
   let status: string;
   switch (state.phase) {
     case 'incoming':
-      status = 'Đang gọi cho bạn...';
+      status = tr('ui.call.incoming');
       break;
     case 'outgoing':
-      status = state.callId ? 'Đang đổ chuông...' : 'Đang gọi...';
+      status = state.callId ? tr('ui.call.ringing') : tr('ui.call.calling');
       break;
     case 'connecting':
-      status = 'Đang kết nối âm thanh...';
+      status = tr('ui.call.connecting');
       break;
     case 'active':
       status = elapsed ?? '00:00';
       break;
     default:
-      status = state.endMessage ?? 'Cuộc gọi đã kết thúc.';
+      status = state.endMessage ?? tr('lib.call.end.HANGUP');
   }
 
   return (
     <div
       role="dialog"
-      aria-label="Cuộc gọi thoại"
-      className="fixed bottom-4 left-1/2 z-[60] w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-2xl bg-[#00264d] text-white shadow-2xl"
+      aria-label={tr('ui.call.voiceCall')}
+      className="fixed bottom-4 left-1/2 z-[60] w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-2xl bg-brand-navy text-white shadow-2xl"
     >
       <div className="flex items-center gap-3 px-4 pt-4">
         <div
@@ -173,8 +174,8 @@ function CallOverlay({ client, state }: { client: CallClient; state: CallState }
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold">{peer}</p>
-          {state.orderCode && <p className="truncate text-xs text-white/70">Đơn {state.orderCode}</p>}
-          {state.incidentCode && <p className="truncate text-xs text-white/70">Sự cố {state.incidentCode}</p>}
+          {state.orderCode && <p className="truncate text-xs text-white/70">{tr('ui.call.order', { code: state.orderCode })}</p>}
+          {state.incidentCode && <p className="truncate text-xs text-white/70">{tr('ui.call.incident', { code: state.incidentCode })}</p>}
           <p className="mt-0.5 text-xs font-semibold text-emerald-300" aria-live="polite">
             {status}
           </p>
@@ -188,8 +189,8 @@ function CallOverlay({ client, state }: { client: CallClient; state: CallState }
               type="button"
               onClick={() => client.reject()}
               className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500 transition-colors hover:bg-red-600"
-              aria-label="Từ chối"
-              title="Từ chối"
+              aria-label={tr('ui.call.decline')}
+              title={tr('ui.call.decline')}
             >
               <PhoneOff size={20} />
             </button>
@@ -197,8 +198,8 @@ function CallOverlay({ client, state }: { client: CallClient; state: CallState }
               type="button"
               onClick={() => void client.accept()}
               className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 transition-colors hover:bg-emerald-600"
-              aria-label="Nghe máy"
-              title="Nghe máy"
+              aria-label={tr('ui.call.answer')}
+              title={tr('ui.call.answer')}
             >
               <Phone size={20} />
             </button>
@@ -210,10 +211,10 @@ function CallOverlay({ client, state }: { client: CallClient; state: CallState }
                 type="button"
                 onClick={() => client.toggleMute()}
                 className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
-                  state.muted ? 'bg-white text-[#00264d]' : 'bg-white/10 hover:bg-white/20'
+                  state.muted ? 'bg-white text-brand-navy' : 'bg-white/10 hover:bg-white/20'
                 }`}
-                aria-label={state.muted ? 'Bật micro' : 'Tắt micro'}
-                title={state.muted ? 'Bật micro' : 'Tắt micro'}
+                aria-label={state.muted ? tr('ui.call.unmute') : tr('ui.call.mute')}
+                title={state.muted ? tr('ui.call.unmute') : tr('ui.call.mute')}
               >
                 {state.muted ? <MicOff size={20} /> : <Mic size={20} />}
               </button>
@@ -222,8 +223,8 @@ function CallOverlay({ client, state }: { client: CallClient; state: CallState }
               type="button"
               onClick={() => client.hangup()}
               className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500 transition-colors hover:bg-red-600"
-              aria-label="Kết thúc cuộc gọi"
-              title="Kết thúc cuộc gọi"
+              aria-label={tr('ui.call.hangUp')}
+              title={tr('ui.call.hangUp')}
             >
               <PhoneOff size={20} />
             </button>

@@ -26,6 +26,7 @@ import { getActiveDriverIdsForOrder, getAssignedDriverId, isAwaitingRedispatch, 
 import { useGetManifestSummariesByOrderQuery } from '../../store/api/dispatchApi';
 import { isRatableOrder } from '../../lib/membership';
 import { voucherDiscountText, voucherServiceMismatch } from '../../lib/loyalty-order-flow';
+import { tr, trValue } from '@/i18n/runtime';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''; // Read from env
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN');
@@ -129,8 +130,8 @@ const ActiveOrderDriverLabel = ({ order, driverName, hasDriver }: { order: any; 
     { skip: order.status !== 'DELAYED' },
   );
   const label = isAwaitingRedispatch(order, isSuccess ? manifests : undefined)
-    ? 'Đang tìm tài xế mới'
-    : driverName ?? (hasDriver ? 'Tài xế đã nhận đơn' : 'Đang tìm tài xế');
+    ? tr('ui.tracking.findingNew')
+    : driverName ?? (hasDriver ? tr('bizOrder.driverAccepted') : tr('ui.tracking.status.searching'));
   return <p className="mt-1 truncate text-xs text-slate-muted">{label}</p>;
 };
 
@@ -147,7 +148,7 @@ const ActiveOrdersStrip = ({
 }) => (
   <div className="border-b border-border-strong/50 bg-white px-4 py-3">
     <div className="mb-2 flex items-center justify-between">
-      <p className="text-xs font-bold uppercase tracking-wider text-slate-muted">Đơn đang theo dõi</p>
+      <p className="text-xs font-bold text-slate-muted">{tr('bizOrder.tracking')}</p>
       <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">{orders.length}</span>
     </div>
     <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
@@ -161,7 +162,7 @@ const ActiveOrdersStrip = ({
             key={order.id}
             type="button"
             onClick={() => onSelectOrder(order)}
-            className={`min-w-[168px] rounded-xl border px-3 py-2 text-left transition-all duration-200 active:scale-[0.98] ${
+            className={`min-w-[168px] rounded-xl border px-3 py-2 text-left transition duration-200 active:scale-[0.98] ${
               isSelected
                 ? 'border-primary-500 bg-primary-50 shadow-sm'
                 : 'border-border-strong/60 bg-slate-50 hover:border-primary-300 hover:bg-white'
@@ -197,7 +198,7 @@ export default function DashboardPage() {
           const mappedDrivers = driversList.map((d: any) => {
             return {
               id: d.id,
-              name: d.fullName || `Tài xế`,
+              name: d.fullName || tr('enums.role.DRIVER'),
               status: d.status === 'AVAILABLE' ? 'active' : d.status === 'BUSY' ? 'busy' : 'offline',
               lat: null,
               lng: null
@@ -312,11 +313,11 @@ export default function DashboardPage() {
       const response = await authFetch(url);
       const payload = await response.json().catch(() => null);
       if (!response.ok || !payload?.data) {
-        throw new Error(payload?.message || 'Không thể tải danh sách voucher.');
+        throw new Error(payload?.message || tr('bizOrder.vouchersFailed'));
       }
       setAvailableVouchers(payload.data || []);
     } catch (err) {
-      setVouchersError(err instanceof Error ? err.message : 'Lỗi tải voucher.');
+      setVouchersError(err instanceof Error ? err.message : tr('bizOrder.vouchersError'));
       setAvailableVouchers([]);
     } finally {
       setIsVouchersLoading(false);
@@ -394,7 +395,7 @@ export default function DashboardPage() {
       return {
         center: [defaultAddress.longitude, defaultAddress.latitude] as [number, number],
         place_name: defaultAddress.address,
-        text: defaultAddress.label || 'Địa chỉ mặc định',
+        text: defaultAddress.label || tr('bizOrder.defaultAddress'),
         // Tách khỏi `text` (vốn có sẵn giá trị dự phòng để hiển thị): chỉ tên
         // doanh nghiệp thực sự đặt mới được coi là alias, tránh điền sẵn một
         // nhãn máy sinh vào ô mà họ tưởng là mình đã tự đặt.
@@ -408,7 +409,7 @@ export default function DashboardPage() {
     return {
       center: [enterprise.longitude, enterprise.latitude] as [number, number],
       place_name: enterprise.streetAddress,
-      text: enterprise.companyLegalName || 'Địa chỉ doanh nghiệp',
+      text: enterprise.companyLegalName || tr('adminKyc.address'),
       label: '',
     };
   }, [userProfileData, savedAddresses]);
@@ -501,7 +502,7 @@ export default function DashboardPage() {
     onDispatchAttention: (data) => {
       if (activeOrder?.id && data.orderIds?.includes(activeOrder.id)) {
         setDispatchAttention({
-          reason: data.reason || 'Hệ thống chưa tìm được tài xế hợp lệ cho đơn hàng này.',
+          reason: data.reason || tr('bizOrder.noDriverFound'),
           timestamp: data.timestamp,
         });
       }
@@ -543,15 +544,15 @@ export default function DashboardPage() {
             setDispatchAttention(null);
             setRouteData(null);
             setRouteInfo(null);
-            toast(`Đơn ${refreshedOrder.orderCode} đã kết thúc — đã đóng chế độ theo dõi.`);
+            toast(tr('bizOrder.ended', { code: refreshedOrder.orderCode }));
             return;
           }
           setActiveOrder((current: any) => (current?.id === refreshedOrder.id ? refreshedOrder : current));
           if (becameRatable) {
             toast.success(
               refreshedOrder.status === 'DELIVERED'
-                ? `Đơn ${refreshedOrder.orderCode} đã giao xong — hãy đánh giá tài xế.`
-                : `Đơn ${refreshedOrder.orderCode} đã giao một phần — hãy đánh giá tài xế đã giao xong.`,
+                ? tr('bizOrder.delivered', { code: refreshedOrder.orderCode })
+                : tr('bizOrder.partlyDelivered', { code: refreshedOrder.orderCode }),
             );
           }
           if (refreshedOrder.status !== 'CREATED') setDispatchAttention(null);
@@ -694,7 +695,7 @@ export default function DashboardPage() {
 
   const handleGetCurrentLocation = () => {
     if (!navigator.geolocation) {
-      alert('Trình duyệt không hỗ trợ Geolocation');
+      alert(tr('account.addressBook.noGeolocation'));
       return;
     }
     
@@ -711,17 +712,17 @@ export default function DashboardPage() {
           setViewState((prev) => ({ ...prev, longitude, latitude, zoom: 14 }));
           setOrderFormError(null);
         } else {
-          alert('Không thể xác định địa chỉ từ toạ độ hiện tại.');
+          alert(tr('account.addressBook.reverseFailed'));
         }
       } catch (error) {
         console.error("Error reverse geocoding:", error);
-        alert('Có lỗi xảy ra khi lấy địa chỉ.');
+        alert(tr('account.addressBook.reverseError'));
       } finally {
         setIsLocating(false);
       }
     }, (error) => {
       setIsLocating(false);
-      alert('Không thể lấy vị trí hiện tại: ' + error.message);
+      alert(tr('bizOrder.geoFailed', { error: error.message }));
     }, {
       enableHighAccuracy: true,
       timeout: 10000,
@@ -1009,7 +1010,7 @@ export default function DashboardPage() {
           const payload = await response.json().catch(() => null);
 
           if (!response.ok || !payload?.data) {
-            throw new Error(payload?.message || 'Không thể tính phí vận chuyển.');
+            throw new Error(payload?.message || tr('bizOrder.quoteFailed'));
           }
 
           setPricingQuote(payload.data as PricingQuote);
@@ -1018,7 +1019,7 @@ export default function DashboardPage() {
 
           setPricingQuote(null);
           setPricingQuoteError(
-            error instanceof Error ? error.message : 'Không thể tính phí vận chuyển.',
+            error instanceof Error ? error.message : tr('bizOrder.quoteFailed'),
           );
         } finally {
           if (!controller.signal.aborted) {
@@ -1074,30 +1075,30 @@ export default function DashboardPage() {
       location.center.every((coordinate: unknown) => Number.isFinite(Number(coordinate)));
 
     if (!pickup || !hasValidCoordinates(pickup)) {
-      return 'Vui lòng chọn địa điểm lấy hàng hợp lệ.';
+      return tr('bizOrder.validate.pickup');
     }
 
     if (!dropoff || !hasValidCoordinates(dropoff)) {
-      return 'Vui lòng chọn địa điểm giao hàng hợp lệ.';
+      return tr('bizOrder.validate.dropoff');
     }
 
     // Bên gửi lấy từ hồ sơ doanh nghiệp. Thiếu thì báo thẳng thay vì gửi số
     // điện thoại giả — tài xế sẽ gọi vào số đó khi cần liên hệ lấy hàng.
     if (!pickupDetails.name.trim() || !pickupDetails.phone.trim()) {
-      return 'Hồ sơ doanh nghiệp chưa có tên hoặc số điện thoại liên hệ. Vui lòng cập nhật hồ sơ trước khi tạo đơn.';
+      return tr('bizOrder.validate.profile');
     }
 
     if (!dropoffDetails.name.trim()) {
-      return 'Vui lòng nhập tên người nhận.';
+      return tr('bizOrder.validate.recipientName');
     }
 
     const receiverPhoneDigits = dropoffDetails.phone.replace(/\D/g, '');
     if (receiverPhoneDigits.length < 9 || receiverPhoneDigits.length > 11) {
-      return 'Số điện thoại người nhận không hợp lệ.';
+      return tr('bizOrder.validate.recipientPhone');
     }
 
     if (!orderDetails || !Array.isArray(orderDetails.items) || orderDetails.items.length === 0) {
-      return 'Vui lòng khai báo ít nhất một kiện hàng.';
+      return tr('bizOrder.validate.items');
     }
 
     const hasInvalidItem = orderDetails.items.some((item: any) =>
@@ -1110,7 +1111,7 @@ export default function DashboardPage() {
     );
 
     if (hasInvalidItem) {
-      return 'Mỗi kiện hàng cần có số lượng, cân nặng, kích thước và giá trị khai báo hợp lệ.';
+      return tr('bizOrder.validate.itemFields');
     }
 
     return null;
@@ -1144,7 +1145,7 @@ export default function DashboardPage() {
         notes: dropoffDetails.notes,
         ...(selectedVoucherId ? { loyaltyVoucherId: selectedVoucherId } : {}),
         items: orderDetails.items.map((i: any, iIndex: number) => ({
-          itemName: i.itemName?.trim() || `Quy cách kiện ${iIndex + 1}`,
+          itemName: i.itemName?.trim() || tr('bizOrder.specN', { n: iIndex + 1 }),
           quantity: i.quantity,
           weight: i.weight,
           length: i.length,
@@ -1199,14 +1200,14 @@ export default function DashboardPage() {
         const validationMessages = data?.data && typeof data.data === 'object'
           ? Object.values(data.data).join(' ')
           : null;
-        throw new Error(validationMessages || data?.message || 'Không thể tạo đơn hàng.');
+        throw new Error(validationMessages || data?.message || tr('lib.loyaltyOrder.createFailed'));
       }
 
       const createdOrder = data.data;
       createSubmissionRef.current = null;
       setSelectedVoucherId(null);
       fetchAvailableVouchers();
-      if (response.status === 202) toast('Đơn đã được lưu, đang chờ xác nhận thanh toán.');
+      if (response.status === 202) toast(tr('bizOrder.savedAwaitingPayment'));
 
       // Điểm giao vừa nhập tay: lưu vào sổ để lần sau chọn nhanh bằng tên thay
       // vì gõ lại địa chỉ. Cố ý không await — sổ địa chỉ lỗi thì đơn vẫn đã tạo
@@ -1222,8 +1223,8 @@ export default function DashboardPage() {
           longitude: dropoff.center[0],
         })
           .unwrap()
-          .then(() => toast.success(`Đã lưu "${bookLabel}" vào sổ địa chỉ`))
-          .catch(() => toast.error('Đơn đã tạo, nhưng chưa lưu được địa chỉ vào sổ.'));
+          .then(() => toast.success(tr('bizOrder.savedToBook', { label: bookLabel })))
+          .catch(() => toast.error(tr('bizOrder.bookSaveFailed')));
       }
 
       // Set active tracking order
@@ -1246,7 +1247,7 @@ export default function DashboardPage() {
 
     } catch (error) {
       console.error(error);
-      setOrderFormError(error instanceof Error ? error.message : 'Có lỗi xảy ra khi tạo đơn hàng.');
+      setOrderFormError(error instanceof Error ? error.message : tr('bizOrder.createError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -1309,8 +1310,8 @@ export default function DashboardPage() {
           ) : (
           <>
             {/* Header */}
-            <div className="bg-[#00264d] text-white p-6 rounded-br-3xl">
-              <h1 className="text-xl font-bold">Giao hàng xe tải</h1>
+            <div className="bg-brand-navy text-white p-6 rounded-br-3xl">
+              <h1 className="text-xl font-bold">{tr('bizOrder.title')}</h1>
             </div>
 
             {/* Form Content */}
@@ -1318,7 +1319,7 @@ export default function DashboardPage() {
               
               {/* Route Section */}
               <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
-                <h3 className="font-bold text-slate-heading mb-4">Lộ trình</h3>
+                <h3 className="font-bold text-slate-heading mb-4">{tr('adminDispatch.route')}</h3>
                 
                 <div className="flex flex-col gap-6 relative">
                   {/* Connecting line */}
@@ -1330,17 +1331,17 @@ export default function DashboardPage() {
                       dotBgClass="bg-blue-100"
                       dotColorClass="bg-blue-600"
                       hoverTextClass="group-hover:text-primary-blue"
-                      placeholder="Bạn muốn lấy hàng ở đâu?"
+                      placeholder={tr('bizOrder.pickupPlaceholder')}
                       onFocus={() => setActiveLocationInput('pickup')}
                       rightIcon={
                         <div className="flex items-center gap-1">
-                          <SavedAddressQuickPick onSelect={handlePickupQuickPick} title="Chọn điểm lấy hàng từ sổ địa chỉ" />
+                          <SavedAddressQuickPick onSelect={handlePickupQuickPick} title={tr('bizOrder.pickupFromBook')} />
                           <button
                             type="button"
                             disabled={isLocating}
                             onClick={(e) => { e.preventDefault(); handleGetCurrentLocation(); }}
-                            className={`p-1 transition-colors rounded ${isLocating ? 'text-blue-400 bg-blue-50 cursor-not-allowed' : 'hover:text-blue-600 hover:bg-blue-100 bg-blue-50 text-blue-500'}`}
-                            title="Lấy vị trí hiện tại của thiết bị"
+                            className={`p-1 transition-colors rounded ${isLocating ? 'text-slate-400 bg-white cursor-not-allowed' : 'hover:text-blue-600 hover:bg-slate-100 bg-white text-blue-500'}`}
+                            title={tr('account.addressBook.useCurrent')}
                           >
                             {isLocating ? <div className="w-4 h-4 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div> : <Locate size={16} />}
                           </button>
@@ -1355,7 +1356,7 @@ export default function DashboardPage() {
                     <input
                       type="text"
                       maxLength={100}
-                      placeholder="Tên gợi nhớ điểm lấy (VD: Kho Quận 7)"
+                      placeholder={tr('bizOrder.pickupLabel')}
                       value={pickupLabel}
                       onChange={(e) => setPickupLabel(e.target.value)}
                       className="ml-8 rounded-lg border border-dashed border-gray-300 bg-slate-50/60 p-2 text-xs text-slate-heading outline-none placeholder:text-slate-400 focus:border-primary-blue focus:bg-white focus:ring-1 focus:ring-primary-blue"
@@ -1368,12 +1369,12 @@ export default function DashboardPage() {
                       dotBgClass="bg-orange-100"
                       dotColorClass="bg-orange-500"
                       hoverTextClass="group-hover:text-orange-500"
-                      placeholder="Bạn muốn giao hàng đến đâu?"
+                      placeholder={tr('bizOrder.dropoffPlaceholder')}
                       onFocus={() => setActiveLocationInput('dropoff')}
                       showBorder={false}
                       rightIcon={
                         <div className="flex items-center gap-1">
-                          <SavedAddressQuickPick onSelect={handleDropoffQuickPick} title="Chọn điểm giao hàng từ sổ địa chỉ" />
+                          <SavedAddressQuickPick onSelect={handleDropoffQuickPick} title={tr('bizOrder.dropoffFromBook')} />
                           <MoreVertical size={16} />
                         </div>
                       }
@@ -1384,7 +1385,7 @@ export default function DashboardPage() {
                     <input
                       type="text"
                       maxLength={100}
-                      placeholder="Tên gợi nhớ điểm giao (VD: Bạn hàng ABC)"
+                      placeholder={tr('bizOrder.dropoffLabel')}
                       value={dropoffLabel}
                       onChange={(e) => setDropoffLabel(e.target.value)}
                       className="ml-8 rounded-lg border border-dashed border-gray-300 bg-slate-50/60 p-2 text-xs text-slate-heading outline-none placeholder:text-slate-400 focus:border-primary-blue focus:bg-white focus:ring-1 focus:ring-primary-blue"
@@ -1396,13 +1397,13 @@ export default function DashboardPage() {
               {/* Thông tin người nhận */}
               {dropoff && (
                 <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40 animate-in fade-in slide-in-from-top-2">
-                  <h3 className="font-bold text-slate-heading mb-4">Thông tin người nhận</h3>
+                  <h3 className="font-bold text-slate-heading mb-4">{tr('ui.locationDetails.receiverTitle')}</h3>
                   <div className="space-y-3">
                     <div className="flex gap-2">
-                       <input type="text" required minLength={2} maxLength={100} placeholder="Tên người nhận *" value={dropoffDetails.name} onChange={e => { setDropoffDetails(p => ({...p, name: e.target.value})); setOrderFormError(null); }} className="min-w-0 flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
-                       <input type="tel" required inputMode="tel" minLength={9} maxLength={20} placeholder="Số điện thoại *" value={dropoffDetails.phone} onChange={e => { setDropoffDetails(p => ({...p, phone: e.target.value})); setOrderFormError(null); }} className="min-w-0 flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                       <input type="text" required minLength={2} maxLength={100} placeholder={tr('ui.locationDetails.receiverName')} value={dropoffDetails.name} onChange={e => { setDropoffDetails(p => ({...p, name: e.target.value})); setOrderFormError(null); }} className="min-w-0 flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                       <input type="tel" required inputMode="tel" minLength={9} maxLength={20} placeholder={tr('ui.locationDetails.phone')} value={dropoffDetails.phone} onChange={e => { setDropoffDetails(p => ({...p, phone: e.target.value})); setOrderFormError(null); }} className="min-w-0 flex-1 text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
                     </div>
-                    <input type="text" placeholder="Ghi chú địa chỉ (VD: Mặt tiền, Hẻm...)" value={dropoffDetails.notes} onChange={e => setDropoffDetails(p => ({...p, notes: e.target.value}))} className="w-full text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
+                    <input type="text" placeholder={tr('bizOrder.addressNote')} value={dropoffDetails.notes} onChange={e => setDropoffDetails(p => ({...p, notes: e.target.value}))} className="w-full text-sm border border-gray-200 rounded-lg p-2.5 outline-none focus:border-primary-blue focus:ring-1 focus:ring-primary-blue"/>
 
                     {/* Chỉ mời lưu khi doanh nghiệp đã đặt tên và địa chỉ chưa
                         có trong sổ — lưu một mục không tên thì lần sau vẫn phải
@@ -1416,81 +1417,81 @@ export default function DashboardPage() {
                           className="mt-0.5 h-4 w-4 flex-shrink-0 accent-blue-600"
                         />
                         <span className="text-xs text-slate-body">
-                          Lưu <span className="font-semibold text-slate-heading">{dropoffLabel.trim()}</span> vào sổ địa chỉ
-                          để lần sau chọn nhanh
+                          {tr('bizOrder.saveLabelPre')} <span className="font-semibold text-slate-heading">{dropoffLabel.trim()}</span> {tr('bizOrder.saveLabelPost')}
+                          {tr('bizOrder.saveLabelHint')}
                         </span>
                       </label>
                     )}
 
                     <div>
-                      <span className="text-sm font-medium text-slate-heading">Thanh toán phí ship</span>
+                      <span className="text-sm font-medium text-slate-heading">{tr('bizOrder.payShipping')}</span>
                       <div className="mt-2 grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => setPaymentMethod('COD')}
                           className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
                             paymentMethod === 'COD'
-                              ? 'border-primary-blue bg-blue-50 text-primary-blue'
+                              ? 'border-primary-blue bg-primary-blue text-white'
                               : 'border-gray-200 text-slate-muted hover:border-blue-300'
                           }`}
                         >
-                          Người nhận trả (COD)
+                          {tr('bizOrder.payCod')}
                         </button>
                         <button
                           type="button"
                           onClick={() => setPaymentMethod('PREPAID')}
                           className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
                             paymentMethod === 'PREPAID'
-                              ? 'border-primary-blue bg-blue-50 text-primary-blue'
+                              ? 'border-primary-blue bg-primary-blue text-white'
                               : 'border-gray-200 text-slate-muted hover:border-blue-300'
                           }`}
                         >
-                          Thanh toán qua ví
+                          {tr('bizOrder.payWallet')}
                         </button>
                       </div>
 
                       {paymentMethod === 'COD' && (
                         <p className="mt-3 text-xs text-slate-muted">
-                          Người nhận sẽ trả tổng giá trị khai báo của các kiện hàng (nhập ở bước khai báo kiện bên dưới) cộng với phí ship.
+                          {tr('bizOrder.codNote')}
                         </p>
                       )}
 
                       {paymentMethod === 'PREPAID' && pricingQuote && (
                         walletShortfall > 0 ? (
-                          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                          <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
                             <p className="text-xs font-semibold text-amber-800">
-                              Ví không đủ tiền — thiếu {VND_FORMATTER.format(walletShortfall)}đ. Nạp đúng nội dung bên dưới
-                              để hệ thống ghi có tự động rồi đặt đơn lại.
+                              {tr('bizOrder.shortfall', { amount: VND_FORMATTER.format(walletShortfall) })}
+                              
                             </p>
                             {depositQr && (
                               <div className="mt-3 flex items-center gap-3">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={depositQr.qrImageUrl}
-                                  alt={`Mã VietQR nạp ${VND_FORMATTER.format(walletShortfall)}đ`}
+                                  alt={tr('bizOrder.qrAlt', { amount: VND_FORMATTER.format(walletShortfall) })}
                                   className="h-24 w-24 flex-shrink-0 rounded-md bg-white object-contain"
                                 />
                                 <dl className="min-w-0 flex-1 space-y-1 text-[11px]">
                                   <div className="flex justify-between gap-2">
-                                    <dt className="text-amber-700">Số tiền</dt>
+                                    <dt className="text-amber-700">{tr('adminWithdrawals.field.amount')}</dt>
                                     <dd className="font-bold text-amber-900">
                                       {VND_FORMATTER.format(Number(depositQr.suggestedAmount) || walletShortfall)}đ
                                     </dd>
                                   </div>
                                   <div className="flex justify-between gap-2">
-                                    <dt className="text-amber-700">Ngân hàng</dt>
+                                    <dt className="text-amber-700">{tr('adminWithdrawals.field.bank')}</dt>
                                     <dd className="font-semibold text-amber-900">{depositQr.bankName}</dd>
                                   </div>
                                   <div className="flex justify-between gap-2">
-                                    <dt className="text-amber-700">Số tài khoản</dt>
+                                    <dt className="text-amber-700">{tr('adminWithdrawals.field.account')}</dt>
                                     <dd className="font-mono font-semibold text-amber-900">{depositQr.accountNumber}</dd>
                                   </div>
                                   <div className="flex justify-between gap-2">
-                                    <dt className="text-amber-700">Chủ tài khoản</dt>
+                                    <dt className="text-amber-700">{tr('adminWithdrawals.field.holder')}</dt>
                                     <dd className="text-right font-semibold text-amber-900">{depositQr.accountHolder}</dd>
                                   </div>
                                   <div className="flex justify-between gap-2">
-                                    <dt className="text-amber-700">Nội dung</dt>
+                                    <dt className="text-amber-700">{tr('adminWithdrawals.field.content')}</dt>
                                     <dd className="break-all font-mono font-semibold text-amber-900">{depositQr.transferContent}</dd>
                                   </div>
                                 </dl>
@@ -1498,8 +1499,8 @@ export default function DashboardPage() {
                             )}
                           </div>
                         ) : (
-                          <p className="mt-2 text-[11px] text-emerald-600">
-                            Ví đủ tiền, số dư sẽ bị giữ đúng phí ship khi đặt đơn.
+                          <p className="mt-2 text-xs text-emerald-600">
+                            {tr('bizOrder.walletOk')}
                           </p>
                         )
                       )}
@@ -1509,10 +1510,10 @@ export default function DashboardPage() {
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-sm font-medium text-slate-heading flex items-center gap-1.5">
                             <Ticket size={16} className="text-primary-blue" />
-                            Voucher khách hàng thân thiết
+                            {tr('lib.loyaltyOrder.loyaltyVoucher')}
                           </span>
                           {isVouchersLoading && (
-                            <span className="text-xs text-slate-muted animate-pulse">Đang tải…</span>
+                            <span className="text-xs text-slate-muted animate-pulse">{tr('common.state.loadingEllipsis')}</span>
                           )}
                         </div>
 
@@ -1521,7 +1522,7 @@ export default function DashboardPage() {
                         )}
 
                         {!isVouchersLoading && !vouchersError && availableVouchers.length === 0 && (
-                          <p className="text-xs text-slate-muted italic">Chưa có voucher khả dụng cho kỳ này.</p>
+                          <p className="text-xs text-slate-muted italic">{tr('bizOrder.noVouchers')}</p>
                         )}
 
                         {availableVouchers.length > 0 && (
@@ -1537,30 +1538,30 @@ export default function DashboardPage() {
                                   key={voucher.id}
                                   className={`flex items-center justify-between rounded-lg border p-3 text-xs transition-colors ${
                                     isSelected
-                                      ? 'border-primary-blue bg-blue-50/70'
-                                      : 'border-gray-200 bg-white hover:border-blue-200'
+                                      ? 'border-primary-blue bg-white ring-1 ring-primary-blue'
+                                      : 'border-gray-200 bg-white hover:border-slate-300'
                                   }`}
                                 >
                                   <div className="space-y-0.5">
                                     {voucher.campaignName && (
-                                      <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-blue">{voucher.campaignName}</p>
+                                      <p className="text-xs font-semibold text-slate-500">{voucher.campaignName}</p>
                                     )}
                                     <div className="flex items-center gap-2">
                                       <span className="font-bold text-slate-heading font-mono text-sm">{voucher.code}</span>
-                                      <span className="rounded bg-blue-100 px-1.5 py-0.5 font-bold text-primary-blue">
+                                      <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-bold text-blue-700">
                                         {voucherDiscountText(voucher)}
                                       </span>
                                     </div>
                                     <p className="text-slate-muted">
-                                      Đơn tối thiểu: {VND_FORMATTER.format(voucher.minimumEligibleBaseShippingFee)}đ cước gốc
+                                      {tr('bizOrder.minOrder', { amount: VND_FORMATTER.format(voucher.minimumEligibleBaseShippingFee) })}
                                     </p>
                                     {expiresDateStr && (
-                                      <p className="text-[11px] text-slate-400">
+                                      <p className="text-xs text-slate-400">
                                         HSD: {expiresDateStr}
                                       </p>
                                     )}
                                     {serviceMismatch && (
-                                      <p className="text-[11px] font-medium text-amber-600">{serviceMismatch}</p>
+                                      <p className="text-xs font-medium text-amber-700">{serviceMismatch}</p>
                                     )}
                                   </div>
                                   <div>
@@ -1568,9 +1569,9 @@ export default function DashboardPage() {
                                       <button
                                         type="button"
                                         onClick={() => setSelectedVoucherId(null)}
-                                        className="rounded-md border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-600 hover:bg-red-50 transition-colors"
+                                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-slate-50 transition-colors"
                                       >
-                                        Bỏ chọn
+                                        {tr('bizOrder.deselect')}
                                       </button>
                                     ) : (
                                       <button
@@ -1579,7 +1580,7 @@ export default function DashboardPage() {
                                         disabled={Boolean(serviceMismatch)}
                                         className="rounded-md bg-primary-blue px-2.5 py-1 font-semibold text-white hover:bg-blue-700 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                                       >
-                                        Áp dụng
+                                        {tr('bizOrder.apply')}
                                       </button>
                                     )}
                                   </div>
@@ -1596,18 +1597,18 @@ export default function DashboardPage() {
 
               {/* Route Info */}
               {routeInfo && (
-                <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 flex justify-between items-center animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div className="bg-white rounded-xl p-4 border border-slate-200 flex justify-between items-center animate-in fade-in slide-in-from-bottom-2 duration-500">
                    <div>
-                      <p className="text-xs text-blue-600 font-medium uppercase tracking-wider mb-1">Đường đi nhanh nhất</p>
-                      <p className="text-xl font-bold text-slate-heading">{Math.round(activeOrder ? routeInfo.duration / 60 : (pricingQuote?.durationMinutes ?? routeInfo.duration / 60))} phút</p>
+                      <p className="text-xs text-slate-muted font-medium mb-1">{tr('bizOrder.fastest')}</p>
+                      <p className="text-xl font-bold text-slate-heading">{tr('bizOrder.minutes', { count: Math.round(activeOrder ? routeInfo.duration / 60 : (pricingQuote?.durationMinutes ?? routeInfo.duration / 60)) })}</p>
                    </div>
                    <div className="text-right">
-                      <p className="text-xs text-slate-muted mb-1">Khoảng cách</p>
+                      <p className="text-xs text-slate-muted mb-1">{tr('bizOrder.distance')}</p>
                       <p className="font-semibold text-slate-heading">{(activeOrder ? routeInfo.distance / 1000 : (pricingQuote?.distanceKm ?? routeInfo.distance / 1000)).toFixed(1)} km</p>
                    </div>
 
                    <div className="sr-only" aria-live="polite">
-                     {isPricingQuoteLoading ? 'Đang cập nhật phí vận chuyển' : pricingQuoteError}
+                     {isPricingQuoteLoading ? tr('bizOrder.updatingFee') : pricingQuoteError}
                    </div>
                 </div>
               )}
@@ -1615,7 +1616,7 @@ export default function DashboardPage() {
               {(isPricingQuoteLoading || pricingQuote || pricingQuoteError) && (
                 <div className="rounded-xl border border-border-strong/60 bg-white px-4 py-3 text-sm animate-in fade-in slide-in-from-bottom-2 duration-300">
                   {isPricingQuoteLoading ? (
-                    <p className="text-slate-muted">Đang cập nhật phí vận chuyển…</p>
+                    <p className="text-slate-muted">{tr('bizOrder.updatingFeeEllipsis')}</p>
                   ) : pricingQuoteError ? (
                     <p className="text-red-600" role="alert">{pricingQuoteError}</p>
                   ) : pricingQuote ? (
@@ -1623,7 +1624,7 @@ export default function DashboardPage() {
                       {pricingQuoteHasAdjustments && (
                         <div className="flex items-center justify-between text-slate-body">
                           <span>
-                            Giá cước gốc ({pricingQuote.distanceKm.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} km)
+                            {tr('bizOrder.baseFare', { km: pricingQuote.distanceKm.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) })}
                           </span>
                           <span className="font-semibold text-slate-heading">
                             {VND_FORMATTER.format(pricingQuoteFareBeforeAdjustments)}đ
@@ -1631,42 +1632,42 @@ export default function DashboardPage() {
                         </div>
                       )}
                       <p className="rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-muted">
-                        Báo giá cho {pricingQuote.packageCount} kiện • {pricingQuote.totalWeightKg.toFixed(1)} kg • {pricingQuote.totalVolumeCbm.toFixed(3)} m³
+                        {tr('bizOrder.quoteFor', { count: pricingQuote.packageCount, kg: pricingQuote.totalWeightKg.toFixed(1), cbm: pricingQuote.totalVolumeCbm.toFixed(3) })}
                       </p>
                       {(pricingQuote.peakFee ?? (pricingQuote.peakTime ? pricingQuote.surgeFee : 0)) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
-                          <span className="font-medium">Phụ phí giờ cao điểm</span>
+                        <div className="flex items-center justify-between rounded-md bg-white px-2 py-1.5 text-orange-700 border border-slate-200">
+                          <span className="font-medium">{tr('bizOrder.peakFee')}</span>
                           <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.peakFee ?? pricingQuote.surgeFee)}đ</span>
                         </div>
                       )}
                       {(pricingQuote.rainFee ?? 0) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-sky-50 px-2 py-1.5 text-sky-700">
+                        <div className="flex items-center justify-between rounded-md bg-white px-2 py-1.5 text-sky-700 border border-slate-200">
                           <span className="font-medium">
-                            Phụ phí trời mưa ({(pricingQuote.rainMmPerHour ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} mm/h) +{Math.round((pricingQuote.rainSurchargeRate ?? 0) * 100)}%
+                            {tr('bizOrder.rain', { mm: (pricingQuote.rainMmPerHour ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 }), rate: Math.round((pricingQuote.rainSurchargeRate ?? 0) * 100) })}
                           </span>
                           <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.rainFee ?? 0)}đ</span>
                         </div>
                       )}
                       {(pricingQuote.demandFee ?? 0) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-orange-50 px-2 py-1.5 text-orange-700">
+                        <div className="flex items-center justify-between rounded-md bg-white px-2 py-1.5 text-orange-700 border border-slate-200">
                           <span className="font-medium">
-                            Phụ phí khu vực đang thiếu tài xế +{Math.round((pricingQuote.demandSurchargeRate ?? 0) * 100)}%
+                            {tr('bizOrder.demand', { rate: Math.round((pricingQuote.demandSurchargeRate ?? 0) * 100) })}
                           </span>
                           <span className="font-semibold">+{VND_FORMATTER.format(pricingQuote.demandFee ?? 0)}đ</span>
                         </div>
                       )}
                       {(pricingQuote.tierDiscountAmount ?? 0) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-emerald-50 px-2 py-1.5 text-emerald-700">
+                        <div className="flex items-center justify-between rounded-md bg-white px-2 py-1.5 text-emerald-700 border border-slate-200">
                           <span className="font-medium">
-                            Ưu đãi hạng {pricingQuote.tierLabel || 'thành viên'} −{Math.round((pricingQuote.tierDiscountRate ?? 0) * 100)}%
+                            {tr('bizOrder.tierDiscount', { tier: trValue('enums.tier', pricingQuote.tier, pricingQuote.tierLabel ?? undefined) || tr('lib.loyaltyOrder.tierFallback'), rate: Math.round((pricingQuote.tierDiscountRate ?? 0) * 100) })}
                           </span>
                           <span className="font-semibold">−{VND_FORMATTER.format(pricingQuote.tierDiscountAmount ?? 0)}đ</span>
                         </div>
                       )}
                       {(pricingQuote.loyaltyVoucherAmount ?? 0) > 0 && (
-                        <div className="flex items-center justify-between rounded-md bg-blue-50 px-2 py-1.5 text-primary-blue">
+                        <div className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-2 py-1.5 text-blue-700">
                           <span className="font-medium">
-                            Voucher khách hàng thân thiết {pricingQuote.loyaltyVoucherCode ? `(${pricingQuote.loyaltyVoucherCode})` : ''}
+                            {tr('bizOrder.loyalty', { code: pricingQuote.loyaltyVoucherCode ? `(${pricingQuote.loyaltyVoucherCode})` : '' })}
                           </span>
                           <span className="font-semibold">−{VND_FORMATTER.format(pricingQuote.loyaltyVoucherAmount ?? 0)}đ</span>
                         </div>
@@ -1676,12 +1677,12 @@ export default function DashboardPage() {
                           pricingQuoteHasAdjustments || (pricingQuote.loyaltyVoucherAmount ?? 0) > 0 ? 'border-t border-border-strong/60 pt-2' : ''
                         }`}
                       >
-                        <span className={pricingQuoteHasAdjustments || (pricingQuote.loyaltyVoucherAmount ?? 0) > 0 ? 'font-medium text-slate-heading' : ''}>Tổng thanh toán</span>
+                        <span className={pricingQuoteHasAdjustments || (pricingQuote.loyaltyVoucherAmount ?? 0) > 0 ? 'font-medium text-slate-heading' : ''}>{tr('lib.loyaltyOrder.total')}</span>
                         <span className="font-bold text-lg text-primary-blue">{VND_FORMATTER.format(pricingQuote.shippingFee)}đ</span>
                       </div>
                       {pricingQuote.quoteExpiresAt && (
                         <p className="text-xs text-slate-muted">
-                          Giữ giá này đến {new Date(pricingQuote.quoteExpiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}; sau đó giá tự cập nhật.
+                          {tr('bizOrder.quoteHold', { time: new Date(pricingQuote.quoteExpiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) })}
                         </p>
                       )}
                     </div>
@@ -1693,29 +1694,29 @@ export default function DashboardPage() {
               {pickup && dropoff && (
                 <button 
                   onClick={() => setShowOrderDetails(true)}
-                  className="mt-2 w-full py-3.5 bg-white border-2 border-primary-blue text-primary-blue font-bold rounded-xl hover:bg-blue-50 transition-colors flex items-center justify-center gap-2"
+                  className="mt-2 w-full py-3.5 bg-white border-2 border-primary-blue text-primary-blue font-bold rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-center gap-2"
                 >
-                  Khai báo thông tin đơn hàng <ChevronRight size={18} />
+                  {tr('bizOrder.declare')} <ChevronRight size={18} />
                 </button>
               )}
 
                {/* Tóm tắt & Nút đặt đơn */}
                <div className="mt-auto pt-4">
                  {enterpriseVerifyStatus && enterpriseVerifyStatus !== 'APPROVED' && (
-                   <p className={`mb-3 rounded-lg px-3 py-2 text-sm ${enterpriseVerifyStatus === 'REJECTED' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`} role="status">
+                   <p className={`mb-3 rounded-lg px-3 py-2 text-sm ${enterpriseVerifyStatus === 'REJECTED' ? 'bg-white text-red-700' : 'bg-white text-amber-800'}`} role="status">
                      {enterpriseVerifyStatus === 'REJECTED'
-                       ? 'Hồ sơ doanh nghiệp đã bị từ chối nên chưa thể tạo đơn. '
-                       : 'Hồ sơ doanh nghiệp đang chờ duyệt nên chưa thể tạo đơn. '}
-                     <a href="/dashboard/account" className="font-semibold underline">Xem hồ sơ</a>
+                       ? tr('bizOrder.profileRejected')
+                       : tr('bizOrder.profilePending')}
+                     <a href="/dashboard/account" className="font-semibold underline">{tr('bizOrder.viewProfile')}</a>
                    </p>
                  )}
                  {orderFormError && (
-                   <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+                   <p className="mb-3 rounded-lg bg-white px-3 py-2 text-sm text-red-700 border border-slate-200" role="alert">
                      {orderFormError}
                    </p>
                  )}
                  <div className="flex justify-between items-end mb-4 px-2">
-                    <span className="text-slate-muted font-medium">Tổng giá cước (tạm tính)</span>
+                    <span className="text-slate-muted font-medium">{tr('bizOrder.estimatedTotal')}</span>
                     <span className="text-2xl font-bold text-orange-500">
                       {pricingQuote ? `${VND_FORMATTER.format(pricingQuote.shippingFee)}đ` : '0đ'}
                     </span>
@@ -1725,16 +1726,16 @@ export default function DashboardPage() {
                    disabled={!pickup || !dropoff || !orderDetails || isSubmitting || isPricingQuoteLoading || !pricingQuote || walletShortfall > 0 || !isEnterpriseApproved}
                    className={`w-full py-3.5 rounded-xl font-bold text-white transition-colors shadow-lg flex items-center justify-center gap-2 ${
                    pickup && dropoff && orderDetails && pricingQuote && !isSubmitting && !isPricingQuoteLoading && walletShortfall <= 0 && isEnterpriseApproved
-                    ? 'bg-primary-blue hover:bg-blue-700 shadow-blue-500/30'
+                    ? 'bg-primary-blue hover:bg-blue-700 shadow-slate-900/10'
                     : 'bg-gray-300 cursor-not-allowed shadow-none'
                  }`}>
                     {isSubmitting ? (
                       <>
                         <span className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></span>
-                        Đang xử lý...
+                        {tr('common.state.processing')}
                       </>
                     ) : (
-                      'Tạo Đơn Hàng'
+                      tr('bizOrder.create')
                     )}
                  </button>
               </div>
@@ -1799,8 +1800,8 @@ export default function DashboardPage() {
               return (
                 <Marker key={location.driverId} longitude={location.lng} latitude={location.lat} anchor="bottom">
                   <div
-                    title={isStale ? 'Vị trí gần nhất — đang chờ tài xế có mạng trở lại' : 'Vị trí tài xế theo thời gian thực'}
-                    className={`relative cursor-pointer rounded-full border-2 border-white p-2 text-white shadow-lg transition-all duration-300 hover:scale-110 ${
+                    title={isStale ? tr('bizOrder.staleLocation') : tr('bizOrder.liveLocation')}
+                    className={`relative cursor-pointer rounded-full border-2 border-white p-2 text-white shadow-lg transition duration-300 hover:scale-110 ${
                       isStale ? 'bg-slate-500' : 'bg-blue-500'
                     }`}
                   >
@@ -1820,7 +1821,7 @@ export default function DashboardPage() {
                     : driver.status === 'busy'
                       ? 'bg-orange-500'
                       : 'bg-slate-500'
-                } text-white relative group cursor-pointer transition-all duration-300 hover:scale-110 hover:-translate-y-1 border-2 border-white`}>
+                } text-white relative group cursor-pointer transition duration-300 hover:scale-110 hover:-translate-y-1 border-2 border-white`}>
                   <Truck size={14} strokeWidth={2.5} />
                   {/* Pulse effect for active drivers */}
                   {driver.status === 'active' && (
@@ -1838,8 +1839,8 @@ export default function DashboardPage() {
                             : 'bg-slate-400'
                       }`} />
                       <p>{
-                        driver.status === 'active' ? 'Sẵn sàng' :
-                        driver.status === 'busy' ? 'Đang giao hàng' : 'Ngoại tuyến'
+                        driver.status === 'active' ? tr('enums.driverStatus.AVAILABLE') :
+                        driver.status === 'busy' ? tr('bizOrder.delivering') : tr('enums.driverStatus.OFFLINE')
                       }</p>
                     </div>
                     {/* Tooltip Arrow */}
@@ -1921,9 +1922,9 @@ export default function DashboardPage() {
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6">
              <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center mb-4 animate-pulse" />
-             <h2 className="text-xl font-bold text-slate-heading">Bản đồ đang chờ cấu hình</h2>
+             <h2 className="text-xl font-bold text-slate-heading">{tr('bizOrder.mapPending')}</h2>
              <p className="text-slate-muted mt-2 max-w-sm">
-               Vui lòng thêm <strong>NEXT_PUBLIC_MAPBOX_TOKEN</strong> vào file .env để hiển thị bản đồ.
+               {tr.rich('bizOrder.mapToken', { b: (chunks) => <strong>{chunks}</strong> })}
              </p>
           </div>
         )}

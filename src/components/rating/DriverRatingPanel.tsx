@@ -11,6 +11,7 @@ import {
   ratingKey,
   saveDriverRating,
 } from '../../lib/membership';
+import { tr } from '@/i18n/runtime';
 
 /** Khớp tier.rating-edit-window-days bên order-service — chỉ để UI biết khi nào khoá. */
 const EDIT_WINDOW_DAYS = 7;
@@ -59,16 +60,16 @@ function DriverRatingRow({
 
   const handleSave = async () => {
     if (stars < 1) {
-      toast.error('Vui lòng chọn số sao.');
+      toast.error(tr('ui.rating.pickStars'));
       return;
     }
     setIsSaving(true);
     try {
       const saved = await saveDriverRating(order.id, driverId, stars, comment);
       onSaved(saved);
-      toast.success(existing ? 'Đã cập nhật đánh giá.' : `Cảm ơn bạn đã đánh giá ${driverName}.`);
+      toast.success(existing ? tr('ui.rating.updated') : tr('ui.rating.thanks', { name: driverName }));
     } catch (error: any) {
-      toast.error(error.message || 'Không lưu được đánh giá.');
+      toast.error(error.message || tr('ui.rating.saveFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -78,7 +79,7 @@ function DriverRatingRow({
     <div className="rounded-xl border border-border-strong/60 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-cyan-700">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-cyan-700">
             <Truck className="h-4 w-4" />
           </span>
           <span className="truncate text-sm font-semibold text-slate-heading">{driverName}</span>
@@ -94,30 +95,30 @@ function DriverRatingRow({
         existing?.comment ? (
           <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-body">“{existing.comment}”</p>
         ) : !existing ? (
-          <p className="mt-3 text-xs text-slate-muted">Đã quá {EDIT_WINDOW_DAYS} ngày kể từ lúc giao, không thể đánh giá nữa.</p>
+          <p className="mt-3 text-xs text-slate-muted">{tr('ui.rating.tooLate', { days: EDIT_WINDOW_DAYS })}</p>
         ) : null
       ) : (
         <>
           <textarea
             value={comment}
             onChange={(event) => setComment(event.target.value.slice(0, 500))}
-            placeholder="Nhận xét về tài xế (không bắt buộc)"
+            placeholder={tr('ui.rating.commentPlaceholder')}
             rows={compact ? 2 : 3}
             className="mt-3 w-full resize-none rounded-xl border border-border-strong px-3 py-2 text-sm text-slate-heading placeholder:text-slate-muted focus:border-primary-blue focus:outline-none focus:ring-2 focus:ring-primary-blue/20"
           />
           <div className="mt-2 flex items-center justify-between gap-3">
             <span className="text-xs text-slate-muted">
               {existing?.editableUntil
-                ? `Sửa được đến ${new Date(existing.editableUntil).toLocaleDateString('vi-VN')}`
-                : `Sửa được trong ${EDIT_WINDOW_DAYS} ngày sau khi giao`}
+                ? tr('ui.rating.editableUntil', { date: new Date(existing.editableUntil).toLocaleDateString('vi-VN') })
+                : tr('ui.rating.editableFor', { days: EDIT_WINDOW_DAYS })}
             </span>
             <button
               type="button"
               onClick={handleSave}
               disabled={isSaving || stars < 1 || !dirty}
-              className="rounded-xl bg-primary-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl bg-primary-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? 'Đang lưu...' : existing ? 'Cập nhật' : 'Gửi đánh giá'}
+              {isSaving ? tr('common.state.saving') : existing ? tr('common.actions.update') : tr('ui.rating.submit')}
             </button>
           </div>
         </>
@@ -143,7 +144,7 @@ export function DriverRatingPanel({ order, ratings, driverNames = {}, onSaved, c
           key={driverId}
           order={order}
           driverId={driverId}
-          driverName={driverNames[driverId] || `Tài xế ${driverId.slice(0, 8)}`}
+          driverName={driverNames[driverId] || tr('ui.rating.driverFallback', { id: driverId.slice(0, 8) })}
           existing={ratings[ratingKey(order.id, driverId)]}
           onSaved={onSaved}
           compact={compact}

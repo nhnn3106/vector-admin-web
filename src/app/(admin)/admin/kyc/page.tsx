@@ -2,7 +2,7 @@
 
 import { PageLayout } from '../../../../components/layout/PageLayout';
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import {
   useGetKycDriversQuery,
   useGetKycEnterprisesQuery,
@@ -15,21 +15,21 @@ import type { VerifyStatus } from '../../../../types/iam';
 import { documentExpiryStatus, type DocumentExpiryStatus } from '../../../../lib/documentExpiry';
 
 const STATUS_META: Record<VerifyStatus, { label: string; filterLabel: string; className: string }> = {
-  PENDING: { label: '● CHỜ DUYỆT', filterLabel: 'Chờ duyệt', className: 'bg-amber-500/10 border-amber-500/20 text-amber-500' },
-  APPROVED: { label: '● ĐÃ DUYỆT', filterLabel: 'Đã duyệt', className: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600' },
-  REJECTED: { label: '● TỪ CHỐI', filterLabel: 'Bị từ chối', className: 'bg-rose-500/10 border-rose-500/20 text-rose-500' },
+  PENDING: { label: tr('adminKyc.status.PENDING'), filterLabel: tr('adminKyc.status.PENDING'), className: 'bg-white border-slate-200 text-amber-700 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400' },
+  APPROVED: { label: tr('adminKyc.status.APPROVED'), filterLabel: tr('adminKyc.status.APPROVED'), className: 'bg-white border-slate-200 text-emerald-700 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400' },
+  REJECTED: { label: tr('adminKyc.status.REJECTED'), filterLabel: tr('adminKyc.filterRejected'), className: 'bg-white border-slate-200 text-rose-700 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400' },
 };
 
 const StatusBadge = ({ status }: { status: VerifyStatus }) => (
-  <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase ${STATUS_META[status].className}`}>
+  <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${STATUS_META[status].className}`}>
     {STATUS_META[status].label}
   </span>
 );
 
 const EXPIRY_TONE_CLASS: Record<DocumentExpiryStatus['tone'], string> = {
-  expired: 'bg-rose-500/10 border-rose-500/20 text-rose-600',
-  soon: 'bg-amber-500/10 border-amber-500/20 text-amber-600',
-  ok: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600',
+  expired: 'bg-white border-slate-200 text-rose-700 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400',
+  soon: 'bg-white border-slate-200 text-amber-700 dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400',
+  ok: 'bg-white border-slate-200 text-emerald-700 dark:bg-slate-900 dark:border-slate-700 dark:text-emerald-400',
   missing: 'bg-slate-500/10 border-slate-500/20 text-slate-500',
 };
 
@@ -39,7 +39,7 @@ const ExpiryValue = ({ value }: { value: string | null | undefined }) => {
   return (
     <p className="font-mono text-slate-800 dark:text-slate-200 flex items-center gap-2 flex-wrap">
       {value || '—'}
-      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border font-sans ${EXPIRY_TONE_CLASS[status.tone]}`}>
+      <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border font-sans ${EXPIRY_TONE_CLASS[status.tone]}`}>
         {status.label}
       </span>
     </p>
@@ -50,17 +50,18 @@ const ExpiryValue = ({ value }: { value: string | null | undefined }) => {
 const ReviewInfo = ({ status, verifiedAt, rejectReason }: { status: VerifyStatus; verifiedAt?: string | null; rejectReason?: string | null }) => {
   if (status === 'PENDING') return null;
   return (
-    <div className={`rounded-lg border p-3 text-xs ${status === 'REJECTED' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+    <div className={`rounded-lg border p-3 text-xs ${status === 'REJECTED' ? 'border-slate-200 bg-white text-rose-800 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-300' : 'border-slate-200 bg-white text-emerald-800'}`}>
       <p className="font-bold">
-        {status === 'REJECTED' ? 'Đã từ chối' : 'Đã duyệt'}
-        {verifiedAt ? ` lúc ${new Date(verifiedAt).toLocaleString('vi-VN')}` : ''}
+        {status === 'REJECTED' ? tr('adminKyc.rejectedAt') : tr('adminKyc.status.APPROVED')}
+        {verifiedAt ? tr('adminKyc.at', { time: new Date(verifiedAt).toLocaleString('vi-VN') }) : ''}
       </p>
-      {status === 'REJECTED' && rejectReason && <p className="mt-1">Lý do: {rejectReason}</p>}
+      {status === 'REJECTED' && rejectReason && <p className="mt-1">{tr('adminKyc.reason', { reason: rejectReason })}</p>}
     </div>
   );
 };
 import { KycDocumentImage } from '../../../../components/ui/KycDocumentImage';
 import { KycDocumentPdf } from '../../../../components/ui/KycDocumentPdf';
+import { tr } from '@/i18n/runtime';
 
 export default function KycApprovalsPage() {
   const [activeTab, setActiveTab] = useState<'DRIVERS' | 'ENTERPRISES'>('DRIVERS');
@@ -95,28 +96,28 @@ export default function KycApprovalsPage() {
   const handleApproveDriver = async (driverId: string) => {
     try {
       await verifyDriver({ id: driverId, body: { status: 'APPROVED' } }).unwrap();
-      toast.success('Đã duyệt tài xế thành công!');
+      toast.success(tr('adminKyc.driverApproved'));
       setIsDetailOpen(false);
       setIsRejecting(false);
       setRejectReason('');
     } catch (err: any) {
-      toast.error(err?.data?.message || 'Không thể phê duyệt tài xế.');
+      toast.error(err?.data?.message || tr('adminKyc.driverApproveFailed'));
     }
   };
 
   const handleRejectDriver = async (driverId: string) => {
     if (!rejectReason.trim()) {
-      toast.error('Vui lòng nhập lý do từ chối.');
+      toast.error(tr('adminKyc.reasonRequired'));
       return;
     }
     try {
       await verifyDriver({ id: driverId, body: { status: 'REJECTED', rejectReason } }).unwrap();
-      toast.success('Đã từ chối tài xế.');
+      toast.success(tr('adminKyc.driverRejected'));
       setIsDetailOpen(false);
       setIsRejecting(false);
       setRejectReason('');
     } catch (err: any) {
-      toast.error(err?.data?.message || 'Không thể từ chối tài xế.');
+      toast.error(err?.data?.message || tr('adminKyc.driverRejectFailed'));
     }
   };
 
@@ -124,28 +125,28 @@ export default function KycApprovalsPage() {
   const handleApproveEnterprise = async (enterpriseId: string) => {
     try {
       await verifyEnterprise({ id: enterpriseId, body: { status: 'APPROVED' } }).unwrap();
-      toast.success('Đã duyệt doanh nghiệp thành công!');
+      toast.success(tr('adminKyc.enterpriseApproved'));
       setIsDetailOpen(false);
       setIsRejecting(false);
       setRejectReason('');
     } catch (err: any) {
-      toast.error(err?.data?.message || 'Không thể phê duyệt doanh nghiệp.');
+      toast.error(err?.data?.message || tr('adminKyc.enterpriseApproveFailed'));
     }
   };
 
   const handleRejectEnterprise = async (enterpriseId: string) => {
     if (!rejectReason.trim()) {
-      toast.error('Vui lòng nhập lý do từ chối.');
+      toast.error(tr('adminKyc.reasonRequired'));
       return;
     }
     try {
       await verifyEnterprise({ id: enterpriseId, body: { status: 'REJECTED', rejectReason } }).unwrap();
-      toast.success('Đã từ chối doanh nghiệp.');
+      toast.success(tr('adminKyc.enterpriseRejected'));
       setIsDetailOpen(false);
       setIsRejecting(false);
       setRejectReason('');
     } catch (err: any) {
-      toast.error(err?.data?.message || 'Không thể từ chối doanh nghiệp.');
+      toast.error(err?.data?.message || tr('adminKyc.enterpriseRejectFailed'));
     }
   };
 
@@ -168,8 +169,8 @@ export default function KycApprovalsPage() {
   return (
     <PageLayout
       variant="admin"
-      title="Kiểm Duyệt KYC"
-      description="Xác minh hồ sơ pháp lý doanh nghiệp và hồ sơ tài xế (danh tính + xe tự khai) trong một lượt duyệt."
+      title={tr('adminKyc.title')}
+      description={tr('adminKyc.description')}
       contentClassName="space-y-8"
     >
 
@@ -177,26 +178,26 @@ export default function KycApprovalsPage() {
       <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-4 overflow-x-auto">
         <button
           onClick={() => setActiveTab('ENTERPRISES')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all select-none whitespace-nowrap ${
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition select-none whitespace-nowrap ${
             activeTab === 'ENTERPRISES'
-              ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
+              ? 'bg-blue-500 text-white shadow-md shadow-slate-900/10'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Buildings size={16} />
-          Hồ Sơ Doanh Nghiệp ({pendingEnterprises.length})
+          {tr('adminKyc.enterpriseTab', { count: pendingEnterprises.length })}
         </button>
 
         <button
           onClick={() => setActiveTab('DRIVERS')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all select-none whitespace-nowrap ${
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition select-none whitespace-nowrap ${
             activeTab === 'DRIVERS'
-              ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
+              ? 'bg-blue-500 text-white shadow-md shadow-slate-900/10'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <User size={16} />
-          Hồ Sơ Tài Xế & Xe ({pendingDrivers.length})
+          {tr('adminKyc.driverTab', { count: pendingDrivers.length })}
         </button>
       </div>
 
@@ -223,25 +224,25 @@ export default function KycApprovalsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
-                  <th className="px-6 py-4">Tên Doanh Nghiệp</th>
-                  <th className="px-6 py-4">Mã Số Thuế</th>
-                  <th className="px-6 py-4">SĐT</th>
-                  <th className="px-6 py-4">Trạng Thái</th>
-                  <th className="px-6 py-4 text-center">Hành Động</th>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
+                  <th className="px-6 py-4">{tr('adminKyc.col.business')}</th>
+                  <th className="px-6 py-4">{tr('account.enterprise.taxCode')}</th>
+                  <th className="px-6 py-4">{tr('adminKyc.col.phone')}</th>
+                  <th className="px-6 py-4">{tr('adminPromotions.col.status')}</th>
+                  <th className="px-6 py-4 text-center">{tr('adminKyc.col.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                 {isLoadingEnterprises ? (
                   <tr>
                     <td colSpan={5} className="px-6 py-8 text-center text-slate-400 animate-pulse">
-                      Đang tải danh sách kiểm duyệt...
+                      {tr('adminKyc.loading')}
                     </td>
                   </tr>
                 ) : pendingEnterprises.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
-                      Không có hồ sơ doanh nghiệp nào ở trạng thái “{STATUS_META[statusFilter].filterLabel}”.
+                      {tr('adminKyc.noEnterprise', { status: STATUS_META[statusFilter].filterLabel })}
                     </td>
                   </tr>
                 ) : (
@@ -252,14 +253,14 @@ export default function KycApprovalsPage() {
                     >
                       <td onClick={() => handleInspectEnterprise(enterprise.id)} className="px-6 py-4 cursor-pointer">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">
+                          <div className="w-9 h-9 rounded-full bg-white text-blue-700 flex items-center justify-center font-bold dark:bg-slate-900 dark:text-blue-400">
                             <Buildings size={18} />
                           </div>
                           <div>
                             <p className="font-bold text-slate-800 dark:text-slate-100 hover:text-blue-500">
                               {enterprise.companyLegalName}
                             </p>
-                            <p className="text-[10px] text-slate-400 font-mono">ID: {enterprise.id}</p>
+                            <p className="text-xs text-slate-400 font-mono">ID: {enterprise.id}</p>
                           </div>
                         </div>
                       </td>
@@ -297,26 +298,26 @@ export default function KycApprovalsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-50/50 dark:bg-slate-950/40">
-                  <th className="px-6 py-4">Tài Xế</th>
-                  <th className="px-6 py-4">Số CMND/CCCD</th>
-                  <th className="px-6 py-4">Số Bằng Lái</th>
-                  <th className="px-6 py-4">Biển Số Xe Tự Khai</th>
-                  <th className="px-6 py-4">Trạng Thái</th>
-                  <th className="px-6 py-4 text-center">Hành Động</th>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-950/40">
+                  <th className="px-6 py-4">{tr('enums.role.DRIVER')}</th>
+                  <th className="px-6 py-4">{tr('adminKyc.col.nationalId')}</th>
+                  <th className="px-6 py-4">{tr('adminDrivers.col.license')}</th>
+                  <th className="px-6 py-4">{tr('adminKyc.col.declaredPlate')}</th>
+                  <th className="px-6 py-4">{tr('adminPromotions.col.status')}</th>
+                  <th className="px-6 py-4 text-center">{tr('adminKyc.col.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                 {isLoadingDrivers ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-8 text-center text-slate-400 animate-pulse">
-                      Đang tải danh sách kiểm duyệt tài xế...
+                      {tr('adminKyc.loadingDrivers')}
                     </td>
                   </tr>
                 ) : pendingDrivers.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center text-slate-400">
-                      Không có hồ sơ tài xế nào ở trạng thái “{STATUS_META[statusFilter].filterLabel}”.
+                      {tr('adminKyc.noDriver', { status: STATUS_META[statusFilter].filterLabel })}
                     </td>
                   </tr>
                 ) : (
@@ -327,14 +328,14 @@ export default function KycApprovalsPage() {
                     >
                       <td onClick={() => handleInspectDriver(driver.id)} className="px-6 py-4 cursor-pointer">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">
+                          <div className="w-9 h-9 rounded-full bg-white text-blue-700 flex items-center justify-center font-bold dark:bg-slate-900 dark:text-blue-400">
                             <User size={18} />
                           </div>
                           <div>
                             <p className="font-bold text-slate-800 dark:text-slate-100 hover:text-blue-500">
                               {driver.fullName}
                             </p>
-                            <p className="text-[10px] text-slate-400 font-mono">SĐT: {driver.phoneNumber}</p>
+                            <p className="text-xs text-slate-400 font-mono">{tr('adminKyc.phone', { phone: driver.phoneNumber ?? '—' })}</p>
                           </div>
                         </div>
                       </td>
@@ -342,15 +343,15 @@ export default function KycApprovalsPage() {
                         {driver.nationalId}
                       </td>
                       <td className="px-6 py-4 font-mono text-slate-500">
-                        {driver.licenseNumber} (Hạng {driver.licenseClass})
+                        {tr('adminKyc.licenseWithClass', { number: driver.licenseNumber, cls: driver.licenseClass })}
                       </td>
                       <td className="px-6 py-4 font-mono text-slate-500">
                         {driver.vehiclePlateNumber ? (
-                          <span className="px-2 py-1 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold">
+                          <span className="px-2 py-1 rounded bg-white text-blue-700 dark:text-blue-400 font-bold border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
                             {driver.vehiclePlateNumber}
                           </span>
                         ) : (
-                          <span className="text-slate-400 italic font-sans">Chưa khai báo xe</span>
+                          <span className="text-slate-400 italic font-sans">{tr('adminKyc.noVehicle')}</span>
                         )}
                       </td>
                       <td className="px-6 py-4">
@@ -379,7 +380,7 @@ export default function KycApprovalsPage() {
       <AnimatePresence>
         {isDetailOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -387,7 +388,7 @@ export default function KycApprovalsPage() {
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
 
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -396,7 +397,7 @@ export default function KycApprovalsPage() {
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                   <IdentificationCard size={24} className="text-blue-500" />
-                  Chi Tiết Hồ Sơ Thẩm Định
+                  {tr('adminKyc.detailTitle')}
                 </h3>
                 <button
                   onClick={() => setIsDetailOpen(false)}
@@ -411,28 +412,28 @@ export default function KycApprovalsPage() {
                 <div className="space-y-4 text-sm">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-slate-500 text-xs font-semibold">TÊN CÔNG TY</p>
+                      <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.companyName')}</p>
                       <p className="font-bold text-slate-800 dark:text-slate-200">{selectedEnterprise.companyLegalName}</p>
                     </div>
                     <div>
-                      <p className="text-slate-500 text-xs font-semibold">MÃ SỐ THUẾ</p>
+                      <p className="text-slate-500 text-xs font-semibold">{tr('account.enterprise.taxCode')}</p>
                       <p className="font-mono text-slate-800 dark:text-slate-200">{selectedEnterprise.taxCode}</p>
                     </div>
                   </div>
                   <div className="mt-4">
-                    <p className="text-slate-500 text-xs font-semibold">ĐỊA CHỈ DOANH NGHIỆP</p>
+                    <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.address')}</p>
                     <p className="text-slate-800 dark:text-slate-200 text-sm">
                       {selectedEnterprise.streetAddress}
                     </p>
                     {(selectedEnterprise.latitude && selectedEnterprise.longitude) && (
                       <p className="text-slate-500 text-xs mt-1">
-                        Tọa độ: {selectedEnterprise.latitude}, {selectedEnterprise.longitude}
+                        {tr('adminKyc.coords', { lat: selectedEnterprise.latitude ?? '', lng: selectedEnterprise.longitude ?? '' })}
                       </p>
                     )}
                   </div>
                   <div className="grid grid-cols-1 gap-4 mt-4">
                     <div>
-                      <KycDocumentPdf label="GIẤY PHÉP KINH DOANH (PDF)" fileUrl={selectedEnterprise.businessLicenseUrl} />
+                      <KycDocumentPdf label={tr('adminKyc.licensePdf')} fileUrl={selectedEnterprise.businessLicenseUrl} />
                     </div>
                   </div>
                   <div className="mt-4">
@@ -441,17 +442,17 @@ export default function KycApprovalsPage() {
                   
                   {isRejecting ? (
                     <div className="space-y-2 pt-4">
-                      <label className="text-xs font-bold text-slate-600 dark:text-slate-400">Lý do từ chối:</label>
+                      <label className="text-xs font-bold text-slate-600 dark:text-slate-400">{tr('adminKyc.reasonLabel')}</label>
                       <textarea 
                         className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:ring-2 focus:ring-rose-500 outline-none"
                         rows={3}
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
-                        placeholder="Nhập lý do hồ sơ bị từ chối..."
+                        placeholder={tr('adminKyc.reasonPlaceholder')}
                       />
                       <div className="flex gap-2 justify-end">
-                        <button onClick={() => setIsRejecting(false)} className="px-4 py-2 text-slate-500 text-sm font-semibold hover:bg-slate-100 rounded-lg">Huỷ</button>
-                        <button onClick={() => handleRejectEnterprise(selectedEnterprise.id)} disabled={isSaving} className="px-4 py-2 bg-rose-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">Xác nhận Từ chối</button>
+                        <button onClick={() => setIsRejecting(false)} className="px-4 py-2 text-slate-500 text-sm font-semibold hover:bg-slate-100 rounded-lg">{tr('common.actions.cancel')}</button>
+                        <button onClick={() => handleRejectEnterprise(selectedEnterprise.id)} disabled={isSaving} className="px-4 py-2 bg-rose-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">{tr('adminKyc.confirmReject')}</button>
                       </div>
                     </div>
                   ) : (
@@ -459,9 +460,9 @@ export default function KycApprovalsPage() {
                       {selectedEnterprise.verifyStatus !== 'REJECTED' && (
                         <button
                           onClick={() => setIsRejecting(true)}
-                          className="px-5 py-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold transition-colors"
+                          className="px-5 py-2.5 rounded-xl bg-white text-rose-700 hover:bg-slate-50 font-semibold transition-colors border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400"
                         >
-                          {selectedEnterprise.verifyStatus === 'APPROVED' ? 'Thu Hồi Duyệt' : 'Từ Chối'}
+                          {selectedEnterprise.verifyStatus === 'APPROVED' ? tr('adminKyc.revokeApproval') : tr('adminKyc.reject')}
                         </button>
                       )}
                       {selectedEnterprise.verifyStatus !== 'APPROVED' && (
@@ -470,7 +471,7 @@ export default function KycApprovalsPage() {
                           disabled={isSaving}
                           className="px-5 py-2.5 rounded-xl bg-emerald-500 text-white font-semibold flex items-center gap-2 hover:bg-emerald-600 transition-colors"
                         >
-                          <Check size={18} /> {selectedEnterprise.verifyStatus === 'REJECTED' ? 'Duyệt Lại Hồ Sơ' : 'Phê Duyệt Hồ Sơ'}
+                          <Check size={18} /> {selectedEnterprise.verifyStatus === 'REJECTED' ? tr('adminKyc.reapprove') : tr('adminKyc.approve')}
                         </button>
                       )}
                     </div>
@@ -483,59 +484,59 @@ export default function KycApprovalsPage() {
                 <div className="space-y-4 text-sm">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-slate-500 text-xs font-semibold">HỌ TÊN TÀI XẾ</p>
+                      <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.driverName')}</p>
                       <p className="font-bold text-slate-800 dark:text-slate-200">{selectedDriver.fullName}</p>
                     </div>
                     <div>
-                      <p className="text-slate-500 text-xs font-semibold">SĐT</p>
+                      <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.col.phone')}</p>
                       <p className="text-slate-800 dark:text-slate-200">{selectedDriver.phoneNumber}</p>
                     </div>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-slate-500 text-xs font-semibold">SỐ CCCD (TỰ KHAI)</p>
+                      <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.declaredId')}</p>
                       <p className="font-mono text-slate-800 dark:text-slate-200">{selectedDriver.nationalId}</p>
                     </div>
                     <div>
-                      <p className="text-slate-500 text-xs font-semibold">BẰNG LÁI (Hạng {selectedDriver.licenseClass})</p>
+                      <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.licenseHeading', { cls: selectedDriver.licenseClass })}</p>
                       <p className="font-mono text-slate-800 dark:text-slate-200">{selectedDriver.licenseNumber}</p>
                     </div>
                   </div>
 
                   <div>
-                    <p className="text-slate-500 text-xs font-semibold">HẠN GPLX</p>
+                    <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.licenseExpiry')}</p>
                     <ExpiryValue value={selectedDriver.licenseExpiryDate} />
                   </div>
 
                   {/* Chân dung đặt cạnh GPLX để đối chiếu khuôn mặt với ảnh trên bằng lái. */}
                   <div className="grid grid-cols-2 gap-4 mt-4">
-                    <KycDocumentImage label="ẢNH CHÂN DUNG" fileUrl={selectedDriver.avatarUrl} />
-                    <KycDocumentImage label="ẢNH GPLX (MẶT TRƯỚC)" fileUrl={selectedDriver.licenseFrontUrl} />
+                    <KycDocumentImage label={tr('adminKyc.portrait')} fileUrl={selectedDriver.avatarUrl} />
+                    <KycDocumentImage label={tr('adminKyc.licenseFront')} fileUrl={selectedDriver.licenseFrontUrl} />
                   </div>
 
                   {/* Ảnh CCCD để đối chiếu số CCCD tài xế tự khai. */}
                   <div className="grid grid-cols-2 gap-4">
-                    <KycDocumentImage label="ẢNH CCCD (MẶT TRƯỚC)" fileUrl={selectedDriver.nationalIdFrontUrl} />
-                    <KycDocumentImage label="ẢNH CCCD (MẶT SAU)" fileUrl={selectedDriver.nationalIdBackUrl} />
+                    <KycDocumentImage label={tr('adminKyc.idFront')} fileUrl={selectedDriver.nationalIdFrontUrl} />
+                    <KycDocumentImage label={tr('adminKyc.idBack')} fileUrl={selectedDriver.nationalIdBackUrl} />
                   </div>
 
                   {/* SELF-DECLARED VEHICLE */}
                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4">
-                    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2 mb-3">
+                    <p className="text-slate-500 text-xs font-bold flex items-center gap-2 mb-3">
                       <Truck size={16} className="text-blue-500" />
-                      Thông Tin Xe Tự Khai
+                      {tr('adminKyc.declaredVehicle')}
                     </p>
 
                     {selectedDriver.vehiclePlateNumber ? (
                       <div className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <p className="text-slate-500 text-xs font-semibold">BIỂN SỐ XE</p>
+                            <p className="text-slate-500 text-xs font-semibold">{tr('adminIncidents.col.plate')}</p>
                             <p className="font-mono font-bold text-slate-800 dark:text-slate-200">{selectedDriver.vehiclePlateNumber}</p>
                           </div>
                           <div>
-                            <p className="text-slate-500 text-xs font-semibold">LOẠI XE / HÃNG</p>
+                            <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.typeBrand')}</p>
                             <p className="text-slate-800 dark:text-slate-200">
                               {selectedDriver.vehicleType || '—'}{selectedDriver.vehicleBrand ? ` · ${selectedDriver.vehicleBrand}` : ''}
                             </p>
@@ -543,13 +544,13 @@ export default function KycApprovalsPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <p className="text-slate-500 text-xs font-semibold">TẢI TRỌNG</p>
-                            <p className="font-mono text-slate-800 dark:text-slate-200">
+                            <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.payload')}</p>
+                            <p className="tabular-nums text-slate-800 dark:text-slate-200">
                               {selectedDriver.vehicleMaxWeightKg != null ? `${selectedDriver.vehicleMaxWeightKg} kg` : '—'}
                             </p>
                           </div>
                           <div>
-                            <p className="text-slate-500 text-xs font-semibold">KÍCH THƯỚC THÙNG (cm)</p>
+                            <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.boxSize')}</p>
                             <p className="font-mono text-slate-800 dark:text-slate-200">
                               {selectedDriver.vehicleBoxLengthCm != null && selectedDriver.vehicleBoxWidthCm != null && selectedDriver.vehicleBoxHeightCm != null
                                 ? `${selectedDriver.vehicleBoxLengthCm} x ${selectedDriver.vehicleBoxWidthCm} x ${selectedDriver.vehicleBoxHeightCm}`
@@ -558,14 +559,14 @@ export default function KycApprovalsPage() {
                           </div>
                         </div>
                         <div>
-                          <p className="text-slate-500 text-xs font-semibold">HẠN ĐĂNG KIỂM</p>
+                          <p className="text-slate-500 text-xs font-semibold">{tr('adminKyc.inspectionExpiry')}</p>
                           <ExpiryValue value={selectedDriver.vehicleInspectionExpiryDate} />
                         </div>
-                        <KycDocumentImage label="ẢNH GIẤY ĐĂNG KIỂM" fileUrl={selectedDriver.vehicleImageUrl} />
+                        <KycDocumentImage label={tr('adminKyc.inspectionPhoto')} fileUrl={selectedDriver.vehicleImageUrl} />
                       </div>
                     ) : (
                       <div className="p-4 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-lg text-center">
-                        Tài xế chưa khai báo xe.
+                        {tr('adminKyc.noVehicleDeclared')}
                       </div>
                     )}
                   </div>
@@ -576,17 +577,17 @@ export default function KycApprovalsPage() {
 
                   {isRejecting ? (
                     <div className="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800 mt-4">
-                      <label className="text-xs font-bold text-slate-600 dark:text-slate-400">Lý do từ chối:</label>
+                      <label className="text-xs font-bold text-slate-600 dark:text-slate-400">{tr('adminKyc.reasonLabel')}</label>
                       <textarea 
                         className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:ring-2 focus:ring-rose-500 outline-none"
                         rows={3}
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
-                        placeholder="Nhập lý do hồ sơ bị từ chối..."
+                        placeholder={tr('adminKyc.reasonPlaceholder')}
                       />
                       <div className="flex gap-2 justify-end">
-                        <button onClick={() => setIsRejecting(false)} className="px-4 py-2 text-slate-500 text-sm font-semibold hover:bg-slate-100 rounded-lg">Huỷ</button>
-                        <button onClick={() => handleRejectDriver(selectedDriver.id)} disabled={isSaving} className="px-4 py-2 bg-rose-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">Xác nhận Từ chối</button>
+                        <button onClick={() => setIsRejecting(false)} className="px-4 py-2 text-slate-500 text-sm font-semibold hover:bg-slate-100 rounded-lg">{tr('common.actions.cancel')}</button>
+                        <button onClick={() => handleRejectDriver(selectedDriver.id)} disabled={isSaving} className="px-4 py-2 bg-rose-500 text-white text-sm font-semibold rounded-lg disabled:opacity-50">{tr('adminKyc.confirmReject')}</button>
                       </div>
                     </div>
                   ) : (
@@ -594,9 +595,9 @@ export default function KycApprovalsPage() {
                       {selectedDriver.verifyStatus !== 'REJECTED' && (
                         <button
                           onClick={() => setIsRejecting(true)}
-                          className="px-5 py-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold transition-colors"
+                          className="px-5 py-2.5 rounded-xl bg-white text-rose-700 hover:bg-slate-50 font-semibold transition-colors border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-rose-400"
                         >
-                          {selectedDriver.verifyStatus === 'APPROVED' ? 'Thu Hồi Duyệt' : 'Từ Chối'}
+                          {selectedDriver.verifyStatus === 'APPROVED' ? tr('adminKyc.revokeApproval') : tr('adminKyc.reject')}
                         </button>
                       )}
                       {selectedDriver.verifyStatus !== 'APPROVED' && (
@@ -605,7 +606,7 @@ export default function KycApprovalsPage() {
                           disabled={isSaving}
                           className="px-5 py-2.5 rounded-xl bg-emerald-500 text-white font-semibold flex items-center gap-2 hover:bg-emerald-600 transition-colors"
                         >
-                          <Check size={18} /> {selectedDriver.verifyStatus === 'REJECTED' ? 'Duyệt Lại Hồ Sơ' : 'Phê Duyệt Hồ Sơ'}
+                          <Check size={18} /> {selectedDriver.verifyStatus === 'REJECTED' ? tr('adminKyc.reapprove') : tr('adminKyc.approve')}
                         </button>
                       )}
                     </div>
@@ -613,7 +614,7 @@ export default function KycApprovalsPage() {
                 </div>
               )}
 
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>

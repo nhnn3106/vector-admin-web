@@ -18,6 +18,7 @@ import {
   ratingKey,
 } from '../../lib/membership';
 import { getDriverPortraitUrl } from '../../lib/driverPortraitUrl';
+import { tr } from '@/i18n/runtime';
 
 interface DriverCardInfo {
   name: string;
@@ -116,7 +117,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
         if (!driverRes.ok) return null;
 
         const driverData = await driverRes.json();
-        const name = driverData.fullName || 'Tài xế Vector';
+        const name = driverData.fullName || tr('ui.tracking.defaultDriver');
         let plate = driverData.licenseNumber || 'N/A';
 
         // Ảnh chân dung: storage chỉ cấp link khi tài xế thuộc đơn của doanh nghiệp này.
@@ -163,27 +164,27 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
   const getStatusDisplay = (status: string) => {
     switch (status) {
       case 'CREATED':
-        return { text: 'ĐANG TÌM TÀI XẾ', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200', pulse: true };
+        return { text: tr('ui.tracking.status.searching'), color: 'text-blue-700', bg: 'bg-white', border: 'border-slate-200', pulse: true };
       case 'ASSIGNED':
-        return { text: 'TÀI XẾ ĐÃ NHẬN', color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200', pulse: false };
+        return { text: tr('ui.tracking.status.assigned'), color: 'text-indigo-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
       case 'PARTIALLY_ASSIGNED':
-        return { text: 'ĐÃ PHÂN KIỆN LÊN XE', color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200', pulse: false };
+        return { text: tr('ui.tracking.status.partiallyAssigned'), color: 'text-indigo-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
       case 'PICKING_UP':
-        return { text: 'TÀI XẾ ĐANG ĐẾN ĐIỂM LẤY', color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200', pulse: false };
+        return { text: tr('ui.tracking.status.pickingUp'), color: 'text-amber-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
       case 'PICKED_UP':
-        return { text: 'ĐÃ LẤY HÀNG', color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-200', pulse: false };
+        return { text: tr('ui.tracking.status.pickedUp'), color: 'text-sky-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
       case 'PARTIALLY_PICKED_UP':
-        return { text: 'ĐÃ LẤY MỘT PHẦN KIỆN', color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-200', pulse: false };
+        return { text: tr('ui.tracking.status.partiallyPickedUp'), color: 'text-sky-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
       case 'IN_TRANSIT':
-        return { text: 'ĐANG GIAO HÀNG', color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200', pulse: false };
+        return { text: tr('ui.tracking.status.inTransit'), color: 'text-orange-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
       case 'PARTIALLY_IN_TRANSIT':
-        return { text: 'MỘT PHẦN KIỆN ĐANG GIAO', color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200', pulse: false };
+        return { text: tr('ui.tracking.status.partiallyInTransit'), color: 'text-orange-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
       case 'PARTIALLY_DELIVERED':
-        return { text: 'ĐÃ GIAO MỘT PHẦN KIỆN', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', pulse: false };
+        return { text: tr('ui.tracking.status.partiallyDelivered'), color: 'text-emerald-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
       case 'DELIVERED':
-        return { text: 'HOÀN THÀNH', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', pulse: false };
+        return { text: tr('ui.tracking.status.delivered'), color: 'text-emerald-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
       default:
-        return { text: status || 'CHỜ XỬ LÝ', color: 'text-gray-600', bg: 'bg-gray-50', border: 'border-gray-200', pulse: false };
+        return { text: status || tr('ui.tracking.status.pending'), color: 'text-gray-700', bg: 'bg-white', border: 'border-slate-200', pulse: false };
     }
   };
 
@@ -193,7 +194,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
   return (
     <div className="flex flex-col h-full bg-surface-paper animate-in slide-in-from-left duration-300">
       {/* Header */}
-      <div className="bg-[#00264d] text-white p-6 pb-8 rounded-br-3xl relative">
+      <div className="bg-brand-navy text-white p-6 pb-8 rounded-br-3xl relative">
         <button 
           onClick={onBack}
           className="absolute top-4 left-4 p-2 hover:bg-white/10 rounded-full transition-colors flex items-center justify-center"
@@ -201,18 +202,18 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
           <ChevronLeft size={24} />
         </button>
         <div className="mt-6 text-center">
-          <p className="text-white/70 text-sm mb-1 uppercase tracking-wider font-medium">Mã Đơn Hàng</p>
+          <p className="text-white/70 text-sm mb-1 font-medium">{tr('ui.tracking.orderCode')}</p>
           <div className="flex items-center justify-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">{order.orderCode}</h1>
-            <button className="p-1.5 hover:bg-white/20 rounded-lg transition-colors group relative" title="Copy mã đơn">
+            <button className="p-1.5 hover:bg-white/20 rounded-lg transition-colors group relative" title={tr('ui.tracking.copyCode')}>
               <Copy size={16} className="opacity-70 group-hover:opacity-100" />
             </button>
           </div>
           {awaitingRedispatch ? (
-            <p className="mt-2 text-xs font-medium text-white/80">Đang tìm tài xế mới</p>
+            <p className="mt-2 text-xs font-medium text-white/80">{tr('ui.tracking.findingNew')}</p>
           ) : manifestCodes.length > 0 && (
             <p className="mt-2 text-xs font-medium text-white/80">
-              Chuyến: <span className="font-mono font-semibold text-white">{manifestCodes[0]}</span>
+              {tr('ui.tracking.trip')} <span className="font-mono font-semibold text-white">{manifestCodes[0]}</span>
               {manifestCodes.length > 1 && <span> · +{manifestCodes.length - 1}</span>}
             </p>
           )}
@@ -241,22 +242,22 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
             {statusDisplay.text}
           </h2>
           {order.status === 'CREATED' && (
-            <p className="text-sm text-slate-muted mt-2">Hệ thống đang tìm kiếm tài xế gần nhất phù hợp với đơn hàng của bạn.</p>
+            <p className="text-sm text-slate-muted mt-2">{tr('ui.tracking.searchingNote')}</p>
           )}
           {awaitingRedispatch && (
-            <p className="text-sm text-slate-muted mt-2">Chuyến trước không tiếp tục được. Hệ thống đang tìm tài xế mới cho đơn hàng của bạn.</p>
+            <p className="text-sm text-slate-muted mt-2">{tr('ui.tracking.reassignNote')}</p>
           )}
         </div>
 
         {canRate && (
           <div className="bg-white rounded-xl p-4 shadow-sm border border-amber-200/70">
             <h3 className="font-bold text-slate-heading mb-1 flex items-center gap-2">
-              <Star size={18} className="fill-amber-400 text-amber-400" /> Đánh giá tài xế
+              <Star size={18} className="fill-amber-400 text-amber-400" /> {tr('ui.tracking.rateDriver')}
             </h3>
             <p className="text-xs text-slate-muted mb-3">
               {order.status === 'DELIVERED'
-                ? 'Đơn đã giao xong. Đánh giá của bạn giúp xếp hạng tài xế.'
-                : 'Đơn đã giao một phần. Bạn đánh giá được ngay các tài xế đã giao xong phần kiện của mình.'}
+                ? tr('ui.tracking.rateDone')
+                : tr('ui.tracking.ratePartial')}
             </p>
             <DriverRatingPanel
               order={order}
@@ -277,16 +278,16 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs text-slate-muted">
                 {hasDeliveredUnits(order)
-                  ? 'Không cần giao các kiện còn lại? Kiện đã giao giữ nguyên.'
-                  : 'Không cần giao đơn này nữa?'}
+                  ? tr('ui.tracking.cancelPartialAsk')
+                  : tr('ui.tracking.cancelAsk')}
               </p>
               <button
                 type="button"
                 onClick={() => setShowCancelDialog(true)}
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100"
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-slate-50 border border-slate-200"
               >
                 <Ban size={16} />
-                {hasDeliveredUnits(order) ? 'Huỷ kiện chưa giao' : 'Huỷ đơn'}
+                {hasDeliveredUnits(order) ? tr('ui.tracking.cancelPartial') : tr('ui.pendingPayment.cancelOrder')}
               </button>
             </div>
           </div>
@@ -311,15 +312,15 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
           <ManifestEtaTimeline
             key={manifest.id}
             manifestId={manifest.id}
-            title={`ETA chuyến ${manifest.manifestCode}`}
+            title={tr('ui.tracking.etaTitle', { code: manifest.manifestCode })}
           />
         ))}
 
         {Array.isArray(order.shipmentUnits) && order.shipmentUnits.length > 0 && (
           <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-bold text-slate-heading flex items-center gap-2"><Package size={18} className="text-primary-blue" /> Kiện hàng</h3>
-              <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">{order.shipmentUnits.length} kiện</span>
+              <h3 className="font-bold text-slate-heading flex items-center gap-2"><Package size={18} className="text-primary-blue" /> {tr('ui.tracking.parcels')}</h3>
+              <span className="rounded-full bg-white px-2 py-1 text-xs font-semibold text-blue-700 border border-slate-200">{tr('ui.tracking.parcelCount', { count: order.shipmentUnits.length })}</span>
             </div>
             {/* Chỉ hiện mã kiện + trạng thái — tài xế được gộp và hiện chung
                 một chỗ ở khối "Thông tin tài xế" bên dưới (theo TOÀN BỘ đơn,
@@ -335,7 +336,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                       <p className="truncate text-xs text-slate-muted">{itemNameById[unit.orderItemId]}</p>
                     )}
                   </div>
-                  <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
+                  <span className={`rounded-full px-2 py-1 text-[11px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
                 </div>
               ))}
             </div>
@@ -345,7 +346,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
         {/* Driver Info (một thẻ cho mỗi tài xế đang được gán; placeholder nếu chưa có) */}
         <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
           <h3 className="font-bold text-slate-heading mb-3 flex items-center gap-2">
-            <User size={18} className="text-blue-600" /> {assignedDriverIds.length > 1 ? 'Thông tin các tài xế' : 'Thông tin tài xế'}
+            <User size={18} className="text-blue-600" /> {assignedDriverIds.length > 1 ? tr('ui.tracking.driversInfo') : tr('ui.tracking.driverInfo')}
           </h3>
           {order.status === 'CREATED' ? (
              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100 border-dashed">
@@ -357,10 +358,10 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
              </div>
           ) : awaitingRedispatch ? (
              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100 border-dashed">
-                <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 rounded-full bg-white text-blue-700 flex items-center justify-center flex-shrink-0">
                   <Clock size={18} />
                 </div>
-                <p className="text-sm text-slate-muted">Đang tìm tài xế mới</p>
+                <p className="text-sm text-slate-muted">{tr('ui.tracking.findingNew')}</p>
              </div>
           ) : hasAssignedDriver ? (
              <div className="space-y-2">
@@ -374,7 +375,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                    >
                       <div className="flex items-center gap-3">
                         {info?.photoUrl ? (
-                          <a href={info.photoUrl} target="_blank" rel="noopener noreferrer" title="Xem ảnh tài xế">
+                          <a href={info.photoUrl} target="_blank" rel="noopener noreferrer" title={tr('ui.tracking.viewPhoto')}>
                             <img
                               src={info.photoUrl}
                               alt={info.name}
@@ -382,26 +383,26 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                             />
                           </a>
                         ) : (
-                          <div className="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                          <div className="w-12 h-12 rounded-full bg-white text-blue-700 flex items-center justify-center font-bold">
                             TX
                           </div>
                         )}
                         <div>
-                          <p className="font-bold text-slate-heading">{info?.name || 'Đang tải...'}</p>
-                          <p className="text-xs text-slate-muted">{info?.plate || 'Đang tải...'}</p>
+                          <p className="font-bold text-slate-heading">{info?.name || tr('common.state.loading')}</p>
+                          <p className="text-xs text-slate-muted">{info?.plate || tr('common.state.loading')}</p>
                           {info && !isDone && (
                             <p className="mt-0.5 text-xs text-slate-muted">
-                              SĐT:{' '}
+                              {tr('ui.tracking.phone')}{' '}
                               <span className="select-all font-semibold text-slate-heading">
-                                {info.phone || 'Chưa có'}
+                                {info.phone || tr('ui.tracking.none')}
                               </span>
                             </p>
                           )}
                           {isDone && !isOrderFinished && (
-                            <p className="mt-0.5 text-xs font-medium text-slate-500">Đã xong phần của tài xế này</p>
+                            <p className="mt-0.5 text-xs font-medium text-slate-500">{tr('ui.tracking.driverDone')}</p>
                           )}
                           {!isDone && unitOwnerIds.size > 0 && !unitOwnerIds.has(driverId) && (
-                            <p className="mt-0.5 text-xs font-medium text-amber-600">Đang giữ hàng, chờ bàn giao cho tài xế mới</p>
+                            <p className="mt-0.5 text-xs font-medium text-amber-600">{tr('ui.tracking.holding')}</p>
                           )}
                         </div>
                       </div>
@@ -420,8 +421,8 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                ) : (
                  <p className="rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-muted">
                    {isOrderFinished
-                     ? 'Đơn đã kết thúc — đã đóng nhắn tin và gọi với tài xế.'
-                     : 'Không còn tài xế nào đang giữ kiện của đơn để liên lạc.'}
+                     ? tr('ui.tracking.contactClosed')
+                     : tr('ui.tracking.noContact')}
                  </p>
                )}
              </div>
@@ -430,7 +431,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                 <div className="w-10 h-10 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center">
                   <User size={18} />
                 </div>
-                <p className="text-sm text-slate-muted">Chưa có tài xế</p>
+                <p className="text-sm text-slate-muted">{tr('ui.tracking.noDriver')}</p>
              </div>
           )}
         </div>
@@ -438,17 +439,17 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
         {/* Route Details */}
         <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
            <h3 className="font-bold text-slate-heading mb-4 flex items-center gap-2">
-             <MapPin size={18} className="text-orange-500" /> Lộ trình giao hàng
+             <MapPin size={18} className="text-orange-500" /> {tr('ui.tracking.route')}
            </h3>
            <div className="flex flex-col gap-6 relative ml-2">
               <div className="absolute left-[9px] top-4 bottom-4 w-[2px] bg-gray-200" />
               
               <div className="flex gap-4 relative">
-                 <div className="w-5 h-5 rounded-full bg-blue-100 border-4 border-white shadow-sm flex items-center justify-center z-10 mt-0.5">
+                 <div className="w-5 h-5 rounded-full bg-white border-4 border-white shadow-sm flex items-center justify-center z-10 mt-0.5">
                    <div className="w-2 h-2 rounded-full bg-blue-600"></div>
                  </div>
                  <div className="flex-1">
-                   <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">Điểm lấy hàng</p>
+                   <p className="text-xs font-semibold text-blue-600 mb-1">{tr('lib.agent.pickup')}</p>
                    {contact.senderLabel && (
                      <p className="text-sm font-bold text-slate-heading">{contact.senderLabel}</p>
                    )}
@@ -458,11 +459,11 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
               </div>
 
               <div className="flex gap-4 relative">
-                 <div className="w-5 h-5 rounded-full bg-orange-100 border-4 border-white shadow-sm flex items-center justify-center z-10 mt-0.5">
+                 <div className="w-5 h-5 rounded-full bg-white border-4 border-white shadow-sm flex items-center justify-center z-10 mt-0.5">
                    <div className="w-2 h-2 rounded-full bg-orange-500"></div>
                  </div>
                  <div className="flex-1">
-                   <p className="text-xs font-semibold text-orange-500 uppercase tracking-wider mb-1">Điểm giao hàng</p>
+                   <p className="text-xs font-semibold text-orange-500 mb-1">{tr('lib.agent.delivery')}</p>
                    {contact.receiverLabel && (
                      <p className="text-sm font-bold text-slate-heading">{contact.receiverLabel}</p>
                    )}
@@ -476,34 +477,34 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
         {/* Payment Summary */}
         <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
            <h3 className="font-bold text-slate-heading mb-3 flex items-center gap-2">
-             <Package size={18} className="text-slate-500" /> Tóm tắt chi phí
+             <Package size={18} className="text-slate-500" /> {tr('ui.tracking.costSummary')}
            </h3>
            <div className="space-y-3">
               {Number(order.tierDiscountAmount) > 0 && (
                 <>
                   <div className="flex justify-between text-sm">
-                     <span className="text-slate-muted">Cước gốc</span>
+                     <span className="text-slate-muted">{tr('ui.tracking.baseFare')}</span>
                      <span className="text-slate-muted line-through">{formatMoney(order.baseShippingFee)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                     <span className="text-emerald-700">Ưu đãi hạng thành viên</span>
+                     <span className="text-emerald-700">{tr('ui.tracking.tierDiscount')}</span>
                      <span className="font-semibold text-emerald-700">−{formatMoney(order.tierDiscountAmount)}</span>
                   </div>
                 </>
               )}
               <div className="flex justify-between text-sm">
-                 <span className="text-slate-muted">Cước phí giao hàng</span>
+                 <span className="text-slate-muted">{tr('ui.tracking.shippingFee')}</span>
                  <span className="font-semibold text-slate-heading">{formatMoney(order.shippingFee)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                 <span className="text-slate-muted">Phương thức TT</span>
-                 <span className="font-semibold text-slate-heading">{order.paymentMethod === 'COD' ? 'Tiền mặt' : order.paymentMethod}</span>
+                 <span className="text-slate-muted">{tr('ui.tracking.paymentMethod')}</span>
+                 <span className="font-semibold text-slate-heading">{order.paymentMethod === 'COD' ? tr('ui.tracking.cash') : order.paymentMethod}</span>
               </div>
               
               {order.paymentMethod === 'COD' && (
                 <div className="pt-3 border-t border-dashed border-gray-200">
-                  <div className="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-100">
-                     <span className="text-sm font-bold text-orange-800">Tiền cần thu hộ (COD)</span>
+                  <div className="flex justify-between items-center bg-white p-3 rounded-lg border border-slate-200">
+                     <span className="text-sm font-bold text-orange-800">{tr('ui.tracking.cod')}</span>
                      <span className="text-lg font-bold text-orange-600">
                        {formatMoney((order.items || []).reduce(
                          (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,

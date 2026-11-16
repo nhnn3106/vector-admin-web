@@ -1,4 +1,5 @@
 import type { Socket } from 'socket.io-client';
+import { tr } from '@/i18n/runtime';
 
 /*
  * Cuộc gọi thoại WebRTC theo đơn giữa doanh nghiệp và tài xế. chat-service chỉ
@@ -98,15 +99,15 @@ const DISCONNECTED_GRACE_MS = 10_000;
 const ENDED_DISPLAY_MS = 2_500;
 
 const END_MESSAGES: Record<string, string> = {
-  REJECTED: 'Người nhận đã từ chối cuộc gọi.',
-  NO_ANSWER: 'Không có người nghe máy.',
-  CANCELED: 'Người gọi đã huỷ cuộc gọi.',
-  HANGUP: 'Cuộc gọi đã kết thúc.',
-  DISCONNECTED: 'Mất kết nối với người bên kia.',
+  REJECTED: tr('lib.call.end.REJECTED'),
+  NO_ANSWER: tr('lib.call.end.NO_ANSWER'),
+  CANCELED: tr('lib.call.end.CANCELED'),
+  HANGUP: tr('lib.call.end.HANGUP'),
+  DISCONNECTED: tr('lib.call.end.DISCONNECTED'),
 };
 
-const MIC_DENIED = 'Chưa được cấp quyền micro nên không gọi được.';
-const NO_AUDIO_PATH = 'Không truyền được âm thanh giữa hai máy (mạng có thể chặn kết nối trực tiếp).';
+const MIC_DENIED = tr('lib.call.micDenied');
+const NO_AUDIO_PATH = tr('lib.call.noAudioPath');
 
 export class CallClient {
   private state: CallState = IDLE;
@@ -169,7 +170,7 @@ export class CallClient {
   private async startTo(target: CallTarget, peerName?: string | null): Promise<void> {
     if (this.isBusy()) return;
     if (!this.socket.connected) {
-      this.finish('Chưa kết nối được máy chủ cuộc gọi. Thử lại sau.');
+      this.finish(tr('lib.call.serverUnavailable'));
       return;
     }
     this.set({
@@ -209,7 +210,7 @@ export class CallClient {
             return;
           }
           if (timeoutError || !ack || 'error' in ack) {
-            this.finish((ack as CallErrorAck)?.message ?? 'Không gọi được lúc này. Thử lại sau.');
+            this.finish((ack as CallErrorAck)?.message ?? tr('lib.call.cannotCall'));
             return;
           }
           this.iceServers = ack.iceServers ?? [];
@@ -245,7 +246,7 @@ export class CallClient {
       .emit('call_accept', { callId }, (timeoutError: Error | null, ack: { iceServers: IceServer[] } | CallErrorAck) => {
         if (this.state.callId !== callId) return;
         if (timeoutError || !ack || 'error' in ack) {
-          this.finish((ack as CallErrorAck)?.message ?? 'Cuộc gọi đã kết thúc.');
+          this.finish((ack as CallErrorAck)?.message ?? tr('lib.call.end.HANGUP'));
           return;
         }
         // Người gọi là bên tạo offer; bên nghe dựng sẵn peer connection để chờ.
@@ -264,7 +265,7 @@ export class CallClient {
   hangup(): void {
     if (!this.isBusy()) return;
     this.emitHangup();
-    this.finish(this.state.connectedAt ? END_MESSAGES.HANGUP : 'Đã huỷ cuộc gọi.');
+    this.finish(this.state.connectedAt ? END_MESSAGES.HANGUP : tr('lib.call.canceled'));
   }
 
   canToggleSpeaker(): boolean {
@@ -365,14 +366,14 @@ export class CallClient {
     }
     const message =
       reason === 'CANCELED' && this.state.direction === 'incoming'
-        ? 'Cuộc gọi nhỡ.'
+        ? tr('lib.call.missed')
         : (END_MESSAGES[reason] ?? END_MESSAGES.HANGUP);
     this.finish(message);
   };
 
   private onSocketDisconnect = () => {
     // chat-service tự kết thúc cuộc gọi khi socket của một đầu rớt.
-    if (this.isBusy()) this.finish('Mất kết nối máy chủ, cuộc gọi đã ngắt.');
+    if (this.isBusy()) this.finish(tr('lib.call.serverLost'));
   };
 
   private createPeerConnection(iceServers: IceServer[]): PeerConnectionLike {

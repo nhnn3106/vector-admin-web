@@ -4,6 +4,7 @@
  * Chỉ SUPER_ADMIN đọc và ghi.
  */
 import { authFetch } from './authFetch';
+import { tr } from '@/i18n/runtime';
 
 export type PromotionStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ENDED';
 export type PromotionTrigger = 'ORDER_MILESTONE' | 'BULK_GRANT' | 'MONTHLY_LOYALTY';
@@ -128,19 +129,19 @@ const BASE = '/api/v1/enterprise-loyalty/admin/promotions';
 
 /** Mã lỗi nghiệp vụ backend → câu tiếng Việt cho admin. */
 const ERROR_CODES: Record<string, string> = {
-  PROMOTION_ENDED: 'Chương trình đã kết thúc, không sửa được nữa.',
-  PROMOTION_CANNOT_ACTIVATE: 'Chỉ kích hoạt được chương trình nháp hoặc đang tạm dừng.',
-  PROMOTION_NOT_ACTIVE: 'Chỉ tạm dừng được chương trình đang chạy.',
-  PROMOTION_MONTHLY_CANNOT_END: 'Chương trình tri ân hằng tháng chỉ tạm dừng được, không kết thúc.',
-  PROMOTION_ONLY_EMPTY_DRAFT_CAN_BE_DELETED: 'Chỉ xoá được bản nháp chưa phát voucher nào.',
-  PROMOTION_NOT_BULK_GRANT: 'Chỉ chương trình "Phát hàng loạt" mới phát ngay được.',
-  PROMOTION_NOT_RUNNING: 'Chương trình chưa chạy (chưa kích hoạt, chưa tới ngày bắt đầu hoặc đã hết hạn).',
-  VOUCHER_NOT_REVOCABLE: 'Voucher đã dùng hoặc đã bị thu hồi.',
+  PROMOTION_ENDED: tr('lib.promotions.errors.PROMOTION_ENDED'),
+  PROMOTION_CANNOT_ACTIVATE: tr('lib.promotions.errors.PROMOTION_CANNOT_ACTIVATE'),
+  PROMOTION_NOT_ACTIVE: tr('lib.promotions.errors.PROMOTION_NOT_ACTIVE'),
+  PROMOTION_MONTHLY_CANNOT_END: tr('lib.promotions.errors.PROMOTION_MONTHLY_CANNOT_END'),
+  PROMOTION_ONLY_EMPTY_DRAFT_CAN_BE_DELETED: tr('lib.promotions.errors.PROMOTION_ONLY_EMPTY_DRAFT_CAN_BE_DELETED'),
+  PROMOTION_NOT_BULK_GRANT: tr('lib.promotions.errors.PROMOTION_NOT_BULK_GRANT'),
+  PROMOTION_NOT_RUNNING: tr('lib.promotions.errors.PROMOTION_NOT_RUNNING'),
+  VOUCHER_NOT_REVOCABLE: tr('lib.promotions.errors.VOUCHER_NOT_REVOCABLE'),
 };
 
 export function promotionErrorMessage(status: number, payload: { message?: string; error?: string } | null,
   fallback: string): string {
-  if (status === 403) return 'Chỉ tài khoản SUPER_ADMIN mới quản lý được khuyến mãi.';
+  if (status === 403) return tr('lib.promotions.superAdminOnly');
   const raw = payload?.message || payload?.error || '';
   return ERROR_CODES[raw] ?? (raw || fallback);
 }
@@ -160,143 +161,145 @@ const json = (method: string, body?: unknown): RequestInit => ({
 });
 
 export async function fetchPromotions(status: PromotionStatus | 'ALL' = 'ALL'): Promise<PromotionCampaign[]> {
-  return readData(await authFetch(`${BASE}?status=${status}`), 'Không tải được danh sách khuyến mãi.');
+  return readData(await authFetch(`${BASE}?status=${status}`), tr('lib.promotions.listFailed'));
 }
 
 export async function fetchPromotion(id: string): Promise<PromotionCampaign> {
-  return readData(await authFetch(`${BASE}/${id}`), 'Không tải được chương trình.');
+  return readData(await authFetch(`${BASE}/${id}`), tr('lib.promotions.loadFailed'));
 }
 
 export async function fetchPromotionVouchers(id: string): Promise<PromotionVoucher[]> {
-  return readData(await authFetch(`${BASE}/${id}/vouchers?page=0&size=100`), 'Không tải được danh sách voucher.');
+  return readData(await authFetch(`${BASE}/${id}/vouchers?page=0&size=100`), tr('lib.promotions.vouchersFailed'));
 }
 
 export async function createPromotion(request: PromotionRequest): Promise<PromotionCampaign> {
-  return readData(await authFetch(BASE, json('POST', request)), 'Không tạo được chương trình.');
+  return readData(await authFetch(BASE, json('POST', request)), tr('lib.promotions.createFailed'));
 }
 
 export async function updatePromotion(id: string, request: PromotionRequest): Promise<PromotionCampaign> {
-  return readData(await authFetch(`${BASE}/${id}`, json('PUT', request)), 'Không lưu được chương trình.');
+  return readData(await authFetch(`${BASE}/${id}`, json('PUT', request)), tr('lib.promotions.saveFailed'));
 }
 
 export async function deletePromotion(id: string): Promise<void> {
-  await readData(await authFetch(`${BASE}/${id}`, json('DELETE')), 'Không xoá được chương trình.');
+  await readData(await authFetch(`${BASE}/${id}`, json('DELETE')), tr('lib.promotions.deleteFailed'));
 }
 
 export async function previewPromotionDraft(request: PromotionRequest): Promise<PromotionPreview> {
-  return readData(await authFetch(`${BASE}/preview`, json('POST', request)), 'Không xem trước được.');
+  return readData(await authFetch(`${BASE}/preview`, json('POST', request)), tr('lib.promotions.previewFailed'));
 }
 
 export async function previewPromotion(id: string): Promise<PromotionPreview> {
-  return readData(await authFetch(`${BASE}/${id}/preview`, json('POST')), 'Không xem trước được.');
+  return readData(await authFetch(`${BASE}/${id}/preview`, json('POST')), tr('lib.promotions.previewFailed'));
 }
 
 export type PromotionAction = 'activate' | 'pause' | 'end';
 
 export async function changePromotionStatus(id: string, action: PromotionAction): Promise<PromotionCampaign> {
-  return readData(await authFetch(`${BASE}/${id}/${action}`, json('POST')), 'Không đổi được trạng thái.');
+  return readData(await authFetch(`${BASE}/${id}/${action}`, json('POST')), tr('lib.promotions.statusFailed'));
 }
 
 export async function grantPromotion(id: string): Promise<GrantResult> {
-  return readData(await authFetch(`${BASE}/${id}/grant`, json('POST')), 'Không phát được voucher.');
+  return readData(await authFetch(`${BASE}/${id}/grant`, json('POST')), tr('lib.promotions.grantFailed'));
 }
 
 export async function revokePromotionVoucher(voucherId: string): Promise<void> {
-  await readData(await authFetch(`${BASE}/vouchers/${voucherId}/revoke`, json('POST')), 'Không thu hồi được voucher.');
+  await readData(await authFetch(`${BASE}/vouchers/${voucherId}/revoke`, json('POST')), tr('lib.promotions.revokeFailed'));
 }
 
 // ── Nhãn hiển thị ───────────────────────────────────────────────────────────
 
 const VND = new Intl.NumberFormat('vi-VN');
-export const formatVnd = (value: number | null | undefined) => `${VND.format(Math.round(value ?? 0))}₫`;
+export const formatVnd = (value: number | null | undefined) => `${VND.format(Math.round(value ?? 0))}đ`;
 export const formatRate = (rate: number | null | undefined) =>
   `${((rate ?? 0) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
 
 export const STATUS_LABELS: Record<PromotionStatus, string> = {
-  DRAFT: 'Nháp',
-  ACTIVE: 'Đang chạy',
-  PAUSED: 'Tạm dừng',
-  ENDED: 'Đã kết thúc',
+  DRAFT: tr('lib.promotions.status.DRAFT'),
+  ACTIVE: tr('lib.promotions.status.ACTIVE'),
+  PAUSED: tr('lib.promotions.status.PAUSED'),
+  ENDED: tr('lib.promotions.status.ENDED'),
 };
 
+// Badge trạng thái: nền trung tính, màu chỉ ở chữ (không dùng nền nhạt cùng màu chữ).
+const BADGE_BASE = 'border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900';
 export const STATUS_STYLES: Record<PromotionStatus, string> = {
-  DRAFT: 'bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300',
-  ACTIVE: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
-  PAUSED: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-  ENDED: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+  DRAFT: `${BADGE_BASE} text-slate-600 dark:text-slate-300`,
+  ACTIVE: `${BADGE_BASE} text-green-700 dark:text-green-400`,
+  PAUSED: `${BADGE_BASE} text-amber-700 dark:text-amber-400`,
+  ENDED: `${BADGE_BASE} text-slate-500 dark:text-slate-400`,
 };
 
 export const TRIGGER_LABELS: Record<PromotionTrigger, string> = {
-  ORDER_MILESTONE: 'Theo mốc số đơn',
-  BULK_GRANT: 'Phát hàng loạt',
-  MONTHLY_LOYALTY: 'Tri ân hằng tháng',
+  ORDER_MILESTONE: tr('lib.promotions.trigger.ORDER_MILESTONE'),
+  BULK_GRANT: tr('lib.promotions.trigger.BULK_GRANT'),
+  MONTHLY_LOYALTY: tr('lib.promotions.trigger.MONTHLY_LOYALTY'),
 };
 
 export const WINDOW_LABELS: Record<PromotionWindow, string> = {
-  CAMPAIGN_PERIOD: 'trong thời gian chương trình',
-  PREVIOUS_MONTH: 'trong tháng trước',
-  LAST_N_DAYS: 'trong N ngày gần nhất',
-  LIFETIME: 'từ trước tới nay',
+  CAMPAIGN_PERIOD: tr('lib.promotions.window.CAMPAIGN_PERIOD'),
+  PREVIOUS_MONTH: tr('lib.promotions.window.PREVIOUS_MONTH'),
+  LAST_N_DAYS: tr('lib.promotions.window.LAST_N_DAYS'),
+  LIFETIME: tr('lib.promotions.window.LIFETIME'),
 };
 
 export const TIER_LABELS: Record<string, string> = {
-  DONG: 'Đồng',
-  BAC: 'Bạc',
-  VANG: 'Vàng',
-  KIM_CUONG: 'Kim cương',
+  DONG: tr('enums.tier.DONG'),
+  BAC: tr('enums.tier.BAC'),
+  VANG: tr('enums.tier.VANG'),
+  KIM_CUONG: tr('enums.tier.KIM_CUONG'),
 };
 
 export const SERVICE_LABELS: Record<string, string> = {
-  STANDARD: 'Tiêu chuẩn',
-  EXPRESS: 'Hoả tốc',
+  STANDARD: tr('enums.serviceType.STANDARD'),
+  EXPRESS: tr('enums.serviceType.EXPRESS'),
 };
 
 export const VOUCHER_STATUS_LABELS: Record<string, string> = {
-  AVAILABLE: 'Chưa dùng',
-  USED: 'Đã dùng',
-  EXPIRED: 'Hết hạn',
-  REVOKED: 'Đã thu hồi',
-  SUPERSEDED: 'Đã thay thế',
+  AVAILABLE: tr('lib.promotions.voucherStatus.AVAILABLE'),
+  USED: tr('lib.promotions.voucherStatus.USED'),
+  EXPIRED: tr('lib.promotions.voucherStatus.EXPIRED'),
+  REVOKED: tr('lib.promotions.voucherStatus.REVOKED'),
+  SUPERSEDED: tr('lib.promotions.voucherStatus.SUPERSEDED'),
 };
 
-/** "Giảm 20%, tối đa 30.000₫" / "Giảm 25.000₫". */
+/** "Giảm 20%, tối đa 30.000đ" / "Giảm 25.000đ". */
 export function discountSummary(c: Pick<PromotionCampaign, 'discountType' | 'discountValue' | 'maxDiscountAmount' | 'triggerType' | 'loyaltyMilestones'>): string {
   if (c.triggerType === 'MONTHLY_LOYALTY') {
     const rates = c.loyaltyMilestones.map((m) => formatRate(m.rate)).join(' / ');
-    return `${rates} cước trung bình, tối đa ${formatVnd(c.maxDiscountAmount)}`;
+    return tr('lib.promotions.monthlyDiscount', { rates, max: formatVnd(c.maxDiscountAmount) });
   }
   return c.discountType === 'PERCENT'
-    ? `Giảm ${formatRate(c.discountValue)}, tối đa ${formatVnd(c.maxDiscountAmount)}`
-    : `Giảm ${formatVnd(c.discountValue)}`;
+    ? tr('lib.promotions.percentDiscount', { rate: formatRate(c.discountValue), max: formatVnd(c.maxDiscountAmount) })
+    : tr('lib.promotions.amountDiscount', { amount: formatVnd(c.discountValue) });
 }
 
 /** Điều kiện nhận tóm tắt một dòng cho bảng danh sách. */
 export function conditionSummary(c: PromotionCampaign): string {
   if (c.triggerType === 'MONTHLY_LOYALTY') {
-    return `Mốc ${c.loyaltyMilestones.map((m) => m.orders).join(' / ')} đơn giao thành công tháng trước`;
+    return tr('lib.promotions.monthlyCondition', { orders: c.loyaltyMilestones.map((m) => m.orders).join(' / ') });
   }
   const parts: string[] = [];
   if (c.requiredCompletedOrders) {
     const window = c.countingWindow === 'LAST_N_DAYS'
-      ? `trong ${c.windowDays} ngày gần nhất`
+      ? tr('lib.promotions.windowLastDays', { days: c.windowDays ?? 0 })
       : c.countingWindow ? WINDOW_LABELS[c.countingWindow] : '';
-    parts.push(`${c.repeatable ? 'Mỗi' : 'Đủ'} ${c.requiredCompletedOrders} đơn hoàn thành ${window}`.trim());
+    parts.push(tr(c.repeatable ? 'lib.promotions.everyOrders' : 'lib.promotions.afterOrders', { count: c.requiredCompletedOrders, window }).trim());
   } else {
-    parts.push('Mọi doanh nghiệp');
+    parts.push(tr('lib.promotions.allBusinesses'));
   }
-  if (c.eligibleTiers.length) parts.push(`hạng ${c.eligibleTiers.map((t) => TIER_LABELS[t] ?? t).join(', ')}`);
-  if (c.newEnterpriseOnly) parts.push('chỉ doanh nghiệp mới');
-  if (c.targetEnterpriseIds.length) parts.push(`${c.targetEnterpriseIds.length} doanh nghiệp chỉ định`);
+  if (c.eligibleTiers.length) parts.push(tr('lib.promotions.tiersPart', { tiers: c.eligibleTiers.map((t) => TIER_LABELS[t] ?? t).join(', ') }));
+  if (c.newEnterpriseOnly) parts.push(tr('lib.promotions.newOnly'));
+  if (c.targetEnterpriseIds.length) parts.push(tr('lib.promotions.targetedPart', { count: c.targetEnterpriseIds.length }));
   return parts.join(' · ');
 }
 
 export function quotaSummary(c: PromotionCampaign): string {
-  return c.totalQuota == null ? `${c.issuedCount} / không giới hạn` : `${c.issuedCount} / ${c.totalQuota}`;
+  return c.totalQuota == null ? `${c.issuedCount} / ${tr('lib.promotions.unlimited')}` : `${c.issuedCount} / ${c.totalQuota}`;
 }
 
 export function budgetSummary(c: PromotionCampaign): string {
   return c.budgetAmount == null
-    ? `${formatVnd(c.issuedValue)} / không giới hạn`
+    ? `${formatVnd(c.issuedValue)} / ${tr('lib.promotions.unlimited')}`
     : `${formatVnd(c.issuedValue)} / ${formatVnd(c.budgetAmount)}`;
 }
 
@@ -438,44 +441,44 @@ const isWhole = (value: number | null) => value != null && Number.isInteger(valu
  */
 export function validatePromotionForm(form: PromotionForm): string[] {
   const errors: string[] = [];
-  if (!form.name.trim()) errors.push('Nhập tên chương trình.');
+  if (!form.name.trim()) errors.push(tr('lib.promotions.validation.name'));
   const required = num(form.requiredCompletedOrders);
   if (form.triggerType === 'ORDER_MILESTONE' && (!isWhole(required) || required! < 1)) {
-    errors.push('Số đơn hoàn thành cần đạt phải là số nguyên từ 1 trở lên.');
+    errors.push(tr('lib.promotions.validation.requiredOrders'));
   }
   if (form.triggerType === 'BULK_GRANT' && required != null && (!isWhole(required) || required < 1)) {
-    errors.push('Số đơn tối thiểu phải là số nguyên từ 1 trở lên (hoặc để trống).');
+    errors.push(tr('lib.promotions.validation.minOrders'));
   }
   if (form.countingWindow === 'LAST_N_DAYS' && (!isWhole(num(form.windowDays)) || num(form.windowDays)! < 1)) {
-    errors.push('Số ngày gần nhất phải là số nguyên từ 1 trở lên.');
+    errors.push(tr('lib.promotions.validation.windowDays'));
   }
   if (form.discountType === 'PERCENT') {
     const percent = num(form.discountPercent);
-    if (percent == null || percent <= 0 || percent > 100) errors.push('Phần trăm giảm phải trong khoảng 0–100.');
+    if (percent == null || percent <= 0 || percent > 100) errors.push(tr('lib.promotions.validation.percent'));
     const cap = num(form.maxDiscountAmount);
-    if (cap == null || cap <= 0) errors.push('Giảm theo % cần mức giảm tối đa lớn hơn 0.');
+    if (cap == null || cap <= 0) errors.push(tr('lib.promotions.validation.percentCap'));
   } else {
     const amount = num(form.discountAmount);
-    if (amount == null || amount <= 0) errors.push('Số tiền giảm phải lớn hơn 0.');
+    if (amount == null || amount <= 0) errors.push(tr('lib.promotions.validation.amount'));
   }
   const perEnterprise = num(form.maxPerEnterprise);
   if ((form.repeatable || form.triggerType === 'BULK_GRANT') && (!isWhole(perEnterprise) || perEnterprise! < 1)) {
-    errors.push('Số voucher tối đa mỗi doanh nghiệp phải từ 1 trở lên.');
+    errors.push(tr('lib.promotions.validation.perEnterprise'));
   }
   const quota = num(form.totalQuota);
-  if (quota != null && (!isWhole(quota) || quota < 1)) errors.push('Tổng số voucher phải là số nguyên từ 1 (hoặc để trống).');
+  if (quota != null && (!isWhole(quota) || quota < 1)) errors.push(tr('lib.promotions.validation.quota'));
   const budget = num(form.budgetAmount);
-  if (budget != null && budget <= 0) errors.push('Ngân sách phải lớn hơn 0 (hoặc để trống).');
-  for (const [label, value] of [['Cước tối thiểu để tính đơn', form.minCountedBaseFee], ['Cước tối thiểu để dùng voucher', form.minOrderBaseFee]] as const) {
+  if (budget != null && budget <= 0) errors.push(tr('lib.promotions.validation.budget'));
+  for (const [label, value] of [[tr('lib.promotions.validation.minCountedFee'), form.minCountedBaseFee], [tr('lib.promotions.validation.minOrderFee'), form.minOrderBaseFee]] as const) {
     const v = num(value);
-    if (v != null && v < 0) errors.push(`${label} không được âm.`);
+    if (v != null && v < 0) errors.push(tr('lib.promotions.notNegative', { label }));
   }
-  if (!form.startsAt) errors.push('Chọn ngày bắt đầu.');
-  if (form.endsAt && form.startsAt && form.endsAt <= form.startsAt) errors.push('Ngày kết thúc phải sau ngày bắt đầu.');
+  if (!form.startsAt) errors.push(tr('lib.promotions.validation.startsAt'));
+  if (form.endsAt && form.startsAt && form.endsAt <= form.startsAt) errors.push(tr('lib.promotions.validation.endsAfterStart'));
   const validDays = num(form.voucherValidDays);
-  if (!isWhole(validDays) || validDays! < 1) errors.push('Hạn dùng voucher phải là số ngày từ 1 trở lên.');
+  if (!isWhole(validDays) || validDays! < 1) errors.push(tr('lib.promotions.validation.validDays'));
   const { invalid } = parseEnterpriseIds(form.targetEnterpriseIds);
-  if (invalid.length) errors.push(`Mã doanh nghiệp không hợp lệ: ${invalid.slice(0, 3).join(', ')}${invalid.length > 3 ? '…' : ''}`);
+  if (invalid.length) errors.push(tr('lib.promotions.invalidEnterpriseIds', { ids: `${invalid.slice(0, 3).join(', ')}${invalid.length > 3 ? '…' : ''}` }));
   return errors;
 }
 
@@ -533,27 +536,27 @@ export function monthlyFormFrom(c: PromotionCampaign): MonthlyLoyaltyForm {
 
 export function validateMonthlyForm(form: MonthlyLoyaltyForm): string[] {
   const errors: string[] = [];
-  if (!form.milestones.length) errors.push('Cần ít nhất một mốc.');
+  if (!form.milestones.length) errors.push(tr('lib.promotions.validation.milestoneRequired'));
   const seen = new Set<number>();
   for (const m of form.milestones) {
     const orders = num(m.orders);
     const percent = num(m.percent);
     if (!isWhole(orders) || orders! < 1 || percent == null || percent <= 0 || percent > 100) {
-      errors.push('Mỗi mốc cần số đơn nguyên từ 1 và % giảm trong khoảng 0–100.');
+      errors.push(tr('lib.promotions.validation.milestoneShape'));
       break;
     }
     if (seen.has(orders!)) {
-      errors.push('Các mốc số đơn không được trùng nhau.');
+      errors.push(tr('lib.promotions.validation.milestoneUnique'));
       break;
     }
     seen.add(orders!);
   }
   const cap = num(form.maxDiscountAmount);
-  if (cap == null || cap <= 0) errors.push('Mức giảm tối đa phải lớn hơn 0.');
+  if (cap == null || cap <= 0) errors.push(tr('lib.promotions.validation.cap'));
   const days = num(form.voucherValidDays);
-  if (!isWhole(days) || days! < 1) errors.push('Hạn dùng phải là số ngày từ 1 trở lên.');
+  if (!isWhole(days) || days! < 1) errors.push(tr('lib.promotions.validation.loyaltyValidDays'));
   const ratio = num(form.minRedemptionPercent);
-  if (ratio == null || ratio <= 0 || ratio > 100) errors.push('Tỉ lệ cước tối thiểu phải trong khoảng 0–100%.');
+  if (ratio == null || ratio <= 0 || ratio > 100) errors.push(tr('lib.promotions.validation.minRatio'));
   return errors;
 }
 

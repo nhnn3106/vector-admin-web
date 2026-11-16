@@ -1,5 +1,6 @@
 import type { AgentReasoningResult, AgentVrpSimulation } from "@/types/agent";
 import { agentCheckLabels } from '@/lib/agentPresentation';
+import { tr } from '@/i18n/runtime';
 export function AgentReasoning({
   reasoning,
   simulation,
@@ -11,28 +12,28 @@ export function AgentReasoning({
   if (reasoning.status === "UNAVAILABLE")
     return (
       <div role="status" className="rounded-lg border border-border-strong p-2">
-        <p>Chưa có nhận định bổ sung. Các tuyến đề xuất vẫn được giữ nguyên.</p>
+        <p>{tr('agent.reasoning.none')}</p>
         <p className="mt-1 text-xs text-slate-muted">{agentCheckLabels([reasoning.code])[0]}</p>
       </div>
     );
   const recommendation = reasoning.recommendation;
   const label = (ref: string) =>
-    `Phương án ${simulation.proposals.findIndex((p) => `option_${p.proposalId.slice(0, 24)}` === ref) + 1}`;
+    tr('agent.reasoning.option', { n: simulation.proposals.findIndex((p) => `option_${p.proposalId.slice(0, 24)}` === ref) + 1 });
   return (
     <section
       aria-label="LLM reasoning recommendation"
       className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3"
     >
-      <h4 className="font-semibold">Gợi ý lựa chọn</h4>
+      <h4 className="font-semibold">{tr('agent.reasoning.title')}</h4>
       <p>
-        Khuyến nghị:{" "}
+        {tr('agent.reasoning.recommendation')}{" "}
         {recommendation.recommendedOptionRef
           ? label(recommendation.recommendedOptionRef)
-          : "Chưa chọn phương án ưu tiên"}
+          : tr('agent.reasoning.noPreference')}
       </p>
       <p>{recommendation.explanation}</p>
       <details className="text-xs text-slate-muted">
-        <summary className="cursor-pointer">Xem phân tích</summary>
+        <summary className="cursor-pointer">{tr('agent.reasoning.viewAnalysis')}</summary>
         <ol className="mt-2 list-decimal pl-4">
           {recommendation.rankedOptionRefs.map((ref) => <li key={ref}>{label(ref)}</li>)}
         </ol>

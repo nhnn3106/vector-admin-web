@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react';
 import { useGetManifestEtasQuery } from '@/store/api/dispatchApi';
 import type { ManifestStopEta } from '@/types/dispatch';
+import { tr } from '@/i18n/runtime';
 
 interface ManifestEtaTimelineProps {
   manifestId: string;
@@ -37,19 +38,19 @@ const formatDateTime = (value: string) =>
   VIETNAM_DATE_TIME_FORMATTER.format(new Date(value));
 
 const formatRemaining = (seconds: number) => {
-  if (seconds < 60) return 'Sắp đến';
-  return `Còn khoảng ${Math.ceil(seconds / 60)} phút`;
+  if (seconds < 60) return tr('ui.eta.arrivingSoon');
+  return tr('ui.eta.minutesLeft', { minutes: Math.ceil(seconds / 60) });
 };
 
 const stopLabel = (stop: ManifestStopEta) => {
-  if (stop.type === 'PICKUP') return 'Lấy hàng';
-  if (stop.type === 'DELIVERY') return 'Giao hàng';
-  return 'Trả hàng';
+  if (stop.type === 'PICKUP') return tr('ui.eta.stop.PICKUP');
+  if (stop.type === 'DELIVERY') return tr('ui.eta.stop.DELIVERY');
+  return tr('ui.eta.stop.RETURN');
 };
 
 const EtaSkeleton = ({ compact }: { compact: boolean }) => (
   <div
-    aria-label="Đang tải ETA"
+    aria-label={tr('ui.eta.loading')}
     className={`space-y-3 ${compact ? 'py-2' : 'rounded-xl border border-slate-200 bg-white p-4'}`}
   >
     {[0, 1].map((item) => (
@@ -66,7 +67,7 @@ const EtaSkeleton = ({ compact }: { compact: boolean }) => (
 
 export function ManifestEtaTimeline({
   manifestId,
-  title = 'ETA theo điểm dừng',
+  title = tr('ui.eta.title'),
   compact = false,
 }: ManifestEtaTimelineProps) {
   const { data, isLoading, isFetching, isError, refetch } =
@@ -87,15 +88,15 @@ export function ManifestEtaTimeline({
     return (
       <div
         role="status"
-        className={`flex items-start gap-3 border border-amber-200 bg-amber-50 text-amber-900 ${
+        className={`flex items-start gap-3 border border-slate-200 bg-white text-amber-900 ${
           compact ? 'rounded-lg px-3 py-2.5' : 'rounded-xl p-4'
         }`}
       >
         <WarningCircle aria-hidden size={20} weight="fill" className="mt-0.5 shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">Chưa tải được ETA</p>
+          <p className="text-sm font-semibold">{tr('ui.eta.failed')}</p>
           <p className="mt-0.5 text-xs text-amber-800">
-            Lộ trình và danh sách điểm dừng vẫn được giữ nguyên.
+            {tr('ui.eta.failedNote')}
           </p>
         </div>
         <button
@@ -104,7 +105,7 @@ export function ManifestEtaTimeline({
           className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-amber-100 active:scale-[0.98]"
         >
           <ArrowClockwise aria-hidden size={14} />
-          Thử lại
+          {tr('common.actions.retry')}
         </button>
       </div>
     );
@@ -133,41 +134,41 @@ export function ManifestEtaTimeline({
           />
           <div>
             <h3 className="text-sm font-bold text-slate-800">{title}</h3>
-            <p className="text-[11px] text-slate-500">
-              Cập nhật {formatDateTime(data.etaCalculatedAt)}
-              {isFetching ? ' · Đang làm mới' : ''}
+            <p className="text-xs text-slate-500">
+              {tr('ui.eta.updated', { time: formatDateTime(data.etaCalculatedAt) })}
+              {isFetching ? tr('ui.eta.refreshing') : ''}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {hasEstimatedStops && (
-            <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">
-              Ước tính
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-blue-700">
+              {tr('ui.eta.badge.estimated')}
             </span>
           )}
           {data.etaSource === 'CURRENT_GPS' && (
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-              GPS hiện tại
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-emerald-700">
+              {tr('ui.eta.badge.gps')}
             </span>
           )}
           {data.etaSource === 'ROUTE_PLAN' && (
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600">
-              Theo tuyến
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-600">
+              {tr('ui.eta.badge.route')}
             </span>
           )}
           {data.etaSource === 'FALLBACK' && (
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
-              Nguồn dự phòng
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-amber-700">
+              {tr('ui.eta.badge.fallbackSource')}
             </span>
           )}
           {data.etaStale && (
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
-              Dữ liệu cũ
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-amber-700">
+              {tr('ui.eta.badge.stale')}
             </span>
           )}
           {data.routingProvider === 'HAVERSINE' && (
-            <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600">
-              Tuyến dự phòng
+            <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-600">
+              {tr('ui.eta.badge.fallbackRoute')}
             </span>
           )}
         </div>
@@ -175,7 +176,7 @@ export function ManifestEtaTimeline({
 
       {!hasStops ? (
         <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-          Manifest không còn điểm dừng cần hiển thị.
+          {tr('ui.eta.noStops')}
         </p>
       ) : (
         <ol className="divide-y divide-slate-100">
@@ -194,19 +195,19 @@ export function ManifestEtaTimeline({
                 </span>
                 <div className="min-w-0 sm:flex sm:items-center sm:justify-between sm:gap-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-xs font-semibold text-slate-500">
                       {stopLabel(stop)}
                     </p>
                     {isArrived ? (
                       <p className="mt-0.5 text-sm font-bold text-emerald-700">
-                        Đã đến
+                        {tr('ui.eta.arrived')}
                         {stop.actualArrivalAt
-                          ? ` lúc ${formatTime(stop.actualArrivalAt)}`
+                          ? tr('ui.eta.arrivedAt', { time: formatTime(stop.actualArrivalAt) })
                           : ''}
                       </p>
                     ) : isCompleted ? (
                       <p className="mt-0.5 text-sm font-semibold text-slate-500">
-                        Đã hoàn thành
+                        {tr('ui.eta.completed')}
                       </p>
                     ) : hasEta ? (
                       <p className="mt-0.5 text-lg font-bold tabular-nums text-slate-900">
@@ -214,7 +215,7 @@ export function ManifestEtaTimeline({
                       </p>
                     ) : (
                       <p className="mt-0.5 text-sm font-semibold text-slate-500">
-                        Chưa đủ dữ liệu để tính ETA
+                        {tr('ui.eta.insufficient')}
                       </p>
                     )}
                   </div>

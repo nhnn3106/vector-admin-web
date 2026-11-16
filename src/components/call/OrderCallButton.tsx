@@ -3,6 +3,7 @@
 import React from 'react';
 import { Phone } from 'lucide-react';
 import { useCall } from './CallProvider';
+import { tr } from '@/i18n/runtime';
 
 interface OrderCallButtonProps {
   orderId: string;
@@ -22,10 +23,10 @@ export function OrderCallButton({ orderId, orderCode, driverName }: OrderCallBut
       type="button"
       onClick={() => call.startCall(orderId, orderCode, driverName)}
       disabled={isBusy}
-      className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Phone size={18} />
-      {isBusy && call.state.orderId === orderId ? 'Đang trong cuộc gọi' : 'Gọi thoại tài xế'}
+      {isBusy && call.state.orderId === orderId ? tr('ui.call.inCall') : tr('ui.call.callDriver')}
     </button>
   );
 }

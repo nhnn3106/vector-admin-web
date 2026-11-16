@@ -2,6 +2,7 @@ import { parseAgentReasoning } from "./agentReasoning";
 import { parseVrpSimulation } from "./agentVrpProposal";
 import type { AgentCaseView } from "@/types/agent";
 import type { DispatcherAdvisoryView } from "./dispatcher-advisory-demo";
+import { tr } from '@/i18n/runtime';
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const uuid = (value: unknown): value is string =>
@@ -161,11 +162,11 @@ export function agentAdvisoryView(
     sourceManifestId: item.sourceManifestId ?? undefined,
     storedAt: item.decision.storedAt,
     reasonSummary: item.decision.snapshot.vrpSimulation
-      ? "Kết quả mô phỏng chỉ đọc; phương án cần được Dispatcher xem xét và phê duyệt."
-      : "Nhận định đã lưu để điều phối viên xem xét. Chưa có mô phỏng được kiểm chứng hoặc quyền thực thi.",
+      ? tr('lib.agentAdvisory.simulated')
+      : tr('lib.agentAdvisory.saved'),
     evidenceSummary: [
-      `${item.decision.snapshot.evidenceRefs.length} tham chiếu bằng chứng trong snapshot.`,
-      "Cần phê duyệt của con người trước mọi thay đổi điều phối.",
+      tr('lib.agentAdvisory.evidenceRefs', { count: item.decision.snapshot.evidenceRefs.length }),
+      tr('lib.agentAdvisory.humanApproval'),
     ],
   };
 }

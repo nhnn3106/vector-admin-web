@@ -1,6 +1,65 @@
 @import "tailwindcss";
+/* animate-in / fade-in / slide-in-from-* / zoom-in-*: CSS thuần, không có JavaScript. */
+@import "tw-animate-css";
 
 @theme {
+  /*
+   * Màu thương hiệu lấy từ logo: xanh dương #116DBE (hue 252) → xanh trời #33BEF2
+   * → xanh ngọc → xanh lá mạ #A8F48E (hue 138). Thang `blue` và `green` của
+   * Tailwind bị ghi đè bằng dải OKLCH theo đúng các hue đó, nên mọi `bg-blue-600`,
+   * `text-emerald-700`... trong app đổi theo logo mà không phải sửa từng file.
+   * Bảng màu và cách dùng: Logistics_Design_System.md.
+   */
+  --color-blue-50: #f0f8fe;  /* oklch(0.975 0.012 240) */
+  --color-blue-100: #ddf0fe; /* oklch(0.945 0.028 240) */
+  --color-blue-200: #b7e1ff; /* oklch(0.89 0.06 239) */
+  --color-blue-300: #81cbfa; /* oklch(0.81 0.1 238) */
+  --color-blue-400: #42abed; /* oklch(0.71 0.135 240) */
+  --color-blue-500: #0c8dd9; /* oklch(0.62 0.15 244) */
+  --color-blue-600: #0072be; /* oklch(0.54 0.146 248) — màu chính, chữ trắng 5.1:1 */
+  --color-blue-700: #065da0; /* oklch(0.47 0.13 250) */
+  --color-blue-800: #13497e; /* oklch(0.4 0.105 252) */
+  --color-blue-900: #14365d; /* oklch(0.33 0.08 254) — navy của header */
+  --color-blue-950: #0d223d; /* oklch(0.25 0.058 256) */
+
+  /* `indigo` chỉ còn là bậc tối hơn của cùng hue, để không có gradient xanh → tím. */
+  --color-indigo-50: var(--color-blue-50);
+  --color-indigo-100: var(--color-blue-100);
+  --color-indigo-200: var(--color-blue-200);
+  --color-indigo-300: var(--color-blue-300);
+  --color-indigo-400: var(--color-blue-500);
+  --color-indigo-500: var(--color-blue-600);
+  --color-indigo-600: var(--color-blue-700);
+  --color-indigo-700: var(--color-blue-800);
+  --color-indigo-800: var(--color-blue-900);
+  --color-indigo-900: var(--color-blue-950);
+  --color-indigo-950: var(--color-blue-950);
+
+  /* Xanh lá theo đuôi logo (hue 150): trạng thái thành công / sẵn sàng. */
+  --color-green-50: #ecfdef;  /* oklch(0.977 0.025 150) */
+  --color-green-100: #d8f9dd; /* oklch(0.95 0.05 150) */
+  --color-green-200: #b5f1c0; /* oklch(0.905 0.09 150) */
+  --color-green-300: #89e29d; /* oklch(0.84 0.13 150) */
+  --color-green-400: #60cf7e; /* oklch(0.77 0.155 150) */
+  --color-green-500: #3eba68; /* oklch(0.7 0.16 151) */
+  --color-green-600: #239852; /* oklch(0.6 0.145 152) */
+  --color-green-700: #1b7943; /* oklch(0.51 0.12 153) — chữ trạng thái, 5.4:1 */
+  --color-green-800: #185e37; /* oklch(0.43 0.095 154) */
+  --color-green-900: #14482b; /* oklch(0.36 0.075 155) */
+  --color-green-950: #072c18; /* oklch(0.26 0.055 156) */
+
+  --color-emerald-50: var(--color-green-50);
+  --color-emerald-100: var(--color-green-100);
+  --color-emerald-200: var(--color-green-200);
+  --color-emerald-300: var(--color-green-300);
+  --color-emerald-400: var(--color-green-400);
+  --color-emerald-500: var(--color-green-500);
+  --color-emerald-600: var(--color-green-600);
+  --color-emerald-700: var(--color-green-700);
+  --color-emerald-800: var(--color-green-800);
+  --color-emerald-900: var(--color-green-900);
+  --color-emerald-950: var(--color-green-950);
+
   /* Color Palette - Light Mode (Logistics Design System) */
   --color-surface-paper: #f4f7fa;
   --color-surface-main: #ffffff;
@@ -9,8 +68,13 @@
   --color-slate-body: #475569;
   --color-slate-muted: #94a3b8;
 
-  --color-primary-blue: #0056d2;
-  --color-primary-green: #00d26a;
+  --color-primary-blue: var(--color-blue-600);
+  --color-primary-green: var(--color-green-600);
+  /* Nền đậm của header/panel điều hướng (thay #00264d viết cứng). */
+  --color-brand-navy: var(--color-blue-900);
+  --color-brand-navy-hover: var(--color-blue-800);
+  /* Xanh lá mạ ở đầu mũi tên logo: chỉ điểm nhấn nhỏ trên nền navy, không làm nền chữ. */
+  --color-brand-lime: #aff586; /* oklch(0.9 0.16 135), 9.5:1 trên navy */
 
   --color-border-strong: #e2e8f0;
 
@@ -21,12 +85,48 @@
 
 /* Base resets and application-wide styles */
 @layer base {
+  html,
+  body {
+    /* clip thay vì hidden: không tạo vùng cuộn mới, sticky header vẫn chạy. */
+    overflow-x: clip;
+  }
+
   body {
     background-color: var(--color-surface-paper);
     color: var(--color-slate-heading);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    caret-color: var(--color-blue-600);
+    scrollbar-color: var(--color-slate-300) transparent;
+  }
+
+  ::selection {
+    background-color: var(--color-blue-100);
+    color: var(--color-blue-950);
+  }
+
+  /* Vòng focus bàn phím chung, hiện ngay (không fade), 3:1 trên nền sáng lẫn tối. */
+  :focus-visible {
+    outline: 2px solid var(--color-blue-500);
+    outline-offset: 2px;
+  }
+
+  /* Số trong bảng và số liệu thẳng cột khi so sánh theo hàng. */
+  table,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -52,24 +152,15 @@
     --color-blue-50: color-mix(in oklab, var(--color-blue-500) 12%, transparent);
     --color-red-50: color-mix(in oklab, var(--color-red-500) 12%, transparent);
     --color-red-700: #f87171;
-    --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 12%, transparent);
-    --color-emerald-600: #34d399;
-    --color-emerald-700: #34d399;
+    --color-emerald-50: color-mix(in oklab, var(--color-green-500) 12%, transparent);
+    --color-emerald-600: var(--color-green-400);
+    --color-emerald-700: var(--color-green-400);
     --color-amber-50: color-mix(in oklab, var(--color-amber-500) 12%, transparent);
     --color-amber-600: #fbbf24;
   }
 }
 
-/* Keep any legacy utilities if needed */
 @layer utilities {
-  .text-gradient {
-    background: linear-gradient(135deg, var(--color-primary-blue) 0%, var(--color-primary-green) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    color: transparent;
-  }
-
   /* no-scrollbar đánh dấu "đây là 1 vùng cuộn tự quản lý, không có thanh cuộn
      hiển thị" — nhưng ẩn thanh cuộn không có nghĩa là chặn scroll-chaining:
      khi lăn chuột đến hết mức của vùng này, trình duyệt vẫn đẩy phần cuộn dư
@@ -89,4 +180,32 @@
   }
 }
 
+/*
+ * Chuyển động dùng chung. Chỉ animate opacity + transform (không gây reflow) và
+ * không giữ lại transform sau khi chạy xong, để phần tử `position: fixed` bên trong
+ * (modal, ngăn kéo) không bị neo theo khung trang. Quy ước đầy đủ: src/lib/motion.ts.
+ */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@layer utilities {
+  /* Trang admin mới vào: mờ dần + nhích lên nhẹ (template.tsx gắn lại mỗi lần đổi trang). */
+  .page-enter {
+    animation: fadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  /* Web doanh nghiệp có trang bản đồ toàn màn hình: chỉ mờ dần, không dịch chuyển. */
+  .page-enter-fade {
+    animation: page-fade 0.22s ease-out backwards;
+  }
+}
