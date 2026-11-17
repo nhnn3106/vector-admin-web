@@ -48,7 +48,7 @@ export function AttachmentPreviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={onClose}
     >

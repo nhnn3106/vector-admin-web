@@ -584,7 +584,7 @@ export default function OrderHistoryPage() {
 
       {/* Details Modal Overlay */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-scrim backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="px-6 py-5 border-b border-border-strong flex justify-between items-center bg-slate-50/50">
@@ -735,7 +735,7 @@ export default function OrderHistoryPage() {
       {/* Rating Modal */}
       {ratingTarget && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-scrim px-4 backdrop-blur-sm"
           role="presentation"
           onMouseDown={() => setRatingTarget(null)}
         >

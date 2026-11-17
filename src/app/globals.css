@@ -76,6 +76,16 @@
   /* Xanh lá mạ ở đầu mũi tên logo: chỉ điểm nhấn nhỏ trên nền navy, không làm nền chữ. */
   --color-brand-lime: #aff586; /* oklch(0.9 0.16 135), 9.5:1 trên navy */
 
+  /*
+   * Hai màu tối duy nhất được đặt lên nền sáng, cùng một họ xanh với logo:
+   * - brand-navy: mảng thương hiệu lớn (đầu panel, thẻ số dư, đầu khung chat).
+   * - ink: tooltip, nút/chip tối nhỏ — tối hơn navy một bậc, cùng hue, nên đứng
+   *   cạnh navy không bị lệch như slate-900 (#0f172a, gần đen, hue khác).
+   * - scrim: lớp phủ sau modal / ngăn kéo; một giá trị cho toàn app.
+   */
+  --color-ink: var(--color-blue-950);
+  --color-scrim: color-mix(in oklab, var(--color-blue-950) 45%, transparent);
+
   --color-border-strong: #e2e8f0;
 
   /* Font mappings based on next/font */
@@ -138,12 +148,16 @@
  */
 @media (prefers-color-scheme: dark) {
   .admin-themed {
-    --color-surface-paper: #1e293b;
+    /* Cùng thang với vỏ admin: nền trang slate-950, thẻ slate-900, viền slate-800. */
+    --color-surface-paper: #020617;
     --color-surface-main: #0f172a;
     --color-slate-heading: #f1f5f9;
     --color-slate-body: #cbd5e1;
     --color-slate-muted: #94a3b8;
     --color-border-strong: #1e293b;
+    /* Navy sáng (#14365d) nổi lệch hẳn trên nền gần đen: hạ một bậc cùng hue. */
+    --color-brand-navy: var(--color-blue-950);
+    --color-brand-navy-hover: var(--color-blue-900);
 
     --color-slate-50: #1e293b;
     --color-slate-100: #1e293b;

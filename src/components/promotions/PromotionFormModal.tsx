@@ -108,7 +108,7 @@ export default function PromotionFormModal({ campaign, onClose, onSaved }: Props
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true"
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim p-4" role="dialog" aria-modal="true"
       aria-labelledby="promotion-form-title">
       <div className="my-8 w-full max-w-3xl rounded-2xl bg-white shadow-xl dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
