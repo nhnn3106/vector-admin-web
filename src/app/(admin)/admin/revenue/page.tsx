@@ -358,7 +358,7 @@ function RevenueReport() {
             type="button"
             onClick={exportExcel}
             disabled={!report || exporting}
-            className="flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-50 dark:bg-white dark:text-slate-900"
+            className="flex items-center gap-2 rounded-xl bg-ink px-4 py-2 text-sm font-bold text-white disabled:opacity-50 dark:bg-white dark:text-ink"
           >
             {exporting ? <SpinnerGap size={16} className="animate-spin" /> : <DownloadSimple size={16} />} {tr('adminRevenue.exportExcel')}
           </button>
@@ -546,7 +546,7 @@ function RevenueReport() {
       ) : null}
 
       {backfillOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900">
             <h2 className="text-lg font-black">{tr('adminRevenue.backfillOld')}</h2>
             <p className="mt-2 text-sm text-slate-500">

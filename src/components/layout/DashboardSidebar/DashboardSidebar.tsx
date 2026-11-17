@@ -102,7 +102,7 @@ export function DashboardSidebar() {
     )}
     <AnimatePresence>
       {isExpanded && (
-        <m.div {...overlayMotion} aria-hidden="true" className="fixed inset-0 z-[55] bg-slate-900/40 md:hidden" onClick={() => setIsExpanded(false)} />
+        <m.div {...overlayMotion} aria-hidden="true" className="fixed inset-0 z-[55] bg-scrim md:hidden" onClick={() => setIsExpanded(false)} />
       )}
     </AnimatePresence>
     {/* layoutRoot + layoutScroll: viên chỉ báo mục đang chọn đo vị trí theo aside (fixed trên
@@ -156,7 +156,7 @@ export function DashboardSidebar() {
 
               {/* Tooltip on hover */}
               {!isExpanded && (
-                <div className="absolute left-full ml-4 px-3 py-2 bg-slate-heading text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                <div className="absolute left-full ml-4 px-3 py-2 bg-ink text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                   {itemName}
                 </div>
               )}
@@ -190,7 +190,7 @@ export function DashboardSidebar() {
           )}
 
           {!isExpanded && (
-            <div className="absolute left-full ml-4 px-3 py-2 bg-slate-heading text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+            <div className="absolute left-full ml-4 px-3 py-2 bg-ink text-white text-xs font-medium rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
               {t('logout')}
             </div>
           )}

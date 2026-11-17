@@ -186,7 +186,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <m.div
               {...overlayMotion}
               aria-hidden="true"
-              className="fixed inset-0 z-40 bg-slate-900/40 md:hidden"
+              className="fixed inset-0 z-40 bg-scrim md:hidden"
               onClick={() => dispatch(setSidebarOpen(false))}
             />
           )}
@@ -264,7 +264,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     {label}
                   </span>
                   <span
-                    className={`absolute left-16 bg-slate-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap pointer-events-none z-50 transition-opacity duration-200 ${
+                    className={`absolute left-16 bg-ink text-white dark:bg-slate-700 text-xs px-2 py-1 rounded whitespace-nowrap pointer-events-none z-50 transition-opacity duration-200 ${
                       isSidebarOpen ? 'opacity-0' : 'opacity-0 group-hover:opacity-100'
                     }`}
                   >

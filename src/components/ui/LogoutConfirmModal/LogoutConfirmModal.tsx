@@ -35,7 +35,7 @@ export function LogoutConfirmModal({
     {isOpen && (
     <m.div
       {...overlayMotion}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-scrim px-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={() => {
         if (!isPending) onClose();

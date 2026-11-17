@@ -71,7 +71,7 @@ export function ConfirmModal({
     {isOpen && (
     <m.div
       {...overlayMotion}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-scrim px-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={() => {
         if (!isPending) onClose();
@@ -90,7 +90,7 @@ export function ConfirmModal({
           {icon && <div className={`mt-0.5 flex-shrink-0 ${EYEBROW[tone]}`}>{icon}</div>}
           <div className="min-w-0 flex-1">
             {eyebrow && (
-              <p className={`text-xs font-semibold tracking-[0.16em] ${EYEBROW[tone]}`}>{eyebrow}</p>
+              <p className={`text-xs font-semibold ${EYEBROW[tone]}`}>{eyebrow}</p>
             )}
             <h2 id={titleId} className={`${eyebrow ? 'mt-2' : ''} text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100`}>
               {title}

@@ -35,7 +35,7 @@ function Diagnosis({ warningId }: { warningId: string }) {
     );
   const { advisory } = data;
   return (
-    <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-[11px]">
+    <div className="mt-2 rounded-lg border border-border-strong bg-slate-50 p-2 text-[11px]">
       <p className="font-semibold text-slate-heading">
         {tr('dispatch.rejection.diagnosis', { label: label(DIAGNOSIS_LABELS, advisory.diagnosis.code) })}
         {advisory.diagnosis.reasonCode && advisory.diagnosis.reasonCode !== 'UNSPECIFIED' && (
@@ -70,7 +70,7 @@ function Diagnosis({ warningId }: { warningId: string }) {
 function WarningRow({ warning, orderCode }: { warning: RejectionWarning; orderCode?: string }) {
   const reasons = Object.entries(warning.current.reportedReasons);
   return (
-    <li className="rounded-lg border border-orange-300/60 bg-white p-2.5 text-xs">
+    <li className="rounded-lg border border-orange-300/60 bg-surface-main p-2.5 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono font-bold text-slate-heading">{orderCode ?? warning.parentOrderId.slice(0, 8)}</span>
         <span className="text-[11px] text-slate-body">{LIFECYCLE_LABELS[warning.lifecycle]}</span>
@@ -122,13 +122,13 @@ export function RejectionWarningPanel({ orderCodes }: { orderCodes?: Record<stri
     return <p className="text-xs text-slate-body">{tr('dispatch.rejection.loading')}</p>;
   if (!data && isError)
     return (
-      <p className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-rose-700">
+      <p className="rounded-xl border border-border-strong bg-surface-main p-3 text-xs text-rose-700">
         {tr('dispatch.rejection.loadFailed', { suffix: (error as { status?: number })?.status === 503 ? tr('dispatch.rejection.unavailable') : '' })}
       </p>
     );
   if (warnings.length === 0) return null;
   return (
-    <section aria-label={tr('dispatch.rejection.aria')} className="rounded-xl border border-slate-200 bg-white p-3">
+    <section aria-label={tr('dispatch.rejection.aria')} className="rounded-xl border border-border-strong bg-surface-main p-3">
       <h2 className="text-xs font-bold text-orange-800">{tr('dispatch.rejection.title', { count: warnings.length })}</h2>
       <p className="mt-1 text-xs text-orange-900/80">
         {tr('dispatch.rejection.intro')}
