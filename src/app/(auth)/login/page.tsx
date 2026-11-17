@@ -60,7 +60,11 @@ export default function LoginPage() {
     if (!username || !password) return;
 
     try {
-      const result = await login({ username, password }).unwrap();
+      // Cổng cố định (admin / doanh nghiệp) thì để iam chặn sai vai trò trước khi tạo phiên.
+      // Không đặt surface (chạy local một cổng cho cả hai) thì AuthGuard lo như cũ.
+      const surface = process.env.NEXT_PUBLIC_VECTOR_WEB_SURFACE;
+      const requiredRole = surface === 'admin' ? 'SUPER_ADMIN' : surface === 'business' ? 'BUSINESS' : undefined;
+      const result = await login({ username, password, requiredRole }).unwrap();
       if (result && (result.status === 200 || result.status === 201 || !result.status)) {
         router.push('/dashboard');
       } else {

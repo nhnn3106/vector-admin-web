@@ -97,6 +97,11 @@ export interface UpdateEnterpriseAddressRequest {
 export interface LoginRequest {
   username: string; // Phone number or email
   password: string;
+  /**
+   * Vai trò cổng web yêu cầu. iam-service từ chối (403, data.code = WRONG_APP) trước
+   * khi tạo phiên, nên đăng nhập nhầm cổng không đá văng phiên ở app/cổng đúng.
+   */
+  requiredRole?: 'BUSINESS' | 'SUPER_ADMIN';
 }
 
 export interface ForgotPasswordRequest {
