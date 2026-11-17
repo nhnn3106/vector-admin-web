@@ -1178,7 +1178,23 @@
       "shippingFee": "Cước phí giao hàng",
       "paymentMethod": "Phương thức TT",
       "cash": "Tiền mặt",
-      "cod": "Tiền cần thu hộ (COD)"
+      "cod": "Tiền cần thu hộ (COD)",
+      "copied": "Đã copy",
+      "receiver": "Người nhận",
+      "receiverName": "Họ tên",
+      "receiverAddress": "Địa chỉ giao",
+      "callReceiver": "Gọi người nhận",
+      "copyPhone": "Copy SĐT",
+      "orderInfo": "Thông tin đơn hàng",
+      "createdAt": "Thời gian tạo",
+      "serviceType": "Loại dịch vụ",
+      "orderNotes": "Ghi chú cho tài xế",
+      "items": "Hàng hoá",
+      "itemQty": "SL {qty}",
+      "fragile": "Dễ vỡ",
+      "declaredValue": "Khai giá",
+      "voucher": "Voucher {code}",
+      "totalItems": "{count} mặt hàng · {weight} kg"
     }
   },
   "chat": {

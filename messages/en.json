@@ -1178,7 +1178,23 @@
       "shippingFee": "Delivery fee",
       "paymentMethod": "Payment method",
       "cash": "Cash",
-      "cod": "Cash to collect (COD)"
+      "cod": "Cash to collect (COD)",
+      "copied": "Copied",
+      "receiver": "Recipient",
+      "receiverName": "Name",
+      "receiverAddress": "Delivery address",
+      "callReceiver": "Call recipient",
+      "copyPhone": "Copy phone",
+      "orderInfo": "Order details",
+      "createdAt": "Created at",
+      "serviceType": "Service",
+      "orderNotes": "Notes for driver",
+      "items": "Goods",
+      "itemQty": "Qty {qty}",
+      "fragile": "Fragile",
+      "declaredValue": "Declared value",
+      "voucher": "Voucher {code}",
+      "totalItems": "{count} items · {weight} kg"
     }
   },
   "chat": {
