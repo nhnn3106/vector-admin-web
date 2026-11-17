@@ -21,13 +21,13 @@ const tx = (overrides: Partial<PaymentTransaction>): PaymentTransaction => ({
 
 describe('walletTransactionStatus', () => {
   it('dòng giữ phí ship hiện theo kết cục của đơn, không còn PENDING khi đơn đã xong', () => {
-    expect(walletTransactionStatus(tx({ holdState: 'SETTLED' }))).toEqual({ label: 'ĐÃ TẤT TOÁN', tone: 'success' });
-    expect(walletTransactionStatus(tx({ holdState: 'REFUNDED' }))).toEqual({ label: 'ĐÃ HOÀN', tone: 'neutral' });
-    expect(walletTransactionStatus(tx({ holdState: 'HELD' }))).toEqual({ label: 'ĐANG GIỮ', tone: 'pending' });
+    expect(walletTransactionStatus(tx({ holdState: 'SETTLED' }))).toEqual({ label: 'Đã tất toán', tone: 'success' });
+    expect(walletTransactionStatus(tx({ holdState: 'REFUNDED' }))).toEqual({ label: 'Đã hoàn', tone: 'neutral' });
+    expect(walletTransactionStatus(tx({ holdState: 'HELD' }))).toEqual({ label: 'Đang giữ', tone: 'pending' });
   });
 
   it('server cũ chưa có holdState thì vẫn là đang giữ', () => {
-    expect(walletTransactionStatus(tx({})).label).toBe('ĐANG GIỮ');
+    expect(walletTransactionStatus(tx({})).label).toBe('Đang giữ');
   });
 
   it('các dòng khác hiện nhãn theo trạng thái gốc', () => {
