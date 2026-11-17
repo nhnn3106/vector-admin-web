@@ -1,5 +1,5 @@
 import React from 'react';
-import { Package, Truck, CheckCircle, MapPin, Copy, User, Clock, ChevronLeft, Star, Ban } from 'lucide-react';
+import { Package, Truck, CheckCircle, MapPin, Copy, Check, User, Clock, ChevronLeft, Star, Ban, Phone, ClipboardList } from 'lucide-react';
 import { OrderProgressDetails } from './OrderProgressDetails';
 import { authFetch } from '@/lib/authFetch';
 import { getActiveDriverIdsForOrder, getAssignedDriverIdsForOrder, hasDeliveredUnits, isAwaitingRedispatch, isCancellableOrder, isFinishedOrder } from '@/lib/order';
@@ -18,7 +18,31 @@ import {
   ratingKey,
 } from '../../lib/membership';
 import { getDriverPortraitUrl } from '../../lib/driverPortraitUrl';
-import { tr } from '@/i18n/runtime';
+import { tr, trValue } from '@/i18n/runtime';
+import { orderStatusLabels } from '../../lib/order-history-timeline';
+
+/** Phường/quận/tỉnh chưa nằm sẵn trong chuỗi địa chỉ thì ghép thêm cho đủ. */
+function buildFullAddress(address?: string, ward?: string, district?: string, province?: string): string {
+  const base = (address || '').trim();
+  const lower = base.toLowerCase();
+  const extras = [ward, district, province]
+    .map((part) => (part || '').trim())
+    .filter((part) => part && !lower.includes(part.toLowerCase()));
+  return [base, ...extras].filter(Boolean).join(', ');
+}
+
+function formatDateTime(value?: string): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date);
+}
+
+function formatNumber(value: unknown): string {
+  const num = Number(value);
+  return Number.isFinite(num) ? num.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '0';
+}
 
 interface DriverCardInfo {
   name: string;
@@ -190,6 +214,23 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
 
   const statusDisplay = getStatusDisplay(order.status);
   const contact = order.contact || {};
+  const items: any[] = Array.isArray(order.items) ? order.items : [];
+  const receiverFullAddress = buildFullAddress(contact.receiverAddress, contact.receiverWard, contact.receiverDistrict, contact.receiverProvince);
+  const senderFullAddress = buildFullAddress(contact.senderAddress, contact.senderWard, contact.senderDistrict, contact.senderProvince);
+  const totalQuantity = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  const totalWeight = items.reduce((sum, item) => sum + (Number(item.weight) || 0) * (Number(item.quantity) || 0), 0);
+  const codAmount = items.reduce(
+    (sum, item) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,
+  );
+
+  const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
+  const copyText = (key: string, text?: string) => {
+    if (!text || !navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((current) => (current === key ? null : current)), 1500);
+    }).catch(() => {});
+  };
 
   return (
     <div className="flex flex-col h-full bg-surface-paper animate-in slide-in-from-left duration-300">
@@ -205,8 +246,16 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
           <p className="text-white/70 text-sm mb-1 font-medium">{tr('ui.tracking.orderCode')}</p>
           <div className="flex items-center justify-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">{order.orderCode}</h1>
-            <button className="p-1.5 hover:bg-white/20 rounded-lg transition-colors group relative" title={tr('ui.tracking.copyCode')}>
-              <Copy size={16} className="opacity-70 group-hover:opacity-100" />
+            <button
+              type="button"
+              onClick={() => copyText('orderCode', order.orderCode)}
+              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors group relative"
+              title={copiedKey === 'orderCode' ? tr('ui.tracking.copied') : tr('ui.tracking.copyCode')}
+              aria-label={tr('ui.tracking.copyCode')}
+            >
+              {copiedKey === 'orderCode'
+                ? <Check size={16} />
+                : <Copy size={16} className="opacity-70 group-hover:opacity-100" />}
             </button>
           </div>
           {awaitingRedispatch ? (
@@ -246,6 +295,117 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
           )}
           {awaitingRedispatch && (
             <p className="text-sm text-slate-muted mt-2">{tr('ui.tracking.reassignNote')}</p>
+          )}
+        </div>
+
+        {/* Người nhận: thông tin doanh nghiệp cần nhất khi theo dõi đơn, đặt ngay dưới trạng thái. */}
+        <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
+          <h3 className="font-bold text-slate-heading mb-3 flex items-center gap-2">
+            <User size={18} className="text-orange-500" /> {tr('ui.tracking.receiver')}
+          </h3>
+          {contact.receiverLabel && (
+            <span className="mb-2 inline-block rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600">
+              {contact.receiverLabel}
+            </span>
+          )}
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="shrink-0 text-slate-muted">{tr('ui.tracking.receiverName')}</dt>
+              <dd className="text-right font-semibold text-slate-heading">{contact.receiverName || '—'}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="shrink-0 text-slate-muted">{tr('ui.tracking.phone')}</dt>
+              <dd className="flex items-center gap-1">
+                <span className="select-all font-semibold text-slate-heading">{contact.receiverPhone || '—'}</span>
+                {contact.receiverPhone && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => copyText('receiverPhone', contact.receiverPhone)}
+                      className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
+                      title={copiedKey === 'receiverPhone' ? tr('ui.tracking.copied') : tr('ui.tracking.copyPhone')}
+                      aria-label={tr('ui.tracking.copyPhone')}
+                    >
+                      {copiedKey === 'receiverPhone' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                    </button>
+                    <a
+                      href={`tel:${contact.receiverPhone}`}
+                      className="rounded-md p-1 text-blue-700 hover:bg-blue-50"
+                      title={tr('ui.tracking.callReceiver')}
+                      aria-label={tr('ui.tracking.callReceiver')}
+                    >
+                      <Phone size={14} />
+                    </a>
+                  </>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-muted">{tr('ui.tracking.receiverAddress')}</dt>
+              <dd className="mt-0.5 font-medium text-slate-heading">{receiverFullAddress || '—'}</dd>
+            </div>
+          </dl>
+          {order.paymentMethod === 'COD' && codAmount > 0 && (
+            <div className="mt-3 flex items-center justify-between rounded-lg border border-orange-200 bg-orange-50/60 px-3 py-2">
+              <span className="text-xs font-bold text-orange-800">{tr('ui.tracking.cod')}</span>
+              <span className="font-bold text-orange-600">{formatMoney(codAmount)}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Thông tin đơn: thời gian tạo, dịch vụ, ghi chú và chi tiết hàng hoá. */}
+        <div className="bg-white rounded-xl p-4 shadow-sm border border-border-strong/40">
+          <h3 className="font-bold text-slate-heading mb-3 flex items-center gap-2">
+            <ClipboardList size={18} className="text-primary-blue" /> {tr('ui.tracking.orderInfo')}
+          </h3>
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-slate-muted">{tr('ui.tracking.createdAt')}</dt>
+              <dd className="font-semibold text-slate-heading">{formatDateTime(order.createdAt)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-slate-muted">{tr('ui.tracking.serviceType')}</dt>
+              <dd className={`font-semibold ${order.serviceType === 'EXPRESS' ? 'text-red-600' : 'text-slate-heading'}`}>
+                {trValue('statement.serviceType', order.serviceType, '—')}
+              </dd>
+            </div>
+            {order.notes && (
+              <div>
+                <dt className="text-slate-muted">{tr('ui.tracking.orderNotes')}</dt>
+                <dd className="mt-0.5 whitespace-pre-line rounded-lg bg-amber-50 px-3 py-2 text-slate-heading">{order.notes}</dd>
+              </div>
+            )}
+          </dl>
+          {items.length > 0 && (
+            <div className="mt-3 border-t border-dashed border-gray-200 pt-3">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-sm font-semibold text-slate-heading">{tr('ui.tracking.items')}</p>
+                <span className="text-xs text-slate-muted">
+                  {tr('ui.tracking.totalItems', { count: totalQuantity, weight: formatNumber(totalWeight) })}
+                </span>
+              </div>
+              <ul className="space-y-2">
+                {items.map((item, index) => (
+                  <li key={item.id || index} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold text-slate-heading">{item.itemName || '—'}</p>
+                      <span className="shrink-0 font-semibold text-slate-600">{tr('ui.tracking.itemQty', { qty: Number(item.quantity) || 0 })}</span>
+                    </div>
+                    <p className="mt-0.5 text-slate-muted">
+                      {formatNumber(item.weight)} kg
+                      {item.length && item.width && item.height
+                        ? ` · ${formatNumber(item.length)}×${formatNumber(item.width)}×${formatNumber(item.height)} cm`
+                        : ''}
+                      {Number(item.declaredValue) > 0 ? ` · ${tr('ui.tracking.declaredValue')} ${formatMoney(Number(item.declaredValue))}` : ''}
+                    </p>
+                    {item.isFragile && (
+                      <span className="mt-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600">{tr('ui.tracking.fragile')}</span>
+                    )}
+                    {item.notes && <p className="mt-1 italic text-slate-500">{item.notes}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
 
@@ -336,7 +496,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                       <p className="truncate text-xs text-slate-muted">{itemNameById[unit.orderItemId]}</p>
                     )}
                   </div>
-                  <span className={`rounded-full px-2 py-1 text-[11px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{unit.status}</span>
+                  <span className={`rounded-full px-2 py-1 text-[11px] font-bold ${unit.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-700' : unit.status === 'IN_TRANSIT' ? 'bg-orange-100 text-orange-700' : 'bg-slate-200 text-slate-600'}`}>{orderStatusLabels[unit.status] ?? unit.status}</span>
                 </div>
               ))}
             </div>
@@ -454,7 +614,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                      <p className="text-sm font-bold text-slate-heading">{contact.senderLabel}</p>
                    )}
                    <p className="text-sm font-bold text-slate-heading mb-1">{contact.senderName} <span className="text-slate-400 font-normal">({contact.senderPhone})</span></p>
-                   <p className="text-sm text-slate-muted line-clamp-2">{contact.senderAddress}</p>
+                   <p className="text-sm text-slate-muted">{senderFullAddress}</p>
                  </div>
               </div>
 
@@ -468,7 +628,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                      <p className="text-sm font-bold text-slate-heading">{contact.receiverLabel}</p>
                    )}
                    <p className="text-sm font-bold text-slate-heading mb-1">{contact.receiverName} <span className="text-slate-400 font-normal">({contact.receiverPhone})</span></p>
-                   <p className="text-sm text-slate-muted line-clamp-2">{contact.receiverAddress}</p>
+                   <p className="text-sm text-slate-muted">{receiverFullAddress}</p>
                  </div>
               </div>
            </div>
@@ -496,23 +656,16 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                  <span className="text-slate-muted">{tr('ui.tracking.shippingFee')}</span>
                  <span className="font-semibold text-slate-heading">{formatMoney(order.shippingFee)}</span>
               </div>
-              <div className="flex justify-between text-sm">
-                 <span className="text-slate-muted">{tr('ui.tracking.paymentMethod')}</span>
-                 <span className="font-semibold text-slate-heading">{order.paymentMethod === 'COD' ? tr('ui.tracking.cash') : order.paymentMethod}</span>
-              </div>
-              
-              {order.paymentMethod === 'COD' && (
-                <div className="pt-3 border-t border-dashed border-gray-200">
-                  <div className="flex justify-between items-center bg-white p-3 rounded-lg border border-slate-200">
-                     <span className="text-sm font-bold text-orange-800">{tr('ui.tracking.cod')}</span>
-                     <span className="text-lg font-bold text-orange-600">
-                       {formatMoney((order.items || []).reduce(
-                         (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,
-                       ))}
-                     </span>
-                  </div>
+              {Number(order.loyaltyVoucherAmount) > 0 && (
+                <div className="flex justify-between text-sm">
+                   <span className="text-emerald-700">{tr('ui.tracking.voucher', { code: order.loyaltyVoucherCode || '' })}</span>
+                   <span className="font-semibold text-emerald-700">−{formatMoney(Number(order.loyaltyVoucherAmount))}</span>
                 </div>
               )}
+              <div className="flex justify-between text-sm">
+                 <span className="text-slate-muted">{tr('ui.tracking.paymentMethod')}</span>
+                 <span className="font-semibold text-slate-heading">{trValue('statement.paymentMethod', order.paymentMethod, '—')}</span>
+              </div>
            </div>
         </div>
 
