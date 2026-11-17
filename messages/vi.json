@@ -217,6 +217,8 @@
   },
   "businessShell": {
     "openNav": "Mở thanh điều hướng",
+    "collapseNav": "Thu gọn thanh điều hướng",
+    "expandNav": "Mở rộng thanh điều hướng",
     "logout": "Đăng xuất",
     "nav": {
       "vouchers": "Voucher của tôi",
