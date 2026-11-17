@@ -342,7 +342,7 @@ function TransactionRow({ tx }: { tx: PaymentTransaction }) {
         </p>
         <p className="text-xs text-slate-400">{fmtDate(tx.createdAt)}</p>
       </div>
-      <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 ${STATUS_TONE_CLASS[status.tone]}`}>
+      <span className={`min-w-[84px] px-2 py-0.5 rounded text-center text-[11px] font-semibold whitespace-nowrap flex-shrink-0 ${STATUS_TONE_CLASS[status.tone]}`}>
         {status.label}
       </span>
     </li>

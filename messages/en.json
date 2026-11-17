@@ -419,9 +419,9 @@
   },
   "lib": {
     "walletTx": {
-      "settled": "SETTLED",
-      "refunded": "REFUNDED",
-      "held": "ON HOLD"
+      "settled": "Settled",
+      "refunded": "Refunded",
+      "held": "On hold"
     },
     "membership": {
       "loadRatingsFailed": "Could not load ratings.",
