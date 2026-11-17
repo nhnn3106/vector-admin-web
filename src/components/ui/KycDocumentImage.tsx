@@ -26,10 +26,18 @@ export function KycDocumentImage({ label, fileUrl, emptyText = tr('ui.kycDoc.noI
     setFailed(false);
     if (!hasDocument || !fileUrl) return;
     let cancelled = false;
+    let objectUrl: string | null = null;
     getKycDocumentViewUrl(fileUrl)
-      .then((url) => { if (!cancelled) setViewUrl(url); })
+      .then((url) => {
+        if (cancelled) { URL.revokeObjectURL(url); return; }
+        objectUrl = url;
+        setViewUrl(url);
+      })
       .catch(() => { if (!cancelled) setFailed(true); });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, [fileUrl, hasDocument]);
 
   return (

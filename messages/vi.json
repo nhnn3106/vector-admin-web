@@ -419,9 +419,9 @@
   },
   "lib": {
     "walletTx": {
-      "settled": "ĐÃ TẤT TOÁN",
-      "refunded": "ĐÃ HOÀN",
-      "held": "ĐANG GIỮ"
+      "settled": "Đã tất toán",
+      "refunded": "Đã hoàn",
+      "held": "Đang giữ"
     },
     "membership": {
       "loadRatingsFailed": "Không tải được đánh giá.",

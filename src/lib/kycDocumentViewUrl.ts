@@ -11,15 +11,16 @@ export function isPlaceholderDocumentUrl(fileUrl: string | null | undefined): bo
 }
 
 /**
- * Bucket lưu giấy tờ KYC là private, nên URL S3 gốc không mở được trong `<img>`
- * hay `<iframe>`. Đổi nó sang URL đọc có hạn do storage-service ký (chỉ SUPER_ADMIN).
+ * Bucket lưu giấy tờ KYC là private. storage-service đọc file rồi trả thẳng nội dung
+ * (chỉ SUPER_ADMIN); ở đây đổi thành `blob:` URL nội bộ để `<img>`, `<iframe>` và nút
+ * "mở tab mới" không bao giờ lộ URL S3 đã ký (tên bucket, khoá truy cập, chữ ký).
+ * Người gọi phải `URL.revokeObjectURL` khi không dùng nữa.
  */
 export async function getKycDocumentViewUrl(fileUrl: string): Promise<string> {
   const query = new URLSearchParams({ fileUrl });
-  const res = await authFetch(`${API_CONFIG.apiBaseUrl}/v1/upload/kyc/view-url?${query.toString()}`);
+  const res = await authFetch(`${API_CONFIG.apiBaseUrl}/v1/upload/kyc/file?${query.toString()}`);
   if (!res.ok) {
     throw new Error(tr('lib.upload.kycUrlFailed'));
   }
-  const { url } = await res.json();
-  return url as string;
+  return URL.createObjectURL(await res.blob());
 }
