@@ -1,4 +1,0 @@
-CodeGraph Error Log - 2026-07-26T08:35:43.979Z
-1 files with errors
-
-tailwind.config.ts: Failed to read file: ENOENT: no such file or directory, open 'C:\Users\NHAN\Projects\vector-admin-web\tailwind.config.ts'
