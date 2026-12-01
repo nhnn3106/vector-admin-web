@@ -507,7 +507,7 @@ export default function AdminUsersPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={closeDetail}
-              className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+              className="absolute inset-0 bg-scrim backdrop-blur-sm"
             />
             <m.aside
               initial={{ x: 40, opacity: 0 }}
@@ -739,7 +739,7 @@ export default function AdminUsersPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => !isSubmitting && setDialog(null)}
-              className="absolute inset-0 bg-slate-950/60"
+              className="absolute inset-0 bg-scrim"
             />
             <m.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}

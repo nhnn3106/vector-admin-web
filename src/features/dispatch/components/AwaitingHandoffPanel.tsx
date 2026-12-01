@@ -35,7 +35,7 @@ function HandoffRow({ item }: { item: AwaitingHandoff }) {
   };
 
   return (
-    <li className="rounded-lg border border-amber-300/60 bg-white p-2.5 text-xs">
+    <li className="rounded-lg border border-amber-300/60 bg-surface-main p-2.5 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono font-bold text-slate-heading">{item.orderCode ?? item.orderId.slice(0, 8)}</span>
         <span className="text-[11px] text-slate-body">{tr('dispatch.handoff.since', { time: new Date(item.since).toLocaleTimeString('vi-VN') })}</span>
@@ -85,7 +85,7 @@ export function AwaitingHandoffPanel() {
   if (items.length === 0) return null;
 
   return (
-    <section aria-label={tr('dispatch.handoff.aria')} className="rounded-xl border border-slate-200 bg-white p-3">
+    <section aria-label={tr('dispatch.handoff.aria')} className="rounded-xl border border-border-strong bg-surface-main p-3">
       <h2 className="text-xs font-bold text-amber-800">{tr('dispatch.handoff.title', { count: items.length })}</h2>
       <p className="mt-1 text-xs text-amber-900/80">
         {tr('dispatch.handoff.intro')}

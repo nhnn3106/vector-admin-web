@@ -143,7 +143,7 @@ function AgentReviewDialog({ children, onClose }: { children: React.ReactNode; o
   if (typeof document === 'undefined') return null;
   const close = () => { dialog.current?.close(); onClose(); };
   return createPortal(
-    <dialog ref={dialog} aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); close(); }} className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border border-border-strong bg-surface-paper p-0 text-slate-heading shadow-xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm">
+    <dialog ref={dialog} aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); close(); }} className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border border-border-strong bg-surface-paper p-0 text-slate-heading shadow-xl backdrop:bg-scrim backdrop:backdrop-blur-sm">
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border-strong bg-surface-paper px-5 py-4">
         <h2 id={titleId} className="font-semibold">{tr('agent.panel.chooseDriver')}</h2>
         <button aria-label={tr('agent.panel.close')} onClick={close} className="rounded-lg p-2 text-slate-muted hover:bg-border-strong"><X size={20} /></button>

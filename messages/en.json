@@ -217,6 +217,8 @@
   },
   "businessShell": {
     "openNav": "Open navigation",
+    "collapseNav": "Collapse navigation",
+    "expandNav": "Expand navigation",
     "logout": "Sign out",
     "nav": {
       "vouchers": "My vouchers",

@@ -46,7 +46,7 @@ export function LocationEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-scrim px-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={onClose}
     >

@@ -72,6 +72,7 @@ const FAILURE_REASON_LABELS: Record<string, string> = {
 import { Order, OrderItem } from '@/types/order';
 import { Vehicle } from '@/types/fleet';
 import { ManifestEtaTimeline } from '@/components/ui/ManifestEtaTimeline';
+import { usePrefersDark } from '@/hooks/usePrefersDark';
 import { DispatcherAgentPanel } from '@/features/agent/components/DispatcherAgentPanel';
 import { useAgentUiMockScenario } from '@/hooks/useDispatcherAgent';
 import { agentUiMockBlocksWrite } from '@/lib/agentUiMock';
@@ -191,6 +192,8 @@ export default function DispatchBoardPage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [popupInfo, setPopupInfo] = useState<ManifestStop | null>(null);
   const [mapStyle, setMapStyle] = useState<'streets' | 'satellite'>('streets');
+  // Máy đang ở chế độ tối: bản đồ đường phố cũng dùng nền tối cho khớp với vỏ admin.
+  const prefersDark = usePrefersDark();
   const [routeGeoJson, setRouteGeoJson] = useState<any>(null);
   const [redispatchPanelOpen, setRedispatchPanelOpen] = useState<boolean>(false);
   const [routeDetailsOpen, setRouteDetailsOpen] = useState<boolean>(false);
@@ -631,7 +634,7 @@ export default function DispatchBoardPage() {
         background-image: none !important;
       }
     `}</style>
-    <div className="dispatch-board flex flex-col md:flex-row min-w-0 h-[calc(100dvh-4rem)] -m-4 md:-m-8 bg-surface-paper overflow-hidden">
+    <div className="dispatch-board admin-themed flex flex-col md:flex-row min-w-0 h-[calc(100dvh-4rem)] -m-4 md:-m-8 bg-surface-paper overflow-hidden">
       {/* Left Panel — dashboard-style fixed width */}
       <div className="w-full md:w-[340px] flex-1 md:flex-none min-h-0 flex-shrink-0 flex flex-col md:h-full bg-surface-paper border-b md:border-b-0 md:border-r border-border-strong/60 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
         {/* Navy header block, matching /dashboard */}
@@ -701,26 +704,26 @@ export default function DispatchBoardPage() {
 
         {/* Compact KPI strip */}
         <div className="hidden">
-          <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
+          <div className="flex-shrink-0 min-w-[92px] bg-surface-main rounded-lg border border-border-strong/50 px-3 py-2">
             <p className="text-xs text-slate-muted flex items-center gap-1"><Package size={11} /> {tr('adminDispatch.stat.pending')}</p>
             <p className="text-base font-bold text-slate-heading">{pendingOrders.length}</p>
           </div>
-          <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
+          <div className="flex-shrink-0 min-w-[92px] bg-surface-main rounded-lg border border-border-strong/50 px-3 py-2">
             <p className="text-xs text-slate-muted flex items-center gap-1"><Car size={11} /> {tr('adminDispatch.stat.vehicles')}</p>
             <p className="text-base font-bold text-slate-heading">{availableVehicles.length}<span className="text-xs font-normal text-slate-muted">/{vehicles.length}</span></p>
           </div>
-          <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
+          <div className="flex-shrink-0 min-w-[92px] bg-surface-main rounded-lg border border-border-strong/50 px-3 py-2">
             <p className="text-xs text-slate-muted flex items-center gap-1"><Path size={11} /> {tr('adminDispatch.stat.trips')}</p>
             <p className="text-base font-bold text-slate-heading">{manifests.length}</p>
           </div>
-          <div className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-border-strong/50 px-3 py-2">
+          <div className="flex-shrink-0 min-w-[92px] bg-surface-main rounded-lg border border-border-strong/50 px-3 py-2">
             <p className="text-xs text-slate-muted flex items-center gap-1"><Scales size={11} /> {tr('adminDispatch.stat.avgLoad')}</p>
             <p className="text-base font-bold text-slate-heading">{avgUtilization}%</p>
           </div>
           <button
             type="button"
             onClick={() => setRedispatchPanelOpen(true)}
-            className="flex-shrink-0 min-w-[92px] bg-white rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-amber-400 transition-colors"
+            className="flex-shrink-0 min-w-[92px] bg-surface-main rounded-lg border border-border-strong px-3 py-2 text-left hover:border-amber-400 transition-colors"
           >
             <p className="text-xs text-amber-700 flex items-center gap-1"><WarningCircle size={11} /> {tr('adminDispatch.stat.redispatch')}</p>
             <p className="text-base font-bold text-amber-800">{redispatchOrders.length}</p>
@@ -780,7 +783,7 @@ export default function DispatchBoardPage() {
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white border border-border-strong/60 rounded-xl text-xs outline-none focus:ring-1 focus:ring-primary-blue text-slate-heading"
+              className="w-full pl-9 pr-4 py-2 bg-surface-main border border-border-strong/60 rounded-xl text-xs outline-none focus:ring-1 focus:ring-primary-blue text-slate-heading"
             />
           </div>
         </div>
@@ -798,7 +801,7 @@ export default function DispatchBoardPage() {
             {activeTab === 'manifests' && (
               <>
                 {filteredManifests.length === 0 ? (
-                  <div className="py-12 text-center text-slate-400 text-xs">
+                  <div className="py-12 text-center text-slate-muted text-xs">
                     <Path size={36} className="mx-auto mb-2 opacity-40" />
                     {tr('adminDispatch.noTrips')}
                   </div>
@@ -821,21 +824,21 @@ export default function DispatchBoardPage() {
                           isOver
                             ? 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-400/40'
                             : isSelected
-                            ? 'bg-white border-blue-500/80 shadow-sm ring-1 ring-blue-500/30'
-                            : 'bg-white border-slate-200/70 hover:border-slate-300'
+                            ? 'bg-surface-main border-blue-500/80 shadow-sm ring-1 ring-blue-500/30'
+                            : 'bg-surface-main border-border-strong/70 hover:border-slate-300'
                         } ${isAppendable && draggedItem ? 'outline-dashed outline-1 outline-emerald-300 outline-offset-2' : ''}`}
                       >
                         <div className="flex items-start justify-between">
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-xs text-slate-900">
+                              <span className="font-bold text-xs text-slate-heading">
                                 {manifest.manifestCode}
                               </span>
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-blue-700 border border-slate-200">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-surface-main text-blue-700 border border-border-strong">
                                 {manifest.status}
                               </span>
                             </div>
-                            <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                            <p className="text-xs text-slate-muted mt-0.5 flex items-center gap-1">
                               <span>{tr('adminDispatch.zone')} <strong>{manifest.zoneId || 'HCM-ALL'}</strong></span>
                               <span>•</span>
                               <span>{manifest.createdAt ? new Date(manifest.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
@@ -845,31 +848,31 @@ export default function DispatchBoardPage() {
                             <span className="text-xs font-bold text-blue-600">
                               {tr('adminDispatch.orders', { count: manifest.totalOrders })}
                             </span>
-                            <p className="text-xs text-slate-400">{tr('adminDispatch.stops', { count: stopCount })}</p>
+                            <p className="text-xs text-slate-muted">{tr('adminDispatch.stops', { count: stopCount })}</p>
                           </div>
                         </div>
 
                         {/* Metrics Badges */}
-                        <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-100 text-[11px]">
+                        <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-border-strong/60 text-[11px]">
                           <div className="flex items-center gap-1 text-slate-600">
-                            <Scales size={14} className="text-slate-400" />
+                            <Scales size={14} className="text-slate-muted" />
                             <span>{manifest.totalWeight?.toFixed(1) || 0} kg</span>
                           </div>
                           <div className="flex items-center gap-1 text-slate-600">
-                            <NavigationArrow size={14} className="text-slate-400" />
+                            <NavigationArrow size={14} className="text-slate-muted" />
                             <span>{manifest.totalDistanceKm?.toFixed(1) || 0} km</span>
                           </div>
                           <div className="flex items-center gap-1 text-slate-600">
-                            <Clock size={14} className="text-slate-400" />
+                            <Clock size={14} className="text-slate-muted" />
                             <span>{tr('adminDispatch.minutes', { count: Math.round(manifest.estimatedDurationMinutes || 0) })}</span>
                           </div>
                         </div>
 
                         {/* Utilization Bar */}
                         <div className="mt-2.5">
-                          <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+                          <div className="flex justify-between text-[11px] text-slate-muted mb-1">
                             <span>{tr('adminDispatch.loadUsed')}</span>
-                            <span className="font-semibold text-slate-700">
+                            <span className="font-semibold text-slate-body">
                               {Math.round(manifest.weightUtilizationPercent || 0)}%
                             </span>
                           </div>
@@ -893,7 +896,7 @@ export default function DispatchBoardPage() {
             {activeTab === 'orders' && (
               <>
                 {unassignedOrdersList.length > 0 && (
-                  <div className="p-3 mb-2 rounded-xl bg-white border border-slate-200 text-amber-900 text-xs">
+                  <div className="p-3 mb-2 rounded-xl bg-surface-main border border-border-strong text-amber-900 text-xs">
                     <div className="flex items-center justify-between font-bold mb-1">
                       <span className="flex items-center gap-1.5 text-amber-800">
                         <WarningCircle size={15} weight="fill" className="text-amber-600" />
@@ -913,7 +916,7 @@ export default function DispatchBoardPage() {
                   </div>
                 )}
                 {filteredOrders.length === 0 ? (
-                  <div className="py-12 text-center text-slate-400 text-xs">
+                  <div className="py-12 text-center text-slate-muted text-xs">
                     <Package size={36} className="mx-auto mb-2 opacity-40" />
                     {tr('adminDispatch.noOrders')}
                   </div>
@@ -924,26 +927,26 @@ export default function DispatchBoardPage() {
                     const isUnassigned = unassignedOrdersList.includes(order.id);
                     const failure = dispatchFailures.find(f => f.orderId === order.id);
                     return (
-                    <div key={order.id} className="rounded-xl border border-slate-200/70 bg-white">
+                    <div key={order.id} className="rounded-xl border border-border-strong/70 bg-surface-main">
                       <Draggable id={`order:${order.id}`} data={{ kind: 'order', order }} className="p-3.5 text-xs space-y-2 transition hover:shadow-md rounded-t-xl">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-slate-800 flex items-center gap-1">
+                          <span className="font-bold text-slate-heading flex items-center gap-1">
                             <DotsSixVertical size={14} className="text-slate-300" />
                             {order.orderCode}
                           </span>
                           <div className="flex items-center gap-1.5">
                             {isUnassigned && (
                               <span
-                                className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-rose-700 border border-slate-200 max-w-[120px] truncate"
+                                className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-surface-main text-rose-700 border border-border-strong max-w-[120px] truncate"
                                 title={failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : tr('adminDispatch.notPlanned')}
                               >
                                 {failure ? (FAILURE_REASON_LABELS[failure.code] || failure.code) : tr('adminDispatch.notPlanned')}
                               </span>
                             )}
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-amber-700 border border-slate-200">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-surface-main text-amber-700 border border-border-strong">
                               {order.status}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-blue-700 border border-slate-200">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-surface-main text-blue-700 border border-border-strong">
                               {order.serviceType}
                             </span>
                           </div>
@@ -966,7 +969,7 @@ export default function DispatchBoardPage() {
                           <button
                             type="button"
                             onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
-                            className="w-full flex items-center justify-between text-[11px] font-semibold text-slate-500 hover:text-slate-700 py-1"
+                            className="w-full flex items-center justify-between text-[11px] font-semibold text-slate-muted hover:text-slate-body py-1"
                           >
                             <span className="flex items-center gap-1"><Cube size={12} /> {tr('adminDispatch.parcelsDrag', { count: createdUnits.length })}</span>
                             <CaretRight size={11} className={`transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
@@ -978,12 +981,12 @@ export default function DispatchBoardPage() {
                                   key={unit.id}
                                   id={`unit:${order.id}:${unit.id}`}
                                   data={{ kind: 'unit', order, unitId: unit.id }}
-                                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50 text-[11px] text-slate-600 transition"
+                                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-border-strong bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50 text-[11px] text-slate-600 transition"
                                 >
                                   <DotsSixVertical size={11} className="text-slate-300 flex-shrink-0" />
                                   <Cube size={11} className="text-blue-500 flex-shrink-0" />
-                                  <span className="font-semibold text-slate-700">{unit.unitCode}</span>
-                                  <span className="text-slate-400 ml-auto truncate">
+                                  <span className="font-semibold text-slate-body">{unit.unitCode}</span>
+                                  <span className="text-slate-muted ml-auto truncate">
                                     {(order.items || []).find((item) => item.id === unit.orderItemId)?.itemName || tr('adminDispatch.parcelN', { n: unit.unitNumber })}
                                   </span>
                                 </Draggable>
@@ -1003,7 +1006,7 @@ export default function DispatchBoardPage() {
             {activeTab === 'fleet' && (
               <>
                 {vehicles.length === 0 ? (
-                  <div className="py-12 text-center text-slate-400 text-xs">
+                  <div className="py-12 text-center text-slate-muted text-xs">
                     <Car size={36} className="mx-auto mb-2 opacity-40" />
                     {tr('adminDispatch.noVehicles')}
                   </div>
@@ -1022,7 +1025,7 @@ export default function DispatchBoardPage() {
                             ? 'border-red-400 bg-red-50/80 ring-2 ring-red-400/40'
                             : isOver
                             ? 'border-emerald-400 bg-emerald-50/80 ring-2 ring-emerald-400/40'
-                            : 'border-slate-200/70 bg-white'
+                            : 'border-border-strong/70 bg-surface-main'
                         }`}
                       >
                         <div className="flex items-center justify-between">
@@ -1033,31 +1036,31 @@ export default function DispatchBoardPage() {
                                   ? 'bg-red-500 text-white'
                                   : isOver
                                   ? 'bg-emerald-500 text-white'
-                                  : 'bg-slate-100 text-slate-500'
+                                  : 'bg-slate-100 text-slate-muted'
                               }`}
                             >
                               <Car size={14} weight={isOver ? 'fill' : 'regular'} />
                             </span>
-                            <span className="font-bold text-slate-800">
+                            <span className="font-bold text-slate-heading">
                               {v.plateNumber}
                             </span>
-                            <span className="text-[11px] text-slate-400">({v.vehicleType || tr('adminIncidents.vehicle.TRUCK')})</span>
+                            <span className="text-[11px] text-slate-muted">({v.vehicleType || tr('adminIncidents.vehicle.TRUCK')})</span>
                           </div>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                               v.status === 'ACTIVE'
-                                ? 'bg-white text-emerald-700 border border-slate-200'
+                                ? 'bg-surface-main text-emerald-700 border border-border-strong'
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
                             {v.status}
                           </span>
                         </div>
-                        <div className="flex justify-between text-[11px] text-slate-500">
+                        <div className="flex justify-between text-[11px] text-slate-muted">
                           <span>{tr('adminDispatch.maxPayload')} <strong>{v.maxWeight ? `${v.maxWeight} kg` : tr('adminDispatch.notDeclared')}</strong></span>
                           <span>{tr('adminDispatch.boxVolume')} <strong>{v.boxLength && v.boxWidth && v.boxHeight ? `${((v.boxLength * v.boxWidth * v.boxHeight) / 1000000).toFixed(1)} m³` : tr('adminDispatch.notDeclared')}</strong></span>
                         </div>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-slate-muted">
                           {tr('adminDispatch.driver')} <strong>{driver?.fullName || tr('adminDispatch.unassignedDriver')}</strong>
                         </p>
 
@@ -1082,7 +1085,7 @@ export default function DispatchBoardPage() {
                               <strong>{fit.demand.volumeCbm.toFixed(2)}m³ / {fit.maxVolumeCbm.toFixed(2)}m³</strong>
                             </div>
                             {draggedItem?.kind === 'unit' && (
-                              <p className="text-slate-500">{tr('adminDispatch.splitting', { order: draggedItem.order.orderCode })}</p>
+                              <p className="text-slate-muted">{tr('adminDispatch.splitting', { order: draggedItem.order.orderCode })}</p>
                             )}
                             {!fit.hasDriver ? (
                               <p className="font-bold">{tr('adminDispatch.dropNoDriver')}</p>
@@ -1110,34 +1113,34 @@ export default function DispatchBoardPage() {
       </div>
 
       {/* Right: Map, full bleed — dashboard-style */}
-      <div className="h-[45dvh] md:h-full flex-none md:flex-1 min-w-0 flex flex-col bg-white overflow-hidden relative">
+      <div className="h-[45dvh] md:h-full flex-none md:flex-1 min-w-0 flex flex-col bg-surface-main overflow-hidden relative">
           {/* Map Top Bar */}
           <div className="h-14 border-b border-border-strong/50 px-4 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar bg-surface-paper/80 backdrop-blur flex-shrink-0 z-10">
             {selectedManifest ? (
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white text-blue-700 flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-lg bg-surface-main text-blue-700 flex items-center justify-center font-bold text-xs">
                   MNF
                 </div>
                 <div>
-                  <h3 className="font-bold text-xs text-slate-800 flex items-center gap-2">
+                  <h3 className="font-bold text-xs text-slate-heading flex items-center gap-2">
                     {selectedManifest.manifestCode}
-                    <span className="font-normal text-slate-500 text-[11px]">
+                    <span className="font-normal text-slate-muted text-[11px]">
                       {tr('adminDispatch.stops', { count: selectedManifest.stops?.length || 0 })}
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-muted">
                     {tr('adminDispatch.routeMeta', { km: selectedManifest.totalDistanceKm?.toFixed(1) ?? '—', minutes: Math.round(selectedManifest.estimatedDurationMinutes) })}
                   </p>
                 </div>
               </div>
             ) : (
-              <span className="min-w-0 truncate text-xs text-slate-400">{tr('adminDispatch.pickTrip')}</span>
+              <span className="min-w-0 truncate text-xs text-slate-muted">{tr('adminDispatch.pickTrip')}</span>
             )}
 
             {/* Map Style Controls */}
             <div className="flex flex-shrink-0 items-center gap-2">
               <span
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-blue-700"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-main border border-border-strong text-[11px] font-semibold text-blue-700"
                 title={tr('adminDispatch.vehiclesShownHint')}
               >
                 <Truck size={13} weight="fill" />
@@ -1153,13 +1156,13 @@ export default function DispatchBoardPage() {
               <button
                 type="button"
                 onClick={() => setRedispatchPanelOpen((open) => !open)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-amber-800 hover:bg-slate-50 transition-colors"
+                className="px-3 py-1.5 rounded-lg border border-border-strong bg-surface-main text-[11px] font-semibold text-amber-800 hover:bg-slate-50 transition-colors"
               >
                 {tr('adminDispatch.needsAction', { count: redispatchOrders.length })}
               </button>
               <button
                 onClick={() => setMapStyle(mapStyle === 'streets' ? 'satellite' : 'streets')}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="px-3 py-1.5 rounded-lg border border-border-strong bg-surface-main text-[11px] font-medium text-slate-body hover:bg-slate-50 transition-colors"
               >
                 {mapStyle === 'streets' ? tr('adminDispatch.satellite') : tr('adminDispatch.streets')}
               </button>
@@ -1168,11 +1171,11 @@ export default function DispatchBoardPage() {
 
           {/* Floating Redispatch/Cancelled Panel — top-right corner */}
           {redispatchPanelOpen && (
-          <div className="absolute top-16 right-3 z-20 w-72 max-h-[calc(100%-4.5rem)] flex flex-col bg-white/95 backdrop-blur border border-amber-300/70 rounded-2xl shadow-lg overflow-hidden">
+          <div className="absolute top-16 right-3 z-20 w-72 max-h-[calc(100%-4.5rem)] flex flex-col bg-surface-main/95 backdrop-blur border border-amber-300/70 rounded-2xl shadow-lg overflow-hidden">
             <button
               type="button"
               onClick={() => setRedispatchPanelOpen((open) => !open)}
-              className="px-3.5 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between flex-shrink-0"
+              className="px-3.5 py-2.5 border-b border-border-strong bg-surface-main flex items-center justify-between flex-shrink-0"
             >
               <div className="flex items-center gap-2">
                 <WarningCircle size={16} weight="fill" className="text-amber-500" />
@@ -1190,7 +1193,7 @@ export default function DispatchBoardPage() {
             {redispatchPanelOpen && (
               <div className="flex-1 overflow-y-auto p-2.5 space-y-2 no-scrollbar">
                 {redispatchOrders.length === 0 ? (
-                  <p className="text-center text-xs text-slate-400 py-6 px-2">
+                  <p className="text-center text-xs text-slate-muted py-6 px-2">
                     {tr('adminDispatch.noRedispatch')}
                   </p>
                 ) : (
@@ -1199,29 +1202,29 @@ export default function DispatchBoardPage() {
                       key={order.id}
                       id={`redispatch:${order.id}`}
                       data={{ kind: 'order', order }}
-                      className={`p-2.5 rounded-xl border text-[11px] bg-white transition hover:shadow-md hover:-translate-y-0.5 ${
+                      className={`p-2.5 rounded-xl border text-[11px] bg-surface-main transition hover:shadow-md hover:-translate-y-0.5 ${
                         order.status === 'CANCELED' ? 'border-red-200' : 'border-orange-200'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold text-slate-800 flex items-center gap-1">
+                        <span className="font-bold text-slate-heading flex items-center gap-1">
                           <DotsSixVertical size={13} className="text-slate-300" />
                           {order.orderCode}
                         </span>
                         <span
                           className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
                             order.status === 'CANCELED'
-                              ? 'bg-white text-red-700 border border-slate-200'
-                              : 'bg-white text-orange-700 border border-slate-200'
+                              ? 'bg-surface-main text-red-700 border border-border-strong'
+                              : 'bg-surface-main text-orange-700 border border-border-strong'
                           }`}
                         >
                           {order.status === 'CANCELED' ? tr('adminFees.status.CANCELED') : tr('adminDispatch.redispatch')}
                         </span>
                       </div>
-                      <p className="truncate text-slate-500">
+                      <p className="truncate text-slate-muted">
                         {order.contact?.receiverAddress || tr('adminDispatch.noDeliveryAddress')}
                       </p>
-                      <p className="mt-1 text-xs text-slate-400">{tr('adminDispatch.redispatchHint')}</p>
+                      <p className="mt-1 text-xs text-slate-muted">{tr('adminDispatch.redispatchHint')}</p>
                     </Draggable>
                   ))
                 )}
@@ -1239,7 +1242,9 @@ export default function DispatchBoardPage() {
                 onMove={(evt: any) => setViewState(evt.viewState)}
                 mapStyle={
                   mapStyle === 'streets'
-                    ? 'mapbox://styles/mapbox/streets-v12'
+                    ? prefersDark
+                      ? 'mapbox://styles/mapbox/dark-v11'
+                      : 'mapbox://styles/mapbox/streets-v12'
                     : 'mapbox://styles/mapbox/satellite-streets-v12'
                 }
                 mapboxAccessToken={MAPBOX_TOKEN}
@@ -1366,7 +1371,7 @@ export default function DispatchBoardPage() {
                   >
                     <div className="p-2 space-y-1 min-w-[180px]">
                       <div className="flex items-center justify-between gap-2 border-b pb-1">
-                        <span className="font-bold text-slate-800">{vehiclePopupInfo.vehicle.plateNumber}</span>
+                        <span className="font-bold text-slate-heading">{vehiclePopupInfo.vehicle.plateNumber}</span>
                         <span className="px-1.5 py-0.2 rounded text-[11px] font-bold text-white bg-emerald-600">
                           {vehiclePopupInfo.vehicle.status}
                         </span>
@@ -1377,7 +1382,7 @@ export default function DispatchBoardPage() {
                           {drivers.find((d) => d.id === vehiclePopupInfo.vehicle.currentDriverId)?.fullName || tr('lib.rejection.source.UNKNOWN')}
                         </strong>
                       </p>
-                      <p className="text-xs text-slate-400">{tr('adminDispatch.vehicleType', { type: vehiclePopupInfo.vehicle.vehicleType || 'N/A' })}</p>
+                      <p className="text-xs text-slate-muted">{tr('adminDispatch.vehicleType', { type: vehiclePopupInfo.vehicle.vehicleType || 'N/A' })}</p>
                     </div>
                   </Popup>
                 )}
@@ -1394,7 +1399,7 @@ export default function DispatchBoardPage() {
                   >
                     <div className="p-2 space-y-1.5 min-w-[200px]">
                       <div className="flex items-center justify-between gap-2 border-b pb-1">
-                        <span className="font-bold text-slate-800">
+                        <span className="font-bold text-slate-heading">
                           {tr('adminDispatch.stopN', { n: popupInfo.sequenceOrder })}
                         </span>
                         <span
@@ -1409,7 +1414,7 @@ export default function DispatchBoardPage() {
                         {popupInfo.address || tr('adminDispatch.noAddressShort')}
                       </p>
                       {popupInfo.orderCode && (
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-slate-muted">
                           {tr('adminDispatch.orderCode')} <strong>{popupInfo.orderCode}</strong>
                         </p>
                       )}
@@ -1418,7 +1423,7 @@ export default function DispatchBoardPage() {
                 )}
               </Map>
             ) : (
-              <div className="flex items-center justify-center h-full text-xs text-slate-400">
+              <div className="flex items-center justify-center h-full text-xs text-slate-muted">
                 {tr('adminDispatch.missingToken')}
               </div>
             )}
@@ -1426,13 +1431,13 @@ export default function DispatchBoardPage() {
 
           {/* Bottom Stop Sequence Timeline (When Manifest is Selected) */}
           {routeDetailsOpen && selectedManifest && selectedManifest.stops && selectedManifest.stops.length > 0 && (
-            <div className="h-72 min-w-0 border-t border-slate-200/80 bg-white/95 backdrop-blur p-3 flex flex-col flex-shrink-0 z-10">
+            <div className="h-72 min-w-0 border-t border-border-strong/80 bg-surface-main/95 backdrop-blur p-3 flex flex-col flex-shrink-0 z-10">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-heading flex items-center gap-1.5">
                   <Clock size={16} className="text-blue-500" />
                   {tr('adminDispatch.stopOrder')}
                 </span>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-muted">
                   {tr('adminDispatch.constraint')}
                 </span>
               </div>
@@ -1457,7 +1462,7 @@ export default function DispatchBoardPage() {
                               setPopupInfo(stop);
                             }
                           }}
-                          className="flex-shrink-0 w-64 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition cursor-pointer text-xs group relative"
+                          className="flex-shrink-0 w-64 p-2.5 rounded-xl border border-border-strong bg-slate-50 hover:border-blue-400 transition cursor-pointer text-xs group relative"
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span
@@ -1475,11 +1480,11 @@ export default function DispatchBoardPage() {
                               {isPickup ? tr('adminDispatch.pickupStop') : tr('adminDispatch.deliveryStop')}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-700 line-clamp-2 leading-tight">
+                          <p className="text-xs text-slate-body line-clamp-2 leading-tight">
                             {stop.address || tr('adminDispatch.stopAddress')}
                           </p>
                           {stop.orderCode && (
-                            <span className="text-[11px] text-slate-400 block mt-1">
+                            <span className="text-[11px] text-slate-muted block mt-1">
                               {stop.orderCode}
                             </span>
                           )}
@@ -1487,7 +1492,7 @@ export default function DispatchBoardPage() {
                       );
                     })}
                 </div>
-                <div className="min-h-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 custom-scrollbar">
+                <div className="min-h-0 overflow-y-auto rounded-xl border border-border-strong bg-surface-main p-3 custom-scrollbar">
                   <ManifestEtaTimeline
                     manifestId={selectedManifest.id}
                     title={tr('adminDispatch.etaTitle')}

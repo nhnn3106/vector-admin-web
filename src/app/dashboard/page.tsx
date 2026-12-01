@@ -1828,7 +1828,7 @@ export default function DashboardPage() {
                     <div className="absolute inset-0 rounded-full border-2 border-[#00e676] animate-ping opacity-75"></div>
                   )}
                   {/* Tooltip */}
-                  <div className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 w-max px-3 py-2 bg-slate-900/90 backdrop-blur-sm text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl border border-slate-700/50">
+                  <div className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 w-max px-3 py-2 bg-ink/90 backdrop-blur-sm text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl border border-slate-700/50">
                     <p className="font-bold text-sm mb-0.5">{driver.name}</p>
                     <div className="flex items-center gap-1.5 opacity-90">
                       <div className={`w-1.5 h-1.5 rounded-full ${
@@ -1862,7 +1862,7 @@ export default function DashboardPage() {
                     'line-cap': 'round'
                   }}
                   paint={{
-                    'line-color': '#1e3a8a', // Dark blue
+                    'line-color': '#13497e', // blue-800 của thang thương hiệu
                     'line-width': 5
                   }}
                 />
@@ -1905,7 +1905,7 @@ export default function DashboardPage() {
                     type="line"
                     source={`route-driver-${driverId}`}
                     layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-                    paint={{ 'line-color': '#1e3a8a', 'line-width': 5, 'line-opacity': 0.3 }}
+                    paint={{ 'line-color': '#13497e', 'line-width': 5, 'line-opacity': 0.3 }}
                   />
                   <Layer
                     id={`route-driver-${driverId}-overlay`}
