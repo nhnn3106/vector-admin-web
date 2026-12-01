@@ -1,7 +1,7 @@
 @import "tailwindcss";
 /* animate-in / fade-in / slide-in-from-* / zoom-in-*: CSS thuần, không có JavaScript. */
 @import "tw-animate-css";
-
+     
 @theme {
   /*
    * Màu thương hiệu lấy từ logo: xanh dương #116DBE (hue 252) → xanh trời #33BEF2
