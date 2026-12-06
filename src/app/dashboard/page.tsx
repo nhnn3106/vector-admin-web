@@ -1464,14 +1464,16 @@ export default function DashboardPage() {
                               
                             </p>
                             {depositQr && (
-                              <div className="mt-3 flex items-center gap-3">
+                              <div className="mt-3 flex flex-col items-center gap-3">
+                                {/* Ảnh compact2 có cả logo và chữ nên phần mã thật chỉ ~60% ảnh:
+                                    240px cho mã ~145px, quét bằng điện thoại thoải mái; vẫn lọt cột 400px. */}
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={depositQr.qrImageUrl}
                                   alt={tr('bizOrder.qrAlt', { amount: VND_FORMATTER.format(walletShortfall) })}
-                                  className="h-24 w-24 flex-shrink-0 rounded-md bg-white object-contain"
+                                  className="h-60 w-60 max-w-full rounded-md bg-white object-contain"
                                 />
-                                <dl className="min-w-0 flex-1 space-y-1 text-[11px]">
+                                <dl className="w-full space-y-1 text-xs">
                                   <div className="flex justify-between gap-2">
                                     <dt className="text-amber-700">{tr('adminWithdrawals.field.amount')}</dt>
                                     <dd className="font-bold text-amber-900">
