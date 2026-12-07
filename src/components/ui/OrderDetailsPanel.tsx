@@ -17,7 +17,6 @@ interface OrderItem {
   width: string;
   height: string;
   quantity: string;
-  isFragile: boolean;
   declaredValue: string;
 }
 
@@ -65,7 +64,6 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
     width: '10',
     height: '10',
     quantity: '1',
-    isFragile: false,
     declaredValue: '0',
     ...item,
   });
@@ -78,7 +76,6 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
       width: String(item.width ?? ''),
       height: String(item.height ?? ''),
       quantity: String(item.quantity ?? ''),
-      isFragile: !!item.isFragile,
       declaredValue: String(item.declaredValue ?? ''),
     }));
     return [createItem({ declaredValue: String(initialCod || 0) })];
@@ -144,7 +141,6 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
     onSave({
       items: items.map((item: OrderItem) => ({
         itemName: item.itemName,
-        isFragile: item.isFragile,
         weight: toNumber(item.weight),
         length: toNumber(item.length),
         width: toNumber(item.width),
@@ -264,19 +260,6 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                     onBlur={() => markTouched(item, 'declaredValue')} onFocus={selectOnFocus}
                     className={inputClass(!!errorFor(item, 'declaredValue'), 'font-semibold text-slate-heading')} />
                   {errorFor(item, 'declaredValue') && <p className="mt-1 text-xs text-red-500">{errorFor(item, 'declaredValue')}</p>}
-                </div>
-
-                <div className="mt-4 flex items-center">
-                  <label className="flex items-center cursor-pointer group">
-                    <div className="relative">
-                      <input type="checkbox" className="sr-only"
-                        checked={item.isFragile}
-                        onChange={(e) => handleItemChange(idx, 'isFragile', e.target.checked)} />
-                      <div className={`block w-10 h-6 rounded-full transition-colors duration-300 ${item.isFragile ? 'bg-primary-blue' : 'bg-gray-300'}`}></div>
-                      <div className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300 ${item.isFragile ? 'translate-x-4' : ''}`}></div>
-                    </div>
-                    <span className="ml-3 text-sm font-medium text-slate-heading group-hover:text-primary-blue transition-colors">{tr('ui.orderDetails.fragile')}</span>
-                  </label>
                 </div>
               </div>
             ))}
