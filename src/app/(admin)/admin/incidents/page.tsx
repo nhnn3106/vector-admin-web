@@ -41,6 +41,12 @@ const CONFIRMATION_LABELS: Record<string, string> = {
   CONFIRMED_ACCIDENT: tr('adminIncidents.confirm.CONFIRMED_ACCIDENT'),
 };
 
+const INCIDENT_STATUS_ORDER: Record<IncidentStatus, number> = {
+  REPORTED: 0,
+  PROCESSING: 1,
+  RESOLVED: 2,
+};
+
 /** Null driverConfirmationStatus = tài xế tự bấm báo tai nạn trên app. */
 const SOURCE_LABELS: Record<string, string> = {
   SELF_REPORTED: tr('adminIncidents.source.SELF_REPORTED'),
@@ -114,7 +120,13 @@ export default function IncidentsPage() {
   // Tai nạn và hỏng xe (cùng luồng bàn giao hàng) — NETWORK_ISSUE (tự sinh khi
   // tài xế mất tín hiệu) và các loại cũ khác không hiện ở đây.
   const { data: allIncidents = [], isLoading } = useGetIncidentsQuery();
-  const incidents = allIncidents.filter((inc) => VEHICLE_STOPPING_INCIDENT_TYPES.includes(inc.incidentType));
+  // Sự cố chưa giải quyết lên đầu (mới báo → đang xử lý → đã xử lý), trong
+  // từng nhóm thì mới nhất trước — tài xế còn kẹt INCIDENT không bị lẫn xuống dưới.
+  const incidents = allIncidents
+    .filter((inc) => VEHICLE_STOPPING_INCIDENT_TYPES.includes(inc.incidentType))
+    .sort((a, b) =>
+      INCIDENT_STATUS_ORDER[a.status] - INCIDENT_STATUS_ORDER[b.status]
+      || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const [updateIncidentStatus] = useUpdateIncidentStatusMutation();
   const call = useCall();
   const { unread, markRead } = useIncidentUnread();
