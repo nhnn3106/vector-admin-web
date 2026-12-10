@@ -15,6 +15,7 @@ import {
 } from '@/features/auth/api/authApi';
 import { confirmPhoneCode, sendPhoneCode } from '@/lib/firebasePhoneAuth';
 import { LocationInput } from '@/components/ui/LocationInput';
+import { MapAddressPicker } from '../../../components/ui/MapAddressPicker';
 import { API_CONFIG } from '@/config/api';
 import { useTranslations } from 'next-intl';
 import { LocaleSwitcher } from '@/components/i18n/LocaleSwitcher';
@@ -56,6 +57,8 @@ export default function RegisterBusinessPage() {
   // Address
   const [streetAddress, setStreetAddress] = useState('');
   const [longitude, setLongitude] = useState<number | null>(null);
+  // Địa chỉ lấy từ điểm chấm trên bản đồ — đẩy ngược vào ô tìm kiếm để DN thấy.
+  const [mapPickedAddress, setMapPickedAddress] = useState<string | undefined>(undefined);
   const [latitude, setLatitude] = useState<number | null>(null);
   const [businessLicenseFile, setBusinessLicenseFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -462,6 +465,7 @@ export default function RegisterBusinessPage() {
                       hoverTextClass="hover:text-primary-blue"
                       showBorder={false}
                       className="flex-1 px-4 py-3.5"
+                      externalValue={mapPickedAddress}
                       onSelectLocation={(loc) => {
                         if (loc && loc.center) {
                           setLongitude(loc.center[0]);
@@ -476,6 +480,18 @@ export default function RegisterBusinessPage() {
                       }}
                     />
                   </div>
+                  {/* Chấm thẳng vị trí trên bản đồ khi địa chỉ gõ chữ không tìm ra
+                      (hẻm, công trình mới). Toạ độ gửi lên là đúng chỗ ghim. */}
+                  <MapAddressPicker
+                    center={longitude !== null && latitude !== null ? [longitude, latitude] : null}
+                    onPick={(result) => {
+                      setLongitude(result.center[0]);
+                      setLatitude(result.center[1]);
+                      setStreetAddress(result.place_name);
+                      setMapPickedAddress(result.place_name);
+                      if (errors.streetAddress) setErrors(prev => ({...prev, streetAddress: ''}));
+                    }}
+                  />
                   {errors.streetAddress && <span className="text-red-500 text-xs ml-1">{errors.streetAddress}</span>}
                 </div>
 
