@@ -48,6 +48,9 @@ export default function RegisterBusinessPage() {
   const [phoneVerificationToken, setPhoneVerificationToken] = useState<string | null>(null);
   const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
   const phoneConfirmationRef = useRef<ConfirmationResult | null>(null);
+  // Upload PDF giấy phép bắt đầu ngay khi chọn file (trong lúc người dùng điền
+  // tiếp form), để bấm "Đăng ký" không phải chờ upload nữa.
+  const licenseUploadRef = useRef<{ file: File; promise: Promise<string> } | null>(null);
   const isPhoneVerified = !!phoneVerificationToken && verifiedPhone === phoneNumber.trim();
 
   // Step 2: Business
@@ -164,45 +167,57 @@ export default function RegisterBusinessPage() {
     }
   };
 
+  /** Xin presigned URL rồi PUT thẳng lên S3; trả về URL file. */
+  const uploadBusinessLicense = async (file: File): Promise<string> => {
+    // Storage chỉ ký URL cho PDF. Chặn ngay ở đây để người dùng thấy lý do,
+    // thay vì nhận 400 trống không từ backend.
+    if (!ALLOWED_LICENSE_TYPES.includes(file.type)) {
+      throw new Error(t('error.licensePdf'));
+    }
+    const ext = file.name.split('.').pop();
+    const query = new URLSearchParams({
+      fileName: `license.${ext}`,
+      contentType: file.type,
+    });
+    // Nhánh `registration` là đường public duy nhất của storage-service —
+    // người đăng ký chưa có tài khoản nên chưa thể có token. Đường cũ
+    // `/v1/upload/presigned-url` không tồn tại ở storage-service.
+    const res = await fetch(
+      `${API_CONFIG.apiBaseUrl}/v1/upload/registration/business-license/presigned-url?${query.toString()}`,
+    );
+    if (!res.ok) throw new Error("Could not get presigned URL");
+    const { uploadUrl, fileUrl } = await res.json();
+
+    const uploadRes = await fetch(uploadUrl, {
+      method: 'PUT',
+      body: file,
+      headers: { 'Content-Type': file.type },
+    });
+    if (!uploadRes.ok) throw new Error("Upload failed");
+    return fileUrl;
+  };
+
+  const startLicenseUpload = (file: File) => {
+    const promise = uploadBusinessLicense(file);
+    // Tránh unhandled rejection khi chưa ai await; lỗi vẫn được báo lúc đăng ký.
+    promise.catch(() => {});
+    licenseUploadRef.current = { file, promise };
+  };
+
   const handleMockRegister = async () => {
     setIsLoading(true);
     try {
       let businessLicenseUrl = "";
       if (businessLicenseFile) {
-        // Storage chỉ ký URL cho PDF. Chặn ngay ở đây để người dùng thấy lý do,
-        // thay vì nhận 400 trống không từ backend.
-        if (!ALLOWED_LICENSE_TYPES.includes(businessLicenseFile.type)) {
-          throw new Error(t('error.licensePdf'));
+        // Dùng upload đã chạy sẵn từ lúc chọn file; chưa có hoặc đã lỗi thì chạy lại.
+        const pending = licenseUploadRef.current;
+        if (!pending || pending.file !== businessLicenseFile) startLicenseUpload(businessLicenseFile);
+        try {
+          businessLicenseUrl = await licenseUploadRef.current!.promise;
+        } catch (uploadError) {
+          licenseUploadRef.current = null; // lần bấm lại sẽ upload mới
+          throw uploadError;
         }
-
-        // 1. Xin Presigned URL từ Backend
-        const ext = businessLicenseFile.name.split('.').pop();
-        const apiBaseUrl = API_CONFIG.apiBaseUrl;
-        const query = new URLSearchParams({
-          fileName: `license.${ext}`,
-          contentType: businessLicenseFile.type,
-        });
-        // Nhánh `registration` là đường public duy nhất của storage-service —
-        // người đăng ký chưa có tài khoản nên chưa thể có token. Đường cũ
-        // `/v1/upload/presigned-url` không tồn tại ở storage-service.
-        const res = await fetch(
-          `${apiBaseUrl}/v1/upload/registration/business-license/presigned-url?${query.toString()}`,
-        );
-        if (!res.ok) throw new Error("Could not get presigned URL");
-        const { uploadUrl, fileUrl } = await res.json();
-
-        // 2. Upload file trực tiếp lên S3 qua Presigned URL
-        const uploadRes = await fetch(uploadUrl, {
-          method: 'PUT',
-          body: businessLicenseFile,
-          headers: {
-            'Content-Type': businessLicenseFile.type,
-          },
-        });
-
-        if (!uploadRes.ok) throw new Error("Upload failed");
-        businessLicenseUrl = fileUrl;
-        console.log("File uploaded successfully. URL:", fileUrl);
       }
 
       // 3. Prepare data
@@ -514,7 +529,9 @@ export default function RegisterBusinessPage() {
                         className="hidden"
                         onChange={(e) => {
                           if (e.target.files && e.target.files[0]) {
-                            setBusinessLicenseFile(e.target.files[0]);
+                            const picked = e.target.files[0];
+                            setBusinessLicenseFile(picked);
+                            if (ALLOWED_LICENSE_TYPES.includes(picked.type)) startLicenseUpload(picked);
                             if (errors.businessLicenseFile) setErrors(prev => ({...prev, businessLicenseFile: ''}));
                           }
                         }}
