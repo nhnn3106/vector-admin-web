@@ -26,6 +26,7 @@ import {
   UsersThree,
   CurrencyCircleDollar,
   ChartLineUp,
+  Terminal,
 } from '@phosphor-icons/react';
 import { jwtDecode } from 'jwt-decode';
 import toast, { Toaster } from 'react-hot-toast';
@@ -52,6 +53,7 @@ type NavKey =
   | 'withdrawals'
   | 'promotions'
   | 'pricing'
+  | 'logs'
   | 'account';
 
 type NavItem = {
@@ -75,6 +77,7 @@ const navItems: NavItem[] = [
   { href: '/admin/withdrawals', labelKey: 'withdrawals', icon: ArrowUp },
   { href: '/admin/promotions', labelKey: 'promotions', icon: Gift, roles: ['SUPER_ADMIN'] },
   { href: '/admin/pricing', labelKey: 'pricing', icon: CurrencyCircleDollar },
+  { href: '/admin/logs', labelKey: 'logs', icon: Terminal, roles: ['SUPER_ADMIN'] },
   { href: '/admin/account', labelKey: 'account', icon: UserCircle },
 ];
 
