@@ -200,7 +200,8 @@
       "withdrawals": "Withdrawal approvals",
       "promotions": "Promotions & vouchers",
       "pricing": "Pricing",
-      "account": "My account"
+      "account": "My account",
+      "logs": "System logs"
     },
     "page": {
       "notifications": "Notifications"
@@ -558,6 +559,10 @@
       "billingDisabled": "Billing is not enabled on the Firebase project for SMS",
       "regionBlocked": "Firebase does not allow SMS to Vietnam yet (Authentication > Settings > SMS region policy)",
       "verifyFailed": "Could not verify the phone number. Please try again",
+      "unauthorizedDomain": "This web domain is not in Firebase Authorized domains (Authentication > Settings)",
+      "network": "Could not reach Firebase. Check your connection and try again",
+      "webSmsBlocked": "Firebase is blocking web SMS to this number (SMS abuse protection). Try again later or from another device",
+      "verifyFailedWithCode": "Could not verify the phone number ({code}). Please try again",
       "sendCodeFirst": "Please send the verification code first"
     },
     "agentAdvisory": {
@@ -2936,5 +2941,35 @@
   "notifications": {
     "loyaltyVoucherIssuedTitle": "You have a new voucher",
     "loyaltyVoucherIssued": "Voucher {code} worth {amount}đ has been issued to you."
+  },
+  "adminLogs": {
+    "title": "System logs",
+    "description": "Read each backend service's container logs to trace errors. Tokens and passwords are masked before display.",
+    "download": "Download .log",
+    "refresh": "Refresh",
+    "service": "Service",
+    "since": "Time range",
+    "sinceOption": {
+      "all": "All",
+      "m15": "Last 15 minutes",
+      "h1": "Last hour",
+      "h6": "Last 6 hours",
+      "d1": "Last 24 hours",
+      "d7": "Last 7 days"
+    },
+    "tail": "Lines",
+    "tailOption": "Last {count} lines",
+    "search": "Search logs",
+    "searchPlaceholder": "e.g. phone-verify, Exception, order code…",
+    "autoRefresh": "Auto refresh (5s)",
+    "wrap": "Wrap lines",
+    "levels": "Level:",
+    "shown": "{shown} lines / scanned {scanned}",
+    "loading": "Loading logs…",
+    "empty": "No log lines match the filters.",
+    "error": {
+      "forbidden": "Only administrators (SUPER_ADMIN) can view system logs.",
+      "loadFailed": "Could not load logs."
+    }
   }
 }

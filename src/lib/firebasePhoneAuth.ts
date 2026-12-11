@@ -50,6 +50,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   'auth/captcha-check-failed': tr('lib.phoneAuth.captchaFailed'),
   'auth/operation-not-allowed': tr('lib.phoneAuth.notAllowed'),
   'auth/billing-not-enabled': tr('lib.phoneAuth.billingDisabled'),
+  'auth/invalid-app-credential': tr('lib.phoneAuth.captchaFailed'),
+  'auth/missing-app-credential': tr('lib.phoneAuth.captchaFailed'),
+  'auth/unauthorized-domain': tr('lib.phoneAuth.unauthorizedDomain'),
+  'auth/network-request-failed': tr('lib.phoneAuth.network'),
+  // Firebase chặn gửi SMS web tới vùng bị lạm dụng (SMS pumping) - app Android
+  // đi qua Play Integrity nên vẫn gửi được. Thường gặp với số Việt Nam.
+  'auth/error-code:-39': tr('lib.phoneAuth.webSmsBlocked'),
 };
 
 function toFriendlyError(error: unknown) {
@@ -58,7 +65,13 @@ function toFriendlyError(error: unknown) {
   if (code === 'auth/operation-not-allowed' && message?.includes('region')) {
     return phoneAuthError(tr('lib.phoneAuth.regionBlocked'));
   }
-  return phoneAuthError((code && ERROR_MESSAGES[code]) || tr('lib.phoneAuth.verifyFailed'));
+  const known = code && ERROR_MESSAGES[code];
+  if (known) return phoneAuthError(known);
+  // Mã lạ: giữ mã gốc trong câu báo để biết Firebase từ chối vì sao, thay vì
+  // một câu chung chung không chẩn đoán được.
+  return phoneAuthError(
+    code ? tr('lib.phoneAuth.verifyFailedWithCode', { code }) : tr('lib.phoneAuth.verifyFailed'),
+  );
 }
 
 /** 0912345678 -> +84912345678 (Firebase cần định dạng E.164). */
