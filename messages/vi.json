@@ -200,7 +200,8 @@
       "withdrawals": "Duyệt lệnh rút",
       "promotions": "Khuyến mãi & voucher",
       "pricing": "Bảng giá cước",
-      "account": "Tài khoản của tôi"
+      "account": "Tài khoản của tôi",
+      "logs": "Nhật ký hệ thống"
     },
     "page": {
       "notifications": "Thông báo"
@@ -558,6 +559,10 @@
       "billingDisabled": "Dự án Firebase chưa bật thanh toán để gửi SMS",
       "regionBlocked": "Firebase chưa cho phép gửi SMS tới Việt Nam (Authentication > Settings > SMS region policy)",
       "verifyFailed": "Không thể xác minh số điện thoại, vui lòng thử lại",
+      "unauthorizedDomain": "Tên miền web chưa được thêm vào Firebase (Authentication > Settings > Authorized domains)",
+      "network": "Không kết nối được tới Firebase, kiểm tra mạng rồi thử lại",
+      "webSmsBlocked": "Firebase đang chặn gửi SMS từ web tới số này (chống lạm dụng SMS). Hãy thử lại sau hoặc đăng ký từ thiết bị khác",
+      "verifyFailedWithCode": "Không thể xác minh số điện thoại ({code}), vui lòng thử lại",
       "sendCodeFirst": "Vui lòng gửi mã xác thực trước"
     },
     "agentAdvisory": {
@@ -2936,5 +2941,35 @@
   "notifications": {
     "loyaltyVoucherIssuedTitle": "Bạn có voucher mới",
     "loyaltyVoucherIssued": "Voucher {code} trị giá {amount}đ đã được cấp cho bạn."
+  },
+  "adminLogs": {
+    "title": "Nhật ký hệ thống",
+    "description": "Đọc log container của từng dịch vụ backend để tra lỗi. Token, mật khẩu trong log được che trước khi hiển thị.",
+    "download": "Tải .log",
+    "refresh": "Làm mới",
+    "service": "Dịch vụ",
+    "since": "Khoảng thời gian",
+    "sinceOption": {
+      "all": "Toàn bộ",
+      "m15": "15 phút qua",
+      "h1": "1 giờ qua",
+      "h6": "6 giờ qua",
+      "d1": "24 giờ qua",
+      "d7": "7 ngày qua"
+    },
+    "tail": "Số dòng",
+    "tailOption": "{count} dòng cuối",
+    "search": "Tìm trong log",
+    "searchPlaceholder": "vd. phone-verify, Exception, mã đơn…",
+    "autoRefresh": "Tự làm mới (5 giây)",
+    "wrap": "Xuống dòng",
+    "levels": "Mức:",
+    "shown": "{shown} dòng / quét {scanned}",
+    "loading": "Đang tải log…",
+    "empty": "Không có dòng log nào khớp bộ lọc.",
+    "error": {
+      "forbidden": "Chỉ quản trị viên (SUPER_ADMIN) được xem log hệ thống.",
+      "loadFailed": "Không tải được log."
+    }
   }
 }
