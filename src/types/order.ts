@@ -56,8 +56,10 @@ export interface OrderItem {
   height?: number;
   weight?: number;
   price?: number;
-  /** Giá trị khai báo của kiện — cơ sở ký quỹ tài xế, và với đơn COD cũng là tiền thu hộ. */
+  /** Giá trị khai báo của kiện — cơ sở ký quỹ tài xế và đền bù. */
   declaredValue?: number;
+  /** Người nhận đã trả tiền hàng — tài xế không thu tiền hàng của quy cách này. */
+  goodsPaid?: boolean;
 }
 
 export interface OrderHistory {
@@ -124,6 +126,8 @@ export interface Order {
   totalAmount?: number;
   shippingFee?: number;
   finalAmount?: number;
+  /** Tiền hàng tài xế thu của người nhận (không gồm phí ship), server tính. */
+  codAmount?: number;
   paymentMethod?: string;
   paymentStatus?: string;
   status: OrderStatus;

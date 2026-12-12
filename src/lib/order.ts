@@ -201,3 +201,16 @@ export function isFinishedOrder(order: any): boolean {
   const units = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
   return units.length > 0 && units.every((unit: any) => FINAL_UNIT_STATUSES.has(unit?.status));
 }
+
+/**
+ * Tiền hàng tài xế thu của người nhận (không gồm phí ship). Server trả sẵn
+ * `codAmount`; bản cũ không có thì đơn COD = tổng giá khai × số kiện.
+ */
+export function orderCodAmount(order: any): number {
+  if (order?.codAmount !== undefined && order?.codAmount !== null) return Number(order.codAmount) || 0;
+  if (order?.paymentMethod !== 'COD') return 0;
+  return (Array.isArray(order?.items) ? order.items : []).reduce(
+    (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0),
+    0,
+  );
+}

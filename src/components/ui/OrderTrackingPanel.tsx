@@ -20,6 +20,7 @@ import {
 import { getDriverPortraitUrl } from '../../lib/driverPortraitUrl';
 import { tr, trValue } from '@/i18n/runtime';
 import { orderStatusLabels } from '../../lib/order-history-timeline';
+import { orderCodAmount } from '../../lib/order';
 
 /** Phường/quận/tỉnh chưa nằm sẵn trong chuỗi địa chỉ thì ghép thêm cho đủ. */
 function buildFullAddress(address?: string, ward?: string, district?: string, province?: string): string {
@@ -219,9 +220,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
   const senderFullAddress = buildFullAddress(contact.senderAddress, contact.senderWard, contact.senderDistrict, contact.senderProvince);
   const totalQuantity = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
   const totalWeight = items.reduce((sum, item) => sum + (Number(item.weight) || 0) * (Number(item.quantity) || 0), 0);
-  const codAmount = items.reduce(
-    (sum, item) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,
-  );
+  const codAmount = orderCodAmount(order);
 
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
   const copyText = (key: string, text?: string) => {
@@ -345,7 +344,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
               <dd className="mt-0.5 font-medium text-slate-heading">{receiverFullAddress || '—'}</dd>
             </div>
           </dl>
-          {order.paymentMethod === 'COD' && codAmount > 0 && (
+          {codAmount > 0 && (
             <div className="mt-3 flex items-center justify-between rounded-lg border border-orange-200 bg-orange-50/60 px-3 py-2">
               <span className="text-xs font-bold text-orange-800">{tr('ui.tracking.cod')}</span>
               <span className="font-bold text-orange-600">{formatMoney(codAmount)}</span>
@@ -398,6 +397,9 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
                         : ''}
                       {Number(item.declaredValue) > 0 ? ` · ${tr('ui.tracking.declaredValue')} ${formatMoney(Number(item.declaredValue))}` : ''}
                     </p>
+                    {item.goodsPaid && (
+                      <span className="mr-1 mt-1 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">{tr('ui.orderDetails.goodsPaid')}</span>
+                    )}
                     {item.isFragile && (
                       <span className="mt-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600">{tr('ui.tracking.fragile')}</span>
                     )}

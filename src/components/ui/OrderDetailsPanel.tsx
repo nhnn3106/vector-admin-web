@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { X, Plus, Trash, Weight, Maximize, Scale, Package, TriangleAlert } from 'lucide-react';
+import { X, Plus, Trash, Weight, Maximize, Scale, Package, TriangleAlert, CircleHelp } from 'lucide-react';
 import { tr } from '@/i18n/runtime';
 
 type NumericField = 'weight' | 'quantity' | 'length' | 'width' | 'height' | 'declaredValue';
@@ -18,6 +18,8 @@ interface OrderItem {
   height: string;
   quantity: string;
   declaredValue: string;
+  /** Người nhận đã trả tiền hàng của quy cách này — tài xế không thu tiền hàng. */
+  goodsPaid: boolean;
 }
 
 interface OrderDetailsPanelProps {
@@ -34,7 +36,8 @@ const NUMERIC_RULES: Record<NumericField, { label: string; min: number; integer:
   length: { label: tr('ui.orderDetails.field.length'), min: 1, integer: true },
   width: { label: tr('ui.orderDetails.field.width'), min: 1, integer: true },
   height: { label: tr('ui.orderDetails.field.height'), min: 1, integer: true },
-  declaredValue: { label: tr('ui.orderDetails.field.declaredValue'), min: 0, integer: true },
+  // Giá khai bắt buộc > 0: căn cứ giữ ký quỹ và đền bù, kể cả kiện đã thanh toán.
+  declaredValue: { label: tr('ui.orderDetails.field.declaredValue'), min: 1, integer: true },
 };
 
 const toNumber = (raw: string) => Number(String(raw).trim().replace(',', '.'));
@@ -64,7 +67,9 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
     width: '10',
     height: '10',
     quantity: '1',
-    declaredValue: '0',
+    // Để trống buộc doanh nghiệp tự khai giá trị thật.
+    declaredValue: '',
+    goodsPaid: false,
     ...item,
   });
 
@@ -77,8 +82,9 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
       height: String(item.height ?? ''),
       quantity: String(item.quantity ?? ''),
       declaredValue: String(item.declaredValue ?? ''),
+      goodsPaid: Boolean(item.goodsPaid),
     }));
-    return [createItem({ declaredValue: String(initialCod || 0) })];
+    return [createItem(initialCod ? { declaredValue: String(initialCod) } : {})];
   });
   const [serviceType, setServiceType] = useState(() => initialData?.serviceType || 'STANDARD');
   // A field's error stays hidden until the user has touched it, or until they
@@ -119,8 +125,21 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
       hasError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-primary-blue'
     } ${extra}`;
 
+  // Switch tổng suy ra từ các ô tick: bật khi mọi quy cách đều "Đã thanh toán".
+  const allPaid = items.length > 0 && items.every((item) => item.goodsPaid);
+
+  const setAllPaid = (paid: boolean) =>
+    setItems((prev: OrderItem[]) => prev.map((item) => ({ ...item, goodsPaid: paid })));
+
   const handleAddItem = () => {
-    setItems((prev: OrderItem[]) => [...prev, createItem({ itemName: tr('ui.orderDetails.specN', { n: prev.length + 1 }) })]);
+    // Quy cách mới theo trạng thái switch tổng đang bật/tắt.
+    setItems((prev: OrderItem[]) => [
+      ...prev,
+      createItem({
+        itemName: tr('ui.orderDetails.specN', { n: prev.length + 1 }),
+        goodsPaid: prev.length > 0 && prev.every((item) => item.goodsPaid),
+      }),
+    ]);
   };
 
   const handleRemoveItem = (index: number) => {
@@ -147,15 +166,18 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
         height: toNumber(item.height),
         quantity: toNumber(item.quantity),
         declaredValue: toNumber(item.declaredValue),
+        goodsPaid: item.goodsPaid,
       })),
       serviceType,
     });
   };
 
-  const declaredTotal = items.reduce(
-    (sum: number, item: OrderItem) => sum + ((toNumber(item.declaredValue) || 0) * (toNumber(item.quantity) || 0)),
-    0,
-  );
+  const lineValue = (item: OrderItem) => (toNumber(item.declaredValue) || 0) * (toNumber(item.quantity) || 0);
+  const declaredTotal = items.reduce((sum: number, item: OrderItem) => sum + lineValue(item), 0);
+  // Tiền hàng tài xế thu của người nhận = quy cách chưa "Đã thanh toán".
+  const collectTotal = items.reduce((sum: number, item: OrderItem) => sum + (item.goodsPaid ? 0 : lineValue(item)), 0);
+  const paidTotal = declaredTotal - collectTotal;
+  const formatVnd = (value: number) => value.toLocaleString('vi-VN');
 
   return (
     <div className="w-full md:w-[450px] h-full bg-white shadow-[4px_0_24px_rgba(0,0,0,0.1)] flex flex-col z-20 animate-in slide-in-from-left duration-300 border-l border-gray-100">
@@ -260,6 +282,20 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
                     onBlur={() => markTouched(item, 'declaredValue')} onFocus={selectOnFocus}
                     className={inputClass(!!errorFor(item, 'declaredValue'), 'font-semibold text-slate-heading')} />
                   {errorFor(item, 'declaredValue') && <p className="mt-1 text-xs text-red-500">{errorFor(item, 'declaredValue')}</p>}
+                  <div className="mt-3 flex items-center gap-2">
+                    <input
+                      id={`goods-paid-${item.id}`}
+                      type="checkbox"
+                      checked={item.goodsPaid}
+                      onChange={(e) => handleItemChange(idx, 'goodsPaid', e.target.checked)}
+                      aria-describedby={`goods-paid-hint-${item.id}`}
+                      className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-primary-blue"
+                    />
+                    <label htmlFor={`goods-paid-${item.id}`} className="cursor-pointer text-sm font-medium text-slate-heading">
+                      {tr('ui.orderDetails.goodsPaid')}
+                    </label>
+                    <HelpTip id={`goods-paid-hint-${item.id}`} text={tr('ui.orderDetails.goodsPaidHint')} />
+                  </div>
                 </div>
               </div>
             ))}
@@ -270,6 +306,42 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
 
       {/* Footer Actions */}
       <div className="p-4 border-t border-gray-100 bg-white shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
+        <div className="mb-3 flex items-center gap-2">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={allPaid}
+            aria-labelledby="goods-paid-all-label"
+            aria-describedby="goods-paid-all-hint"
+            onClick={() => setAllPaid(!allPaid)}
+            className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-blue focus:ring-offset-1 ${
+              allPaid ? 'bg-primary-blue' : 'bg-gray-300'
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                allPaid ? 'translate-x-5' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
+          <span id="goods-paid-all-label" className="text-sm font-semibold text-slate-heading">
+            {tr('ui.orderDetails.goodsPaidAll')}
+          </span>
+          <HelpTip id="goods-paid-all-hint" text={tr('ui.orderDetails.goodsPaidAllHint')} />
+        </div>
+        <dl className="mb-3 space-y-1 rounded-lg border border-slate-200 bg-white p-2.5 text-xs">
+          <div className="flex justify-between gap-2">
+            <dt className="text-slate-muted">{tr('ui.orderDetails.collectSummary')}</dt>
+            <dd className="font-bold text-orange-600">{formatVnd(collectTotal)}đ</dd>
+          </div>
+          {paidTotal > 0 && (
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-muted">{tr('ui.orderDetails.prepaidBefore')}</dt>
+              <dd className="font-semibold text-slate-heading">{formatVnd(paidTotal)}đ</dd>
+            </div>
+          )}
+          <p className="text-slate-muted">{tr('ui.orderDetails.collectShippingNote')}</p>
+        </dl>
         {showAllErrors && hasErrors && (
           <p className="text-xs text-red-500 font-medium mb-3">{tr('ui.orderDetails.fixErrors')}</p>
         )}
@@ -287,5 +359,27 @@ export function OrderDetailsPanel({ initialData, initialCod, onClose, onSave }: 
         </button>
       </div>
     </div>
+  );
+}
+
+/** Icon (?) có chú thích: rê chuột / chạm / focus bằng bàn phím đều xem được. */
+function HelpTip({ id, text }: { id: string; text: string }) {
+  return (
+    <span className="group relative inline-flex">
+      <button
+        type="button"
+        aria-label={text}
+        className="text-slate-muted hover:text-primary-blue focus:text-primary-blue focus:outline-none"
+      >
+        <CircleHelp size={15} aria-hidden="true" />
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden w-64 -translate-x-1/2 rounded-lg bg-slate-800 px-3 py-2 text-xs font-normal leading-snug text-white shadow-lg group-hover:block group-focus-within:block"
+      >
+        {text}
+      </span>
+    </span>
   );
 }
