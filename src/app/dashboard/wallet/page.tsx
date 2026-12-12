@@ -74,6 +74,8 @@ const TX_META: Record<string, { label: string; sign: '+' | '-' | '' }> = {
   WITHDRAWAL: { label: tr('adminFinance.tx.withdraw'), sign: '-' },
   SHIPPING_FEE_CHARGE: { label: tr('bizWallet.tx.SHIPPING_FEE_CHARGE'), sign: '-' },
   RETURN_FEE_CHARGE: { label: tr('adminFees.returnFee'), sign: '-' },
+  PARCEL_CLAIM_COMPENSATION: { label: tr('bizWallet.tx.PARCEL_CLAIM_COMPENSATION'), sign: '+' },
+  PARCEL_CLAIM_FARE_REFUND: { label: tr('bizWallet.tx.PARCEL_CLAIM_FARE_REFUND'), sign: '+' },
 };
 
 /**

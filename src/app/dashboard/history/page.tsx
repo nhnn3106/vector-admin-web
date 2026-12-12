@@ -12,6 +12,7 @@ import { DriverRatingPanel } from '../../../components/rating/DriverRatingPanel'
 import { CancelOrderDialog } from '../../../components/ui/CancelOrderDialog';
 import { PendingPaymentPanel } from '../../../components/ui/PendingPaymentPanel';
 import { GoodsPaidEditor } from '../../../components/ui/GoodsPaidEditor';
+import { OrderClaimsSection } from '../../../components/claims/OrderClaimsSection';
 import { getOrderDriverParticipants, hasDeliveredUnits, isCancellableOrder, orderCodAmount } from '../../../lib/order';
 import { StarRating } from '../../../components/rating/StarRating';
 import { CopyTrackingLinkButton } from '../../../components/tracking/CopyTrackingLinkButton';
@@ -645,6 +646,8 @@ export default function OrderHistoryPage() {
               <OrderProgressDetails
                 order={selectedOrder}
               />
+
+              <OrderClaimsSection order={selectedOrder} />
 
               {isRatableOrder(selectedOrder) && getRatableDriverIds(selectedOrder).length > 0 && (
                 <div className="bg-white rounded-2xl p-5 border border-slate-200">

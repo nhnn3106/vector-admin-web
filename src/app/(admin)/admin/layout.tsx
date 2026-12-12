@@ -49,6 +49,7 @@ type NavKey =
   | 'users'
   | 'drivers'
   | 'incidents'
+  | 'claims'
   | 'finance'
   | 'withdrawals'
   | 'promotions'
@@ -73,6 +74,7 @@ const navItems: NavItem[] = [
   { href: '/admin/users', labelKey: 'users', icon: UsersThree },
   { href: '/admin/drivers', labelKey: 'drivers', icon: Car },
   { href: '/admin/incidents', labelKey: 'incidents', icon: WarningOctagon },
+  { href: '/admin/claims', labelKey: 'claims', icon: Package, roles: ['SUPER_ADMIN'] },
   { href: '/admin/finance', labelKey: 'finance', icon: Wallet },
   { href: '/admin/withdrawals', labelKey: 'withdrawals', icon: ArrowUp },
   { href: '/admin/promotions', labelKey: 'promotions', icon: Gift, roles: ['SUPER_ADMIN'] },

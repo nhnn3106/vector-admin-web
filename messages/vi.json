@@ -201,7 +201,8 @@
       "promotions": "Khuyến mãi & voucher",
       "pricing": "Bảng giá cước",
       "account": "Tài khoản của tôi",
-      "logs": "Nhật ký hệ thống"
+      "logs": "Nhật ký hệ thống",
+      "claims": "Thiếu/mất kiện"
     },
     "page": {
       "notifications": "Thông báo"
@@ -229,7 +230,8 @@
       "account": "Tài khoản của tôi",
       "reports": "Báo cáo",
       "pricing": "Bảng giá cước",
-      "statements": "Bảng kê đối soát"
+      "statements": "Bảng kê đối soát",
+      "claims": "Khiếu nại kiện"
     }
   },
   "account": {
@@ -514,7 +516,8 @@
         "DELAYED": "Đơn bị chậm trễ",
         "RETURNING": "Đang hoàn hàng",
         "RETURNED": "Đã hoàn hàng",
-        "CANCELED": "Đơn đã hủy"
+        "CANCELED": "Đơn đã hủy",
+        "LOST": "Thất lạc"
       },
       "stop": {
         "pickupInProgress": "Tài xế đang đến điểm lấy hàng",
@@ -818,7 +821,8 @@
         "UNKNOWN": "Không rõ",
         "TRIP_FEE": "Phí cước — giao thành công",
         "RETURN_TRIP_FEE": "Phí cước — hoàn hàng",
-        "WITHDRAWAL_FEE": "Phí rút tiền"
+        "WITHDRAWAL_FEE": "Phí rút tiền",
+        "LOST": "Thất lạc"
       },
       "waterfall": {
         "grossFare": "Cước niêm yết (trước ưu đãi)",
@@ -909,7 +913,8 @@
       "DELAYED": "Chậm trễ",
       "RETURNING": "Đang hoàn hàng",
       "RETURNED": "Đã hoàn hàng",
-      "CANCELED": "Đã huỷ"
+      "CANCELED": "Đã huỷ",
+      "LOST": "Thất lạc"
     },
     "vehicleStatus": {
       "ACTIVE": "Đang hoạt động",
@@ -2483,7 +2488,9 @@
       "DEPOSIT": "Nạp tiền vào ví",
       "COD_REMITTANCE": "Nhận tiền hàng thu hộ",
       "SHIPPING_FEE_CHARGE": "Thu cước đơn giao không thành công",
-      "settled": "Tất toán phí ship"
+      "settled": "Tất toán phí ship",
+      "PARCEL_CLAIM_COMPENSATION": "Đền bù kiện mất",
+      "PARCEL_CLAIM_FARE_REFUND": "Hoàn cước kiện mất"
     },
     "loadingProfile": "Đang tải hồ sơ doanh nghiệp…",
     "title": "Ví doanh nghiệp",
@@ -2792,7 +2799,8 @@
       "DELIVERED": "Đã giao",
       "PARTIALLY_DELIVERED": "Giao một phần",
       "RETURNED": "Hoàn hàng",
-      "CANCELED": "Đã huỷ"
+      "CANCELED": "Đã huỷ",
+      "LOST": "Thất lạc"
     },
     "paymentMethod": {
       "PREPAID": "Trả trước (ví)",
@@ -2992,6 +3000,120 @@
     "error": {
       "forbidden": "Chỉ quản trị viên (SUPER_ADMIN) được xem log hệ thống.",
       "loadFailed": "Không tải được log."
+    }
+  },
+  "claims": {
+    "navBiz": "Khiếu nại kiện",
+    "navAdmin": "Thiếu/mất kiện",
+    "reportButton": "Báo thiếu kiện",
+    "reportTitle": "Báo thiếu / mất kiện",
+    "reportHint": "Chọn kiện người nhận không nhận được. Chỉ báo được trong 24 giờ sau khi giao.",
+    "pickupDisputeHint": "Kiện tài xế khai shop không giao: chọn nếu bạn chắc đã giao cho tài xế.",
+    "notHandedOver": "Shop không giao lúc lấy",
+    "lost": "Thất lạc",
+    "describe": "Mô tả",
+    "describePlaceholder": "Người nhận đếm được mấy kiện, kiện nào thiếu, đã kiểm tra những gì...",
+    "evidence": "Link ảnh bằng chứng (mỗi dòng một link https)",
+    "submit": "Gửi báo thiếu",
+    "cancel": "Huỷ",
+    "selectAtLeastOne": "Chọn ít nhất một kiện.",
+    "submitted": "Đã gửi hồ sơ {code}.",
+    "failed": "Không thực hiện được.",
+    "listTitle": "Khiếu nại thiếu / mất kiện",
+    "listDescription": "Hồ sơ thiếu kiện của các đơn, do bạn, người nhận hoặc tài xế báo.",
+    "empty": "Chưa có hồ sơ nào.",
+    "col": {
+      "code": "Mã hồ sơ",
+      "order": "Đơn",
+      "source": "Nguồn",
+      "units": "Số kiện",
+      "amount": "Giá khai",
+      "approved": "Được đền",
+      "status": "Trạng thái",
+      "createdAt": "Tạo lúc"
+    },
+    "status": {
+      "AWAITING_BUSINESS": "Chờ bạn xác nhận",
+      "OPEN": "Mới mở",
+      "UNDER_REVIEW": "Đang xét",
+      "NEED_INFO": "Cần bổ sung",
+      "APPROVED": "Đã đền (lỗi tài xế)",
+      "APPROVED_PLATFORM": "Đã đền (nền tảng chịu)",
+      "REJECTED": "Từ chối",
+      "DISMISSED": "Đã bỏ qua"
+    },
+    "source": {
+      "DRIVER_DECLARED": "Tài xế khai giao thiếu",
+      "BUSINESS": "Doanh nghiệp báo",
+      "RECIPIENT": "Người nhận báo",
+      "PICKUP_DISPUTE": "Phản đối lấy thiếu"
+    },
+    "detailTitle": "Hồ sơ {code}",
+    "units": "Kiện trong hồ sơ",
+    "timeline": "Diễn biến",
+    "reply": "Bổ sung thông tin",
+    "replyPlaceholder": "Trả lời yêu cầu của admin...",
+    "sendReply": "Gửi bổ sung",
+    "confirmRecipient": "Xác nhận thiếu kiện",
+    "dismiss": "Bỏ qua",
+    "recipientPending": "Người nhận báo thiếu kiện. Chọn kiện thiếu trong chi tiết đơn để mở hồ sơ, hoặc bỏ qua.",
+    "decisionNote": "Kết luận của admin",
+    "fareRefund": "Hoàn cước",
+    "close": "Đóng",
+    "goodsPaid": "Đã thanh toán",
+    "adminTitle": "Thiếu / mất kiện",
+    "adminDescription": "Xét hồ sơ khiếu nại, chốt bên chịu trách nhiệm và mức xử lý tài xế.",
+    "filter": {
+      "PENDING": "Cần xử lý",
+      "ALL": "Tất cả",
+      "APPROVED": "Đã đền",
+      "REJECTED": "Từ chối"
+    },
+    "startReview": "Nhận xử lý",
+    "needInfo": "Yêu cầu bổ sung",
+    "needInfoPlaceholder": "Cần doanh nghiệp bổ sung gì...",
+    "decide": "Chốt hồ sơ",
+    "outcome": {
+      "DRIVER_FAULT": "Lỗi tài xế (trừ tài xế, đền DN)",
+      "PLATFORM": "Nền tảng chịu (đền DN, không trừ tài xế)",
+      "REJECTED": "Từ chối (không đền)"
+    },
+    "approvedAmount": "Số đền (≤ giá khai)",
+    "sanction": "Xử lý tài xế",
+    "sanctions": {
+      "NONE": "Không xử lý",
+      "WARNING": "Cảnh cáo",
+      "SUSPEND_7D": "Khoá 7 ngày",
+      "SUSPEND_30D": "Khoá 30 ngày",
+      "BAN": "Khoá vĩnh viễn"
+    },
+    "note": "Lý do quyết định (bắt buộc)",
+    "confirmDecide": "Xác nhận chốt",
+    "decided": "Đã chốt hồ sơ.",
+    "lockFailed": "Đã chốt hồ sơ nhưng chưa khoá được tài xế: {error}",
+    "locked": "Đã khoá tài khoản tài xế.",
+    "evidenceTitle": "Bằng chứng lấy/giao",
+    "noEvidence": "Không có ảnh.",
+    "reputation": "Lịch sử",
+    "driverFaults": "Lỗi tài xế 90 ngày: {count}",
+    "businessClaims": "DN đã khiếu nại: {count} (bị từ chối {rejected})",
+    "driver": "Tài xế",
+    "declared": "Giá khai",
+    "fareShare": "Cước phần kiện",
+    "escrowHeld": "Ký quỹ còn giữ",
+    "requested": "Giá khai yêu cầu",
+    "lockReason": "Làm mất kiện, hồ sơ {code}",
+    "recipientTitle": "Nhận thiếu kiện?",
+    "recipientHint": "Báo cho người gửi nếu bạn nhận thiếu kiện (trong 24 giờ sau khi giao).",
+    "phoneLast4": "4 số cuối SĐT người nhận",
+    "receivedCount": "Số kiện đã nhận",
+    "recipientSubmit": "Báo người gửi",
+    "recipientSent": "Đã báo người gửi. Doanh nghiệp sẽ kiểm tra và liên hệ bạn.",
+    "actor": {
+      "DRIVER": "Tài xế",
+      "BUSINESS": "Doanh nghiệp",
+      "RECIPIENT": "Người nhận",
+      "ADMIN": "Admin"
     }
   }
 }

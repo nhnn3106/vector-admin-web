@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { FileText, User, BarChart2, Menu, LogOut, Wallet, PieChart, FileSpreadsheet, Gift, Tags } from 'lucide-react';
+import { FileText, User, BarChart2, Menu, LogOut, Wallet, PieChart, FileSpreadsheet, Gift, Tags, PackageX } from 'lucide-react';
 import { LogoutConfirmModal } from '@/components/ui/LogoutConfirmModal/LogoutConfirmModal';
 import { useLogoutApiMutation } from '@/features/auth/api/authApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -20,6 +20,7 @@ const MENU_ITEMS = [
   { nameKey: 'vouchers', icon: Gift, path: '/dashboard/vouchers' },
   { nameKey: 'overview', icon: BarChart2, path: '/dashboard' },
   { nameKey: 'history', icon: FileText, path: '/dashboard/history' },
+  { nameKey: 'claims', icon: PackageX, path: '/dashboard/claims' },
   { nameKey: 'wallet', icon: Wallet, path: '/dashboard/wallet' },
   { nameKey: 'account', icon: User, path: '/dashboard/account' },
   { nameKey: 'reports', icon: PieChart, path: '/dashboard/reports' },
