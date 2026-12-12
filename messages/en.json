@@ -1208,7 +1208,9 @@
       "fragile": "Fragile",
       "declaredValue": "Declared value",
       "voucher": "Voucher {code}",
-      "totalItems": "{count} items · {weight} kg"
+      "totalItems": "{count} items · {weight} kg",
+      "codDue": "Goods money to collect on delivery",
+      "codCollected": "Goods money collected"
     },
     "goodsPaidEditor": {
       "title": "Goods already paid",
@@ -2677,7 +2679,9 @@
     "cod": "Cash on delivery (COD)",
     "freight": "Freight",
     "cancelPartial": "Cancel the undelivered parcels",
-    "cancelThis": "Cancel this order"
+    "cancelThis": "Cancel this order",
+    "codDue": "To collect on delivery",
+    "codCollected": "Collected (COD)"
   },
   "bizOrder": {
     "ended": "Order {code} has ended — tracking closed.",

@@ -1208,7 +1208,9 @@
       "fragile": "Dễ vỡ",
       "declaredValue": "Khai giá",
       "voucher": "Voucher {code}",
-      "totalItems": "{count} mặt hàng · {weight} kg"
+      "totalItems": "{count} mặt hàng · {weight} kg",
+      "codDue": "Tiền hàng cần thu khi giao",
+      "codCollected": "Tiền hàng đã thu hộ"
     },
     "goodsPaidEditor": {
       "title": "Đã thanh toán tiền hàng",
@@ -2677,7 +2679,9 @@
     "cod": "Thu hộ (COD)",
     "freight": "Cước vận chuyển",
     "cancelPartial": "Huỷ các kiện chưa giao",
-    "cancelThis": "Huỷ đơn hàng này"
+    "cancelThis": "Huỷ đơn hàng này",
+    "codDue": "Cần thu khi giao",
+    "codCollected": "Đã thu hộ"
   },
   "bizOrder": {
     "ended": "Đơn {code} đã kết thúc — đã đóng chế độ theo dõi.",

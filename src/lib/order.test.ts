@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getActiveDriverIdsForOrder, getOrderDriverParticipants, isAwaitingRedispatch } from './order';
+import { getActiveDriverIdsForOrder, getOrderDriverParticipants, isAwaitingRedispatch, isReturnedOrCanceledOrder, orderCodDisplay } from './order';
 
 const delayed = { status: 'DELAYED' };
 
@@ -150,5 +150,29 @@ describe('getActiveDriverIdsForOrder', () => {
         histories: [],
       }),
     ).toEqual(['A']);
+  });
+});
+
+describe('orderCodDisplay', () => {
+  const items = [
+    { declaredValue: 50000, quantity: 1, goodsPaid: true },
+    { declaredValue: 50000, quantity: 1, goodsPaid: false },
+  ];
+
+  it('hiện "cần thu" khi đơn chưa giao xong', () => {
+    expect(orderCodDisplay({ status: 'IN_TRANSIT', codAmount: 50000, items })).toEqual({ kind: 'due', amount: 50000 });
+  });
+
+  it('hiện "đã thu" khi đơn đã giao', () => {
+    expect(orderCodDisplay({ status: 'DELIVERED', codAmount: 50000, items })).toEqual({ kind: 'collected', amount: 50000 });
+  });
+
+  it.each(['RETURNING', 'RETURNED', 'CANCELED'])('ẩn khi đơn %s', (status) => {
+    expect(orderCodDisplay({ status, codAmount: 50000, items })).toEqual({ kind: 'hidden' });
+    expect(isReturnedOrCanceledOrder({ status })).toBe(true);
+  });
+
+  it('ẩn khi không có tiền hàng phải thu', () => {
+    expect(orderCodDisplay({ status: 'IN_TRANSIT', codAmount: 0, items })).toEqual({ kind: 'hidden' });
   });
 });
