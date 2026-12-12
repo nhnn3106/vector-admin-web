@@ -13,7 +13,7 @@ import { CancelOrderDialog } from '../../../components/ui/CancelOrderDialog';
 import { PendingPaymentPanel } from '../../../components/ui/PendingPaymentPanel';
 import { GoodsPaidEditor } from '../../../components/ui/GoodsPaidEditor';
 import { OrderClaimsSection } from '../../../components/claims/OrderClaimsSection';
-import { getOrderDriverParticipants, hasDeliveredUnits, isCancellableOrder, orderCodAmount } from '../../../lib/order';
+import { getOrderDriverParticipants, hasDeliveredUnits, isCancellableOrder, orderCodDisplay } from '../../../lib/order';
 import { StarRating } from '../../../components/rating/StarRating';
 import { CopyTrackingLinkButton } from '../../../components/tracking/CopyTrackingLinkButton';
 import {
@@ -705,14 +705,18 @@ export default function OrderHistoryPage() {
                       <span className="text-slate-muted">{tr('bizHistory.method')}</span>
                       <span className="font-medium text-slate-heading">{selectedOrder.paymentMethod}</span>
                     </div>
-                    {Number(orderCodAmount(selectedOrder)) > 0 && (
-                      <div className="flex justify-between items-center pb-3 border-b border-slate-200">
-                        <span className="text-slate-muted">{tr('bizHistory.cod')}</span>
-                        <span className="font-medium text-slate-heading">
-                          {VND_FORMATTER.format(orderCodAmount(selectedOrder))}
-                        </span>
-                      </div>
-                    )}
+                    {(() => {
+                      const cod = orderCodDisplay(selectedOrder);
+                      if (cod.kind === 'hidden') return null;
+                      return (
+                        <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+                          <span className="text-slate-muted">
+                            {tr(cod.kind === 'collected' ? 'bizHistory.codCollected' : 'bizHistory.codDue')}
+                          </span>
+                          <span className="font-medium text-slate-heading">{VND_FORMATTER.format(cod.amount)}</span>
+                        </div>
+                      );
+                    })()}
                     <div className="flex justify-between items-center pt-1">
                       <span className="font-medium text-slate-heading">{tr('bizHistory.freight')}</span>
                       <span className="text-lg font-bold text-primary-600">{selectedOrder.shippingFee ? VND_FORMATTER.format(selectedOrder.shippingFee) : '---'}</span>

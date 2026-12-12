@@ -206,6 +206,43 @@ export function isFinishedOrder(order: any): boolean {
  * Tiền hàng tài xế thu của người nhận (không gồm phí ship). Server trả sẵn
  * `codAmount`; bản cũ không có thì đơn COD = tổng giá khai × số kiện.
  */
+/**
+ * Dòng "thu hộ" trên chi tiết/theo dõi đơn: `codAmount` chỉ là tiền hàng phải
+ * thu khi giao (tính từ ô "Đã thanh toán"), không phải số đã thu. Đơn hoàn/huỷ
+ * không thu đồng nào nên ẩn; đơn đã giao thì đó là số đã thu.
+ */
+export type OrderCodDisplay = { kind: 'hidden' } | { kind: 'due' | 'collected'; amount: number };
+
+export function isReturnedOrCanceledOrder(order: any): boolean {
+  const status = String(order?.status ?? '').toUpperCase();
+  return status === 'RETURNING' || status === 'RETURNED' || status === 'CANCELED' || status === 'CANCELLED';
+}
+
+export function orderCodDisplay(order: any): OrderCodDisplay {
+  const amount = shortageCodAmount(order) ?? orderCodAmount(order);
+  if (amount <= 0 || isReturnedOrCanceledOrder(order) || String(order?.status ?? '').toUpperCase() === 'LOST') {
+    return { kind: 'hidden' };
+  }
+  return { kind: String(order?.status ?? '').toUpperCase() === 'DELIVERED' ? 'collected' : 'due', amount };
+}
+
+/**
+ * Đơn có kiện thất lạc (LOST) hoặc shop không giao (CANCELED): tiền hàng thu được
+ * chỉ gồm kiện còn lại, tính theo từng kiện (kiện "Đã thanh toán" = 0). null =
+ * không có kiện nào bị loại, dùng codAmount của cả đơn.
+ */
+export function shortageCodAmount(order: any): number | null {
+  const units: any[] = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
+  if (!units.some((unit) => unit?.status === 'LOST' || unit?.status === 'CANCELED')) return null;
+  const items = new Map<string, any>((Array.isArray(order?.items) ? order.items : []).map((item: any) => [item.id, item]));
+  return units
+    .filter((unit) => unit?.status !== 'LOST' && unit?.status !== 'CANCELED')
+    .reduce((sum, unit) => {
+      const item = items.get(unit.orderItemId);
+      return item && !item.goodsPaid ? sum + (Number(item.declaredValue) || 0) : sum;
+    }, 0);
+}
+
 export function orderCodAmount(order: any): number {
   if (order?.codAmount !== undefined && order?.codAmount !== null) return Number(order.codAmount) || 0;
   if (order?.paymentMethod !== 'COD') return 0;

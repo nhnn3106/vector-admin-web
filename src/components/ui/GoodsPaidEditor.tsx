@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { authFetch } from '../../lib/authFetch';
 import { tr } from '../../i18n/runtime';
+import { isReturnedOrCanceledOrder } from '../../lib/order';
 
 const EDITABLE_UNIT_STATUSES = new Set(['CREATED', 'ASSIGNED', 'PICKING_UP']);
 const TERMINAL_ORDER_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED', 'RETURNED', 'CANCELED', 'FAILED']);
@@ -88,9 +89,14 @@ export function GoodsPaidEditor({ order, onUpdated }: GoodsPaidEditorProps) {
         ))}
       </ul>
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs">
-        <span className="text-slate-muted">
-          {tr('ui.goodsPaidEditor.collect')}: <b className="text-orange-600">{VND.format(collect)}đ</b>
-        </span>
+        {/* Đơn hoàn/huỷ không thu tiền hàng — ẩn như dòng thu hộ ở hộp Thanh toán. */}
+        {!isReturnedOrCanceledOrder(order) ? (
+          <span className="text-slate-muted">
+            {tr('ui.goodsPaidEditor.collect')}: <b className="text-orange-600">{VND.format(collect)}đ</b>
+          </span>
+        ) : (
+          <span />
+        )}
         {editable && (
           <button
             type="button"

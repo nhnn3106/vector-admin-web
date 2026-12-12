@@ -20,7 +20,7 @@ import {
 import { getDriverPortraitUrl } from '../../lib/driverPortraitUrl';
 import { tr, trValue } from '@/i18n/runtime';
 import { orderStatusLabels } from '../../lib/order-history-timeline';
-import { orderCodAmount } from '../../lib/order';
+import { orderCodDisplay } from '../../lib/order';
 
 /** Phường/quận/tỉnh chưa nằm sẵn trong chuỗi địa chỉ thì ghép thêm cho đủ. */
 function buildFullAddress(address?: string, ward?: string, district?: string, province?: string): string {
@@ -220,7 +220,7 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
   const senderFullAddress = buildFullAddress(contact.senderAddress, contact.senderWard, contact.senderDistrict, contact.senderProvince);
   const totalQuantity = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
   const totalWeight = items.reduce((sum, item) => sum + (Number(item.weight) || 0) * (Number(item.quantity) || 0), 0);
-  const codAmount = orderCodAmount(order);
+  const cod = orderCodDisplay(order);
 
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
   const copyText = (key: string, text?: string) => {
@@ -344,10 +344,12 @@ export function OrderTrackingPanel({ order, onBack, dispatchAttention, currentUs
               <dd className="mt-0.5 font-medium text-slate-heading">{receiverFullAddress || '—'}</dd>
             </div>
           </dl>
-          {codAmount > 0 && (
+          {cod.kind !== 'hidden' && (
             <div className="mt-3 flex items-center justify-between rounded-lg border border-orange-200 bg-orange-50/60 px-3 py-2">
-              <span className="text-xs font-bold text-orange-800">{tr('ui.tracking.cod')}</span>
-              <span className="font-bold text-orange-600">{formatMoney(codAmount)}</span>
+              <span className="text-xs font-bold text-orange-800">
+                {tr(cod.kind === 'collected' ? 'ui.tracking.codCollected' : 'ui.tracking.codDue')}
+              </span>
+              <span className="font-bold text-orange-600">{formatMoney(cod.amount)}</span>
             </div>
           )}
         </div>

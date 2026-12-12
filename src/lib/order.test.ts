@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getActiveDriverIdsForOrder, getOrderDriverParticipants, isAwaitingRedispatch } from './order';
+import { getActiveDriverIdsForOrder, getOrderDriverParticipants, isAwaitingRedispatch, isReturnedOrCanceledOrder, orderCodDisplay } from './order';
 
 const delayed = { status: 'DELAYED' };
 
@@ -150,5 +150,63 @@ describe('getActiveDriverIdsForOrder', () => {
         histories: [],
       }),
     ).toEqual(['A']);
+  });
+});
+
+describe('orderCodDisplay', () => {
+  const items = [
+    { declaredValue: 50000, quantity: 1, goodsPaid: true },
+    { declaredValue: 50000, quantity: 1, goodsPaid: false },
+  ];
+
+  it('hiện "cần thu" khi đơn chưa giao xong', () => {
+    expect(orderCodDisplay({ status: 'IN_TRANSIT', codAmount: 50000, items })).toEqual({ kind: 'due', amount: 50000 });
+  });
+
+  it('hiện "đã thu" khi đơn đã giao', () => {
+    expect(orderCodDisplay({ status: 'DELIVERED', codAmount: 50000, items })).toEqual({ kind: 'collected', amount: 50000 });
+  });
+
+  it.each(['RETURNING', 'RETURNED', 'CANCELED'])('ẩn khi đơn %s', (status) => {
+    expect(orderCodDisplay({ status, codAmount: 50000, items })).toEqual({ kind: 'hidden' });
+    expect(isReturnedOrCanceledOrder({ status })).toBe(true);
+  });
+
+  it('ẩn khi không có tiền hàng phải thu', () => {
+    expect(orderCodDisplay({ status: 'IN_TRANSIT', codAmount: 0, items })).toEqual({ kind: 'hidden' });
+  });
+});
+
+describe('orderCodDisplay — giao thiếu kiện', () => {
+  const items = [
+    { id: 'a', declaredValue: 100000, quantity: 1, goodsPaid: false },
+    { id: 'b', declaredValue: 200000, quantity: 1, goodsPaid: false },
+    { id: 'c', declaredValue: 300000, quantity: 1, goodsPaid: true },
+  ];
+  const unit = (orderItemId: string, status: string) => ({ orderItemId, status });
+
+  it('chỉ tính tiền hàng của kiện đã giao khi có kiện thất lạc', () => {
+    const order = {
+      status: 'DELIVERED',
+      codAmount: 300000,
+      items,
+      shipmentUnits: [unit('a', 'DELIVERED'), unit('b', 'LOST'), unit('c', 'DELIVERED')],
+    };
+    expect(orderCodDisplay(order)).toEqual({ kind: 'collected', amount: 100000 });
+  });
+
+  it('bỏ kiện shop không giao khỏi số cần thu', () => {
+    const order = {
+      status: 'IN_TRANSIT',
+      codAmount: 300000,
+      items,
+      shipmentUnits: [unit('a', 'CANCELED'), unit('b', 'IN_TRANSIT'), unit('c', 'IN_TRANSIT')],
+    };
+    expect(orderCodDisplay(order)).toEqual({ kind: 'due', amount: 200000 });
+  });
+
+  it('ẩn khi cả đơn thất lạc', () => {
+    const order = { status: 'LOST', codAmount: 300000, items, shipmentUnits: [unit('a', 'LOST'), unit('b', 'LOST')] };
+    expect(orderCodDisplay(order)).toEqual({ kind: 'hidden' });
   });
 });
