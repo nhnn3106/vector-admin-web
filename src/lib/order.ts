@@ -219,9 +219,28 @@ export function isReturnedOrCanceledOrder(order: any): boolean {
 }
 
 export function orderCodDisplay(order: any): OrderCodDisplay {
-  const amount = orderCodAmount(order);
-  if (amount <= 0 || isReturnedOrCanceledOrder(order)) return { kind: 'hidden' };
+  const amount = shortageCodAmount(order) ?? orderCodAmount(order);
+  if (amount <= 0 || isReturnedOrCanceledOrder(order) || String(order?.status ?? '').toUpperCase() === 'LOST') {
+    return { kind: 'hidden' };
+  }
   return { kind: String(order?.status ?? '').toUpperCase() === 'DELIVERED' ? 'collected' : 'due', amount };
+}
+
+/**
+ * Đơn có kiện thất lạc (LOST) hoặc shop không giao (CANCELED): tiền hàng thu được
+ * chỉ gồm kiện còn lại, tính theo từng kiện (kiện "Đã thanh toán" = 0). null =
+ * không có kiện nào bị loại, dùng codAmount của cả đơn.
+ */
+export function shortageCodAmount(order: any): number | null {
+  const units: any[] = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
+  if (!units.some((unit) => unit?.status === 'LOST' || unit?.status === 'CANCELED')) return null;
+  const items = new Map<string, any>((Array.isArray(order?.items) ? order.items : []).map((item: any) => [item.id, item]));
+  return units
+    .filter((unit) => unit?.status !== 'LOST' && unit?.status !== 'CANCELED')
+    .reduce((sum, unit) => {
+      const item = items.get(unit.orderItemId);
+      return item && !item.goodsPaid ? sum + (Number(item.declaredValue) || 0) : sum;
+    }, 0);
 }
 
 export function orderCodAmount(order: any): number {

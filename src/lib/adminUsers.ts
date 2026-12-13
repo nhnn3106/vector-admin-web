@@ -26,6 +26,8 @@ export interface AdminUserSummary {
   accountStatus: AccountStatus;
   lockedAt: string | null;
   lockReason: string | null;
+  /** Hạn khoá do admin (khoá tạm N ngày); null = khoá vô thời hạn. */
+  adminLockedUntil?: string | null;
   temporarilyLockedUntil: string | null;
   createdAt: string | null;
   deletedAt: string | null;
@@ -103,11 +105,12 @@ export async function fetchAdminUser(userId: string): Promise<AdminUserDetail> {
   return readJson(response, tr('lib.adminUsers.detailFailed'));
 }
 
-export async function lockAdminUser(userId: string, reason: string): Promise<AdminUserDetail> {
+/** durationDays: khoá tạm N ngày (tự mở khi hết hạn); bỏ trống/null = khoá tới khi admin mở. */
+export async function lockAdminUser(userId: string, reason: string, durationDays?: number | null): Promise<AdminUserDetail> {
   const response = await authFetch(`${BASE}/${encodeURIComponent(userId)}/lock`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ reason, durationDays: durationDays ?? null }),
   });
   return readJson(response, tr('lib.adminUsers.lockFailed'));
 }

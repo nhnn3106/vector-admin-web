@@ -201,7 +201,8 @@
       "promotions": "Promotions & vouchers",
       "pricing": "Pricing",
       "account": "My account",
-      "logs": "System logs"
+      "logs": "System logs",
+      "claims": "Missing parcels"
     },
     "page": {
       "notifications": "Notifications"
@@ -229,7 +230,8 @@
       "account": "My account",
       "reports": "Reports",
       "pricing": "Pricing",
-      "statements": "Statements"
+      "statements": "Statements",
+      "claims": "Parcel claims"
     }
   },
   "account": {
@@ -514,7 +516,8 @@
         "DELAYED": "Order delayed",
         "RETURNING": "Returning goods",
         "RETURNED": "Goods returned",
-        "CANCELED": "Order canceled"
+        "CANCELED": "Order canceled",
+        "LOST": "Lost"
       },
       "stop": {
         "pickupInProgress": "Driver heading to pickup",
@@ -818,7 +821,8 @@
         "UNKNOWN": "Unknown",
         "TRIP_FEE": "Freight fee — delivered",
         "RETURN_TRIP_FEE": "Freight fee — returned",
-        "WITHDRAWAL_FEE": "Withdrawal fee"
+        "WITHDRAWAL_FEE": "Withdrawal fee",
+        "LOST": "Lost"
       },
       "waterfall": {
         "grossFare": "List freight (before discounts)",
@@ -909,7 +913,8 @@
       "DELAYED": "Delayed",
       "RETURNING": "Returning",
       "RETURNED": "Returned",
-      "CANCELED": "Canceled"
+      "CANCELED": "Canceled",
+      "LOST": "Lost"
     },
     "vehicleStatus": {
       "ACTIVE": "Active",
@@ -2037,6 +2042,8 @@
     "total": "{count, plural, one {# account} other {# accounts}}",
     "typeAndRoles": "{type} · Roles: {roles}",
     "lockedAt": "Locked at {time}",
+    "lockedUntil": "Locked until {time}",
+    "lockedForever": "Locked indefinitely (until an admin unlocks)",
     "lockedBy": " by {name}",
     "reason": "Reason: {reason}",
     "tempLocked": "Locked automatically after {attempts} wrong passwords — unlocks at {time}.",
@@ -2485,7 +2492,9 @@
       "DEPOSIT": "Wallet top-up",
       "COD_REMITTANCE": "COD goods value received",
       "SHIPPING_FEE_CHARGE": "Freight charged for a failed delivery",
-      "settled": "Shipping fee settled"
+      "settled": "Shipping fee settled",
+      "PARCEL_CLAIM_COMPENSATION": "Lost parcel compensation",
+      "PARCEL_CLAIM_FARE_REFUND": "Lost parcel fare refund"
     },
     "loadingProfile": "Loading business profile…",
     "title": "Business wallet",
@@ -2796,7 +2805,8 @@
       "DELIVERED": "Delivered",
       "PARTIALLY_DELIVERED": "Partly delivered",
       "RETURNED": "Returned",
-      "CANCELED": "Canceled"
+      "CANCELED": "Canceled",
+      "LOST": "Lost"
     },
     "paymentMethod": {
       "PREPAID": "Prepaid (wallet)",
@@ -2996,6 +3006,128 @@
     "error": {
       "forbidden": "Only administrators (SUPER_ADMIN) can view system logs.",
       "loadFailed": "Could not load logs."
+    }
+  },
+  "claims": {
+    "navBiz": "Parcel claims",
+    "navAdmin": "Missing parcels",
+    "reportButton": "Report missing parcels",
+    "reportTitle": "Report missing / lost parcels",
+    "reportHint": "Pick the parcels the recipient did not receive. Allowed within 24 hours of delivery.",
+    "pickupDisputeHint": "Parcels the driver said the shop did not hand over: pick them only if you are sure they were handed over.",
+    "notHandedOver": "Not handed over at pickup",
+    "lost": "Lost",
+    "describe": "Description",
+    "describePlaceholder": "How many parcels the recipient counted, which are missing, what was checked...",
+    "evidence": "Evidence photo links (one https link per line)",
+    "submit": "Submit report",
+    "cancel": "Cancel",
+    "selectAtLeastOne": "Pick at least one parcel.",
+    "submitted": "Claim {code} submitted.",
+    "failed": "Action failed.",
+    "listTitle": "Missing / lost parcel claims",
+    "listDescription": "Missing-parcel claims of your orders, reported by you, the recipient or the driver.",
+    "empty": "No claims yet.",
+    "col": {
+      "code": "Claim",
+      "unitCode": "Parcel",
+      "order": "Order",
+      "source": "Source",
+      "units": "Parcels",
+      "amount": "Declared",
+      "approved": "Compensated",
+      "status": "Status",
+      "createdAt": "Created"
+    },
+    "status": {
+      "AWAITING_BUSINESS": "Awaiting your confirmation",
+      "OPEN": "Open",
+      "UNDER_REVIEW": "Under review",
+      "NEED_INFO": "Needs info",
+      "APPROVED": "Compensated (driver fault)",
+      "APPROVED_PLATFORM": "Compensated (platform)",
+      "REJECTED": "Rejected",
+      "DISMISSED": "Dismissed"
+    },
+    "source": {
+      "DRIVER_DECLARED": "Driver declared short delivery",
+      "BUSINESS": "Business report",
+      "RECIPIENT": "Recipient report",
+      "PICKUP_DISPUTE": "Pickup dispute"
+    },
+    "detailTitle": "Claim {code}",
+    "units": "Parcels in claim",
+    "timeline": "Timeline",
+    "reply": "Add information",
+    "replyPlaceholder": "Answer the admin's request...",
+    "sendReply": "Send",
+    "confirmRecipient": "Confirm shortage",
+    "dismiss": "Dismiss",
+    "recipientPending": "The recipient reported missing parcels. Pick the missing parcels in the order details to open a claim, or dismiss.",
+    "decisionNote": "Admin decision",
+    "fareRefund": "Fare refund",
+    "close": "Close",
+    "goodsPaid": "Paid",
+    "adminTitle": "Missing / lost parcels",
+    "adminDescription": "Review claims, decide liability and the driver sanction.",
+    "filter": {
+      "PENDING": "To handle",
+      "ALL": "All",
+      "APPROVED": "Compensated",
+      "REJECTED": "Rejected"
+    },
+    "startReview": "Start review",
+    "needInfo": "Request info",
+    "needInfoPlaceholder": "What the business must add...",
+    "decide": "Decide",
+    "outcome": {
+      "DRIVER_FAULT": "Driver fault (charge driver, compensate business)",
+      "PLATFORM": "Platform pays (compensate, no driver charge)",
+      "REJECTED": "Reject (no compensation)"
+    },
+    "approvedAmount": "Compensation (≤ declared)",
+    "sanction": "Driver sanction",
+    "sanctions": {
+      "NONE": "None",
+      "WARNING": "Warning",
+      "SUSPEND_7D": "Suspend 7 days",
+      "SUSPEND_30D": "Suspend 30 days",
+      "BAN": "Permanent ban"
+    },
+    "note": "Decision reason (required)",
+    "confirmDecide": "Confirm decision",
+    "decided": "Claim decided.",
+"sanctionPending": "The driver is on a trip: the account will be locked once the trip ends and gets no new trips meanwhile.",
+    "sanctionApplied": "Lock order sent for the driver account.",
+    "sanctionStatusLabel": "Account lock",
+    "sanctionStatus": {
+      "NONE": "No lock",
+      "PENDING": "Waiting for the trip to end",
+      "APPLIED": "Locked"
+    },
+    "driverExplanation": "Driver explanation",
+    "evidenceTitle": "Pickup/delivery evidence",
+    "noEvidence": "No photos.",
+    "reputation": "History",
+    "driverFaults": "Driver faults in 90 days: {count}",
+    "businessClaims": "Business claims: {count} ({rejected} rejected)",
+    "driver": "Driver",
+    "declared": "Declared",
+    "fareShare": "Fare share",
+    "escrowHeld": "Escrow still held",
+    "requested": "Declared total",
+    "recipientTitle": "Missing parcels?",
+    "recipientHint": "Tell the sender if you received fewer parcels (within 24 hours of delivery).",
+    "phoneLast4": "Last 4 digits of recipient phone",
+    "receivedCount": "Parcels received",
+    "recipientSubmit": "Notify sender",
+    "recipientSent": "The sender has been notified and will contact you.",
+    "actor": {
+      "DRIVER": "Driver",
+      "BUSINESS": "Business",
+      "RECIPIENT": "Recipient",
+      "ADMIN": "Admin",
+      "SYSTEM": "System"
     }
   }
 }

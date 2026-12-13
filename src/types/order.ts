@@ -14,7 +14,8 @@ export type OrderStatus =
   | 'DELAYED'
   | 'RETURNING'
   | 'RETURNED'
-  | 'CANCELED';
+  | 'CANCELED'
+  | 'LOST';
 
 export type PriorityType = 'NORMAL' | 'URGENT';
 export type ServiceType = 'EXPRESS' | 'STANDARD';
@@ -101,7 +102,8 @@ export type ShipmentUnitStatus =
   | 'DELAYED'
   | 'RETURNING'
   | 'RETURNED'
-  | 'CANCELED';
+  | 'CANCELED'
+  | 'LOST';
 
 /**
  * Một kiện hàng (parcel) trong đơn. Một đơn có thể tách thành nhiều
@@ -115,6 +117,8 @@ export interface ShipmentUnit {
   unitNumber: number;
   status: ShipmentUnitStatus;
   driverId: string | null;
+  /** NOT_HANDED_OVER = shop không giao lúc lấy; MISSING_ON_ARRIVAL / CLAIM_APPROVED = thất lạc. */
+  missingReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }

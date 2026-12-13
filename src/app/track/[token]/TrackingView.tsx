@@ -23,6 +23,7 @@ import {
 import { isTerminalOrderStatus } from '../../../lib/order';
 import { tr } from '@/i18n/runtime';
 import { formatVnd } from '@/lib/money';
+import { RecipientMissingReport } from '../../../components/claims/RecipientMissingReport';
 
 /** Người nhận ở Việt Nam: luôn hiển thị theo giờ VN, kể cả khi máy đặt múi giờ khác. */
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
@@ -159,6 +160,7 @@ export function TrackingView({ token }: { token: string }) {
 
         {view.kind === 'ready' && (
           <TrackingDetails
+            token={token}
             data={view.data}
             lastUpdated={lastUpdated}
             refreshing={refreshing}
@@ -173,6 +175,7 @@ export function TrackingView({ token }: { token: string }) {
 }
 
 function TrackingDetails({
+  token,
   data,
   lastUpdated,
   refreshing,
@@ -180,6 +183,7 @@ function TrackingDetails({
   autoRefresh,
   onRefresh,
 }: {
+  token: string;
   data: PublicOrderTracking;
   lastUpdated: Date | null;
   refreshing: boolean;
@@ -326,6 +330,10 @@ function TrackingDetails({
           </ol>
         )}
       </section>
+
+      {data.status === 'DELIVERED' && data.packageCount > 1 && (
+        <RecipientMissingReport token={token} deliveredAt={data.deliveredAt} packageCount={data.packageCount} />
+      )}
 
       <footer className="flex flex-col items-center gap-2 pb-6 text-center text-xs text-slate-muted">
         <button
