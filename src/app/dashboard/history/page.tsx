@@ -11,7 +11,8 @@ import { authFetch } from '@/lib/authFetch';
 import { DriverRatingPanel } from '../../../components/rating/DriverRatingPanel';
 import { CancelOrderDialog } from '../../../components/ui/CancelOrderDialog';
 import { PendingPaymentPanel } from '../../../components/ui/PendingPaymentPanel';
-import { getOrderDriverParticipants, hasDeliveredUnits, isCancellableOrder } from '../../../lib/order';
+import { GoodsPaidEditor } from '../../../components/ui/GoodsPaidEditor';
+import { getOrderDriverParticipants, hasDeliveredUnits, isCancellableOrder, orderCodDisplay } from '../../../lib/order';
 import { StarRating } from '../../../components/rating/StarRating';
 import { CopyTrackingLinkButton } from '../../../components/tracking/CopyTrackingLinkButton';
 import {
@@ -675,10 +676,16 @@ export default function OrderHistoryPage() {
                         <div>
                           <p className="font-medium text-slate-heading text-sm">{item.itemName}</p>
                           <p className="text-xs text-slate-muted mt-0.5">{item.weight} kg • {item.length}x{item.width}x{item.height} cm</p>
+                          {item.goodsPaid && (
+                            <span className="mt-1 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                              {tr('ui.orderDetails.goodsPaid')}
+                            </span>
+                          )}
                         </div>
                       </div>
                     ))}
                   </div>
+                  <GoodsPaidEditor order={selectedOrder} onUpdated={handlePendingPaymentUpdated} />
                 </div>
 
                 {selectedOrder.status === 'PAYMENT_PENDING' && (
@@ -695,16 +702,18 @@ export default function OrderHistoryPage() {
                       <span className="text-slate-muted">{tr('bizHistory.method')}</span>
                       <span className="font-medium text-slate-heading">{selectedOrder.paymentMethod}</span>
                     </div>
-                    {selectedOrder.paymentMethod === 'COD' && (
-                      <div className="flex justify-between items-center pb-3 border-b border-slate-200">
-                        <span className="text-slate-muted">{tr('bizHistory.cod')}</span>
-                        <span className="font-medium text-slate-heading">
-                          {VND_FORMATTER.format((selectedOrder.items || []).reduce(
-                            (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0), 0,
-                          ))}
-                        </span>
-                      </div>
-                    )}
+                    {(() => {
+                      const cod = orderCodDisplay(selectedOrder);
+                      if (cod.kind === 'hidden') return null;
+                      return (
+                        <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+                          <span className="text-slate-muted">
+                            {tr(cod.kind === 'collected' ? 'bizHistory.codCollected' : 'bizHistory.codDue')}
+                          </span>
+                          <span className="font-medium text-slate-heading">{VND_FORMATTER.format(cod.amount)}</span>
+                        </div>
+                      );
+                    })()}
                     <div className="flex justify-between items-center pt-1">
                       <span className="font-medium text-slate-heading">{tr('bizHistory.freight')}</span>
                       <span className="text-lg font-bold text-primary-600">{selectedOrder.shippingFee ? VND_FORMATTER.format(selectedOrder.shippingFee) : '---'}</span>

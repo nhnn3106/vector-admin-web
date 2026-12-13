@@ -201,3 +201,34 @@ export function isFinishedOrder(order: any): boolean {
   const units = Array.isArray(order?.shipmentUnits) ? order.shipmentUnits : [];
   return units.length > 0 && units.every((unit: any) => FINAL_UNIT_STATUSES.has(unit?.status));
 }
+
+/**
+ * Tiền hàng tài xế thu của người nhận (không gồm phí ship). Server trả sẵn
+ * `codAmount`; bản cũ không có thì đơn COD = tổng giá khai × số kiện.
+ */
+/**
+ * Dòng "thu hộ" trên chi tiết/theo dõi đơn: `codAmount` chỉ là tiền hàng phải
+ * thu khi giao (tính từ ô "Đã thanh toán"), không phải số đã thu. Đơn hoàn/huỷ
+ * không thu đồng nào nên ẩn; đơn đã giao thì đó là số đã thu.
+ */
+export type OrderCodDisplay = { kind: 'hidden' } | { kind: 'due' | 'collected'; amount: number };
+
+export function isReturnedOrCanceledOrder(order: any): boolean {
+  const status = String(order?.status ?? '').toUpperCase();
+  return status === 'RETURNING' || status === 'RETURNED' || status === 'CANCELED' || status === 'CANCELLED';
+}
+
+export function orderCodDisplay(order: any): OrderCodDisplay {
+  const amount = orderCodAmount(order);
+  if (amount <= 0 || isReturnedOrCanceledOrder(order)) return { kind: 'hidden' };
+  return { kind: String(order?.status ?? '').toUpperCase() === 'DELIVERED' ? 'collected' : 'due', amount };
+}
+
+export function orderCodAmount(order: any): number {
+  if (order?.codAmount !== undefined && order?.codAmount !== null) return Number(order.codAmount) || 0;
+  if (order?.paymentMethod !== 'COD') return 0;
+  return (Array.isArray(order?.items) ? order.items : []).reduce(
+    (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0),
+    0,
+  );
+}

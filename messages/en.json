@@ -942,7 +942,7 @@
     },
     "pendingPayment": {
       "insufficient": "The wallet does not have enough to hold the <b>{fee} đ</b> freight, so the order has not been dispatched. Top up and pay again, or switch to recipient-pays (COD).",
-      "codConfirm": "The recipient will pay the declared value of <b>{declared} đ</b> plus <b>{fee} đ</b> freight on delivery. Switch to COD?",
+      "codConfirm": "The recipient will pay <b>{declared} đ</b> for goods plus <b>{fee} đ</b> freight on delivery. Switch to COD?",
       "failed": "The action could not be completed.",
       "awaitingHold": "Waiting for the freight hold to be confirmed.",
       "updated": "Order updated.",
@@ -1083,7 +1083,14 @@
       "declaredPerParcel": "Declared value / parcel (VND)",
       "fragile": "Fragile",
       "fixErrors": "Please check the number fields marked in red above.",
-      "confirm": "Confirm order details"
+      "confirm": "Confirm order details",
+      "goodsPaid": "Paid",
+      "goodsPaidHint": "The recipient has already paid you for these goods. The driver will not collect for this spec; its declared value still backs the escrow and any compensation if lost.",
+      "goodsPaidAll": "Whole order paid",
+      "goodsPaidAllHint": "Quickly mark every spec as \"Paid\" (recipient paid all goods). You can still adjust each spec.",
+      "collectSummary": "Driver collects for goods",
+      "prepaidBefore": "Already paid",
+      "collectShippingNote": "Excludes shipping — the recipient also pays shipping if you chose \"Recipient pays\"."
     },
     "rating": {
       "thanks": "Thanks for rating {name}.",
@@ -1201,7 +1208,19 @@
       "fragile": "Fragile",
       "declaredValue": "Declared value",
       "voucher": "Voucher {code}",
-      "totalItems": "{count} items · {weight} kg"
+      "totalItems": "{count} items · {weight} kg",
+      "codDue": "Goods money to collect on delivery",
+      "codCollected": "Goods money collected"
+    },
+    "goodsPaidEditor": {
+      "title": "Goods already paid",
+      "hint": "Editable until the driver picks up. Declared value stays the same.",
+      "locked": "Goods are on the vehicle — no longer editable.",
+      "collect": "Driver collects for goods",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Amount to collect updated",
+      "failed": "Could not update"
     }
   },
   "chat": {
@@ -1571,7 +1590,7 @@
       "baseFee": "Base fee",
       "surge": "Peak/weather surcharge",
       "shippingFee": "Shipping fee",
-      "codAmount": "Recipient pays for goods (COD)",
+      "codAmount": "Driver collects for goods",
       "noQuote": "No quote yet — pickup and delivery locations are required.",
       "row": {
         "created": "Created",
@@ -1593,7 +1612,8 @@
       "walletShort": "Wallet",
       "sharedSpec": "Shared spec",
       "pin": "Pin",
-      "canceledNote": "This card was discarded; no orders were created."
+      "canceledNote": "This card was discarded; no orders were created.",
+      "goodsPaid": " · paid"
     },
     "widget": {
       "deleteChat": "Delete conversation {title}",
@@ -2659,7 +2679,9 @@
     "cod": "Cash on delivery (COD)",
     "freight": "Freight",
     "cancelPartial": "Cancel the undelivered parcels",
-    "cancelThis": "Cancel this order"
+    "cancelThis": "Cancel this order",
+    "codDue": "To collect on delivery",
+    "codCollected": "Collected (COD)"
   },
   "bizOrder": {
     "ended": "Order {code} has ended — tracking closed.",
@@ -2710,10 +2732,14 @@
     "dropoffLabel": "Name for the drop-off point (e.g. Customer ABC)",
     "addressNote": "Address note (e.g. street front, alley...)",
     "saveLabelHint": "to pick it quickly next time",
-    "payShipping": "Shipping fee payment",
-    "payCod": "Recipient pays (COD)",
-    "payWallet": "Pay from wallet",
-    "codNote": "The recipient pays the total declared value of the parcels (entered in the parcel step below) plus the shipping fee.",
+    "payShipping": "Who pays shipping",
+    "payCod": "Recipient pays",
+    "payWallet": "Business wallet",
+    "walletNote": "Shipping is charged to the business wallet. The driver still collects for specs not marked \"Paid\".",
+    "collectPreview": "Driver will collect from recipient",
+    "collectPreviewGoods": "goods",
+    "collectPreviewShipping": "shipping",
+    "codNote": "The recipient pays shipping to the driver. Goods: the driver collects the declared value of specs not marked \"Paid\" (with either option).",
     "walletOk": "The wallet has enough; exactly the shipping fee is held when you place the order.",
     "noVouchers": "No vouchers available for this period.",
     "deselect": "Remove",

@@ -942,7 +942,7 @@
     },
     "pendingPayment": {
       "insufficient": "Ví không đủ tiền để giữ cước <b>{fee} đ</b> nên đơn chưa được điều phối. Nạp thêm tiền rồi thanh toán lại, hoặc chuyển sang người nhận trả (COD).",
-      "codConfirm": "Người nhận sẽ trả giá trị khai báo <b>{declared} đ</b> cộng cước <b>{fee} đ</b> khi nhận hàng. Xác nhận đổi sang COD?",
+      "codConfirm": "Người nhận sẽ trả tiền hàng <b>{declared} đ</b> cộng cước <b>{fee} đ</b> khi nhận hàng. Xác nhận đổi sang COD?",
       "failed": "Không thực hiện được thao tác.",
       "awaitingHold": "Đang chờ xác nhận giữ cước.",
       "updated": "Đã cập nhật đơn.",
@@ -1083,7 +1083,14 @@
       "declaredPerParcel": "Giá trị khai giá / kiện (VNĐ)",
       "fragile": "Hàng dễ vỡ",
       "fixErrors": "Vui lòng kiểm tra lại các trường số đang báo đỏ ở trên.",
-      "confirm": "Xác nhận thông tin đơn"
+      "confirm": "Xác nhận thông tin đơn",
+      "goodsPaid": "Đã thanh toán",
+      "goodsPaidHint": "Người nhận đã trả tiền hàng cho bạn. Tài xế không thu tiền hàng của quy cách này; giá khai vẫn dùng để giữ ký quỹ và đền bù nếu thất lạc.",
+      "goodsPaidAll": "Đã thanh toán toàn bộ",
+      "goodsPaidAllHint": "Bật nhanh \"Đã thanh toán\" cho mọi quy cách (người nhận đã trả hết tiền hàng). Bạn vẫn có thể chỉnh riêng từng quy cách.",
+      "collectSummary": "Tài xế thu tiền hàng của người nhận",
+      "prepaidBefore": "Đã thanh toán trước",
+      "collectShippingNote": "Chưa gồm phí ship — người nhận trả thêm phí ship nếu bạn chọn \"Người nhận trả\"."
     },
     "rating": {
       "thanks": "Cảm ơn bạn đã đánh giá {name}.",
@@ -1201,7 +1208,19 @@
       "fragile": "Dễ vỡ",
       "declaredValue": "Khai giá",
       "voucher": "Voucher {code}",
-      "totalItems": "{count} mặt hàng · {weight} kg"
+      "totalItems": "{count} mặt hàng · {weight} kg",
+      "codDue": "Tiền hàng cần thu khi giao",
+      "codCollected": "Tiền hàng đã thu hộ"
+    },
+    "goodsPaidEditor": {
+      "title": "Đã thanh toán tiền hàng",
+      "hint": "Sửa được tới khi tài xế lấy hàng. Giá khai không đổi.",
+      "locked": "Hàng đã lên xe — không sửa được nữa.",
+      "collect": "Tài xế thu tiền hàng",
+      "save": "Lưu",
+      "saving": "Đang lưu…",
+      "saved": "Đã cập nhật tiền hàng cần thu",
+      "failed": "Không cập nhật được"
     }
   },
   "chat": {
@@ -1571,7 +1590,7 @@
       "baseFee": "Cước gốc",
       "surge": "Phụ phí cao điểm/thời tiết",
       "shippingFee": "Phí ship",
-      "codAmount": "Người nhận trả tiền hàng (COD)",
+      "codAmount": "Tài xế thu tiền hàng",
       "noQuote": "Chưa có báo giá — cần đủ vị trí lấy và giao.",
       "row": {
         "created": "Đã tạo",
@@ -1593,7 +1612,8 @@
       "walletShort": "Ví",
       "sharedSpec": "Quy cách chung",
       "pin": "Ghim",
-      "canceledNote": "Đã bỏ thẻ này, không có đơn nào được tạo."
+      "canceledNote": "Đã bỏ thẻ này, không có đơn nào được tạo.",
+      "goodsPaid": " · đã thanh toán"
     },
     "widget": {
       "deleteChat": "Xoá cuộc trò chuyện {title}",
@@ -2659,7 +2679,9 @@
     "cod": "Thu hộ (COD)",
     "freight": "Cước vận chuyển",
     "cancelPartial": "Huỷ các kiện chưa giao",
-    "cancelThis": "Huỷ đơn hàng này"
+    "cancelThis": "Huỷ đơn hàng này",
+    "codDue": "Cần thu khi giao",
+    "codCollected": "Đã thu hộ"
   },
   "bizOrder": {
     "ended": "Đơn {code} đã kết thúc — đã đóng chế độ theo dõi.",
@@ -2710,10 +2732,14 @@
     "dropoffLabel": "Tên gợi nhớ điểm giao (VD: Bạn hàng ABC)",
     "addressNote": "Ghi chú địa chỉ (VD: Mặt tiền, Hẻm...)",
     "saveLabelHint": "để lần sau chọn nhanh",
-    "payShipping": "Thanh toán phí ship",
-    "payCod": "Người nhận trả (COD)",
-    "payWallet": "Thanh toán qua ví",
-    "codNote": "Người nhận sẽ trả tổng giá trị khai báo của các kiện hàng (nhập ở bước khai báo kiện bên dưới) cộng với phí ship.",
+    "payShipping": "Người trả phí ship",
+    "payCod": "Người nhận trả",
+    "payWallet": "Ví doanh nghiệp",
+    "walletNote": "Phí ship trừ vào ví doanh nghiệp. Tài xế vẫn thu tiền hàng của các quy cách chưa đánh dấu \"Đã thanh toán\".",
+    "collectPreview": "Tài xế sẽ thu của người nhận",
+    "collectPreviewGoods": "tiền hàng",
+    "collectPreviewShipping": "phí ship",
+    "codNote": "Người nhận trả phí ship cho tài xế. Tiền hàng: tài xế thu giá trị khai báo của các quy cách chưa đánh dấu \"Đã thanh toán\" (ở cả hai lựa chọn).",
     "walletOk": "Ví đủ tiền, số dư sẽ bị giữ đúng phí ship khi đặt đơn.",
     "noVouchers": "Chưa có voucher khả dụng cho kỳ này.",
     "deselect": "Bỏ chọn",

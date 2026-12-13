@@ -425,6 +425,7 @@ function SingleSection({
             <span className="min-w-0 truncate">
               {item.quantity} × {item.itemName}
               {item.isFragile ? tr('assistant.card.fragile') : ''}
+              {item.goodsPaid ? tr('assistant.card.goodsPaid') : ''}
             </span>
             <span className="whitespace-nowrap text-xs text-slate-500">
               {item.weight} kg · {item.length}×{item.width}×{item.height} cm

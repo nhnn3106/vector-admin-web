@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { Ban, CreditCard, RefreshCw, Truck, Wallet } from 'lucide-react';
 import { authFetch } from '../../lib/authFetch';
 import { tr } from '@/i18n/runtime';
+import { orderCodAmount } from '../../lib/order';
 
 const VND = new Intl.NumberFormat('vi-VN');
 
@@ -25,10 +26,8 @@ export function PendingPaymentPanel({ order, onUpdated }: PendingPaymentPanelPro
   const [confirming, setConfirming] = useState<Action | null>(null);
 
   const fee = Number(order?.finalAmount ?? order?.shippingFee ?? 0);
-  const declaredTotal = (order?.items || []).reduce(
-    (sum: number, item: any) => sum + (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0),
-    0,
-  );
+  // Tiền hàng tài xế sẽ thu (quy cách chưa "Đã thanh toán").
+  const declaredTotal = orderCodAmount(order);
 
   const run = async (action: Action) => {
     setBusy(action);

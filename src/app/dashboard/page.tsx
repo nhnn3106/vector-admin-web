@@ -367,6 +367,14 @@ export default function DashboardPage() {
     );
   }, [dropoff, savedAddresses]);
 
+  // Tiền hàng tài xế thu của người nhận: quy cách chưa "Đã thanh toán", ở cả hai cách trả ship.
+  const collectGoods = Array.isArray(orderDetails?.items)
+    ? orderDetails.items.reduce(
+        (sum: number, item: any) =>
+          sum + (item.goodsPaid ? 0 : (Number(item.declaredValue) || 0) * (Number(item.quantity) || 0)),
+        0,
+      )
+    : 0;
   const walletShortfall = paymentMethod === 'PREPAID' && pricingQuote
     ? Math.max(0, pricingQuote.shippingFee - (wallet?.balance ?? 0))
     : 0;
@@ -1107,7 +1115,8 @@ export default function DashboardPage() {
       ['weight', 'length', 'width', 'height'].some(
         (field) => !Number.isFinite(Number(item[field])) || Number(item[field]) <= 0,
       ) ||
-      !Number.isFinite(Number(item.declaredValue)) || Number(item.declaredValue) < 0,
+      // Giá khai bắt buộc > 0 (căn cứ ký quỹ / đền bù, kể cả kiện đã thanh toán).
+      !Number.isFinite(Number(item.declaredValue)) || Number(item.declaredValue) <= 0,
     );
 
     if (hasInvalidItem) {
@@ -1152,7 +1161,8 @@ export default function DashboardPage() {
           width: i.width,
           height: i.height,
           isFragile: i.isFragile,
-          declaredValue: i.declaredValue
+          declaredValue: i.declaredValue,
+          goodsPaid: Boolean(i.goodsPaid),
         })),
         contact: {
           senderLabel: pickupLabel.trim() || undefined,
@@ -1450,11 +1460,9 @@ export default function DashboardPage() {
                         </button>
                       </div>
 
-                      {paymentMethod === 'COD' && (
-                        <p className="mt-3 text-xs text-slate-muted">
-                          {tr('bizOrder.codNote')}
-                        </p>
-                      )}
+                      <p className="mt-3 text-xs text-slate-muted">
+                        {paymentMethod === 'COD' ? tr('bizOrder.codNote') : tr('bizOrder.walletNote')}
+                      </p>
 
                       {paymentMethod === 'PREPAID' && pricingQuote && (
                         walletShortfall > 0 ? (
@@ -1716,6 +1724,20 @@ export default function DashboardPage() {
                    <p className="mb-3 rounded-lg bg-white px-3 py-2 text-sm text-red-700 border border-slate-200" role="alert">
                      {orderFormError}
                    </p>
+                 )}
+                 {orderDetails && (
+                   <div className="mb-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" role="status">
+                     <div className="flex justify-between gap-2">
+                       <span className="text-slate-muted">{tr('bizOrder.collectPreview')}</span>
+                       <span className="font-bold text-orange-600">
+                         {VND_FORMATTER.format(collectGoods + (paymentMethod === 'COD' ? Number(pricingQuote?.shippingFee) || 0 : 0))}đ
+                       </span>
+                     </div>
+                     <p className="mt-0.5 text-xs text-slate-muted">
+                       {VND_FORMATTER.format(collectGoods)}đ {tr('bizOrder.collectPreviewGoods')}
+                       {paymentMethod === 'COD' && ` + ${VND_FORMATTER.format(Number(pricingQuote?.shippingFee) || 0)}đ ${tr('bizOrder.collectPreviewShipping')}`}
+                     </p>
+                   </div>
                  )}
                  <div className="flex justify-between items-end mb-4 px-2">
                     <span className="text-slate-muted font-medium">{tr('bizOrder.estimatedTotal')}</span>
