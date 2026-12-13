@@ -137,6 +137,14 @@ export async function fetchFleetDriverByUser(userId: string): Promise<FleetDrive
   return (await response.json().catch(() => null)) as FleetDriverSnapshot | null;
 }
 
+/** Đổi id tài xế bên fleet (đơn/hồ sơ dùng) sang id tài khoản IAM để khoá. */
+export async function fetchDriverUserId(driverId: string): Promise<string | null> {
+  const response = await authFetch(`/api/v1/drivers/${encodeURIComponent(driverId)}`);
+  if (!response.ok) return null;
+  const json = (await response.json().catch(() => null)) as { userId?: string; data?: { userId?: string } } | null;
+  return json?.userId ?? json?.data?.userId ?? null;
+}
+
 export interface WalletSnapshot {
   balance: number;
   holdBalance: number;

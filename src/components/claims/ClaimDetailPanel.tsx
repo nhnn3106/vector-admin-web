@@ -23,9 +23,9 @@ export function ClaimDetailPanel({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <ClaimBadge status={claim.status} />
-        <span className="text-sm text-slate-600">{tr(`claims.source.${claim.source}`)}</span>
-        <span className="text-sm text-slate-500">· {claim.orderCode}</span>
-        <span className="text-sm text-slate-500">· {fmtTime(claim.createdAt)}</span>
+        <span className="text-sm text-slate-600 dark:text-slate-300">{tr(`claims.source.${claim.source}`)}</span>
+        <span className="text-sm text-slate-500 dark:text-slate-400">· {claim.orderCode}</span>
+        <span className="text-sm text-slate-500 dark:text-slate-400">· {fmtTime(claim.createdAt)}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -37,15 +37,15 @@ export function ClaimDetailPanel({
       </div>
 
       <section>
-        <h3 className="mb-2 text-sm font-bold text-slate-800">
+        <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">
           {tr('claims.units')} ({claim.units.length}
           {claim.totalUnits ? `/${claim.totalUnits}` : ''})
         </h3>
-        <div className="overflow-hidden rounded-xl border border-slate-200">
+        <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+            <thead className="bg-slate-50 dark:bg-slate-800 text-left text-xs uppercase text-slate-500 dark:text-slate-400">
               <tr>
-                <th className="px-3 py-2">{tr('claims.col.code')}</th>
+                <th className="px-3 py-2">{tr('claims.col.unitCode')}</th>
                 <th className="px-3 py-2 text-right">{tr('claims.declared')}</th>
                 {showDriver && <th className="px-3 py-2 text-right">{tr('claims.fareShare')}</th>}
                 {showDriver && <th className="px-3 py-2">{tr('claims.driver')}</th>}
@@ -53,10 +53,10 @@ export function ClaimDetailPanel({
             </thead>
             <tbody>
               {claim.units.map((unit) => (
-                <tr key={unit.shipmentUnitId} className="border-t border-slate-100">
+                <tr key={unit.shipmentUnitId} className="border-t border-slate-100 dark:border-slate-800">
                   <td className="px-3 py-2">
-                    <p className="font-semibold text-slate-900">{unit.unitCode}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="font-semibold text-slate-900 dark:text-white">{unit.unitCode}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {unit.itemName}
                       {unit.goodsPaid ? ` · ${tr('claims.goodsPaid')}` : ''}
                     </p>
@@ -64,7 +64,7 @@ export function ClaimDetailPanel({
                   <td className="px-3 py-2 text-right font-semibold">{formatVnd(unit.declaredValue ?? 0)}</td>
                   {showDriver && <td className="px-3 py-2 text-right">{formatVnd(unit.fareShare ?? 0)}</td>}
                   {showDriver && (
-                    <td className="px-3 py-2 text-xs text-slate-600">
+                    <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
                       <span className="font-mono">{unit.driverId?.slice(0, 8) ?? '—'}</span>
                       {unit.escrowStillHeld && (
                         <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 font-bold text-blue-700">
@@ -82,8 +82,8 @@ export function ClaimDetailPanel({
 
       {claim.description && (
         <section>
-          <h3 className="mb-1 text-sm font-bold text-slate-800">{tr('claims.describe')}</h3>
-          <p className="whitespace-pre-line rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{claim.description}</p>
+          <h3 className="mb-1 text-sm font-bold text-slate-800 dark:text-slate-100">{tr('claims.describe')}</h3>
+          <p className="whitespace-pre-line rounded-xl bg-slate-50 dark:bg-slate-800 p-3 text-sm text-slate-700 dark:text-slate-200">{claim.description}</p>
         </section>
       )}
 
@@ -92,7 +92,7 @@ export function ClaimDetailPanel({
           {claim.evidenceUrls.map((url) => (
             <a key={url} href={url} target="_blank" rel="noreferrer noopener">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="h-20 w-20 rounded-lg border border-slate-200 object-cover" />
+              <img src={url} alt="" className="h-20 w-20 rounded-lg border border-slate-200 dark:border-slate-700 object-cover" />
             </a>
           ))}
         </div>
@@ -109,15 +109,15 @@ export function ClaimDetailPanel({
 
       {claim.events.length > 0 && (
         <section>
-          <h3 className="mb-2 text-sm font-bold text-slate-800">{tr('claims.timeline')}</h3>
-          <ol className="space-y-2 border-l-2 border-slate-200 pl-4">
+          <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">{tr('claims.timeline')}</h3>
+          <ol className="space-y-2 border-l-2 border-slate-200 dark:border-slate-700 pl-4">
             {claim.events.map((event, index) => (
               <li key={index} className="text-sm">
-                <span className="text-xs text-slate-500">{fmtTime(event.createdAt)}</span>
-                <span className="ml-2 font-semibold text-slate-800">
+                <span className="text-xs text-slate-500 dark:text-slate-400">{fmtTime(event.createdAt)}</span>
+                <span className="ml-2 font-semibold text-slate-800 dark:text-slate-100">
                   {event.actorType ? tr(`claims.actor.${event.actorType as 'ADMIN'}`) : ''}
                 </span>
-                <p className="text-slate-700">{event.note}</p>
+                <p className="text-slate-700 dark:text-slate-200">{event.note}</p>
               </li>
             ))}
           </ol>
@@ -129,9 +129,9 @@ export function ClaimDetailPanel({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 text-base font-bold text-slate-900">{value}</p>
+    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
+      <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="mt-1 text-base font-bold text-slate-900 dark:text-white">{value}</p>
     </div>
   );
 }

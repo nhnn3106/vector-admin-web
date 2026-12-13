@@ -18,7 +18,7 @@ import {
   type DriverSanction,
   type ParcelClaim,
 } from '../../../../lib/parcelClaims';
-import { lockAdminUser } from '../../../../lib/adminUsers';
+import { fetchDriverUserId, lockAdminUser } from '../../../../lib/adminUsers';
 import { getEvidenceViewUrl } from '../../../../lib/evidenceViewUrl';
 import { formatVnd } from '../../../../lib/money';
 import { tr, dateLocale } from '@/i18n/runtime';
@@ -162,7 +162,10 @@ function AdminClaimModal({
       if (days !== undefined) {
         for (const driverId of driverIds) {
           try {
-            await lockAdminUser(driverId, tr('claims.lockReason', { code: decided.claimCode }), days);
+            // Hồ sơ giữ id tài xế bên fleet; iam khoá theo id tài khoản.
+            const userId = await fetchDriverUserId(driverId);
+            if (!userId) throw new Error(tr('claims.driverNotFound'));
+            await lockAdminUser(userId, tr('claims.lockReason', { code: decided.claimCode }), days);
             toast.success(tr('claims.locked'));
           } catch (error: any) {
             toast.error(tr('claims.lockFailed', { error: error.message }));

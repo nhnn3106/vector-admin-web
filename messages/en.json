@@ -3028,6 +3028,7 @@
     "empty": "No claims yet.",
     "col": {
       "code": "Claim",
+      "unitCode": "Parcel",
       "order": "Order",
       "source": "Source",
       "units": "Parcels",
@@ -3096,6 +3097,7 @@
     "decided": "Claim decided.",
     "lockFailed": "Claim decided but the driver could not be locked: {error}",
     "locked": "Driver account locked.",
+    "driverNotFound": "Driver account not found.",
     "evidenceTitle": "Pickup/delivery evidence",
     "noEvidence": "No photos.",
     "reputation": "History",

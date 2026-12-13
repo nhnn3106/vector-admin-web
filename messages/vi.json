@@ -3028,6 +3028,7 @@
     "empty": "Chưa có hồ sơ nào.",
     "col": {
       "code": "Mã hồ sơ",
+      "unitCode": "Mã kiện",
       "order": "Đơn",
       "source": "Nguồn",
       "units": "Số kiện",
@@ -3096,6 +3097,7 @@
     "decided": "Đã chốt hồ sơ.",
     "lockFailed": "Đã chốt hồ sơ nhưng chưa khoá được tài xế: {error}",
     "locked": "Đã khoá tài khoản tài xế.",
+    "driverNotFound": "Không tìm thấy tài khoản tài xế.",
     "evidenceTitle": "Bằng chứng lấy/giao",
     "noEvidence": "Không có ảnh.",
     "reputation": "Lịch sử",
