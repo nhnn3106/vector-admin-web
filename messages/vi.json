@@ -2042,6 +2042,8 @@
     "total": "{count} tài khoản",
     "typeAndRoles": "{type} · Vai trò: {roles}",
     "lockedAt": "Đã khoá lúc {time}",
+    "lockedUntil": "Khoá tới {time}",
+    "lockedForever": "Khoá vô thời hạn (tới khi admin mở)",
     "lockedBy": " bởi {name}",
     "reason": "Lý do: {reason}",
     "tempLocked": "Tự khoá do nhập sai mật khẩu {attempts} lần — tự mở lúc {time}.",
@@ -3095,9 +3097,15 @@
     "note": "Lý do quyết định (bắt buộc)",
     "confirmDecide": "Xác nhận chốt",
     "decided": "Đã chốt hồ sơ.",
-    "lockFailed": "Đã chốt hồ sơ nhưng chưa khoá được tài xế: {error}",
-    "locked": "Đã khoá tài khoản tài xế.",
-    "driverNotFound": "Không tìm thấy tài khoản tài xế.",
+"sanctionPending": "Tài xế đang chạy chuyến: tài khoản sẽ bị khoá khi xong chuyến, từ giờ không nhận chuyến mới.",
+    "sanctionApplied": "Đã gửi lệnh khoá tài khoản tài xế.",
+    "sanctionStatusLabel": "Khoá tài khoản",
+    "sanctionStatus": {
+      "NONE": "Không khoá",
+      "PENDING": "Chờ tài xế xong chuyến",
+      "APPLIED": "Đã khoá"
+    },
+    "driverExplanation": "Giải trình của tài xế",
     "evidenceTitle": "Bằng chứng lấy/giao",
     "noEvidence": "Không có ảnh.",
     "reputation": "Lịch sử",
@@ -3108,7 +3116,6 @@
     "fareShare": "Cước phần kiện",
     "escrowHeld": "Ký quỹ còn giữ",
     "requested": "Giá khai yêu cầu",
-    "lockReason": "Làm mất kiện, hồ sơ {code}",
     "recipientTitle": "Nhận thiếu kiện?",
     "recipientHint": "Báo cho người gửi nếu bạn nhận thiếu kiện (trong 24 giờ sau khi giao).",
     "phoneLast4": "4 số cuối SĐT người nhận",
@@ -3119,7 +3126,8 @@
       "DRIVER": "Tài xế",
       "BUSINESS": "Doanh nghiệp",
       "RECIPIENT": "Người nhận",
-      "ADMIN": "Admin"
+      "ADMIN": "Admin",
+      "SYSTEM": "Hệ thống"
     }
   }
 }

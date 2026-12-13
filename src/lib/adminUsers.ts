@@ -26,6 +26,8 @@ export interface AdminUserSummary {
   accountStatus: AccountStatus;
   lockedAt: string | null;
   lockReason: string | null;
+  /** Hạn khoá do admin (khoá tạm N ngày); null = khoá vô thời hạn. */
+  adminLockedUntil?: string | null;
   temporarilyLockedUntil: string | null;
   createdAt: string | null;
   deletedAt: string | null;
@@ -135,14 +137,6 @@ export async function fetchFleetDriverByUser(userId: string): Promise<FleetDrive
   const response = await authFetch(`/api/v1/drivers/user/${encodeURIComponent(userId)}`);
   if (!response.ok) return null;
   return (await response.json().catch(() => null)) as FleetDriverSnapshot | null;
-}
-
-/** Đổi id tài xế bên fleet (đơn/hồ sơ dùng) sang id tài khoản IAM để khoá. */
-export async function fetchDriverUserId(driverId: string): Promise<string | null> {
-  const response = await authFetch(`/api/v1/drivers/${encodeURIComponent(driverId)}`);
-  if (!response.ok) return null;
-  const json = (await response.json().catch(() => null)) as { userId?: string; data?: { userId?: string } } | null;
-  return json?.userId ?? json?.data?.userId ?? null;
 }
 
 export interface WalletSnapshot {

@@ -219,6 +219,22 @@ export default function AdminUsersPage() {
     setReason('');
   };
 
+  // Esc: đóng hộp xác nhận trước (đang gửi thì thôi), rồi mới tới ngăn chi tiết.
+  useEffect(() => {
+    if (!selectedId) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (dialog) {
+        if (!isSubmitting) setDialog(null);
+      } else {
+        closeDetail();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, dialog, isSubmitting]);
+
   const submitLock = async () => {
     if (!detail) return;
     if (reason.trim().length < MIN_LOCK_REASON) {
@@ -547,6 +563,11 @@ export default function AdminUsersPage() {
                         <LockSimple size={14} /> {tr('adminUsers.lockedAt', { time: fmtDateTime(account.lockedAt) })}
                         {detail.lockedByName ? tr('adminUsers.lockedBy', { name: detail.lockedByName }) : ''}
                       </p>
+                      <p className="font-semibold">
+                        {account.adminLockedUntil
+                          ? tr('adminUsers.lockedUntil', { time: fmtDateTime(account.adminLockedUntil) })
+                          : tr('adminUsers.lockedForever')}
+                      </p>
                       {account.lockReason && <p>{tr('adminUsers.reason', { reason: account.lockReason })}</p>}
                       {account.accountType === 'DRIVER' && fleetDriver?.status === 'BUSY' && (
                         <p className="font-semibold">
@@ -739,7 +760,9 @@ export default function AdminUsersPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => !isSubmitting && setDialog(null)}
-              className="absolute inset-0 bg-scrim"
+              // Hộp khoá/mở khoá mở chồng lên ngăn chi tiết: phủ tối + mờ cả ngăn
+              // kéo, không thì ngăn kéo sáng trông như đang đè lên hộp xác nhận.
+              className="absolute inset-0 bg-scrim backdrop-blur-sm"
             />
             <m.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}

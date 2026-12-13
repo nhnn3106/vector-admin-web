@@ -98,10 +98,25 @@ export function ClaimDetailPanel({
         </div>
       )}
 
+      {claim.driverExplanation && (
+        <section className="rounded-xl border border-sky-200 bg-sky-50 p-3 dark:border-sky-800 dark:bg-sky-950">
+          <h3 className="text-sm font-bold text-sky-800 dark:text-sky-200">{tr('claims.driverExplanation')}</h3>
+          <p className="mt-1 whitespace-pre-line text-sm text-sky-900 dark:text-sky-100">{claim.driverExplanation}</p>
+          {claim.driverExplainedAt && (
+            <p className="mt-1 text-xs text-sky-700 dark:text-sky-300">{fmtTime(claim.driverExplainedAt)}</p>
+          )}
+        </section>
+      )}
+
       {claim.decisionNote && (
         <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
           <h3 className="text-sm font-bold text-emerald-800">{tr('claims.decisionNote')}</h3>
           <p className="mt-1 text-sm text-emerald-900">{claim.decisionNote}</p>
+          {claim.sanctionStatus && claim.sanctionStatus !== 'NONE' && (
+            <p className="mt-1 text-xs font-semibold text-emerald-800">
+              {tr('claims.sanctionStatusLabel')}: {tr(`claims.sanctionStatus.${claim.sanctionStatus}`)}
+            </p>
+          )}
         </section>
       )}
 

@@ -23,14 +23,6 @@ export type DriverSanction = 'NONE' | 'WARNING' | 'SUSPEND_7D' | 'SUSPEND_30D' |
 export const OPEN_CLAIM_STATUSES: ClaimStatus[] = ['AWAITING_BUSINESS', 'OPEN', 'UNDER_REVIEW', 'NEED_INFO'];
 export const SANCTIONS: DriverSanction[] = ['NONE', 'WARNING', 'SUSPEND_7D', 'SUSPEND_30D', 'BAN'];
 /** Số ngày khoá ứng với mức xử lý; null = khoá tới khi admin mở; undefined = không khoá. */
-export const SANCTION_LOCK_DAYS: Record<DriverSanction, number | null | undefined> = {
-  NONE: undefined,
-  WARNING: undefined,
-  SUSPEND_7D: 7,
-  SUSPEND_30D: 30,
-  BAN: null,
-};
-
 export interface ParcelClaimUnit {
   shipmentUnitId: string;
   unitCode: string | null;
@@ -89,6 +81,11 @@ export interface ParcelClaim {
   totalUnits: number | null;
   deliveredAt: string | null;
   paymentMethod: string | null;
+  /** Chỉ admin / tài xế thấy: NONE, PENDING (chờ xong chuyến), APPLIED. */
+  sanctionStatus?: 'NONE' | 'PENDING' | 'APPLIED' | null;
+  sanctionAppliedAt?: string | null;
+  driverExplanation?: string | null;
+  driverExplainedAt?: string | null;
 }
 
 export class ClaimApiError extends Error {

@@ -2042,6 +2042,8 @@
     "total": "{count, plural, one {# account} other {# accounts}}",
     "typeAndRoles": "{type} · Roles: {roles}",
     "lockedAt": "Locked at {time}",
+    "lockedUntil": "Locked until {time}",
+    "lockedForever": "Locked indefinitely (until an admin unlocks)",
     "lockedBy": " by {name}",
     "reason": "Reason: {reason}",
     "tempLocked": "Locked automatically after {attempts} wrong passwords — unlocks at {time}.",
@@ -3095,9 +3097,15 @@
     "note": "Decision reason (required)",
     "confirmDecide": "Confirm decision",
     "decided": "Claim decided.",
-    "lockFailed": "Claim decided but the driver could not be locked: {error}",
-    "locked": "Driver account locked.",
-    "driverNotFound": "Driver account not found.",
+"sanctionPending": "The driver is on a trip: the account will be locked once the trip ends and gets no new trips meanwhile.",
+    "sanctionApplied": "Lock order sent for the driver account.",
+    "sanctionStatusLabel": "Account lock",
+    "sanctionStatus": {
+      "NONE": "No lock",
+      "PENDING": "Waiting for the trip to end",
+      "APPLIED": "Locked"
+    },
+    "driverExplanation": "Driver explanation",
     "evidenceTitle": "Pickup/delivery evidence",
     "noEvidence": "No photos.",
     "reputation": "History",
@@ -3108,7 +3116,6 @@
     "fareShare": "Fare share",
     "escrowHeld": "Escrow still held",
     "requested": "Declared total",
-    "lockReason": "Lost parcels, claim {code}",
     "recipientTitle": "Missing parcels?",
     "recipientHint": "Tell the sender if you received fewer parcels (within 24 hours of delivery).",
     "phoneLast4": "Last 4 digits of recipient phone",
@@ -3119,7 +3126,8 @@
       "DRIVER": "Driver",
       "BUSINESS": "Business",
       "RECIPIENT": "Recipient",
-      "ADMIN": "Admin"
+      "ADMIN": "Admin",
+      "SYSTEM": "System"
     }
   }
 }

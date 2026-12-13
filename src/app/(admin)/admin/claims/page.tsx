@@ -8,7 +8,6 @@ import { ClaimBadge } from '../../../../components/claims/ClaimBadge';
 import { ClaimDetailPanel } from '../../../../components/claims/ClaimDetailPanel';
 import {
   SANCTIONS,
-  SANCTION_LOCK_DAYS,
   decideClaim,
   fetchAdminClaim,
   fetchAdminClaims,
@@ -18,7 +17,6 @@ import {
   type DriverSanction,
   type ParcelClaim,
 } from '../../../../lib/parcelClaims';
-import { fetchDriverUserId, lockAdminUser } from '../../../../lib/adminUsers';
 import { getEvidenceViewUrl } from '../../../../lib/evidenceViewUrl';
 import { formatVnd } from '../../../../lib/money';
 import { tr, dateLocale } from '@/i18n/runtime';
@@ -156,22 +154,9 @@ function AdminClaimModal({
         note: note.trim(),
       });
       toast.success(tr('claims.decided'));
-      // Q8: admin tự chọn mức xử lý; khoá tài khoản tài xế qua iam ngay sau khi chốt.
-      const days = outcome === 'DRIVER_FAULT' ? SANCTION_LOCK_DAYS[sanction] : undefined;
-      const driverIds = [...new Set(decided.units.map((unit) => unit.driverId).filter(Boolean))] as string[];
-      if (days !== undefined) {
-        for (const driverId of driverIds) {
-          try {
-            // Hồ sơ giữ id tài xế bên fleet; iam khoá theo id tài khoản.
-            const userId = await fetchDriverUserId(driverId);
-            if (!userId) throw new Error(tr('claims.driverNotFound'));
-            await lockAdminUser(userId, tr('claims.lockReason', { code: decided.claimCode }), days);
-            toast.success(tr('claims.locked'));
-          } catch (error: any) {
-            toast.error(tr('claims.lockFailed', { error: error.message }));
-          }
-        }
-      }
+      // Khoá tài xế do backend lo (Q10): đang chạy chuyến thì chờ xong chuyến mới khoá.
+      if (decided.sanctionStatus === 'PENDING') toast(tr('claims.sanctionPending'), { icon: '⏳' });
+      if (decided.sanctionStatus === 'APPLIED') toast.success(tr('claims.sanctionApplied'));
       return decided;
     });
 
