@@ -1250,6 +1250,9 @@ export default function DashboardPage() {
       setDropoff(null);
       setForceDropoffAddress(undefined);
       setOrderDetails(null);
+      // Panel khai báo kiện có thể còn đang mở (bấm tạo đơn khi chưa lưu/đóng
+      // panel); đơn đã tạo xong thì phải đóng, không để form cũ còn trượt ra.
+      setShowOrderDetails(false);
       setDropoffDetails({ name: '', phone: '', addressType: 'Mặt tiền/mặt phố', notes: '' });
       setPickupLabel(defaultEnterprisePickup?.label || '');
       setDropoffLabel('');
