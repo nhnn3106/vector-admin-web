@@ -134,9 +134,14 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
   const hasRestoredRef = React.useRef(false);
   const listEndRef = React.useRef<HTMLDivElement | null>(null);
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null);
+  // Tăng mỗi lần đổi/mở cuộc trò chuyện. Yêu cầu gửi tin đang bay của cuộc cũ
+  // thấy số này đã đổi thì bỏ qua kết quả, không đè lên cuộc mới đang xem.
+  const conversationEpochRef = React.useRef(0);
 
   const openConversation = React.useCallback(
     async (id: string) => {
+      conversationEpochRef.current += 1;
+      setIsSending(false);
       setIsLoading(true);
       try {
         const response = await authFetch(`${API_BASE}/conversations/${encodeURIComponent(id)}`);
@@ -193,6 +198,10 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
   };
 
   const startNewConversation = () => {
+    // Cuộc cũ có thể còn đang chờ trả lời: nhả nút gửi cho cuộc mới (câu trả lời
+    // cũ vẫn được server lưu, xem lại trong lịch sử).
+    conversationEpochRef.current += 1;
+    setIsSending(false);
     storeConversation(scope, null);
     setConversationId(null);
     setMessages([]);
@@ -248,6 +257,8 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
     const sentAttachments = readyAttachments;
     const content = text.trim() || (sentAttachments.length ? tr('assistant.widget.sentFile') : '');
     if (!content || isSending || isUploading) return;
+    const epoch = conversationEpochRef.current;
+    const isStale = () => conversationEpochRef.current !== epoch;
     setDraft('');
     setAttachments([]);
     setIsSending(true);
@@ -274,6 +285,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
         throw new Error(await readError(response, tr('assistant.widget.busy')));
       }
       const payload = await response.json();
+      if (isStale()) return;
       const data = payload?.data as {
         conversationId: string;
         message: AssistantMessage;
@@ -288,6 +300,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
         if (data.actions.some((action) => action.type === 'CREATE_ORDERS_BATCH')) setIsExpanded(true);
       }
     } catch (error) {
+      if (isStale()) return;
       // Câu hỏi không được lưu khi lỗi: bỏ tin vừa thêm và trả lại nội dung + file vào ô nhập.
       setMessages((current) => [
         ...current.slice(0, -1),
@@ -296,7 +309,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
       setDraft(text);
       setAttachments(sentAttachments);
     } finally {
-      setIsSending(false);
+      if (!isStale()) setIsSending(false);
     }
   };
 
