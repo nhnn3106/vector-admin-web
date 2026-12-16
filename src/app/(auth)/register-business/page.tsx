@@ -257,20 +257,20 @@ export default function RegisterBusinessPage() {
 
   return (
     <div className="fixed inset-0 flex overflow-hidden bg-surface-paper">
-      {/* Left Banner */}
-      <div className="hidden md:block flex-1 relative bg-gray-50">
+      {/* Banner làm nền phủ toàn màn hình (ẩn trên màn nhỏ) để form nằm giữa trang. */}
+      <div className="hidden md:block absolute inset-0 bg-gray-50">
         <Image
           src="/images/login_banner_no_text_v2.png"
           alt=""
           fill
-          sizes="(max-width: 768px) 100vw, 50vw"
+          sizes="100vw"
           className="object-cover"
           priority
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent to-surface-paper pointer-events-none" />
+        <div className="absolute inset-0 bg-white/40 pointer-events-none" />
 
-        {/* Overlaid Information */}
-        <div className="absolute bottom-12 left-12 right-12 bg-white/80 backdrop-blur-md p-6 rounded-2xl shadow-xl">
+        {/* Overlaid Information — chỉ hiện khi đủ chỗ bên trái thẻ form */}
+        <div className="hidden xl:block absolute bottom-12 left-12 w-[22rem] bg-white/80 backdrop-blur-md p-6 rounded-2xl shadow-xl">
           <h2 className="text-xl font-bold text-slate-heading mb-2">{t('banner.title')}</h2>
           <p className="text-slate-body text-sm">
             {t('banner.body')}
@@ -278,8 +278,8 @@ export default function RegisterBusinessPage() {
         </div>
       </div>
 
-      {/* Right Form Area */}
-      <div className="relative flex-1 min-w-0 flex flex-col justify-center items-center p-4">
+      {/* Form Area — căn giữa cả chiều ngang lẫn dọc */}
+      <div className="relative z-10 flex-1 min-w-0 flex flex-col justify-center items-center p-4">
         <LocaleSwitcher tone="light" className="absolute right-4 top-4" />
         <div className="w-full max-w-[480px] px-6 sm:px-10 py-8 bg-surface-main rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-border-strong/30 relative flex flex-col max-h-full">
 

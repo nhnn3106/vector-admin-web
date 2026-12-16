@@ -95,12 +95,12 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-surface-paper">
-      <div className="hidden md:block md:w-1/2 relative bg-gray-50">
-        <Image src="/images/login_banner_no_text_v2.png" alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" priority />
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent to-surface-paper pointer-events-none" />
+    <div className="relative flex min-h-screen w-full bg-surface-paper">
+      <div className="hidden md:block absolute inset-0 bg-gray-50">
+        <Image src="/images/login_banner_no_text_v2.png" alt="" fill sizes="100vw" className="object-cover" priority />
+        <div className="absolute inset-0 bg-white/40 pointer-events-none" />
       </div>
-      <main className="relative flex min-w-0 flex-1 items-center justify-center p-4">
+      <main className="relative z-10 flex min-w-0 flex-1 items-center justify-center p-4">
         <LocaleSwitcher tone="light" className="absolute right-4 top-4" />
         <section className="w-full max-w-[440px] rounded-3xl border border-border-strong/30 bg-surface-main px-8 py-9 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
           <div className="mb-7 flex flex-col items-center gap-2 text-center">

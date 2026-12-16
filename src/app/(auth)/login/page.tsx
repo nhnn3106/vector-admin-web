@@ -77,22 +77,22 @@ export default function LoginPage() {
 
   return (
     <div className="fixed inset-0 flex overflow-hidden bg-surface-paper">
-      {/* Left Panel - Hidden on small screens */}
-      <div className="hidden md:block flex-1 relative bg-gray-50">
+      {/* Banner làm nền phủ toàn màn hình (ẩn trên màn nhỏ) để form nằm giữa trang. */}
+      <div className="hidden md:block absolute inset-0 bg-gray-50">
         <Image
           src="/images/login_banner_no_text_v2.png"
           alt=""
           fill
-          sizes="(max-width: 768px) 100vw, 50vw"
+          sizes="100vw"
           className="object-cover"
           priority
         />
-        {/* Overlay gradient for aesthetics */}
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent to-surface-paper pointer-events-none" />
+        {/* Lớp phủ trắng nhạt để thẻ form nổi lên khỏi ảnh nền */}
+        <div className="absolute inset-0 bg-white/40 pointer-events-none" />
       </div>
 
-      {/* Right Panel - Login Form */}
-      <div className="relative flex-1 min-w-0 flex flex-col justify-center items-center p-4">
+      {/* Login Form — căn giữa cả chiều ngang lẫn dọc */}
+      <div className="relative z-10 flex-1 min-w-0 flex flex-col justify-center items-center p-4">
         <LocaleSwitcher tone="light" className="absolute right-4 top-4" />
         <div className="w-full max-w-[440px] px-8 py-8 bg-surface-main rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-border-strong/30 flex flex-col max-h-full">
 
