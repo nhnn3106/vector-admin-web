@@ -94,8 +94,8 @@ export default function VouchersPage() {
       {!isLoading && !isError && data.length === 0 && <div className="rounded-2xl border bg-white p-10 text-center text-slate-500">{t('empty')}</div>}
       {/* Lưới tự chia cột theo bề rộng khung: 1 cột trên mobile, nhiều cột trên màn rộng. */}
       <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]">{data.map((voucher) => <article key={voucher.id} className="rounded-2xl border bg-white p-5 shadow-sm">
-        <div className="flex items-start justify-between gap-3"><div>
-          {voucher.campaignName && <p className="text-xs font-semibold text-slate-500">{voucher.campaignName}</p>}
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0">
+          {voucher.campaignName && <p className="break-words text-xs font-semibold text-slate-500">{voucher.campaignName}</p>}
           <p className="mt-1 text-2xl font-bold text-blue-700">{discount(voucher)}</p></div>
           <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 text-nowrap">{statusLabel(voucher.status)}</span></div>
         <dl className="mt-5 space-y-2 text-sm text-slate-600">

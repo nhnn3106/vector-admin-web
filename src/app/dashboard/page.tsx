@@ -1546,19 +1546,21 @@ export default function DashboardPage() {
                               return (
                                 <div
                                   key={voucher.id}
-                                  className={`flex items-center justify-between rounded-lg border p-3 text-xs transition-colors ${
+                                  className={`flex items-center justify-between gap-3 rounded-lg border p-3 text-xs transition-colors ${
                                     isSelected
                                       ? 'border-primary-blue bg-white ring-1 ring-primary-blue'
                                       : 'border-gray-200 bg-white hover:border-slate-300'
                                   }`}
                                 >
-                                  <div className="space-y-0.5">
+                                  <div className="min-w-0 flex-1 space-y-0.5">
                                     {voucher.campaignName && (
-                                      <p className="text-xs font-semibold text-slate-500">{voucher.campaignName}</p>
+                                      <p className="line-clamp-2 break-words text-xs font-semibold text-slate-500" title={voucher.campaignName}>
+                                        {voucher.campaignName}
+                                      </p>
                                     )}
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-bold text-slate-heading font-mono text-sm">{voucher.code}</span>
-                                      <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-bold text-blue-700">
+                                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                      <span className="min-w-0 max-w-full truncate font-bold text-slate-heading font-mono text-sm" title={voucher.code}>{voucher.code}</span>
+                                      <span className="shrink-0 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-bold text-blue-700">
                                         {voucherDiscountText(voucher)}
                                       </span>
                                     </div>
@@ -1574,12 +1576,12 @@ export default function DashboardPage() {
                                       <p className="text-xs font-medium text-amber-700">{serviceMismatch}</p>
                                     )}
                                   </div>
-                                  <div>
+                                  <div className="shrink-0">
                                     {isSelected ? (
                                       <button
                                         type="button"
                                         onClick={() => setSelectedVoucherId(null)}
-                                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-slate-50 transition-colors"
+                                        className="whitespace-nowrap rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-slate-50 transition-colors"
                                       >
                                         {tr('bizOrder.deselect')}
                                       </button>
@@ -1588,7 +1590,7 @@ export default function DashboardPage() {
                                         type="button"
                                         onClick={() => setSelectedVoucherId(voucher.id)}
                                         disabled={Boolean(serviceMismatch)}
-                                        className="rounded-md bg-primary-blue px-2.5 py-1 font-semibold text-white hover:bg-blue-700 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="whitespace-nowrap rounded-md bg-primary-blue px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                                       >
                                         {tr('bizOrder.apply')}
                                       </button>
