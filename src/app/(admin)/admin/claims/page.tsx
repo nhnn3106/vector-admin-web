@@ -92,7 +92,7 @@ export default function AdminClaimsPage() {
                 <td className="px-4 py-3 text-right">{claim.units.length}</td>
                 <td className="px-4 py-3 text-right">{formatVnd(claim.requestedAmount ?? 0)}</td>
                 <td className="px-4 py-3">
-                  <ClaimBadge status={claim.status} />
+                  <ClaimBadge status={claim.status} audience="admin" />
                 </td>
                 <td className="px-4 py-3 text-slate-500">
                   {new Date(claim.createdAt).toLocaleString(dateLocale, { hour12: false })}
@@ -180,7 +180,7 @@ function AdminClaimModal({
       <section
         role="dialog"
         aria-modal="true"
-        className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900"
+        className="admin-themed max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -191,7 +191,7 @@ function AdminClaimModal({
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-          <ClaimDetailPanel claim={claim} showDriver />
+          <ClaimDetailPanel claim={claim} showDriver audience="admin" />
 
           <aside className="space-y-4">
             <section className="rounded-xl border border-slate-200 p-4 text-sm dark:border-slate-700">

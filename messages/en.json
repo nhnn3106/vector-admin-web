@@ -3019,7 +3019,7 @@
     "lost": "Lost",
     "describe": "Description",
     "describePlaceholder": "How many parcels the recipient counted, which are missing, what was checked...",
-    "evidence": "Evidence photo links (one https link per line)",
+    "evidence": "Photo evidence",
     "submit": "Submit report",
     "cancel": "Cancel",
     "selectAtLeastOne": "Pick at least one parcel.",
@@ -3097,7 +3097,7 @@
     "note": "Decision reason (required)",
     "confirmDecide": "Confirm decision",
     "decided": "Claim decided.",
-"sanctionPending": "The driver is on a trip: the account will be locked once the trip ends and gets no new trips meanwhile.",
+    "sanctionPending": "The driver is on a trip: the account will be locked once the trip ends and gets no new trips meanwhile.",
     "sanctionApplied": "Lock order sent for the driver account.",
     "sanctionStatusLabel": "Account lock",
     "sanctionStatus": {
@@ -3128,6 +3128,17 @@
       "RECIPIENT": "Recipient",
       "ADMIN": "Admin",
       "SYSTEM": "System"
-    }
+    },
+    "statusAdmin": {
+      "AWAITING_BUSINESS": "Awaiting business"
+    },
+    "unitsPendingBusiness": "The recipient has not named any parcel yet. The business picks the missing parcels when confirming.",
+    "noUnits": "No parcels yet.",
+    "recipientPendingHere": "The recipient reported missing parcels. Pick the missing parcels to open a claim, or dismiss if everything arrived.",
+    "addPhoto": "Add photo",
+    "photoUploading": "Uploading photo…",
+    "photoLimit": "Up to {max} photos, JPG/PNG/WEBP.",
+    "photoUploadFailed": "Photo upload failed.",
+    "removePhoto": "Remove photo"
   }
 }

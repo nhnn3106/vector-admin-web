@@ -15,10 +15,14 @@ const TONE: Record<ClaimStatus, string> = {
   DISMISSED: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
-export function ClaimBadge({ status }: { status: ClaimStatus }) {
+/** Cùng một trạng thái đọc khác nhau theo người xem: "Chờ bạn xác nhận" chỉ đúng với DN. */
+export function ClaimBadge({ status, audience = 'business' }: { status: ClaimStatus; audience?: 'business' | 'admin' }) {
+  const label = audience === 'admin' && status === 'AWAITING_BUSINESS'
+    ? tr('claims.statusAdmin.AWAITING_BUSINESS')
+    : tr(`claims.status.${status}`);
   return (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${TONE[status] ?? TONE.DISMISSED}`}>
-      {tr(`claims.status.${status}`)}
+      {label}
     </span>
   );
 }
