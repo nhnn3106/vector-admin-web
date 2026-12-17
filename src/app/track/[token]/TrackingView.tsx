@@ -331,7 +331,10 @@ function TrackingDetails({
         )}
       </section>
 
-      {data.status === 'DELIVERED' && data.packageCount > 1 && (
+      {/* Đơn giao một phần (phần còn lại bị huỷ) vẫn có kiện tới tay người nhận;
+          đơn 1 kiện cũng phải báo được khi kiện duy nhất không tới. Hạn 24 giờ
+          tính từ deliveredAt do chính component kiểm. */}
+      {(data.status === 'DELIVERED' || data.status === 'PARTIALLY_DELIVERED') && data.packageCount > 0 && (
         <RecipientMissingReport token={token} deliveredAt={data.deliveredAt} packageCount={data.packageCount} />
       )}
 
