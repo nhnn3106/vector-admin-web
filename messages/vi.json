@@ -3019,7 +3019,7 @@
     "lost": "Thất lạc",
     "describe": "Mô tả",
     "describePlaceholder": "Người nhận đếm được mấy kiện, kiện nào thiếu, đã kiểm tra những gì...",
-    "evidence": "Link ảnh bằng chứng (mỗi dòng một link https)",
+    "evidence": "Ảnh bằng chứng",
     "submit": "Gửi báo thiếu",
     "cancel": "Huỷ",
     "selectAtLeastOne": "Chọn ít nhất một kiện.",
@@ -3134,6 +3134,11 @@
     },
     "unitsPendingBusiness": "Người nhận chưa chỉ rõ kiện nào. Doanh nghiệp chọn kiện thiếu khi xác nhận thành hồ sơ.",
     "noUnits": "Chưa có kiện nào.",
-    "recipientPendingHere": "Người nhận báo thiếu kiện. Chọn kiện thiếu để mở hồ sơ, hoặc bỏ qua nếu đơn đã giao đủ."
+    "recipientPendingHere": "Người nhận báo thiếu kiện. Chọn kiện thiếu để mở hồ sơ, hoặc bỏ qua nếu đơn đã giao đủ.",
+    "addPhoto": "Thêm ảnh",
+    "photoUploading": "Đang tải ảnh lên…",
+    "photoLimit": "Tối đa {max} ảnh, JPG/PNG/WEBP.",
+    "photoUploadFailed": "Tải ảnh lên thất bại.",
+    "removePhoto": "Xoá ảnh"
   }
 }

@@ -3019,7 +3019,7 @@
     "lost": "Lost",
     "describe": "Description",
     "describePlaceholder": "How many parcels the recipient counted, which are missing, what was checked...",
-    "evidence": "Evidence photo links (one https link per line)",
+    "evidence": "Photo evidence",
     "submit": "Submit report",
     "cancel": "Cancel",
     "selectAtLeastOne": "Pick at least one parcel.",
@@ -3134,6 +3134,11 @@
     },
     "unitsPendingBusiness": "The recipient has not named any parcel yet. The business picks the missing parcels when confirming.",
     "noUnits": "No parcels yet.",
-    "recipientPendingHere": "The recipient reported missing parcels. Pick the missing parcels to open a claim, or dismiss if everything arrived."
+    "recipientPendingHere": "The recipient reported missing parcels. Pick the missing parcels to open a claim, or dismiss if everything arrived.",
+    "addPhoto": "Add photo",
+    "photoUploading": "Uploading photo…",
+    "photoLimit": "Up to {max} photos, JPG/PNG/WEBP.",
+    "photoUploadFailed": "Photo upload failed.",
+    "removePhoto": "Remove photo"
   }
 }

@@ -4,7 +4,8 @@ import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { tr } from '@/i18n/runtime';
 import { formatVnd } from '../../lib/money';
-import { createClaim, parseEvidenceLines, type ParcelClaim } from '../../lib/parcelClaims';
+import { createClaim, type ParcelClaim } from '../../lib/parcelClaims';
+import { EvidencePhotoPicker } from './EvidencePhotoPicker';
 
 interface ReportMissingDialogProps {
   order: any;
@@ -29,7 +30,8 @@ export function ReportMissingDialog({ order, onClose, onCreated }: ReportMissing
   }, [order]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [description, setDescription] = useState('');
-  const [evidence, setEvidence] = useState('');
+  const [evidence, setEvidence] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Một hồ sơ chỉ gồm một loại: kiện đã giao HOẶC kiện bị khai không giao.
@@ -51,7 +53,7 @@ export function ReportMissingDialog({ order, onClose, onCreated }: ReportMissing
     }
     setSubmitting(true);
     try {
-      const claim = await createClaim(order.id, [...selected], description.trim(), parseEvidenceLines(evidence));
+      const claim = await createClaim(order.id, [...selected], description.trim(), evidence);
       toast.success(tr('claims.submitted', { code: claim.claimCode }));
       onCreated(claim);
       onClose();
@@ -130,12 +132,9 @@ export function ReportMissingDialog({ order, onClose, onCreated }: ReportMissing
           onChange={(event) => setDescription(event.target.value)}
         />
         <label className="mt-3 block text-sm font-semibold text-slate-700">{tr('claims.evidence')}</label>
-        <textarea
-          className="mt-1 w-full rounded-xl border border-slate-200 p-3 font-mono text-xs outline-none focus:border-blue-400"
-          rows={2}
-          value={evidence}
-          onChange={(event) => setEvidence(event.target.value)}
-        />
+        <div className="mt-1">
+          <EvidencePhotoPicker disabled={submitting} onChange={setEvidence} onUploadingChange={setUploading} />
+        </div>
 
         <div className="mt-6 flex justify-end gap-3">
           <button
@@ -149,7 +148,7 @@ export function ReportMissingDialog({ order, onClose, onCreated }: ReportMissing
           <button
             type="button"
             onClick={submit}
-            disabled={submitting || selected.size === 0}
+            disabled={submitting || uploading || selected.size === 0}
             className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {tr('claims.submit')} ({selected.size})

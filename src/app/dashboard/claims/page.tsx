@@ -7,12 +7,12 @@ import { PageLayout } from '../../../components/layout/PageLayout';
 import { ClaimBadge } from '../../../components/claims/ClaimBadge';
 import { ClaimDetailPanel } from '../../../components/claims/ClaimDetailPanel';
 import { ReportMissingDialog } from '../../../components/claims/ReportMissingDialog';
+import { EvidencePhotoPicker } from '../../../components/claims/EvidencePhotoPicker';
 import {
   dismissClaim,
   fetchClaim,
   fetchMyClaims,
   fetchOrderForClaim,
-  parseEvidenceLines,
   replyClaim,
   type ParcelClaim,
 } from '../../../lib/parcelClaims';
@@ -110,7 +110,10 @@ function ClaimModal({
   onChanged: (claim: ParcelClaim) => void;
 }) {
   const [note, setNote] = useState('');
-  const [evidence, setEvidence] = useState('');
+  const [evidence, setEvidence] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  // Đổi key để làm trống ô chọn ảnh sau khi gửi bổ sung.
+  const [pickerKey, setPickerKey] = useState(0);
   const [busy, setBusy] = useState(false);
   // Báo của người nhận: DN chọn kiện thiếu (mở hồ sơ thật) hoặc bỏ qua.
   const [confirmOrder, setConfirmOrder] = useState<any>(null);
@@ -181,23 +184,21 @@ function ClaimModal({
                 placeholder={tr('claims.replyPlaceholder')}
                 onChange={(event) => setNote(event.target.value)}
               />
-              <textarea
-                className="mt-2 w-full rounded-xl border border-orange-200 bg-white p-3 font-mono text-xs"
-                rows={2}
-                value={evidence}
-                placeholder={tr('claims.evidence')}
-                onChange={(event) => setEvidence(event.target.value)}
-              />
+              <p className="mt-3 text-sm font-semibold text-orange-800">{tr('claims.evidence')}</p>
+              <div className="mt-1">
+                <EvidencePhotoPicker key={pickerKey} disabled={busy} onChange={setEvidence} onUploadingChange={setUploading} />
+              </div>
               <button
                 type="button"
-                disabled={busy || !note.trim()}
+                disabled={busy || uploading || !note.trim()}
                 className="mt-2 rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 onClick={async () => {
                   setBusy(true);
                   try {
-                    onChanged(await replyClaim(claim.id, note.trim(), parseEvidenceLines(evidence)));
+                    onChanged(await replyClaim(claim.id, note.trim(), evidence));
                     setNote('');
-                    setEvidence('');
+                    setEvidence([]);
+                    setPickerKey((value) => value + 1);
                   } catch (error: any) {
                     toast.error(error.message);
                   } finally {

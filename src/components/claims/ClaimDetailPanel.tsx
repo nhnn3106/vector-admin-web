@@ -5,6 +5,7 @@ import { tr, dateLocale } from '@/i18n/runtime';
 import { formatVnd } from '../../lib/money';
 import type { ParcelClaim } from '../../lib/parcelClaims';
 import { ClaimBadge } from './ClaimBadge';
+import { EvidenceThumb } from './EvidenceThumb';
 
 const fmtTime = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleString(dateLocale, { hour12: false }) : '—';
@@ -100,10 +101,7 @@ export function ClaimDetailPanel({
       {claim.evidenceUrls.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {claim.evidenceUrls.map((url) => (
-            <a key={url} href={url} target="_blank" rel="noreferrer noopener">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="h-20 w-20 rounded-lg border border-border-strong object-cover" />
-            </a>
+            <EvidenceThumb key={url} url={url} />
           ))}
         </div>
       )}

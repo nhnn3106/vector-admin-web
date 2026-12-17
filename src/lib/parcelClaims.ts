@@ -5,6 +5,7 @@
  * - Admin (SUPER_ADMIN): xét duyệt, chốt bên chịu và mức xử lý tài xế.
  */
 import { authFetch } from './authFetch';
+import { API_CONFIG } from '../config/api';
 import { tr } from '@/i18n/runtime';
 
 export type ClaimStatus =
@@ -190,9 +191,27 @@ export async function decideClaim(
 }
 
 /** Tách link ảnh (mỗi dòng một link, chỉ https) từ ô nhập. */
-export function parseEvidenceLines(text: string): string[] {
-  return text
-    .split(/\s+/)
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith('https://'));
+/**
+ * Tải một ảnh bằng chứng của doanh nghiệp lên S3 (bucket private) qua URL ký sẵn
+ * của storage-service; trả fileUrl gốc để gửi kèm hồ sơ. Xem ảnh phải qua
+ * getEvidenceViewUrl.
+ */
+export async function uploadClaimEvidence(file: File): Promise<string> {
+  const query = new URLSearchParams({
+    fileName: file.name || 'evidence.jpg',
+    contentType: file.type || 'image/jpeg',
+  });
+  const presign = await authFetch(`${API_CONFIG.apiBaseUrl}/v1/upload/business/claim-evidence/presigned-url?${query.toString()}`);
+  if (!presign.ok) {
+    const payload = await presign.json().catch(() => null);
+    throw new Error(payload?.message || tr('claims.photoUploadFailed'));
+  }
+  const { uploadUrl, fileUrl } = await presign.json();
+  const put = await fetch(uploadUrl, {
+    method: 'PUT',
+    body: file,
+    headers: { 'Content-Type': file.type || 'image/jpeg' },
+  });
+  if (!put.ok) throw new Error(tr('claims.photoUploadFailed'));
+  return fileUrl as string;
 }
