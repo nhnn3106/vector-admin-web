@@ -13,23 +13,27 @@ const fmtTime = (value: string | null | undefined) =>
 export function ClaimDetailPanel({
   claim,
   showDriver = false,
+  audience = 'business',
   children,
 }: {
   claim: ParcelClaim;
   showDriver?: boolean;
+  audience?: 'business' | 'admin';
   children?: React.ReactNode;
 }) {
+  // Người nhận mới báo, DN chưa chọn kiện: chưa có kiện hay số tiền nào để hiện.
+  const awaitingBusiness = claim.status === 'AWAITING_BUSINESS';
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <ClaimBadge status={claim.status} />
-        <span className="text-sm text-slate-600 dark:text-slate-300">{tr(`claims.source.${claim.source}`)}</span>
-        <span className="text-sm text-slate-500 dark:text-slate-400">· {claim.orderCode}</span>
-        <span className="text-sm text-slate-500 dark:text-slate-400">· {fmtTime(claim.createdAt)}</span>
+        <ClaimBadge status={claim.status} audience={audience} />
+        <span className="text-sm text-slate-body">{tr(`claims.source.${claim.source}`)}</span>
+        <span className="text-sm text-slate-muted">· {claim.orderCode}</span>
+        <span className="text-sm text-slate-muted">· {fmtTime(claim.createdAt)}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Stat label={tr('claims.requested')} value={formatVnd(claim.requestedAmount ?? 0)} />
+        {!awaitingBusiness && <Stat label={tr('claims.requested')} value={formatVnd(claim.requestedAmount ?? 0)} />}
         {claim.approvedAmount != null && <Stat label={tr('claims.col.approved')} value={formatVnd(claim.approvedAmount)} />}
         {claim.fareRefundAmount != null && Number(claim.fareRefundAmount) > 0 && (
           <Stat label={tr('claims.fareRefund')} value={formatVnd(claim.fareRefundAmount)} />
@@ -37,13 +41,18 @@ export function ClaimDetailPanel({
       </div>
 
       <section>
-        <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+        <h3 className="mb-2 text-sm font-bold text-slate-heading">
           {tr('claims.units')} ({claim.units.length}
           {claim.totalUnits ? `/${claim.totalUnits}` : ''})
         </h3>
-        <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+        {claim.units.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border-strong p-3 text-sm text-slate-muted">
+            {tr(awaitingBusiness ? 'claims.unitsPendingBusiness' : 'claims.noUnits')}
+          </p>
+        ) : (
+        <div className="overflow-hidden rounded-xl border border-border-strong">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-800 text-left text-xs uppercase text-slate-500 dark:text-slate-400">
+            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-muted">
               <tr>
                 <th className="px-3 py-2">{tr('claims.col.unitCode')}</th>
                 <th className="px-3 py-2 text-right">{tr('claims.declared')}</th>
@@ -53,10 +62,10 @@ export function ClaimDetailPanel({
             </thead>
             <tbody>
               {claim.units.map((unit) => (
-                <tr key={unit.shipmentUnitId} className="border-t border-slate-100 dark:border-slate-800">
+                <tr key={unit.shipmentUnitId} className="border-t border-border-strong">
                   <td className="px-3 py-2">
-                    <p className="font-semibold text-slate-900 dark:text-white">{unit.unitCode}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="font-semibold text-slate-heading">{unit.unitCode}</p>
+                    <p className="text-xs text-slate-muted">
                       {unit.itemName}
                       {unit.goodsPaid ? ` · ${tr('claims.goodsPaid')}` : ''}
                     </p>
@@ -64,7 +73,7 @@ export function ClaimDetailPanel({
                   <td className="px-3 py-2 text-right font-semibold">{formatVnd(unit.declaredValue ?? 0)}</td>
                   {showDriver && <td className="px-3 py-2 text-right">{formatVnd(unit.fareShare ?? 0)}</td>}
                   {showDriver && (
-                    <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+                    <td className="px-3 py-2 text-xs text-slate-body">
                       <span className="font-mono">{unit.driverId?.slice(0, 8) ?? '—'}</span>
                       {unit.escrowStillHeld && (
                         <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 font-bold text-blue-700">
@@ -78,12 +87,13 @@ export function ClaimDetailPanel({
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       {claim.description && (
         <section>
-          <h3 className="mb-1 text-sm font-bold text-slate-800 dark:text-slate-100">{tr('claims.describe')}</h3>
-          <p className="whitespace-pre-line rounded-xl bg-slate-50 dark:bg-slate-800 p-3 text-sm text-slate-700 dark:text-slate-200">{claim.description}</p>
+          <h3 className="mb-1 text-sm font-bold text-slate-heading">{tr('claims.describe')}</h3>
+          <p className="whitespace-pre-line rounded-xl bg-slate-50 p-3 text-sm text-slate-body">{claim.description}</p>
         </section>
       )}
 
@@ -92,18 +102,18 @@ export function ClaimDetailPanel({
           {claim.evidenceUrls.map((url) => (
             <a key={url} href={url} target="_blank" rel="noreferrer noopener">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="h-20 w-20 rounded-lg border border-slate-200 dark:border-slate-700 object-cover" />
+              <img src={url} alt="" className="h-20 w-20 rounded-lg border border-border-strong object-cover" />
             </a>
           ))}
         </div>
       )}
 
       {claim.driverExplanation && (
-        <section className="rounded-xl border border-sky-200 bg-sky-50 p-3 dark:border-sky-800 dark:bg-sky-950">
-          <h3 className="text-sm font-bold text-sky-800 dark:text-sky-200">{tr('claims.driverExplanation')}</h3>
-          <p className="mt-1 whitespace-pre-line text-sm text-sky-900 dark:text-sky-100">{claim.driverExplanation}</p>
+        <section className="rounded-xl border border-sky-200 bg-sky-50 p-3 admin-dark:border-sky-800 admin-dark:bg-sky-950">
+          <h3 className="text-sm font-bold text-sky-800 admin-dark:text-sky-200">{tr('claims.driverExplanation')}</h3>
+          <p className="mt-1 whitespace-pre-line text-sm text-sky-900 admin-dark:text-sky-100">{claim.driverExplanation}</p>
           {claim.driverExplainedAt && (
-            <p className="mt-1 text-xs text-sky-700 dark:text-sky-300">{fmtTime(claim.driverExplainedAt)}</p>
+            <p className="mt-1 text-xs text-sky-700 admin-dark:text-sky-300">{fmtTime(claim.driverExplainedAt)}</p>
           )}
         </section>
       )}
@@ -124,15 +134,15 @@ export function ClaimDetailPanel({
 
       {claim.events.length > 0 && (
         <section>
-          <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">{tr('claims.timeline')}</h3>
-          <ol className="space-y-2 border-l-2 border-slate-200 dark:border-slate-700 pl-4">
+          <h3 className="mb-2 text-sm font-bold text-slate-heading">{tr('claims.timeline')}</h3>
+          <ol className="space-y-2 border-l-2 border-border-strong pl-4">
             {claim.events.map((event, index) => (
               <li key={index} className="text-sm">
-                <span className="text-xs text-slate-500 dark:text-slate-400">{fmtTime(event.createdAt)}</span>
-                <span className="ml-2 font-semibold text-slate-800 dark:text-slate-100">
+                <span className="text-xs text-slate-muted">{fmtTime(event.createdAt)}</span>
+                <span className="ml-2 font-semibold text-slate-heading">
                   {event.actorType ? tr(`claims.actor.${event.actorType as 'ADMIN'}`) : ''}
                 </span>
-                <p className="text-slate-700 dark:text-slate-200">{event.note}</p>
+                <p className="text-slate-body">{event.note}</p>
               </li>
             ))}
           </ol>
@@ -144,9 +154,9 @@ export function ClaimDetailPanel({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
-      <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
-      <p className="mt-1 text-base font-bold text-slate-900 dark:text-white">{value}</p>
+    <div className="rounded-xl border border-border-strong bg-surface-main p-3">
+      <p className="text-xs text-slate-muted">{label}</p>
+      <p className="mt-1 text-base font-bold text-slate-heading">{value}</p>
     </div>
   );
 }

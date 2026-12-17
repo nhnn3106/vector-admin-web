@@ -3097,7 +3097,7 @@
     "note": "Lý do quyết định (bắt buộc)",
     "confirmDecide": "Xác nhận chốt",
     "decided": "Đã chốt hồ sơ.",
-"sanctionPending": "Tài xế đang chạy chuyến: tài khoản sẽ bị khoá khi xong chuyến, từ giờ không nhận chuyến mới.",
+    "sanctionPending": "Tài xế đang chạy chuyến: tài khoản sẽ bị khoá khi xong chuyến, từ giờ không nhận chuyến mới.",
     "sanctionApplied": "Đã gửi lệnh khoá tài khoản tài xế.",
     "sanctionStatusLabel": "Khoá tài khoản",
     "sanctionStatus": {
@@ -3128,6 +3128,12 @@
       "RECIPIENT": "Người nhận",
       "ADMIN": "Admin",
       "SYSTEM": "Hệ thống"
-    }
+    },
+    "statusAdmin": {
+      "AWAITING_BUSINESS": "Chờ DN xác nhận"
+    },
+    "unitsPendingBusiness": "Người nhận chưa chỉ rõ kiện nào. Doanh nghiệp chọn kiện thiếu khi xác nhận thành hồ sơ.",
+    "noUnits": "Chưa có kiện nào.",
+    "recipientPendingHere": "Người nhận báo thiếu kiện. Chọn kiện thiếu để mở hồ sơ, hoặc bỏ qua nếu đơn đã giao đủ."
   }
 }

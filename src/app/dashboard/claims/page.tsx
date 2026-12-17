@@ -6,7 +6,16 @@ import { X } from 'lucide-react';
 import { PageLayout } from '../../../components/layout/PageLayout';
 import { ClaimBadge } from '../../../components/claims/ClaimBadge';
 import { ClaimDetailPanel } from '../../../components/claims/ClaimDetailPanel';
-import { fetchClaim, fetchMyClaims, parseEvidenceLines, replyClaim, type ParcelClaim } from '../../../lib/parcelClaims';
+import { ReportMissingDialog } from '../../../components/claims/ReportMissingDialog';
+import {
+  dismissClaim,
+  fetchClaim,
+  fetchMyClaims,
+  fetchOrderForClaim,
+  parseEvidenceLines,
+  replyClaim,
+  type ParcelClaim,
+} from '../../../lib/parcelClaims';
 import { formatVnd } from '../../../lib/money';
 import { tr, dateLocale } from '@/i18n/runtime';
 
@@ -103,6 +112,8 @@ function ClaimModal({
   const [note, setNote] = useState('');
   const [evidence, setEvidence] = useState('');
   const [busy, setBusy] = useState(false);
+  // Báo của người nhận: DN chọn kiện thiếu (mở hồ sơ thật) hoặc bỏ qua.
+  const [confirmOrder, setConfirmOrder] = useState<any>(null);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-scrim p-4 backdrop-blur-sm" onMouseDown={onClose}>
@@ -119,6 +130,47 @@ function ClaimModal({
           </button>
         </div>
         <ClaimDetailPanel claim={claim}>
+          {claim.status === 'AWAITING_BUSINESS' && (
+            <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              <p className="font-semibold">{tr('claims.recipientPendingHere')}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="rounded-xl bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      setConfirmOrder(await fetchOrderForClaim(claim.orderId));
+                    } catch (error: any) {
+                      toast.error(error.message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {tr('claims.confirmRecipient')}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="rounded-xl px-4 py-2 font-semibold hover:bg-amber-100 disabled:opacity-50"
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      onChanged(await dismissClaim(claim.id));
+                    } catch (error: any) {
+                      toast.error(error.message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {tr('claims.dismiss')}
+                </button>
+              </div>
+            </section>
+          )}
           {claim.status === 'NEED_INFO' && (
             <section className="rounded-xl border border-orange-200 bg-orange-50 p-4">
               <h3 className="text-sm font-bold text-orange-800">{tr('claims.reply')}</h3>
@@ -159,6 +211,19 @@ function ClaimModal({
           )}
         </ClaimDetailPanel>
       </section>
+      {confirmOrder && (
+        // Bấm nền của hộp chọn kiện chỉ đóng hộp đó, không đóng luôn hồ sơ bên dưới.
+        <div onMouseDown={(event) => event.stopPropagation()}>
+        <ReportMissingDialog
+          order={confirmOrder}
+          onClose={() => setConfirmOrder(null)}
+          onCreated={(created) => {
+            setConfirmOrder(null);
+            onChanged(created);
+          }}
+        />
+        </div>
+      )}
     </div>
   );
 }

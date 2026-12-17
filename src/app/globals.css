@@ -1,6 +1,18 @@
 @import "tailwindcss";
 /* animate-in / fade-in / slide-in-from-* / zoom-in-*: CSS thuần, không có JavaScript. */
 @import "tw-animate-css";
+/*
+ * Tối chỉ trong vùng .admin-themed: dùng cho component chung DN + admin (vd. hồ sơ
+ * khiếu nại kiện). `dark:` thường bật theo hệ điều hành cả trên web doanh nghiệp
+ * vốn chỉ có giao diện sáng.
+ */
+@custom-variant admin-dark {
+  @media (prefers-color-scheme: dark) {
+    .admin-themed & {
+      @slot;
+    }
+  }
+}
      
 @theme {
   /*

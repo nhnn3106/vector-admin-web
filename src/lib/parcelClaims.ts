@@ -139,6 +139,11 @@ export async function replyClaim(claimId: string, note: string, evidenceUrls: st
   return readData(await post(`${ORDERS}/claims/${encodeURIComponent(claimId)}/reply`, { note, evidenceUrls }));
 }
 
+/** Chi tiết đơn (kèm kiện) để DN chọn kiện thiếu khi xác nhận báo của người nhận. */
+export async function fetchOrderForClaim(orderId: string): Promise<any> {
+  return readData(await authFetch(`${ORDERS}/${encodeURIComponent(orderId)}`));
+}
+
 export async function dismissClaim(claimId: string): Promise<ParcelClaim> {
   return readData(await post(`${ORDERS}/claims/${encodeURIComponent(claimId)}/dismiss`));
 }

@@ -3097,7 +3097,7 @@
     "note": "Decision reason (required)",
     "confirmDecide": "Confirm decision",
     "decided": "Claim decided.",
-"sanctionPending": "The driver is on a trip: the account will be locked once the trip ends and gets no new trips meanwhile.",
+    "sanctionPending": "The driver is on a trip: the account will be locked once the trip ends and gets no new trips meanwhile.",
     "sanctionApplied": "Lock order sent for the driver account.",
     "sanctionStatusLabel": "Account lock",
     "sanctionStatus": {
@@ -3128,6 +3128,12 @@
       "RECIPIENT": "Recipient",
       "ADMIN": "Admin",
       "SYSTEM": "System"
-    }
+    },
+    "statusAdmin": {
+      "AWAITING_BUSINESS": "Awaiting business"
+    },
+    "unitsPendingBusiness": "The recipient has not named any parcel yet. The business picks the missing parcels when confirming.",
+    "noUnits": "No parcels yet.",
+    "recipientPendingHere": "The recipient reported missing parcels. Pick the missing parcels to open a claim, or dismiss if everything arrived."
   }
 }
