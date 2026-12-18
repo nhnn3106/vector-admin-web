@@ -13,7 +13,7 @@ import {
   useCheckUserExistsMutation,
   useVerifyRegistrationPhoneMutation,
 } from '@/features/auth/api/authApi';
-import { confirmPhoneCode, sendPhoneCode } from '@/lib/firebasePhoneAuth';
+import { confirmPhoneCode, prepareRecaptcha, sendPhoneCode } from '@/lib/firebasePhoneAuth';
 import { LocationInput } from '@/components/ui/LocationInput';
 import { MapAddressPicker } from '../../../components/ui/MapAddressPicker';
 import { API_CONFIG } from '@/config/api';
@@ -95,6 +95,11 @@ export default function RegisterBusinessPage() {
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
+
+  // Tải sẵn reCAPTCHA của Firebase khi mở trang để bấm "Gửi mã" không phải chờ tải.
+  useEffect(() => {
+    prepareRecaptcha();
+  }, []);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;

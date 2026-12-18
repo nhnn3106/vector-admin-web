@@ -97,11 +97,35 @@ function freshRecaptcha(auth: Auth): RecaptchaVerifier {
   return recaptchaVerifier;
 }
 
+// reCAPTCHA đã dựng sẵn (chưa dùng lần nào) — xem prepareRecaptcha.
+let prewarmedVerifier: RecaptchaVerifier | null = null;
+
+/**
+ * Dựng + tải sẵn reCAPTCHA vô hình ngay khi mở trang, để lúc bấm "Gửi mã" không phải
+ * chờ tải script/iframe của Google (vài vòng mạng tuần tự, là phần chậm nhất bên ta
+ * kiểm soát được). Lỗi ở đây bỏ qua — lúc gửi mã sẽ dựng lại và báo lỗi đúng chỗ.
+ */
+export function prepareRecaptcha(): void {
+  if (typeof document === 'undefined' || prewarmedVerifier) return;
+  try {
+    const verifier = freshRecaptcha(firebaseAuth());
+    prewarmedVerifier = verifier;
+    verifier.render().catch(() => {
+      if (prewarmedVerifier === verifier) prewarmedVerifier = null;
+    });
+  } catch {
+    prewarmedVerifier = null;
+  }
+}
+
 /** Gửi mã SMS tới số điện thoại. Giữ lại kết quả để gọi confirmPhoneCode. */
 export async function sendPhoneCode(phone: string): Promise<ConfirmationResult> {
   const auth = firebaseAuth();
   try {
-    return await signInWithPhoneNumber(auth, toE164(phone), freshRecaptcha(auth));
+    // Dùng bản dựng sẵn đúng một lần; gửi lại mã thì dựng mới như trước.
+    const verifier = prewarmedVerifier ?? freshRecaptcha(auth);
+    prewarmedVerifier = null;
+    return await signInWithPhoneNumber(auth, toE164(phone), verifier);
   } catch (error) {
     recaptchaVerifier?.clear();
     recaptchaVerifier = null;
